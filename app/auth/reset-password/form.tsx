@@ -99,7 +99,7 @@ function PhoneGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
           if (!phone.current.trim()) {
             throw new Error("请输入手机号");
           } else {
-            const res = await sendSmsVerificationCode(phone.current);
+            const res = await sendSmsVerificationCode(phone.current, "reset");
             if (!res.success) {
               throw new Error(res.message);
             }
@@ -137,7 +137,7 @@ function EmailGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
           if (!email.current.trim()) {
             throw new Error("请输入邮箱");
           } else {
-            const res = await sendEmailVerificationCode(email.current);
+            const res = await sendEmailVerificationCode(email.current, "reset");
             if (!res.success) {
               throw new Error(res.message);
             }

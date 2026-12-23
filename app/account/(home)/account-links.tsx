@@ -13,7 +13,7 @@ export default function AccountLinks({ action }: { action?: "password" }) {
   useEffect(() => {
     if (action === "password") {
       openPasswordModifyPopup(() => {
-        popup.alert("密码修改成功！");
+        window.location.replace("/auth/signin");
       });
     }
   }, [action]);
@@ -45,7 +45,7 @@ export default function AccountLinks({ action }: { action?: "password" }) {
         label={"修改密码"}
         onClick={() =>
           openPasswordModifyPopup(() => {
-            popup.alert("密码修改成功！");
+            window.location.replace("/auth/signin");
           })
         }
       />

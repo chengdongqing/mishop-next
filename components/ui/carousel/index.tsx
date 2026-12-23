@@ -99,6 +99,7 @@ export default function Carousel({
     >
       {Children.map(children, (child, index) => (
         <li
+          inert={index !== activeIndex}
           className={clsx(
             styles.carouselItem,
             styles[animation],

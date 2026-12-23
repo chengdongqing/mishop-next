@@ -1,91 +1,75 @@
+import { cancelOrderTransaction } from "@/modules/orders/cancel";
 import { OrderStatus } from "@/enums/order";
-import * as schema from "@/lib/schema";
-import { orderEvents, orderItems, orders, productSkus } from "@/lib/schema";
+import { getDatabase, closeDatabase } from "@/infrastructure/database";
+import { paymentTimeoutMinutes, redisUrl } from "@/infrastructure/config";
+import { orderQueueName } from "@/jobs/queues/order";
+import { orders } from "@/lib/schema";
 import { Worker } from "bullmq";
-import dotenv from "dotenv";
-import { and, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import fs from "node:fs";
 
-if (fs.existsSync(".env.local")) {
-  dotenv.config({ path: ".env.local" });
-} else {
-  dotenv.config();
-}
+import { and, eq, lte } from "drizzle-orm";
 
-const worker = new Worker(
-  "order-queue",
-  async (job) => {
-    if (job.name === "cancelOrder") {
-      await cancelOrder(job.data.orderId);
-    }
-  },
-  {
-    connection: {
-      url: process.env.REDIS_URL!,
+export function startOrderWorker() {
+  const minutes = paymentTimeoutMinutes();
+  const url = redisUrl();
+  const db = getDatabase();
+  let stopping = false;
+  let timer: NodeJS.Timeout | undefined;
+  let active: Promise<void> | undefined;
+  const worker = new Worker(
+    orderQueueName,
+    async (job) => {
+      if (job.name === "cancelOrder") {
+        await cancelOrderTransaction(db, job.data.orderId, { timeout: true });
+      }
     },
-  },
-);
-
-worker.on("completed", (job) => {
-  console.log(`✅ Job ${job.id} completed`);
-});
-
-worker.on("failed", (job, err) => {
-  console.error(`❌ Job ${job?.id} failed:`, err);
-});
-
-const db = drizzle({
-  connection: {
-    uri: process.env.DATABASE_URL!,
-  },
-  schema,
-  mode: "default",
-});
-
-/**
- * 取消订单
- */
-async function cancelOrder(id: number) {
-  // 更新状态
-  const [{ affectedRows }] = await db
-    .update(orders)
-    .set({
-      status: OrderStatus.CANCELED,
-    })
-    .where(and(eq(orders.id, id), eq(orders.status, OrderStatus.PENDING_PAYMENT)));
-  // 不是待支付则终止执行
-  if (!affectedRows) {
-    return;
-  }
-
-  // 记录日志
-  await db
-    .update(orderEvents)
-    .set({
-      canceledAt: new Date(),
-    })
-    .where(eq(orderEvents.orderId, id));
-
-  // 释放库存
-  const items = await db.query.orderItems.findMany({
-    columns: {
-      skuId: true,
-      quantity: true,
+    {
+      connection: {
+        url,
+      },
     },
-    where: eq(orderItems.orderId, id),
-  });
-  await Promise.all(
-    items.map(async (item) => {
-      await db
-        .update(productSkus)
-        .set({
-          stocks: sql`${productSkus.stocks} + ${item.quantity}`,
-        })
-        .where(eq(productSkus.id, item.skuId));
-    }),
   );
 
-  // TODO 关闭支付通道
-  console.log(`[Worker] Order ${id} successfully cancelled.`);
+  worker.on("error", (error) => console.error("订单 Worker 异常", error.message));
+  worker.on("ready", () => console.log("订单 Worker 已就绪"));
+  worker.on("completed", (job) => {
+    console.log(`✅ Job ${job.id} completed`);
+  });
+
+  worker.on("failed", (job, err) => {
+    console.error(`❌ Job ${job?.id} failed:`, err);
+  });
+
+  // 即使延迟任务入队失败，已提交的订单也能被补查。
+  async function reconcileExpiredOrders() {
+    try {
+      const cutoff = new Date(Date.now() - minutes * 60000);
+      const expired = await db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.status, OrderStatus.PENDING_PAYMENT), lte(orders.createdAt, cutoff)))
+        .orderBy(orders.id)
+        .limit(100);
+      for (const { id } of expired) {
+        try {
+          await cancelOrderTransaction(db, id, { timeout: true });
+        } catch (error) {
+          console.error("订单补查失败", id, error);
+        }
+      }
+    } catch (error) {
+      console.error("超时订单查询失败", error);
+    } finally {
+      if (!stopping)
+        timer = setTimeout(() => {
+          active = reconcileExpiredOrders();
+        }, 60000).unref();
+    }
+  }
+  active = reconcileExpiredOrders();
+  return async () => {
+    stopping = true;
+    clearTimeout(timer);
+    await Promise.all([worker.close(), active]);
+    await closeDatabase();
+  };
 }

@@ -19,7 +19,7 @@ export default async function Header() {
       </Space>
 
       <div className={"flex items-center"}>
-        <div className={"max-sm:hidden"}>
+        <div>
           <Space size={10}>
             <LinkItem href={"https://cn.account.xiaomi.com/about/protocol/agreement"}>
               {t("userAgreement")}

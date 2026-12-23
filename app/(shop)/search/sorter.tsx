@@ -15,17 +15,20 @@ export default function Sorter({ value = ProductOrderBy.NEWEST, onChange }: Prop
   return (
     <Space size={30} split={<div className={"border-primary h-4 border-l-1"} />}>
       {options.map((option) => (
-        <span
+        <button
+          type="button"
           key={option.label}
+          aria-pressed={option.type === value}
           className={clsx("cursor-pointer text-[#424242] select-none", {
             "text-primary": option.type === value,
           })}
           onClick={() => onChange?.(option.type)}
         >
           {option.label}
-        </span>
+        </button>
       ))}
-      <span
+      <button
+        type="button"
         className={clsx("flex cursor-pointer text-[#424242] select-none", {
           "text-primary": [ProductOrderBy.PRICE_ASC, ProductOrderBy.PRICE_DESC].includes(value),
         })}
@@ -43,7 +46,7 @@ export default function Sorter({ value = ProductOrderBy.NEWEST, onChange }: Prop
             "rotate-180": value === ProductOrderBy.PRICE_ASC,
           })}
         />
-      </span>
+      </button>
     </Space>
   );
 }

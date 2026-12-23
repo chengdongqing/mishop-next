@@ -28,7 +28,7 @@ export default function Checkout({ addresses, checkoutData }: CheckoutProps) {
       </section>
       <Divider />
       <CheckoutSummary summary={checkoutData.summary} />
-      <CheckoutBar address={address} />
+      <CheckoutBar products={checkoutData.products} address={address} />
     </>
   );
 }

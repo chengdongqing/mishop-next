@@ -11,41 +11,44 @@
   background-color: var(--color-primary);
   user-select: none;
   cursor: pointer;
-  transition: 0.4s;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    border-color var(--duration-fast);
 
-  &:hover {
-    background-color: #f25807;
+  &:enabled:hover {
+    background-color: var(--color-primary-hover);
   }
 
-  &:active {
+  &:enabled:active {
     opacity: 0.8;
   }
 
   &.gray {
-    background-color: #b0b0b0;
+    background-color: var(--color-neutral);
 
-    &:hover {
-      background-color: #757575;
+    &:enabled:hover {
+      background-color: var(--color-neutral-hover);
     }
   }
 
   &.outlined {
     color: var(--color-primary);
     border: 1px solid var(--color-primary);
-    background-color: #fff;
+    background-color: var(--color-bg);
 
     &.gray {
-      color: #757575;
-      border-color: #b0b0b0;
+      color: var(--color-neutral-hover);
+      border-color: var(--color-neutral);
     }
 
-    &:not(.gray):hover {
+    &:not(.gray):enabled:hover {
       color: #fff;
       background-color: var(--color-primary);
     }
 
-    &.gray:hover {
-      color: #b0b0b0;
+    &.gray:enabled:hover {
+      color: var(--color-neutral);
       background-color: transparent;
     }
   }
@@ -59,6 +62,6 @@
 
   &.disabled {
     opacity: 0.4;
-    cursor: default;
+    cursor: not-allowed;
   }
 }

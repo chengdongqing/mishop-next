@@ -48,7 +48,10 @@ export default function ActionGroup({
           onClick={() => {
             popup.confirm("确定取消订单吗？", {
               async onOk() {
-                await cancelOrder(order.id);
+                if (!(await cancelOrder(order.id))) {
+                  toast.info("订单状态已变更，请刷新查看");
+                  return;
+                }
                 toast.success("订单已取消");
               },
             });

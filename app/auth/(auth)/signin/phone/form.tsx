@@ -1,5 +1,6 @@
 "use client";
 
+import { loginDestination } from "@/modules/auth/redirect";
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import FormErrorTips from "@/components/ui/form-error-tips";
@@ -24,7 +25,7 @@ export default function SignInForm() {
       toast.success("登录成功！");
 
       const callback = searchParams.get("callback");
-      router.replace(callback ? decodeURIComponent(callback) : "/");
+      router.replace(loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
@@ -52,7 +53,7 @@ export default function SignInForm() {
         aria-describedby="verification-code-error"
         onSend={async () => {
           if (phone.current.trim()) {
-            const res = await sendSmsVerificationCode(phone.current);
+            const res = await sendSmsVerificationCode(phone.current, "login");
             if (!res.success) {
               throw new Error(res.message);
             }

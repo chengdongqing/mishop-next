@@ -3,7 +3,7 @@ import { findProductDetails } from "@/services/products";
 import { Metadata } from "next";
 import ProductContent from "./product-content";
 import ProductDetails from "./product-details";
-import ProductGallery from "./product-gallery";
+
 import SigninTips from "./signin-tips";
 
 export async function generateMetadata({
@@ -26,8 +26,7 @@ export default function BuyProductPage() {
   return (
     <>
       <SigninTips />
-      <section className={"w-primary flex gap-x-5 pt-8"}>
-        <ProductGallery />
+      <section className={"w-primary grid gap-5 grid-cols-2 pt-8"}>
         <ProductContent />
       </section>
       <ProductDetails />

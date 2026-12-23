@@ -1,5 +1,5 @@
 import { BannerType } from "@/enums/banner";
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import {
   bannersData,
   brickPromotionsData,
@@ -10,10 +10,10 @@ import { banners } from "@/lib/schema";
 
 export async function seedBanners() {
   // 删除表
-  await db.execute("drop table if exists mishop.banners;");
+  await getDatabase().execute("drop table if exists mishop.banners;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table mishop.banners
       (
           id            int auto_increment primary key,
@@ -60,5 +60,5 @@ export async function seedBanners() {
       sortNo: index + 1,
     });
   });
-  await db.insert(banners).values(values);
+  await getDatabase().insert(banners).values(values);
 }

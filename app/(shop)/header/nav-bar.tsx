@@ -168,6 +168,7 @@ function ProductsPanel({
               href={createProductUrl(product)}
             >
               <Image
+                unoptimized
                 src={product.pictureUrl}
                 alt={""}
                 width={160}

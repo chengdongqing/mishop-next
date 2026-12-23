@@ -1,12 +1,10 @@
 "use client";
 
 import { DetailProduct } from "@/types/product";
-import { createContext, PropsWithChildren, use, useState } from "react";
+import { createContext, PropsWithChildren, use } from "react";
 
 interface ProductContext {
   product: DetailProduct;
-  pictures: string[];
-  setPictures: (pictures: string[]) => void;
 }
 
 const ProductContext = createContext<ProductContext | null>(null);
@@ -15,9 +13,7 @@ export function ProductProvider({
   children,
   product,
 }: PropsWithChildren<{ product: DetailProduct }>) {
-  const [pictures, setPictures] = useState<string[]>([]);
-
-  return <ProductContext value={{ product, pictures, setPictures }}>{children}</ProductContext>;
+  return <ProductContext value={{ product }}>{children}</ProductContext>;
 }
 
 export function useProduct() {

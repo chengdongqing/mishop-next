@@ -1,3 +1,4 @@
+import type { CartProduct } from "@/types/product";
 import Button from "@/components/ui/button";
 import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
@@ -7,7 +8,13 @@ import { ShippingAddress } from "@/types/user";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-export default function CheckoutBar({ address }: { address: ShippingAddress | null }) {
+export default function CheckoutBar({
+  address,
+  products,
+}: {
+  products: CartProduct[];
+  address: ShippingAddress | null;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const { reloadCart } = useCart();
@@ -45,7 +52,10 @@ export default function CheckoutBar({ address }: { address: ShippingAddress | nu
             }
 
             startTransition(async () => {
-              const res = await createOrder(address.id);
+              const res = await createOrder(
+                address.id,
+                products.map(({ id, skuId, quantity, price }) => ({ id, skuId, quantity, price })),
+              );
               if (res.ok) {
                 reloadCart();
                 router.replace(`/orders/pay?id=${res.data}`);

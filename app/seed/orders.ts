@@ -1,11 +1,11 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 
 export async function seedOrders() {
   // 删除表
-  await db.execute("drop table if exists mishop.orders;");
+  await getDatabase().execute("drop table if exists mishop.orders;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table orders
       (
           id                   int auto_increment primary key,
@@ -35,10 +35,10 @@ export async function seedOrders() {
 
 export async function seedOrderItems() {
   // 删除表
-  await db.execute("drop table if exists mishop.order_items;");
+  await getDatabase().execute("drop table if exists mishop.order_items;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table order_items
       (
           id           int auto_increment primary key,
@@ -61,10 +61,10 @@ export async function seedOrderItems() {
 
 export async function seedOrderEvents() {
   // 删除表
-  await db.execute("drop table if exists mishop.order_events;");
+  await getDatabase().execute("drop table if exists mishop.order_events;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table order_events
       (
           id           int auto_increment primary key,
@@ -85,10 +85,10 @@ export async function seedOrderEvents() {
 
 export async function seedOrderReviews() {
   // 删除表
-  await db.execute("drop table if exists mishop.order_reviews;");
+  await getDatabase().execute("drop table if exists mishop.order_reviews;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
         create table order_reviews
         (
             id               int auto_increment primary key,

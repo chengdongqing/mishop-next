@@ -2,7 +2,7 @@
 
 import { BannerType } from "@/enums/banner";
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import {
   banners,
   layoutBricks,
@@ -18,11 +18,11 @@ import { LayoutBrick, LayoutBrickTab, LayoutHeaderNav, LayoutHeroCategory } from
 import { and, eq } from "drizzle-orm";
 
 export async function findHeaderNavs() {
-  const navs = await db.select().from(layoutHeaderNavs).limit(9);
+  const navs = await getDatabase().select().from(layoutHeaderNavs).limit(9);
 
   const navPromises = navs.map(async (nav) => {
     const items = !nav.href
-      ? await db
+      ? await getDatabase()
           .select({
             id: products.id,
             name: products.name,
@@ -47,7 +47,7 @@ export async function findHeaderNavs() {
 }
 
 export async function findHeroCategories() {
-  const categories = await db.select().from(layoutHeroCategories).limit(10);
+  const categories = await getDatabase().select().from(layoutHeroCategories).limit(10);
 
   const categoryPromises = categories.map(async (category) => {
     const itemsPromise = await findHeroCategoryItems(category);
@@ -63,7 +63,7 @@ export async function findHeroCategories() {
 }
 
 async function findHeroCategoryItems(category: typeof layoutHeroCategories.$inferSelect) {
-  const items = await db
+  const items = await getDatabase()
     .select({
       id: layoutHeroCategoryItems.id,
       type: layoutHeroCategoryItems.type,
@@ -97,7 +97,7 @@ async function findHeroCategoryItems(category: typeof layoutHeroCategories.$infe
         categoryId = item.categoryId1;
         if (categoryId) {
           parentCategoryId = (
-            await db
+            await getDatabase()
               .select({ parentId: productCategories.parentId })
               .from(productCategories)
               .where(eq(productCategories.id, categoryId))
@@ -128,16 +128,16 @@ async function findHeroCategoryItems(category: typeof layoutHeroCategories.$infe
 }
 
 export async function findBricks() {
-  const bricks = await db.select().from(layoutBricks).limit(10);
+  const bricks = await getDatabase().select().from(layoutBricks).limit(10);
 
   const brickPromises = bricks.map(async (brick) => {
     const [promotions, tabs] = await Promise.all([
-      db
+      getDatabase()
         .select()
         .from(banners)
         .where(and(eq(banners.type, BannerType.HOME_BRICK), eq(banners.associatedId, brick.id)))
         .limit(2),
-      db.query.layoutBrickTabs.findMany({
+      getDatabase().query.layoutBrickTabs.findMany({
         with: {
           items: {
             with: {

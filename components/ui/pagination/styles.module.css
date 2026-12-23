@@ -1,18 +1,18 @@
 .item {
   width: 48px;
-  height: 30px;
+  height: 40px;
   cursor: pointer;
   font-size: 18px;
   font-weight: 200;
-  color: #b0b0b0;
+  color: var(--color-text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
 
-  &:not(.active, .disabled):hover {
+  &:not(.active, :disabled):hover {
     color: #fff;
-    background-color: #b0b0b0;
+    background-color: var(--color-text-secondary);
   }
 
   &.active {
@@ -21,7 +21,8 @@
     background-color: #757575;
   }
 
-  &.disabled {
+  &:disabled {
     cursor: default;
+    opacity: 0.4;
   }
 }

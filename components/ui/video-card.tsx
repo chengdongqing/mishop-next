@@ -27,10 +27,17 @@ export default function VideoCard({ video, large }: { video: Video; large?: bool
         "hover:translate-y-[-2px] hover:shadow-[0_15px_30px_rgba(0,0,0,.1)]",
       )}
     >
-      <div className={clsx("relative", large ? "h-[360]" : "h-[180]")} onClick={openVideo}>
+      <button
+        type="button"
+        aria-label={`播放 ${video.title}`}
+        className="relative block w-full cursor-pointer"
+        onClick={openVideo}
+      >
         <Image
           draggable={false}
-          alt={"video cover"}
+          unoptimized
+          className="w-full"
+          alt=""
           src={video.coverUrl}
           width={large ? 606 : 296}
           height={large ? 364 : 177}
@@ -46,8 +53,8 @@ export default function VideoCard({ video, large }: { video: Video; large?: bool
         >
           <PlayIcon className={clsx("text-white", large ? "w-6" : "w-3")} />
         </div>
-      </div>
-      <div className={clsx("text-center", large ? "h-[130] pt-[30]" : "h-[85] pt-[28]")}>
+      </button>
+      <div className={clsx("text-center", large ? "h-[130] pt-[30]" : "min-h-[85px] p-3 pt-6")}>
         <div className={clsx(large ? "mb-[10] text-2xl" : "mb-1.5")}>{video.title}</div>
         <div className={clsx(large ? "text-sm text-[#757575]" : "text-xs text-[#b0b0b0]")}>
           {video.description}

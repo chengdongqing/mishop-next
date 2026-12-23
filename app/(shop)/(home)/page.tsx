@@ -9,23 +9,26 @@ import Hero, { HeroSkeleton } from "./hero";
 import HeroSub from "./hero-sub";
 import Videos from "./videos";
 
-// export const dynamic = 'force-static';
-
-export default async function HomePage() {
-  const banners = await findBannersByType(BannerType.HOME_BANNER, 2);
+export default function HomePage() {
+  const banners = findBannersByType(BannerType.HOME_BANNER, 2);
 
   return (
     <>
+      <h1 className="sr-only">小米商城</h1>
       <Suspense fallback={<HeroSkeleton />}>
         <Hero />
       </Suspense>
       <HeroSub />
       <div className={"bg-primary"}>
-        {banners[0] && <Banner banner={banners[0]} />}
+        <Suspense>
+          <Campaign banners={banners} index={0} />
+        </Suspense>
         <Suspense fallback={<BrickSkeleton />}>
           <Bricks />
         </Suspense>
-        {banners[1] && <Banner banner={banners[1]} />}
+        <Suspense>
+          <Campaign banners={banners} index={1} />
+        </Suspense>
         <Suspense fallback={<Loading className={"h-[289]"} />}>
           <Videos />
         </Suspense>
@@ -33,4 +36,15 @@ export default async function HomePage() {
       <ToolBar />
     </>
   );
+}
+
+async function Campaign({
+  banners,
+  index,
+}: {
+  banners: ReturnType<typeof findBannersByType>;
+  index: number;
+}) {
+  const banner = (await banners)[index];
+  return banner ? <Banner banner={banner} /> : null;
 }

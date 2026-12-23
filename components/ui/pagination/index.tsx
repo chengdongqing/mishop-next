@@ -64,72 +64,53 @@ export default function Pagination({
     }
   }
 
+  const numbers = [
+    1,
+    ...(hasPrevMore ? ["before"] : []),
+    ...middlePages,
+    ...(hasNextMore ? ["after"] : []),
+    ...(pages > 1 ? [pages] : []),
+  ];
   return (
-    <div className={"py-[30] text-center"}>
-      <div className={"inline-flex gap-x-2.5"}>
-        {/* 左箭头 */}
-        <span
-          className={clsx(styles.item, current <= 1 && styles.disabled)}
-          onClick={() => {
-            if (current > 1) {
-              handleChange(current - 1);
-            }
-          }}
-        >
-          <ChevronLeftIcon className={"w-6"} />
-        </span>
-
-        <ul className={"flex gap-x-2.5"}>
-          {/* 第一页 */}
-          <li
-            className={clsx(styles.item, current === 1 && styles.active)}
-            onClick={() => {
-              handleChange(1);
-            }}
-          >
-            1
-          </li>
-          {/* 左侧省略页 */}
-          {hasPrevMore && <li className={clsx(styles.item, styles.disabled)}>...</li>}
-          {/* 中间页 */}
-          {middlePages.map((item) => (
-            <li
-              key={item}
-              className={clsx(styles.item, current === item && styles.active)}
-              onClick={() => {
-                handleChange(item);
-              }}
+    <nav aria-label="分页" className="flex items-center justify-center py-7 gap-2.5">
+      <button
+        type="button"
+        className={styles.item}
+        disabled={current <= 1}
+        aria-label="上一页"
+        onClick={() => handleChange(current - 1)}
+      >
+        <ChevronLeftIcon className="size-5" />
+      </button>
+      <div className="flex gap-2.5">
+        {numbers.map((page) =>
+          typeof page === "number" ? (
+            <button
+              type="button"
+              key={page}
+              aria-current={page === current ? "page" : undefined}
+              className={clsx(styles.item, page === current && styles.active)}
+              onClick={() => handleChange(page)}
             >
-              {item}
-            </li>
-          ))}
-          {/* 右侧省略页 */}
-          {hasNextMore && <li className={clsx(styles.item, styles.disabled)}>...</li>}
-          {/* 最后一页 */}
-          {pages > 1 && (
-            <li
-              className={clsx(styles.item, current === pages && styles.active)}
-              onClick={() => {
-                handleChange(pages);
-              }}
-            >
-              {pages}
-            </li>
-          )}
-        </ul>
-
-        {/* 右箭头 */}
-        <span
-          className={clsx(styles.item, current >= pages && styles.disabled)}
-          onClick={() => {
-            if (current < pages) {
-              handleChange(current + 1);
-            }
-          }}
-        >
-          <ChevronRightIcon className={"w-6"} />
-        </span>
+              {page}
+            </button>
+          ) : (
+            <span key={page} aria-hidden>
+              …
+            </span>
+          ),
+        )}
       </div>
-    </div>
+
+      <button
+        type="button"
+        className={styles.item}
+        disabled={current >= pages}
+        aria-label="下一页"
+        onClick={() => handleChange(current + 1)}
+      >
+        <ChevronRightIcon className="size-5" />
+      </button>
+    </nav>
   );
 }

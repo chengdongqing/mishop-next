@@ -1,6 +1,8 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  test: { server: { deps: { inline: ["next-auth"] } } },
+  resolve: { tsconfigPaths: true },
   staged: {
     "*": "vp check --fix",
   },

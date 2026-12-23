@@ -1,5 +1,6 @@
 "use client";
 
+import { useUserInfo } from "@/contexts/user-info-context";
 import useToggle from "@/hooks/useToggle";
 import { XMarkIcon } from "@heroicons/react/16/solid";
 import Link from "next/link";
@@ -7,7 +8,8 @@ import Link from "next/link";
 export default function SigninTips() {
   const [visible, toggleVisible] = useToggle(true);
 
-  if (!visible) {
+  const user = useUserInfo();
+  if (!visible || user) {
     return null;
   }
 
@@ -17,7 +19,7 @@ export default function SigninTips() {
       <Link href={"/auth/signin"} className={"text-primary ml-[25]"}>
         立即登录
       </Link>
-      <button className={"ml-2.5 cursor-pointer"} onClick={toggleVisible}>
+      <button aria-label="关闭登录提示" className={"ml-2.5 cursor-pointer"} onClick={toggleVisible}>
         <XMarkIcon className={"w-4.5 text-[#b5b5b5]"} />
       </button>
     </div>

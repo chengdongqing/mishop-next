@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import {
   layoutBricksData,
   layoutBrickTabItemsData,
@@ -20,16 +20,16 @@ import {
 
 export async function seedLayoutHeader() {
   // 删除表
-  await db.execute("drop table if exists mishop.layout_header_navs;");
-  await db.execute("drop table if exists mishop.layout_header_nav_items;");
+  await getDatabase().execute("drop table if exists mishop.layout_header_navs;");
+  await getDatabase().execute("drop table if exists mishop.layout_header_nav_items;");
 
   // 创建表
-  await db.execute(createHeaderNavsTableSql);
-  await db.execute(createHeaderNavItemsTableSql);
+  await getDatabase().execute(createHeaderNavsTableSql);
+  await getDatabase().execute(createHeaderNavItemsTableSql);
 
   // 插入数据
-  await db.insert(layoutHeaderNavs).values(layoutHeaderNavsData);
-  await db.insert(layoutHeaderNavItems).values(layoutHeaderNavItemsData);
+  await getDatabase().insert(layoutHeaderNavs).values(layoutHeaderNavsData);
+  await getDatabase().insert(layoutHeaderNavItems).values(layoutHeaderNavItemsData);
 }
 
 const createHeaderNavsTableSql = `
@@ -61,16 +61,16 @@ const createHeaderNavItemsTableSql = `
 
 export async function seedLayoutHeroCategories() {
   // 删除表
-  await db.execute("drop table if exists mishop.layout_hero_categories;");
-  await db.execute("drop table if exists mishop.layout_hero_category_items;");
+  await getDatabase().execute("drop table if exists mishop.layout_hero_categories;");
+  await getDatabase().execute("drop table if exists mishop.layout_hero_category_items;");
 
   // 创建表
-  await db.execute(createHeroCategoriesTableSql);
-  await db.execute(createHeroCategoryItemsTableSql);
+  await getDatabase().execute(createHeroCategoriesTableSql);
+  await getDatabase().execute(createHeroCategoryItemsTableSql);
 
   // 插入数据
-  await db.insert(layoutHeroCategories).values(layoutHeroCategoriesData);
-  await db.insert(layoutHeroCategoryItems).values(layoutHeroCategoryItemsData);
+  await getDatabase().insert(layoutHeroCategories).values(layoutHeroCategoriesData);
+  await getDatabase().insert(layoutHeroCategoryItems).values(layoutHeroCategoryItemsData);
 }
 
 const createHeroCategoriesTableSql = `
@@ -102,19 +102,19 @@ const createHeroCategoryItemsTableSql = `
 
 export async function seedLayoutBricks() {
   // 删除表
-  await db.execute("drop table if exists mishop.layout_bricks;");
-  await db.execute("drop table if exists mishop.layout_brick_tabs;");
-  await db.execute("drop table if exists mishop.layout_brick_tab_items;");
+  await getDatabase().execute("drop table if exists mishop.layout_bricks;");
+  await getDatabase().execute("drop table if exists mishop.layout_brick_tabs;");
+  await getDatabase().execute("drop table if exists mishop.layout_brick_tab_items;");
 
   // 创建表
-  await db.execute(createBricksTableSql);
-  await db.execute(createBrickTabsTableSql);
-  await db.execute(createBrickTabItemsTableSql);
+  await getDatabase().execute(createBricksTableSql);
+  await getDatabase().execute(createBrickTabsTableSql);
+  await getDatabase().execute(createBrickTabItemsTableSql);
 
   // 插入数据
-  await db.insert(layoutBricks).values(layoutBricksData);
-  await db.insert(layoutBrickTabs).values(layoutBrickTabsData);
-  await db.insert(layoutBrickTabItems).values(layoutBrickTabItemsData);
+  await getDatabase().insert(layoutBricks).values(layoutBricksData);
+  await getDatabase().insert(layoutBrickTabs).values(layoutBrickTabsData);
+  await getDatabase().insert(layoutBrickTabItems).values(layoutBrickTabItemsData);
 }
 
 const createBricksTableSql = `

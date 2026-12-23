@@ -303,6 +303,7 @@ export const users = mysqlTable("users", {
   phone: varchar("phone", { length: 11 }).notNull().unique(),
   email: varchar("email", { length: 50 }).unique(),
   password: varchar("password", { length: 255 }).notNull(),
+  sessionVersion: int("session_version").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });

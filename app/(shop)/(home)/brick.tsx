@@ -1,10 +1,11 @@
 "use client";
 
+import SectionHeader from "@/components/layout/section-header";
 import Space from "@/components/ui/space";
 import { createProductUrl, formatAmount } from "@/lib/utils";
 import { Banner } from "@/types/banner";
 import { LayoutBrickTab } from "@/types/layout";
-import { ArrowRightCircleIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ArrowRightCircleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Image from "next/image";
 import Link from "next/link";
@@ -47,37 +48,26 @@ function Header({
   onChange: (index: number) => void;
 }) {
   return (
-    <div className={styles.header}>
-      <div className={styles.title}>{title}</div>
-      <div className={styles.more}>
-        {tabs.length > 1 ? (
-          <div className={styles.tabs}>
-            {tabs.map((tab, index) => (
-              <div
-                key={tab.name}
-                className={clsx(styles.tab_item, index === current && styles.active)}
-                onMouseEnter={() => {
-                  onChange(index);
-                }}
-              >
-                {tab.name}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Link
-            target={"_blank"}
-            href={`/search?q=${tabs[0]?.keyword ?? title}`}
-            className={styles.more_link}
+    <SectionHeader
+      title={title}
+      href={
+        tabs.length === 1 ? `/search?q=${encodeURIComponent(tabs[0].keyword ?? title)}` : undefined
+      }
+    >
+      <div className={styles.tabs}>
+        {tabs.map((tab, index) => (
+          <button
+            type="button"
+            key={tab.id}
+            aria-pressed={index === current}
+            onMouseEnter={() => onChange(index)}
+            onClick={() => onChange(index)}
           >
-            查看更多
-            <span className={styles.icon}>
-              <ChevronRightIcon className={"w-3"} />
-            </span>
-          </Link>
-        )}
+            {tab.name}
+          </button>
+        ))}
       </div>
-    </div>
+    </SectionHeader>
   );
 }
 
@@ -110,8 +100,8 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
 
   return (
     <ul className={styles.products}>
-      {products.slice(0, hasMultipleTabs && overflowProduct ? -1 : 8).map((product) => (
-        <li key={product.name} className={styles.product_item}>
+      {products.slice(0, hasMultipleTabs ? 7 : 8).map((product) => (
+        <li key={product.id} className={styles.product_item}>
           <Link
             target={"_blank"}
             href={createProductUrl(product)}
@@ -119,6 +109,7 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
           >
             <Image
               className={styles.picture}
+              unoptimized
               src={product.pictureUrl}
               alt={product.name}
               width={160}
@@ -143,16 +134,16 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
       ))}
 
       {hasMultipleTabs && (
-        <li>
+        <li className={styles.stack}>
           {!!overflowProduct && (
             <Link
-              style={{ marginBottom: 14 }}
               className={clsx(styles.product_item, styles.small)}
               href={createProductUrl(overflowProduct)}
               target={"_blank"}
             >
               <Image
                 className={styles.picture}
+                unoptimized
                 src={overflowProduct.pictureUrl}
                 alt={overflowProduct.name}
                 width={80}
@@ -168,7 +159,7 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
           )}
           <Link
             target={"_blank"}
-            href={`/search?q=${tab.keyword ?? tab.name}`}
+            href={`/search?q=${encodeURIComponent(tab.keyword ?? tab.name)}`}
             className={clsx(styles.product_item, styles.small)}
           >
             <div className={styles.picture}>

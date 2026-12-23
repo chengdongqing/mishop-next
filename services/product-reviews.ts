@@ -1,9 +1,10 @@
 "use server";
+import { requireUserId } from "@/modules/auth/session";
 
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
 import { productReviews } from "@/lib/schema";
-import { createPaginationMeta, getUserId, maskPhone } from "@/lib/utils";
+import { createPaginationMeta, maskPhone } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
 import { ProductReview } from "@/types/product-review";
 import { and, eq, gte, isNotNull, SQL, sql } from "drizzle-orm";
@@ -14,10 +15,13 @@ import { revalidatePath } from "next/cache";
  */
 export async function countReviews(productId: number) {
   // 评价总数
-  const totalCount = await db.$count(productReviews, eq(productReviews.productId, productId));
+  const totalCount = await getDatabase().$count(
+    productReviews,
+    eq(productReviews.productId, productId),
+  );
 
   // 每种评分的数量
-  const groupedRatings = await db
+  const groupedRatings = await getDatabase()
     .select({
       rating: productReviews.rating,
       value: sql<number>`count(*)`,
@@ -31,7 +35,7 @@ export async function countReviews(productId: number) {
   }, {});
 
   // 好评数量
-  const positiveCount = await db.$count(
+  const positiveCount = await getDatabase().$count(
     productReviews,
     and(eq(productReviews.productId, productId), gte(productReviews.rating, 3)),
   );
@@ -70,13 +74,13 @@ export async function findReviews(request: ReviewsRequest): Promise<Page<Product
   const conditions = and(...filters);
 
   // 查询总数量
-  const total = await db.$count(productReviews, conditions);
+  const total = await getDatabase().$count(productReviews, conditions);
 
   // 计算分页参数
   const { page, size, offset, pages } = createPaginationMeta(request, total);
 
   // 查询评价数据
-  const list = await db.query.productReviews.findMany({
+  const list = await getDatabase().query.productReviews.findMany({
     with: {
       user: {
         columns: {
@@ -129,10 +133,10 @@ export async function createProductReview(
   productId: number,
   request: CreateProductReviewRequest,
 ): Promise<Result<void>> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 查询该订单是否已评价
-  const isExisted = !!(await db.query.productReviews.findFirst({
+  const isExisted = !!(await getDatabase().query.productReviews.findFirst({
     where: and(
       eq(productReviews.userId, userId),
       eq(productReviews.orderId, orderId),
@@ -144,12 +148,14 @@ export async function createProductReview(
   }
 
   // 保存评价信息
-  await db.insert(productReviews).values({
-    userId,
-    orderId,
-    productId,
-    ...request,
-  });
+  await getDatabase()
+    .insert(productReviews)
+    .values({
+      userId,
+      orderId,
+      productId,
+      ...request,
+    });
 
   revalidatePath("/orders/reviews");
 

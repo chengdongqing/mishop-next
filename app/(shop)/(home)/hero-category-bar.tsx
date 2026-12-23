@@ -7,29 +7,51 @@ import Image from "next/image";
 import { useState } from "react";
 
 export default function CategoryBar({ categories }: { categories: LayoutHeroCategory[] }) {
-  const [items, setItems] = useState<LayoutHeroCategoryItem[]>([]);
-
+  const [current, setCurrent] = useState<number | null>(null);
+  const category = categories.find((c) => c.id === current);
   return (
-    <div onMouseLeave={() => setItems([])}>
-      <ul
-        className={"absolute top-0 left-0 z-10 h-[460] w-[234] bg-[rgba(105,101,101,.6)] py-[20]"}
-      >
-        {categories.map((category) => (
-          <li
-            key={category.name}
-            className={
-              "flex h-[42] cursor-pointer items-center justify-between pr-[18] pl-[30] text-white hover:bg-[var(--color-primary)]"
-            }
-            onMouseEnter={() => setItems(category.children)}
-          >
-            {category.name}
-            <ChevronRightIcon className={"w-5"} />
+    <nav
+      aria-label="商品分类"
+
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setCurrent(null);
+      }}
+      onMouseLeave={() => {
+        if (window.matchMedia("(hover:hover)").matches) setCurrent(null);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setCurrent(null);
+      }}
+    >
+      <ul className="absolute left-0 top-0 z-10 block h-[460px] w-[234px] bg-black/40 py-5">
+        {categories.map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              aria-label={c.name}
+              aria-expanded={current === c.id}
+              className="flex w-full cursor-pointer items-center py-2 text-sm hover:bg-[var(--color-primary)] hover:text-white aria-expanded:bg-[var(--color-primary)] aria-expanded:text-white h-[42px] justify-between pr-[18px] pl-[30px] text-white"
+              onMouseEnter={() => {
+                if (window.matchMedia("(hover:hover)").matches) setCurrent(c.id);
+              }}
+              onClick={(e) =>
+                setCurrent(
+                  e.detail && window.matchMedia("(hover:hover)").matches
+                    ? c.id
+                    : current === c.id
+                      ? null
+                      : c.id,
+                )
+              }
+            >
+              {c.name}
+              <ChevronRightIcon className="size-5" />
+            </button>
           </li>
         ))}
       </ul>
-
-      <ProductsPanel items={items} />
-    </div>
+      {category && <ProductsPanel items={category.children} />}
+    </nav>
   );
 }
 
@@ -41,17 +63,24 @@ function ProductsPanel({ items }: { items: LayoutHeroCategoryItem[] }) {
   return (
     <ul
       className={
-        "border-primary absolute top-0 left-[234] z-10 grid h-[460] grid-flow-col grid-rows-6 border-1 bg-[var(--color-bg)] shadow-[0_8px_16px_rgba(0,0,0,.18)]"
+        "grid absolute top-0 left-[234px] z-10 h-[460px] grid-flow-col grid-rows-6 border border-primary bg-[var(--color-bg)] shadow-[var(--shadow-card)]"
       }
     >
       {items.slice(0, 24).map((item) => (
         <li key={item.name} className={"bg-[var(--color-bg)]"}>
           <a
             href={getHref(item)}
-            className={"hover:text-primary flex cursor-pointer items-center px-[20] py-[18]"}
+            className={"hover:text-primary flex cursor-pointer items-center px-5 py-[18px]"}
           >
-            <Image src={item.pictureUrl} alt={""} width={40} height={40} className={"mr-4"} />
-            <span className={"w-[152] text-ellipsis"}>{item.name}</span>
+            <Image
+              unoptimized
+              src={item.pictureUrl}
+              alt={""}
+              width={40}
+              height={40}
+              className={"mr-4"}
+            />
+            <span className={"min-w-0 w-[152px] text-ellipsis"}>{item.name}</span>
           </a>
         </li>
       ))}

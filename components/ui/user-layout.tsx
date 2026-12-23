@@ -22,7 +22,7 @@ export default function UserLayout({
       <div className={"bg-primary"}>
         <div className={"w-primary flex gap-x-3.5 pb-[40]"}>
           <NavBar />
-          <main className={"flex flex-1 flex-col bg-[var(--color-bg)] p-[36px_48px]"}>
+          <section className={"flex flex-1 flex-col bg-[var(--color-bg)] p-[36px_48px]"}>
             {!!title && (
               <header className={"flex items-center text-[#757575]"}>
                 <h2 className={"text-[30px] leading-[68px]"}>{title}</h2>
@@ -30,7 +30,7 @@ export default function UserLayout({
               </header>
             )}
             {children}
-          </main>
+          </section>
         </div>
       </div>
     </>
@@ -94,7 +94,7 @@ function DD({
         isActive ? "text-primary" : "text-[#757575]",
       )}
     >
-      <Link href={href} target={target}>
+      <Link href={href} target={target} aria-current={isActive ? "page" : undefined}>
         {children}
       </Link>
     </dd>

@@ -15,13 +15,15 @@ export default async function Hero() {
   }
 
   return (
-    <section className={"w-primary relative h-[460]"}>
-      <HeroCarousel banners={banners} />
+    <section className={"w-primary relative h-[460px]"}>
+      <div className="h-[460px] overflow-hidden">
+        <HeroCarousel banners={banners} />
+      </div>
       <CategoryBar categories={categories} />
     </section>
   );
 }
 
 export function HeroSkeleton() {
-  return <div className={"w-primary h-[460] animate-pulse bg-gray-200"} />;
+  return <div className={"w-primary h-[460px] animate-pulse bg-gray-200"} />;
 }

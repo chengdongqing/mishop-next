@@ -1,14 +1,14 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { shippingAddressesData, usersData } from "@/lib/placeholder-data";
 import { shippingAddresses, users } from "@/lib/schema";
 import bcrypt from "bcryptjs";
 
 export async function seedUsers() {
   // 删除表
-  await db.execute("drop table if exists mishop.users;");
+  await getDatabase().execute("drop table if exists mishop.users;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table mishop.users
       (
           id         int auto_increment primary key,
@@ -18,26 +18,29 @@ export async function seedUsers() {
           phone      varchar(11)  not null unique comment '手机号',
           email      varchar(50) unique comment '邮箱',
           password   varchar(255) not null comment '密码',
+          session_version int not null default 1,
           created_at timestamp    not null default current_timestamp,
           updated_at timestamp             default current_timestamp on update current_timestamp
       ) comment '用户表';
   `);
 
   // 插入数据
-  await db.insert(users).values(
-    usersData.map((user) => ({
-      ...user,
-      password: bcrypt.hashSync(user.password!, 10),
-    })),
-  );
+  await getDatabase()
+    .insert(users)
+    .values(
+      usersData.map((user) => ({
+        ...user,
+        password: bcrypt.hashSync(user.password!, 10),
+      })),
+    );
 }
 
 export async function seedShippingAddresses() {
   // 删除表
-  await db.execute("drop table if exists mishop.shipping_addresses;");
+  await getDatabase().execute("drop table if exists mishop.shipping_addresses;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table mishop.shipping_addresses
       (
           id              int         not null auto_increment primary key,
@@ -53,15 +56,15 @@ export async function seedShippingAddresses() {
   `);
 
   // 插入数据
-  await db.insert(shippingAddresses).values(shippingAddressesData);
+  await getDatabase().insert(shippingAddresses).values(shippingAddressesData);
 }
 
 export async function seedFavoriteProducts() {
   // 删除表
-  await db.execute("drop table if exists mishop.favorite_products;");
+  await getDatabase().execute("drop table if exists mishop.favorite_products;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table mishop.favorite_products
       (
           id           int            not null auto_increment primary key,

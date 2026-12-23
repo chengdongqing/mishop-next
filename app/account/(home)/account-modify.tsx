@@ -107,7 +107,7 @@ function Step2({ type, account, onOk }: { type: AccountTypes; account: string; o
         onSend={async () => {
           const res = await (
             type === "phoneNumber" ? sendSmsVerificationCode : sendEmailVerificationCode
-          )(account);
+          )(account, "change");
           if (!res.success) {
             throw new Error(res.message);
           }

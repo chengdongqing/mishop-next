@@ -19,7 +19,9 @@ function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
     <>
       <div className={"flex h-[80] items-center justify-center border-t-1 border-[#ddd]"}>
         {tabs.map((tab, index) => (
-          <div
+          <button
+            type="button"
+            aria-pressed={current === index}
             key={tab.name}
             className={clsx(
               "border-primary w-[170] cursor-pointer border-r-1 text-center text-lg text-[#757575] last:border-none",
@@ -28,7 +30,7 @@ function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
             onClick={() => setCurrent(index)}
           >
             {tab.name}
-          </div>
+          </button>
         ))}
       </div>
 

@@ -14,9 +14,17 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
   return (
     <div className={"relative h-full w-full"}>
       <Carousel ref={carouselRef} interval={6000} duration={800} afterChange={setCurrent}>
-        {banners.map((banner) => (
+        {banners.map((banner, index) => (
           <a key={banner.src} href={banner.href} target={"_blank"} rel={"nofollow"}>
-            <Image src={banner.src} alt={""} width={1226} height={460} unoptimized />
+            <Image
+              src={banner.src}
+              alt={`商城推荐 ${index + 1}`}
+              width={1226}
+              height={460}
+
+              loading={index === 0 ? "eager" : "lazy"}
+              unoptimized
+            />
           </a>
         ))}
       </Carousel>
@@ -47,22 +55,23 @@ function CarouselControls({
         className={clsx(styles.carouselBtn, styles.next)}
         onClick={() => carouselRef.current?.next()}
       />
-      <ul className={"absolute right-[30] bottom-[20] z-10 flex"}>
+      <ul className={"absolute right-[30px] bottom-5 z-10 flex"}>
         {banners.map((item, index) => (
-          <li
-            key={item.src}
-            tabIndex={0}
-            role={"button"}
-            aria-label={`Go to slide ${index + 1}`}
-            className={clsx(
-              "mx-1 h-[10] w-[10] cursor-pointer rounded-[10] border-2 border-[hsla(0,0%,100%,.3)]",
-              "bg-[rgba(0,0,0,.4)] hover:border-[rgba(0,0,0,.4)] hover:bg-[hsla(0,0%,100%,.4)]",
-              {
-                "!border-[rgba(0,0,0,.4)] !bg-[hsla(0,0%,100%,.4)]": index === current,
-              },
-            )}
-            onClick={() => carouselRef.current?.to(index)}
-          />
+          <li key={item.src}>
+            <button
+              type="button"
+              aria-pressed={index === current}
+              aria-label={`显示第 ${index + 1} 张推荐`}
+              className={clsx(
+                "mx-1 h-[10] w-[10] cursor-pointer rounded-[10] border-2 border-[hsla(0,0%,100%,.3)]",
+                "bg-[rgba(0,0,0,.4)] hover:border-[rgba(0,0,0,.4)] hover:bg-[hsla(0,0%,100%,.4)]",
+                {
+                  "!border-[rgba(0,0,0,.4)] !bg-[hsla(0,0%,100%,.4)]": index === current,
+                },
+              )}
+              onClick={() => carouselRef.current?.to(index)}
+            />
+          </li>
         ))}
       </ul>
     </>

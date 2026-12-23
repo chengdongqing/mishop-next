@@ -1,19 +1,12 @@
-import { redis } from "@/lib/redis";
-import dotenv from "dotenv";
+import { createSubscriber } from "@/infrastructure/redis";
+import { loadEnvironment, onShutdown } from "./runtime";
 import { createServer } from "http";
-import fs from "node:fs";
 import { Server } from "socket.io";
-
-if (fs.existsSync(".env.local")) {
-  dotenv.config({ path: ".env.local" });
-} else {
-  dotenv.config();
-}
-
+loadEnvironment();
+const redis = createSubscriber();
 const server = createServer();
 const io = new Server(server, { cors: { origin: "*" } });
 
-void redis.subscribe("order_paid");
 redis.on("message", (channel, orderId) => {
   if (channel === "order_paid") {
     // 通知客户端
@@ -28,6 +21,19 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(3001, () => {
-  console.log("🚀 IO Socket 启动完成...");
+onShutdown(async () => {
+  redis.disconnect();
+  await io.close();
 });
+void redis
+  .subscribe("order_paid")
+  .then(() => {
+    server.listen(3001, () => {
+      console.log("🚀 IO Socket 启动完成...");
+    });
+  })
+  .catch((error) => {
+    console.error("订单通知订阅失败", error);
+    redis.disconnect();
+    process.exitCode = 1;
+  });

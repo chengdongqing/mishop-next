@@ -73,10 +73,10 @@
 ## 🏗️ 技术栈
 
 | 类别     | 技术栈                   |
-| -------- | ------------------------ | --- |
+| -------- | ------------------------ |
 | 前端框架 | Next.js 16+ (App Router) |
 | 前端库   | React 19                 |
-| 样式     | Tailwind CSS, Motion     |     |
+| 样式     | Tailwind CSS, Motion     |
 | 数据库   | MySQL + Drizzle ORM      |
 | 消息队列 | Redis + BullMQ           |
 | 实时通信 | WebSocket                |
@@ -126,8 +126,8 @@ irm https://vite.plus/ps1 | iex
 DATABASE_URL=mysql://root:yourpassword@localhost:3306/mishop
 REDIS_URL=redis://localhost:6379
 
-AUTH_SECRET=N43vXS1P9zIWLeU24pjIPusmY99LqmAFcYS9RqiL7w8=
-AUTH_TRUST_HOST=http://localhost:3000
+AUTH_SECRET=替换为下方命令生成的独立随机密钥
+AUTH_URL=http://localhost:3000
 
 PAYMENT_TIMEOUT=30
 ```
@@ -138,7 +138,8 @@ PAYMENT_TIMEOUT=30
 # macOS / Linux
 openssl rand -base64 32
 
-# Windows 用户可访问：https://generate-secret.vercel.app/32
+# Windows、macOS 或 Linux 也可以使用 Node.js
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
 ### 4. 使用 Docker 启动 MySQL 和 Redis（可选）
@@ -166,7 +167,13 @@ vp run dev
 vp run dev:all
 ```
 
-### 6.数据库初始化
+### 6. 数据库初始化与认证升级
+
+**已有数据库**请先备份，在部署新代码前执行一次 [会话版本迁移](./migrations/001-user-session-version.sql)。迁移不改动密码。升级后旧会话全部失效，需要重新登录。如果曾使用 README 中的示例密钥，请生成并配置自己的密钥。部署时将 AUTH_URL 改为实际站点地址。
+
+本项目尚未接入短信和邮件服务商。开发环境的验证码显示在服务端终端。生产环境不会打印或模拟发送验证码，依赖验证码的注册、登录、重置密码和换绑功能需接入发送服务后启用。已有账号可使用密码登录。
+
+**仅对全新的本地开发库执行下列步骤。** 若已有数据，请勿访问 /seed，该操作会删除并重建表。
 
 1. 手动创建数据库，并命名为`mishop`
 

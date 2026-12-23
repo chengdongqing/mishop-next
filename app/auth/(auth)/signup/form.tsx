@@ -50,7 +50,7 @@ export default function SignUpForm() {
         aria-describedby="verification-code-error"
         onSend={async () => {
           if (phone.current.trim()) {
-            const res = await sendSmsVerificationCode(phone.current);
+            const res = await sendSmsVerificationCode(phone.current, "signup");
             if (!res.success) {
               throw new Error(res.message);
             }

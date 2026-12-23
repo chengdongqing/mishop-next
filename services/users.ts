@@ -1,10 +1,11 @@
 "use server";
+import { currentUserId, requireUserId } from "@/modules/auth/session";
 
-import { AccountTypes } from "@/app/account/(home)/account-modify";
-import { auth, signOut } from "@/auth";
+import type { AccountTypes } from "@/app/account/(home)/account-modify";
+import { signOut } from "@/auth";
 import { OrderStatus } from "@/enums/order";
 import { GenderType } from "@/enums/user";
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import {
   EMAIL_REGEX,
   PASSWORD_REGEX,
@@ -14,15 +15,13 @@ import {
 } from "@/lib/regex";
 import { Result } from "@/lib/result";
 import { cartItems, favoriteProducts, orders, shippingAddresses, users } from "@/lib/schema";
-import { getUserId, maskEmail, maskPhone } from "@/lib/utils";
-import {
-  verifyEmailVerificationCode,
-  verifySmsVerificationCode,
-} from "@/services/verification-code";
+import { maskEmail, maskPhone } from "@/lib/utils";
+import { consumeCode } from "@/modules/auth/verification-code";
+import { phone, email } from "@/modules/auth/schemas";
 import { ActionState } from "@/types/common";
 import { User } from "@/types/user";
 import bcrypt from "bcryptjs";
-import { and, eq, notInArray, or } from "drizzle-orm";
+import { and, eq, notInArray, or, sql } from "drizzle-orm";
 import { unlink } from "fs/promises";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -33,14 +32,14 @@ import { z } from "zod";
  * 获取当前登录的用户信息
  */
 export async function getUserInfo(): Promise<User | null> {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!session || !userId) {
+  const userId = await currentUserId();
+  if (!userId) {
     return null;
   }
 
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, Number(userId)),
+  const user = await getDatabase().query.users.findFirst({
+    columns: { id: true, phone: true, email: true, name: true, avatarUrl: true, gender: true },
+    where: eq(users.id, userId),
   });
   if (!user) {
     return null;
@@ -70,7 +69,7 @@ export async function modifyProfile(
   _: ModifyProfileState,
   formData: FormData,
 ): Promise<ModifyProfileState> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   const name = formData.get("name") as string;
   const gender = formData.get("gender") as GenderType;
@@ -84,7 +83,7 @@ export async function modifyProfile(
   }
 
   // 查询旧数据
-  const userInfo = await db.query.users.findFirst({
+  const userInfo = await getDatabase().query.users.findFirst({
     columns: {
       avatarUrl: true,
     },
@@ -93,7 +92,7 @@ export async function modifyProfile(
   const oldAvatar = userInfo && avatarUrl !== userInfo.avatarUrl ? userInfo.avatarUrl : null;
 
   // 执行更新
-  await db
+  await getDatabase()
     .update(users)
     .set({
       name,
@@ -124,7 +123,7 @@ export async function checkAccountBeforeModify(
   _: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await getUserId();
+  await requireUserId();
 
   const type = formData.get("type") as AccountTypes;
   const account = formData.get("account") as string;
@@ -164,7 +163,7 @@ export async function checkAccountBeforeModify(
  * 修改账号
  */
 export async function modifyAccount(_: ActionState, formData: FormData): Promise<ActionState> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   const type = formData.get("type") as AccountTypes;
   const account = formData.get("account") as string;
@@ -179,9 +178,12 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
   }
 
   // 校验验证码
-  const verified = await (
-    type === "phoneNumber" ? verifySmsVerificationCode : verifyEmailVerificationCode
-  )(account, verificationCode);
+  if (
+    (type !== "phoneNumber" && type !== "email") ||
+    !(type === "phoneNumber" ? phone : email).safeParse(account).success
+  )
+    return { success: false, message: "账号格式错误" };
+  const verified = await consumeCode(account, `change-${userId}`, verificationCode);
   if (!verified) {
     return {
       success: false,
@@ -199,7 +201,7 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
   }
 
   // 执行修改
-  await db
+  await getDatabase()
     .update(users)
     .set({
       phone: type === "phoneNumber" ? account : undefined,
@@ -218,12 +220,16 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
  * 账号是否存在
  */
 async function accountExists(account: string) {
-  const count = await db.$count(users, or(eq(users.phone, account), eq(users.email, account)));
+  const count = await getDatabase().$count(
+    users,
+    or(eq(users.phone, account), eq(users.email, account)),
+  );
   return !!count;
 }
 
 const modifyPasswordSchema = z
   .object({
+    currentPassword: z.string().min(1, "请输入当前密码").max(72),
     password: z.string().regex(PASSWORD_REGEX, "密码必须是 6-20 位字母和数字组合"),
     confirmPassword: z.string(),
   })
@@ -233,6 +239,7 @@ const modifyPasswordSchema = z
   });
 
 type ModifyPasswordState = ActionState<{
+  currentPassword?: string[];
   password?: string[];
   confirmPassword?: string[];
 }>;
@@ -244,10 +251,11 @@ export async function modifyPassword(
   _: ModifyPasswordState,
   formData: FormData,
 ): Promise<ModifyPasswordState> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 校验密码格式
   const validatedFields = modifyPasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
   });
@@ -257,28 +265,30 @@ export async function modifyPassword(
     };
   }
 
-  const { password } = validatedFields.data;
-  // 计算密码哈希
-  const hashedPassword = bcrypt.hashSync(password, 10);
-
-  // 执行修改
-  await db
+  const { password, currentPassword } = validatedFields.data;
+  const account = await getDatabase().query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: { password: true, sessionVersion: true },
+  });
+  if (!account || !(await bcrypt.compare(currentPassword, account.password)))
+    return { errors: { currentPassword: ["当前密码错误"] } };
+  const [result] = await getDatabase()
     .update(users)
     .set({
-      password: hashedPassword,
+      password: await bcrypt.hash(password, 10),
+      sessionVersion: sql`${users.sessionVersion}+1`,
     })
-    .where(eq(users.id, userId));
-
-  return {
-    success: true,
-  };
+    .where(and(eq(users.id, userId), eq(users.sessionVersion, account.sessionVersion)));
+  if (!result.affectedRows) return { errors: { currentPassword: ["登录状态已变化，请重新登录"] } };
+  await signOut({ redirect: false });
+  return { success: true };
 }
 
 /**
  * 统计用户数量
  */
 export async function countStats() {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 查询待支付的订单数量
   const pendingPaymentCountPromise = countOrderByStatus(userId, OrderStatus.PENDING_PAYMENT);
@@ -287,7 +297,10 @@ export async function countStats() {
   // 查询待评价的订单数量
   const pendingReviewCountPromise = countOrderByStatus(userId, OrderStatus.COMPLETED);
   // 查询喜欢的商品数量
-  const favoriteCountPromise = db.$count(favoriteProducts, eq(favoriteProducts.userId, userId));
+  const favoriteCountPromise = getDatabase().$count(
+    favoriteProducts,
+    eq(favoriteProducts.userId, userId),
+  );
 
   const [pendingPaymentCount, pendingDeliveryCount, pendingReviewCount, favoriteCount] =
     await Promise.all([
@@ -306,17 +319,17 @@ export async function countStats() {
 }
 
 function countOrderByStatus(userId: number, status: OrderStatus) {
-  return db.$count(orders, and(eq(orders.userId, userId), eq(orders.status, status)));
+  return getDatabase().$count(orders, and(eq(orders.userId, userId), eq(orders.status, status)));
 }
 
 /**
  * 注销账号
  */
 export async function deleteUser() {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 查询是否有进行中的订单
-  const exist = !!(await db.query.orders.findFirst({
+  const exist = !!(await getDatabase().query.orders.findFirst({
     where: and(
       eq(orders.userId, userId),
       notInArray(orders.status, [OrderStatus.COMPLETED, OrderStatus.CANCELED]),
@@ -327,7 +340,7 @@ export async function deleteUser() {
   }
 
   // 尽可能删除用户的个人数据
-  await db.transaction(async (tx) => {
+  await getDatabase().transaction(async (tx) => {
     await tx.delete(users).where(eq(users.id, userId));
     await tx.delete(cartItems).where(eq(cartItems.userId, userId));
     await tx.delete(shippingAddresses).where(eq(shippingAddresses.userId, userId));

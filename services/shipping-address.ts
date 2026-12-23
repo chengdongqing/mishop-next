@@ -1,9 +1,10 @@
 "use server";
+import { requireUserId } from "@/modules/auth/session";
 
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { PHONE_REGEX, USERNAME_REGEX } from "@/lib/regex";
 import { shippingAddresses } from "@/lib/schema";
-import { getUserId, maskPhone } from "@/lib/utils";
+import { maskPhone } from "@/lib/utils";
 import { ActionState } from "@/types/common";
 import { CityItem, ShippingAddress } from "@/types/user";
 import { and, eq } from "drizzle-orm";
@@ -15,9 +16,9 @@ import { z } from "zod";
  * 查询收货地址
  */
 export async function findShippingAddresses(): Promise<ShippingAddress[]> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
-  const addresses = await db
+  const addresses = await getDatabase()
     .select()
     .from(shippingAddresses)
     .where(eq(shippingAddresses.userId, userId));
@@ -73,11 +74,11 @@ export async function submitShippingAddress(
 
   const { id, recipientName, recipientPhone, city, address, label } = validatedFields.data;
 
-  const userId = await getUserId();
+  const userId = await requireUserId();
   const parsedCity = JSON.parse(city) as CityItem[];
 
   if (id) {
-    await db
+    await getDatabase()
       .update(shippingAddresses)
       .set({
         recipientName,
@@ -88,7 +89,7 @@ export async function submitShippingAddress(
       })
       .where(and(eq(shippingAddresses.id, Number(id)), eq(shippingAddresses.userId, userId)));
   } else {
-    await db.insert(shippingAddresses).values({
+    await getDatabase().insert(shippingAddresses).values({
       userId,
       recipientName,
       recipientPhone,
@@ -109,9 +110,9 @@ export async function submitShippingAddress(
  * 删除收货地址
  */
 export async function deleteShippingAddress(id: number) {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
-  await db
+  await getDatabase()
     .delete(shippingAddresses)
     .where(and(eq(shippingAddresses.id, id), eq(shippingAddresses.userId, userId)));
 

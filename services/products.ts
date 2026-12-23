@@ -1,7 +1,7 @@
 "use server";
 
 import { ProductOrderBy } from "@/enums/product";
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import {
   productCategories,
   productLabelRelations,
@@ -32,7 +32,7 @@ export async function searchProducts(
   const conditions = getSearchConditions(request);
 
   // 查询总数量
-  const totalQuery = await db
+  const totalQuery = await getDatabase()
     .select({
       id: products.id,
     })
@@ -50,7 +50,7 @@ export async function searchProducts(
   const orderBy = getOrderBy(request.orderBy);
 
   // 查询商品数据
-  const list = await db
+  const list = await getDatabase()
     .select({
       id: products.id,
       name: products.name,
@@ -124,7 +124,7 @@ function getOrderBy(orderBy?: ProductOrderBy) {
 }
 
 export async function findProductCategories(parentId: number = 0) {
-  return db
+  return getDatabase()
     .select({
       id: productCategories.id,
       name: productCategories.name,
@@ -134,7 +134,7 @@ export async function findProductCategories(parentId: number = 0) {
 }
 
 export async function findProductLabels(categoryId: number) {
-  return db
+  return getDatabase()
     .select({
       id: productLabels.id,
       name: productLabels.name,
@@ -144,7 +144,7 @@ export async function findProductLabels(categoryId: number) {
 }
 
 export async function findHotProductNames(limits = 10) {
-  const res = await db
+  const res = await getDatabase()
     .select({ name: products.name })
     .from(products)
     .where(eq(products.enabled, true))
@@ -155,7 +155,7 @@ export async function findHotProductNames(limits = 10) {
 }
 
 export async function findRecommendedProducts(limits: number = 10): Promise<RecommendedProduct[]> {
-  return db
+  return getDatabase()
     .select({
       productId: products.id,
       productSlug: products.slug,
@@ -188,7 +188,7 @@ export const findProductDetails = cache(async (idOrSlug: string): Promise<Detail
   }
   filters.push(eq(products.enabled, true));
 
-  const res = await db.query.products.findFirst({
+  const res = await getDatabase().query.products.findFirst({
     where: (_, { and }) => and(...filters),
     with: {
       skus: true,

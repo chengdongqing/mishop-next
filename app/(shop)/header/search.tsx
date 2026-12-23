@@ -26,6 +26,7 @@ export default function Search({ hotNamesPromise }: { hotNamesPromise: Promise<s
     <form action={searchAction} className={"group relative ml-auto flex h-[50px] w-[296px]"}>
       <input
         name="q"
+        aria-label="搜索商品"
         autoComplete="off"
         placeholder={placeholder}
         defaultValue={searchParams.get("q")?.toString()}
@@ -41,6 +42,7 @@ export default function Search({ hotNamesPromise }: { hotNamesPromise: Promise<s
       />
       <button
         type="submit"
+        aria-label="搜索"
         className={clsx(
           "border-primary ml-[-1px] flex h-full w-[50px] cursor-pointer items-center justify-center border-1 duration-200",
           "group-hover:border-[#b0b0b0] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white",
@@ -87,24 +89,11 @@ function RecommendedList({ keywords }: { keywords: string[] }) {
 }
 
 function usePlaceholderInterval(keywords: string[], interval: number = 5000) {
-  const [placeholder, setPlaceholder] = useState("");
-
+  const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (keywords.length === 0) return; // 如果 keywords 为空，直接返回，不做任何处理
-
-    let index = 0;
-    setPlaceholder(keywords[index]); // 初始化时显示第一个关键词
-
-    if (keywords.length === 1) return; // 只有一个时将不往下执行
-    index++;
-
-    const intervalId = setInterval(() => {
-      setPlaceholder(keywords[index]);
-      index = (index + 1) % keywords.length;
-    }, interval);
-
-    return () => clearInterval(intervalId); // 清除定时器
-  }, [keywords, interval]);
-
-  return placeholder;
+    if (keywords.length < 2) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % keywords.length), interval);
+    return () => clearInterval(timer);
+  }, [keywords.length, interval]);
+  return keywords[index] ?? keywords[0] ?? "搜索商品";
 }

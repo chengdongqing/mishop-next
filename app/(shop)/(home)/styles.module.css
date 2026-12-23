@@ -55,70 +55,31 @@
 .brick {
   width: var(--width-primary);
   margin-inline: auto;
-  margin-bottom: 14px;
+  margin-bottom: var(--grid-gap);
 
-  .header {
-    height: 58px;
+  .tabs {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    .title {
-      font-size: 22px;
-      color: #333;
-    }
-
-    .more {
-      .more_link {
-        display: flex;
-        align-items: center;
-        color: #424242;
-        font-size: 16px;
-        font-weight: 200;
-        transition: 0.4s;
-
-        &:hover {
-          color: var(--color-primary);
-
-          .icon {
-            background-color: var(--color-primary);
-          }
-        }
-
-        .icon {
-          color: #fff;
-          margin-left: 8px;
-          transition: 0.4s;
-          width: 20px;
-          height: 20px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 50%;
-          background-color: #b0b0b0;
-        }
-      }
-
-      .tabs {
-        display: flex;
-
-        .tab_item {
-          font-size: 16px;
-          font-weight: 200;
-          color: #424242;
-          margin-left: 30px;
-          cursor: pointer;
-          line-height: 24px;
-
-          &.active {
-            color: var(--color-primary);
-            border-bottom: 2px solid var(--color-primary);
-          }
-        }
-      }
-    }
+    gap: 30px;
+    max-width: 100%;
+    overflow-x: auto;
   }
-
+  .tabs button {
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--color-text-secondary);
+    padding: 6px 0;
+    border-bottom: 2px solid transparent;
+    font-size: 16px;
+  }
+  .tabs button[aria-pressed="true"] {
+    color: var(--color-primary);
+    border-color: currentColor;
+  }
+  .stack {
+    display: grid;
+    gap: var(--grid-gap);
+    grid-template-rows: repeat(2, 1fr);
+  }
   .banners {
     width: 234px;
     height: 614px;
@@ -127,7 +88,7 @@
 
     .banner_item {
       flex: 1;
-      margin-bottom: 14px;
+      margin-bottom: var(--grid-gap);
       transition: 0.2s linear;
 
       &:last-child {
@@ -135,7 +96,7 @@
       }
 
       &:hover {
-        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        box-shadow: var(--shadow-card);
         transform: translate3d(0, -2px, 0);
       }
 
@@ -151,11 +112,12 @@
     margin-left: 14px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: var(--grid-gap);
 
     .product_item {
+      min-width: 0;
       height: 300px;
-      background-color: #fff;
+      background-color: var(--color-bg);
       text-align: center;
       transition: 0.2s linear;
 
@@ -204,7 +166,7 @@
       }
 
       &:hover {
-        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        box-shadow: var(--shadow-card);
         transform: translate3d(0, -2px, 0);
       }
 
@@ -218,14 +180,14 @@
       }
 
       .label {
-        color: #333;
+        color: var(--color-text-primary);
         font-size: 14px;
         margin: 0 auto 2px;
         max-width: 200px;
       }
 
       .description {
-        color: #b0b0b0;
+        color: var(--color-text-muted);
         font-size: 12px;
         margin: 0 auto 10px;
         max-width: 200px;
@@ -236,7 +198,7 @@
         font-size: 14px;
 
         &.original {
-          color: #b0b0b0;
+          color: var(--color-text-muted);
           text-decoration: line-through;
         }
       }

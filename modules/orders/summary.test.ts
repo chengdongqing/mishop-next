@@ -1,0 +1,25 @@
+import { expect, it } from "vite-plus/test";
+import { calcOrderSummary } from "./summary";
+
+it("空订单的金额和件数均为零", () => {
+  expect(calcOrderSummary([])).toEqual({
+    productsCount: 0,
+    productsAmount: "0",
+    shippingFee: "0",
+    discountAmount: "0",
+    payableAmount: "0",
+  });
+});
+it("按数量累计多种商品，保留十进制精度", () => {
+  expect(
+    calcOrderSummary([
+      { price: "0.10", quantity: 3 },
+      { price: "19.99", quantity: 2 },
+    ]),
+  ).toMatchObject({ productsCount: 5, productsAmount: "40.28", payableAmount: "40.28" });
+});
+it("金额超过安全整数时仍保留分位", () => {
+  expect(calcOrderSummary([{ price: "9007199254740993.01", quantity: 1 }]).payableAmount).toBe(
+    "9007199254740993.01",
+  );
+});

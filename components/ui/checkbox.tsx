@@ -37,14 +37,16 @@ export default function Checkbox({
         )}
       >
         <input
-          key={Date.now()}
+          ref={(element) => {
+            if (element) element.indeterminate = !!indeterminate;
+          }}
           name={name}
           value={value}
           type="checkbox"
           checked={checked}
           required={required}
           disabled={disabled}
-          className={"absolute top-0 left-0 h-4.5 w-4.5 opacity-0"}
+          className={"peer absolute top-0 left-0 h-4.5 w-4.5 opacity-0"}
           onChange={(e) => {
             const { checked } = e.target;
             setInnerChecked(checked);
@@ -53,7 +55,7 @@ export default function Checkbox({
         />
         <span
           className={clsx(
-            "z-1 flex h-4.5 w-4.5 items-center justify-center rounded-xs border-1 text-white duration-200",
+            "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)] z-1 flex h-4.5 w-4.5 items-center justify-center rounded-xs border-1 text-white duration-200",
             checked || indeterminate
               ? "border-[var(--color-primary)] bg-[var(--color-primary)]"
               : "border-primary bg-[var(--color-bg)] dark:!border-[#333] dark:bg-[#333]",
@@ -72,7 +74,7 @@ export default function Checkbox({
         {!!children && (
           <span
             className={clsx(
-              "text-sm text-[#424242]",
+              "text-sm text-[var(--color-text-secondary)]",
               !disabled && "group-hover:text-[var(--color-primary)]",
             )}
           >

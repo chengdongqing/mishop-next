@@ -1,16 +1,13 @@
 import { auth } from "@/auth";
-
-const protectedRoutes: string[] = ["/cart/checkout", "/account", "/orders", "/user"];
+import { NextResponse } from "next/server";
 
 export const proxy = auth((req) => {
-  const pathname = req.nextUrl.pathname;
-  const isProtected = protectedRoutes.some((path) => pathname.startsWith(path));
-
-  if (isProtected && !req.auth) {
-    return Response.redirect(new URL("/auth/signin", req.nextUrl.origin));
+  if (!req.auth?.user?.id) {
+    const url = new URL("/auth/signin", req.nextUrl.origin);
+    url.searchParams.set("callback", req.nextUrl.pathname + req.nextUrl.search);
+    return NextResponse.redirect(url);
   }
 });
-
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"], // 匹配所有的页面访问
+  matcher: ["/cart/checkout/:path*", "/account/:path*", "/orders/:path*", "/user/:path*"],
 };

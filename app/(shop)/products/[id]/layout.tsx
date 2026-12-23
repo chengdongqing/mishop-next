@@ -1,7 +1,7 @@
 import { ProductProvider } from "@/contexts/product-context";
 import { findProductDetails } from "@/services/products";
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { PropsWithChildren } from "react";
 import Links from "./links";
 
@@ -36,7 +36,7 @@ export default async function ProductsLayout({
   const product = await findProductDetails(id);
 
   if (!product) {
-    redirect("/404");
+    notFound();
   }
 
   return (
@@ -46,8 +46,8 @@ export default async function ProductsLayout({
           "border-primary sticky top-0 z-10 border-t-1 border-b-1 bg-[var(--color-bg)] shadow-[0_5px_5px_#00000012]"
         }
       >
-        <div className={"w-primary flex h-[65] items-center justify-between"}>
-          <h2 className={"text-lg text-[#424242]"}>{product.name}</h2>
+        <div className={"w-primary flex items-center justify-between h-[65px]"}>
+          <h2 className={"font-medium text-[var(--color-text-primary)] text-lg"}>{product.name}</h2>
           <Links product={product} />
         </div>
       </div>

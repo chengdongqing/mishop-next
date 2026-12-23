@@ -1,4 +1,4 @@
-import { Metadata, type Viewport } from "next";
+import { Metadata } from "next";
 import Image from "next/image";
 import { PropsWithChildren } from "react";
 import Footer from "./footer";
@@ -11,18 +11,14 @@ export const metadata: Metadata = {
     "小米帐号，小米账号，小米注册，注册，Mi Account，Xiaomi Account，Sign in，小米，帐号，账号，小米账户，小米帐户，登录，登陆，安全令牌，动态口令，小米注册，找回密码",
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-};
-
 export default function AuthLayout({ children }: PropsWithChildren) {
   return (
     <div className={"flex min-h-screen"}>
       <SideBar />
-      <div className={"relative flex flex-1 flex-col"}>
+      <div className={"relative flex min-w-0 flex-1 flex-col"}>
         <Header />
         <div className={"flex flex-1 items-center justify-center"}>
-          <div className={"my-[80] min-h-[570]"}>
+          <div className={"my-20 w-[450px] min-h-[570px]"}>
             <MainCard>{children}</MainCard>
           </div>
         </div>
@@ -44,7 +40,7 @@ function SideBar() {
         height={1800}
         unoptimized
         priority
-        className={"min-h-screen w-[375] object-cover max-lg:w-[200] max-md:hidden"}
+        className={"min-h-screen w-[375] object-cover"}
       />
     </aside>
   );

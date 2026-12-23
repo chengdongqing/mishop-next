@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import {
   productCategoriesData,
   productLabelRelationsData,
@@ -18,21 +18,23 @@ import {
 
 export async function seedProducts() {
   // 删除表
-  await db.execute("drop table if exists mishop.products;");
+  await getDatabase().execute("drop table if exists mishop.products;");
 
   // 创建表
-  await db.execute(createTableSql);
+  await getDatabase().execute(createTableSql);
 
   // 插入数据
-  await db.insert(products).values(
-    productsData.map((product, index) => ({
-      ...product,
-      categoryId: product.categoryId!,
-      price: product.price.toString(),
-      originalPrice: product.originalPrice?.toString(),
-      sortNo: index + 1,
-    })),
-  );
+  await getDatabase()
+    .insert(products)
+    .values(
+      productsData.map((product, index) => ({
+        ...product,
+        categoryId: product.categoryId!,
+        price: product.price.toString(),
+        originalPrice: product.originalPrice?.toString(),
+        sortNo: index + 1,
+      })),
+    );
 }
 
 const createTableSql = `
@@ -62,19 +64,21 @@ const createTableSql = `
 
 export async function seedProductSkus() {
   // 删除表
-  await db.execute("drop table if exists mishop.product_skus;");
+  await getDatabase().execute("drop table if exists mishop.product_skus;");
 
   // 创建表
-  await db.execute(createProductSkuTableSql);
+  await getDatabase().execute(createProductSkuTableSql);
 
   // 插入数据
-  await db.insert(productSkus).values(
-    productSkusData.map((sku) => ({
-      ...sku,
-      price: sku.price.toString(),
-      originalPrice: sku.originalPrice?.toString(),
-    })),
-  );
+  await getDatabase()
+    .insert(productSkus)
+    .values(
+      productSkusData.map((sku) => ({
+        ...sku,
+        price: sku.price.toString(),
+        originalPrice: sku.originalPrice?.toString(),
+      })),
+    );
 }
 
 const createProductSkuTableSql = `
@@ -99,10 +103,10 @@ const createProductSkuTableSql = `
 
 export async function seedProductCategories() {
   // 删除表
-  await db.execute("drop table if exists mishop.product_categories;");
+  await getDatabase().execute("drop table if exists mishop.product_categories;");
 
   // 创建表
-  await db.execute(createCategoryTableSql);
+  await getDatabase().execute(createCategoryTableSql);
 
   // 插入数据
   const values = productCategoriesData.reduce(
@@ -136,7 +140,7 @@ export async function seedProductCategories() {
     },
     [],
   );
-  await db.insert(productCategories).values(values);
+  await getDatabase().insert(productCategories).values(values);
 }
 
 const createCategoryTableSql = `
@@ -157,13 +161,13 @@ const createCategoryTableSql = `
 
 export async function seedProductLabels() {
   // 删除表
-  await db.execute("drop table if exists mishop.product_labels;");
+  await getDatabase().execute("drop table if exists mishop.product_labels;");
 
   // 创建表
-  await db.execute(createLabelTableSql);
+  await getDatabase().execute(createLabelTableSql);
 
   // 插入数据
-  await db.insert(productLabels).values(productLabelsData);
+  await getDatabase().insert(productLabels).values(productLabelsData);
 }
 
 const createLabelTableSql = `
@@ -184,13 +188,13 @@ const createLabelTableSql = `
 
 export async function seedProductLabelRelations() {
   // 删除表
-  await db.execute("drop table if exists mishop.product_label_relations;");
+  await getDatabase().execute("drop table if exists mishop.product_label_relations;");
 
   // 创建表
-  await db.execute(createProductLabelRelationTableSql);
+  await getDatabase().execute(createProductLabelRelationTableSql);
 
   // 插入数据
-  await db.insert(productLabelRelations).values(productLabelRelationsData);
+  await getDatabase().insert(productLabelRelations).values(productLabelRelationsData);
 }
 
 const createProductLabelRelationTableSql = `
@@ -210,13 +214,13 @@ const createProductLabelRelationTableSql = `
 
 export async function seedProductReviews() {
   // 删除表
-  await db.execute("drop table if exists mishop.product_reviews;");
+  await getDatabase().execute("drop table if exists mishop.product_reviews;");
 
   // 创建表
-  await db.execute(createReviewTableSql);
+  await getDatabase().execute(createReviewTableSql);
 
   // 插入数据
-  await db.insert(productReviews).values(productReviewsData);
+  await getDatabase().insert(productReviews).values(productReviewsData);
 }
 
 const createReviewTableSql = `

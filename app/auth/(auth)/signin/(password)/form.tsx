@@ -1,5 +1,6 @@
 "use client";
 
+import { loginDestination } from "@/modules/auth/redirect";
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import FormErrorTips from "@/components/ui/form-error-tips";
@@ -21,7 +22,7 @@ export default function SignInForm() {
       toast.success("登录成功！");
 
       const callback = searchParams.get("callback");
-      router.replace(callback ? decodeURIComponent(callback) : "/");
+      router.replace(loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
@@ -31,6 +32,7 @@ export default function SignInForm() {
     <form action={formAction} className={"flex flex-col gap-y-5"}>
       <Input
         name={"identifier"}
+        autoComplete="username"
         placeholder={"手机号/邮箱"}
         required
         error={!!errors?.identifier?.length}
@@ -40,6 +42,7 @@ export default function SignInForm() {
       <FormErrorTips id={"identifier-error"} errors={errors?.identifier} />
       <Input
         name={"password"}
+        autoComplete="current-password"
         placeholder={"密码"}
         type={"password"}
         required

@@ -1,9 +1,6 @@
-import { auth } from "@/auth";
 import * as fileService from "@/services/file";
 import { PageRequest } from "@/types/common";
 import { CityItem } from "@/types/user";
-import { randomInt } from "crypto";
-import { AuthError } from "next-auth";
 
 // 空值占位符
 export const EmptyValue = "--";
@@ -11,9 +8,6 @@ export const EmptyValue = "--";
 // 日期格式
 export const DateFormat = "YYYY-MM-DD";
 export const DateTimeFormat = "YYYY-MM-DD HH:mm";
-
-// 支付超时时长（分钟）
-export const PaymentTimeout = Number(process.env.PAYMENT_TIMEOUT ?? 30);
 
 /**
  * 创建商品访问地址
@@ -84,13 +78,6 @@ export function sleep(ms: number = 2000) {
 }
 
 /**
- * 生成6位数字随机数
- */
-export function generateRandomCode() {
-  return randomInt(100000, 1000000).toString();
-}
-
-/**
  * 手机号脱敏
  */
 export function maskPhone(phone: string) {
@@ -106,19 +93,6 @@ export function maskEmail(email: string) {
   const prefix = local.slice(0, 2);
   const suffix = local.slice(-2);
   return `${prefix}****${suffix}@${domain}`;
-}
-
-/**
- * 获取用户id
- * 若获取失败（如未登录等）则抛出错误
- */
-export async function getUserId() {
-  const session = await auth();
-  if (!session) {
-    throw new AuthError();
-  }
-
-  return Number(session.user?.id);
 }
 
 /**

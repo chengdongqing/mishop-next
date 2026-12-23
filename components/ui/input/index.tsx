@@ -3,7 +3,7 @@
 import { EyeIcon, EyeOffIcon } from "@/components/icons";
 import useToggle from "@/hooks/useToggle";
 import clsx from "clsx";
-import { InputHTMLAttributes, ReactNode, useRef, useState } from "react";
+import { InputHTMLAttributes, ReactNode, useId, useState } from "react";
 import styles from "./styles.module.css";
 
 export interface InputProps extends Omit<
@@ -35,7 +35,8 @@ export default function Input({
   onChange,
   ...rest
 }: InputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const generatedId = useId();
+  const inputId = rest.id ?? generatedId;
   const [focused, setFocused] = useState(false);
   const [showPwd, toggleShowPwd] = useToggle();
   const [innerValue, setInnerValue] = useState(propValue ?? defaultValue ?? "");
@@ -46,26 +47,21 @@ export default function Input({
   return (
     <div
       style={style}
-      className={clsx(
-        "dark:!bg-[#333]",
-        className,
-        styles.container,
-        focused && styles.active,
-        error && styles.error,
-      )}
+      className={clsx(className, styles.container, focused && styles.active, error && styles.error)}
     >
       {prefix}
       <input
         {...rest}
         name={name}
-        ref={inputRef}
+        id={inputId}
+        aria-invalid={error || undefined}
         value={value}
         required={required}
         readOnly={readOnly}
         disabled={disabled}
-        autoComplete={"off"}
+        autoComplete={rest.autoComplete ?? "off"}
         type={isPwdType && showPwd ? undefined : type}
-        className={clsx("dark:!text-white", styles.input, !!placeholder && styles.with_label, {
+        className={clsx(styles.input, !!placeholder && styles.with_label, {
           "cursor-pointer": clickable,
         })}
         onChange={(e) => {
@@ -77,29 +73,31 @@ export default function Input({
         onBlur={() => setFocused(false)}
       />
       {!!placeholder && (
-        <span
+        <label
+          htmlFor={inputId}
           className={clsx(
-            "rtl:right-5 dark:!text-[#aaa]",
+            "rtl:right-5",
             styles.label,
             (value || (focused && !disabled && !readOnly)) && styles.active,
           )}
-          onClick={() => {
-            inputRef.current?.focus();
-          }}
         >
           {placeholder}
-        </span>
+        </label>
       )}
       {suffix}
       {isPwdType && (
-        <div
-          className={clsx("dark:!text-[#aaa]", styles.icon_eye)}
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={showPwd ? "隐藏密码" : "显示密码"}
+          aria-pressed={showPwd}
+          className={styles.icon_eye}
           onClick={() => {
             toggleShowPwd();
           }}
         >
           {showPwd ? <EyeIcon className={"w-5"} /> : <EyeOffIcon className={"w-5"} />}
-        </div>
+        </button>
       )}
     </div>
   );

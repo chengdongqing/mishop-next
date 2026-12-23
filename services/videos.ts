@@ -1,8 +1,8 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { videos } from "@/lib/schema";
 
 export function findVideos(limit?: number) {
-  return db
+  return getDatabase()
     .select()
     .from(videos)
     .limit(limit ?? -1)

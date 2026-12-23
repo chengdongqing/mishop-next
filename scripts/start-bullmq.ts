@@ -1,3 +1,4 @@
-import "@/jobs/workers/order";
-
-console.log("🚀 Bullmq 启动完成...");
+import { startOrderWorker } from "@/jobs/workers/order";
+import { loadEnvironment, onShutdown } from "./runtime";
+loadEnvironment();
+onShutdown(startOrderWorker());

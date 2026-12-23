@@ -1,10 +1,11 @@
 "use server";
+import { requireUserId } from "@/modules/auth/session";
 
 import { OrderStatus } from "@/enums/order";
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
 import { orderItems, orderReviews, orders, productReviews } from "@/lib/schema";
-import { getUserId } from "@/lib/utils";
+
 import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -12,10 +13,10 @@ import { revalidatePath } from "next/cache";
  * 查询所有待评价的订单
  */
 export async function findPendingReviewOrders() {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 查询最后10条完成且未评价的订单
-  return db.query.orders.findMany({
+  return getDatabase().query.orders.findMany({
     columns: {
       id: true,
       orderNumber: true,
@@ -44,20 +45,20 @@ export async function findPendingReviewOrders() {
  * 查询订单评价信息
  */
 export async function findOrderReview(id: number) {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 查询订单评价信息
-  const orderReview = await db.query.orderReviews.findFirst({
+  const orderReview = await getDatabase().query.orderReviews.findFirst({
     where: and(eq(orderReviews.userId, userId), eq(orderReviews.orderId, id)),
   });
   // 查询订单商品列表
-  const orderProducts = await db.query.orderItems.findMany({
+  const orderProducts = await getDatabase().query.orderItems.findMany({
     where: eq(orderItems.orderId, id),
   });
   // 构建订单商品评价信息
   const items = await Promise.all(
     orderProducts.map(async (product) => {
-      const productReview = await db.query.productReviews.findFirst({
+      const productReview = await getDatabase().query.productReviews.findFirst({
         where: and(eq(productReviews.orderId, id), eq(productReviews.productId, product.productId)),
       });
 
@@ -95,10 +96,10 @@ export async function createOrderReview(
   orderId: number,
   request: CreateOrderReviewRequest,
 ): Promise<Result<void>> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 查询该订单是否存在
-  const order = await db.query.orders.findFirst({
+  const order = await getDatabase().query.orders.findFirst({
     where: and(eq(orders.id, orderId), eq(orders.userId, userId)),
   });
   if (!order) {
@@ -106,14 +107,14 @@ export async function createOrderReview(
   }
 
   // 查询该订单是否已评价
-  const isExisted = !!(await db.query.orderReviews.findFirst({
+  const isExisted = !!(await getDatabase().query.orderReviews.findFirst({
     where: and(eq(orderReviews.userId, userId), eq(orderReviews.orderId, orderId)),
   }));
   if (isExisted) {
     return Result.fail("该订单已评价");
   }
 
-  await db.transaction(async (tx) => {
+  await getDatabase().transaction(async (tx) => {
     // 保存评价信息
     await tx.insert(orderReviews).values({
       userId,

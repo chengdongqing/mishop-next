@@ -1,129 +1,71 @@
 "use server";
+import { requireUserId } from "@/modules/auth/session";
 
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
 import { cartItems, productSkus } from "@/lib/schema";
-import { getUserId } from "@/lib/utils";
-import { calcOrderSummary } from "@/services/orders";
+
+import { calcOrderSummary } from "@/modules/orders/summary";
 import { CartCheckout } from "@/types/cart";
 import { CartProduct } from "@/types/product";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
-import { createInsertSchema } from "drizzle-zod";
+import { CartError, cartInput, cartPatch, quantityError } from "@/modules/cart/rules";
+import { writeCart, lockCart } from "@/modules/cart/write";
 import { pick } from "lodash";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-const createCartSchema = createInsertSchema(cartItems)
-  .omit({ userId: true })
-  .extend({
-    quantity: z.number().min(1, { message: "数量必须至少为1" }),
-  });
-
-/**
- * 加入商品到购物车
- */
 export async function addToCart(product: Omit<typeof cartItems.$inferInsert, "userId">) {
-  createCartSchema.parse(product);
-  const userId = await getUserId();
-
-  // 查询sku详情
-  const sku = await db.query.productSkus.findFirst({
-    where: eq(productSkus.id, product.skuId),
+  const userId = await requireUserId();
+  const parsed = cartInput.safeParse({
+    ...product,
+    quantity: product?.quantity === undefined ? 1 : product.quantity,
   });
-  if (!sku) {
-    return Result.fail("sku不存在");
+  if (!parsed.success) return Result.fail("商品或数量无效");
+  try {
+    await writeCart(getDatabase(), userId, [parsed.data], "add");
+    return Result.ok();
+  } catch (error) {
+    if (error instanceof CartError) return Result.fail(error.message);
+    throw error;
   }
-
-  // 根据userId和skuId查询是否存在该购物车商品
-  const cartItem = await db.query.cartItems.findFirst({
-    where: and(eq(cartItems.userId, userId), eq(cartItems.skuId, product.skuId)),
-  });
-
-  // 已存在则仅更新数量
-  if (cartItem) {
-    cartItem.quantity += product.quantity ?? 1;
-    if (sku.limits && cartItem.quantity > sku.limits) {
-      return Result.fail("商品加入购物车数量超过限购数");
-    }
-    if (cartItem.quantity > sku.stocks) {
-      return Result.fail("商品库存不足");
-    }
-
-    // 更新数据库
-    await db
-      .update(cartItems)
-      .set({
-        quantity: cartItem.quantity,
-      })
-      .where(eq(cartItems.id, cartItem.id));
-  }
-  // 否则创建购物车商品
-  else {
-    if (!sku.stocks) {
-      return Result.fail("商品库存不足");
-    }
-
-    await db.insert(cartItems).values({
-      userId,
-      skuId: sku.id,
-      productId: sku.productId,
-      quantity: product.quantity ?? 1,
-    });
-  }
-
-  return Result.ok();
 }
 
-/**
- * 修改购物车商品
- */
 export async function modifyCartItem(product: {
   id: number;
   quantity?: number;
   checked?: boolean;
 }) {
-  const userId = await getUserId();
-
-  const cartItem = await db.query.cartItems.findFirst({
-    with: {
-      sku: true,
-    },
-    where: and(eq(cartItems.id, product.id), eq(cartItems.userId, userId)),
+  const userId = await requireUserId();
+  const parsed = cartPatch.safeParse(product);
+  if (!parsed.success) return Result.fail("购物车参数无效");
+  const { id, quantity, checked } = parsed.data;
+  return getDatabase().transaction(async (tx) => {
+    await lockCart(tx, userId);
+    const condition = and(eq(cartItems.id, id), eq(cartItems.userId, userId));
+    const [item] = await tx
+      .select({ skuId: cartItems.skuId })
+      .from(cartItems)
+      .where(condition)
+      .for("update");
+    if (!item) return Result.fail("该购物车商品不存在");
+    if (quantity !== undefined) {
+      const sku = await tx.query.productSkus.findFirst({ where: eq(productSkus.id, item.skuId) });
+      if (!sku) return Result.fail("商品不存在");
+      const error = quantityError(quantity, sku);
+      if (error) return Result.fail(error);
+    }
+    await tx.update(cartItems).set({ quantity, checked }).where(condition);
+    return Result.ok();
   });
-  if (!cartItem) {
-    return Result.fail("该购物车商品不存在");
-  }
-
-  if (product.quantity) {
-    cartItem.quantity = product.quantity;
-    const { sku } = cartItem;
-    if (sku.limits && cartItem.quantity > sku.limits) {
-      return Result.fail("商品加入购物车数量超过限购数");
-    }
-    if (cartItem.quantity > sku.stocks) {
-      return Result.fail("商品库存不足");
-    }
-  }
-  if (product.checked !== undefined) {
-    cartItem.checked = product.checked;
-  }
-
-  await db
-    .update(cartItems)
-    .set({
-      quantity: cartItem.quantity,
-      checked: cartItem.checked,
-    })
-    .where(eq(cartItems.id, cartItem.id));
-
-  return Result.ok();
 }
 
 export async function modifyAllChecked(checked: boolean) {
-  const userId = await getUserId();
+  z.boolean().parse(checked);
+  const userId = await requireUserId();
 
-  await db
+  await getDatabase()
     .update(cartItems)
     .set({
       checked,
@@ -135,9 +77,9 @@ export async function modifyAllChecked(checked: boolean) {
  * 获取购物车商品
  */
 export async function findCartItems(): Promise<CartProduct[]> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
-  const items = await db.query.cartItems.findMany({
+  const items = await getDatabase().query.cartItems.findMany({
     with: {
       sku: true,
       product: {
@@ -171,69 +113,42 @@ export async function findCartItems(): Promise<CartProduct[]> {
  * 从购物车移除商品
  */
 export async function removeFromCart(id: number) {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
-  await db.delete(cartItems).where(and(eq(cartItems.id, id), eq(cartItems.userId, userId)));
+  await getDatabase()
+    .delete(cartItems)
+    .where(and(eq(cartItems.id, id), eq(cartItems.userId, userId)));
 }
 
 /**
  * 删除已选商品
  */
 export async function removeSelected() {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
-  await db.delete(cartItems).where(and(eq(cartItems.userId, userId), eq(cartItems.checked, true)));
+  await getDatabase()
+    .delete(cartItems)
+    .where(and(eq(cartItems.userId, userId), eq(cartItems.checked, true)));
 }
 
 /**
  * 将购物车从本地缓存同步到数据库
  */
 export async function syncCart(products: CartProduct[]) {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
-  // 查询所有的购物车商品
-  const items = await db.select().from(cartItems).where(eq(cartItems.userId, userId));
-
-  // 新添加的商品
-  const newProducts = products
-    .filter((product) => !items.some((p1) => p1.skuId === product.skuId))
-    .map((product) => ({
-      userId,
-      ...pick(product, ["productId", "skuId", "quantity", "checked"]),
-    }));
-
-  await db.transaction(async (tx) => {
-    // 如果已存在则更新
-    await Promise.all(
-      items.map(async (item) => {
-        const product = products.find((p) => p.skuId === item.skuId);
-        if (product) {
-          await tx
-            .update(cartItems)
-            .set({
-              quantity: product.quantity ?? item.quantity,
-              checked: product.checked ?? item.checked,
-            })
-            .where(eq(cartItems.id, item.id));
-        }
-      }),
-    );
-
-    // 不存在则添加
-    if (newProducts.length) {
-      await tx.insert(cartItems).values(newProducts);
-    }
-  });
+  const items = z.array(cartInput).parse(products);
+  if (items.length) await writeCart(getDatabase(), userId, items, "sync");
 }
 
 /**
  * 购物车结算
  */
 export async function getCheckoutData(): Promise<CartCheckout> {
-  const userId = await getUserId();
+  const userId = await requireUserId();
 
   // 待结算商品
-  const items = await db.query.cartItems.findMany({
+  const items = await getDatabase().query.cartItems.findMany({
     with: {
       sku: true,
       product: {
@@ -245,32 +160,30 @@ export async function getCheckoutData(): Promise<CartCheckout> {
     },
     where: and(eq(cartItems.userId, userId), eq(cartItems.checked, true)),
   });
-  const products: CartProduct[] = items
-    .filter((item) => {
-      return (
-        // 有库存
-        item.sku.stocks >= item.quantity &&
-        // 不超过限购数量
-        (!item.sku.limits || item.quantity <= item.sku.limits)
-      );
-    })
-    .map(({ sku, product, ...item }) => ({
-      ...pick(item, ["id", "productId", "skuId", "quantity", "checked"]),
-      productName: product.name,
-      productSlug: product.slug,
-      skuName: sku.name,
-      fullName: [product.name, sku.name].join(" "),
-      pictureUrl: sku.pictureUrl,
-      price: sku.price,
-      subtotal: new Decimal(sku.price).mul(item.quantity).toString(),
-    }));
-
-  if (!products.length) {
-    redirect("/");
-  }
+  if (
+    !items.length ||
+    items.some(
+      (item) =>
+        !item.sku ||
+        !item.product ||
+        item.productId !== item.sku.productId ||
+        quantityError(item.quantity, item.sku),
+    )
+  )
+    redirect("/cart?checkout=changed");
+  const products: CartProduct[] = items.map(({ sku, product, ...item }) => ({
+    ...pick(item, ["id", "productId", "skuId", "quantity", "checked"]),
+    productName: product.name,
+    productSlug: product.slug,
+    skuName: sku.name,
+    fullName: [product.name, sku.name].join(" "),
+    pictureUrl: sku.pictureUrl,
+    price: sku.price,
+    subtotal: new Decimal(sku.price).mul(item.quantity).toString(),
+  }));
 
   // 计算订单汇总信息
-  const summary = await calcOrderSummary(products);
+  const summary = calcOrderSummary(products);
 
   return {
     products,

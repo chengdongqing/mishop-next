@@ -1,13 +1,13 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { videosData } from "@/lib/placeholder-data";
 import { videos } from "@/lib/schema";
 
 export async function seedVideos() {
   // 删除表
-  await db.execute("drop table if exists mishop.videos;");
+  await getDatabase().execute("drop table if exists mishop.videos;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table mishop.videos
       (
           id          int auto_increment primary key,
@@ -23,10 +23,12 @@ export async function seedVideos() {
   `);
 
   // 插入数据
-  await db.insert(videos).values(
-    videosData.map((video, index) => ({
-      ...video,
-      sortNo: index + 1,
-    })),
-  );
+  await getDatabase()
+    .insert(videos)
+    .values(
+      videosData.map((video, index) => ({
+        ...video,
+        sortNo: index + 1,
+      })),
+    );
 }

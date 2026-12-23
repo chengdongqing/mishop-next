@@ -27,18 +27,17 @@ export default function Button({
       {...rest}
       type={type}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={clsx(
         className,
         styles.btn,
         gray && styles.gray,
-        !!size && styles[size],
+        size === "small" && styles.small,
         outlined && styles.outlined,
         (disabled || loading) && styles.disabled,
       )}
     >
-      {!!loading && (
-        <LoadingIcon className={clsx("mr-2 text-white", size === "small" ? "w-4" : "w-6")} />
-      )}
+      {!!loading && <LoadingIcon className={clsx("mr-2", size === "small" ? "w-4" : "w-6")} />}
       {children}
     </button>
   );

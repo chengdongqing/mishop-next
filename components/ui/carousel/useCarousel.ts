@@ -50,11 +50,11 @@ export default function useCarousel({
   );
 
   const startPlay = useCallback(() => {
-    if (autoplay) {
+    if (autoplay && length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       clearInterval(timer.current);
       timer.current = setInterval(switchIndex, interval);
     }
-  }, [autoplay, interval, switchIndex]);
+  }, [autoplay, interval, switchIndex, length]);
 
   useEffect(() => {
     startPlay();

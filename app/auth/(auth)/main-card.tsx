@@ -7,11 +7,7 @@ import { PropsWithChildren } from "react";
 
 export default function MainCard({ children }: PropsWithChildren) {
   return (
-    <main
-      className={
-        "rounded-sm p-[40_45] shadow-[0_0_50px_0_hsla(0,0%,64%,.1)] md:w-[450] dark:bg-[#242424]"
-      }
-    >
+    <main className={"w-full rounded-sm p-[40_45] shadow-[var(--shadow-panel)] dark:bg-[#242424]"}>
       <PanelTab />
       <div className={"px-0.5 pt-5"}>{children}</div>
     </main>
@@ -45,9 +41,13 @@ function PanelTab() {
 function TabItem({ children, href, active }: PropsWithChildren<{ href: string; active: boolean }>) {
   return (
     <Link
+      aria-current={active ? "page" : undefined}
       replace
       href={href}
-      className={clsx("pb-1 text-[22px] duration-200", active ? "dark:text-[#ddd]" : "text-[#bbb]")}
+      className={clsx(
+        "pb-1 text-[22px] duration-200",
+        active ? "dark:text-[#ddd]" : "text-[var(--color-text-muted)]",
+      )}
       style={{ textShadow: active ? "0 0 .25px #333" : undefined }}
     >
       {children}

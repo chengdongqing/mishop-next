@@ -1,5 +1,5 @@
 import { PaymentMethod } from "@/enums/order";
-import { handlePaySuccess } from "@/services/orders";
+import { handlePaySuccess } from "@/modules/orders/payment";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {

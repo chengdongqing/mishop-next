@@ -14,6 +14,7 @@ import { seedFavoriteProducts, seedShippingAddresses, seedUsers } from "./users"
 import { seedVideos } from "./videos";
 
 export async function GET() {
+  if (process.env.NODE_ENV !== "development") return new Response(null, { status: 404 });
   try {
     await seedDatabase();
     return Response.json({ message: "Database seeded successfully" });

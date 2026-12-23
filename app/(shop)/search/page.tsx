@@ -73,8 +73,8 @@ export default async function SearchPage({
         <div className={"w-primary"}>
           <Suspense key={searchKey} fallback={<Loading className={"bg-primary h-[20vh]"} />}>
             <SearchResult searchPromise={searchPromise} />
-            <div className={"h-[80]"} />
-            <RecommendProducts />
+            <div className={"h-20"} />
+            <RecommendProducts type="grid" />
           </Suspense>
         </div>
       </section>

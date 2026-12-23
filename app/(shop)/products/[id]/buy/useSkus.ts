@@ -56,7 +56,7 @@ export default function useSkus(skus: ProductSku[]) {
       });
   }, [activeSkus, findSku, skus]);
 
-  const activeSku = useMemo(findSku, [findSku]);
+  const activeSku = useMemo(() => findSku(), [findSku]);
 
   function switchSku(name: string, value: string) {
     const attrs = skus.find((item) => {

@@ -6,13 +6,13 @@ import clsx from "clsx";
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-export default function ProductGallery() {
+export default function ProductGallery({ pictures }: { pictures: string[] }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
-  const { pictures } = useProduct();
+  const { product } = useProduct();
 
   return (
-    <div className={"relative h-[560] flex-1"}>
+    <div className={"relative mx-auto aspect-square w-[560px]"}>
       <Carousel ref={carouselRef} afterChange={setCurrent}>
         {pictures.map((url) => (
           <Image
@@ -21,8 +21,9 @@ export default function ProductGallery() {
             width={560}
             height={560}
             draggable={false}
-            alt={"product picture"}
-            className={"h-[560] w-[560]"}
+            unoptimized
+            alt={product.name}
+            className={"aspect-square w-full object-contain"}
           />
         ))}
       </Carousel>
@@ -69,15 +70,18 @@ function Pagination({
   return (
     <ul className={"absolute bottom-5 z-1 flex w-full justify-center gap-x-1"}>
       {pictures.map((url, index) => (
-        <li
-          key={url}
-          aria-label={`Go to slide ${index + 1}`}
-          className={clsx(
-            "h-[3] w-[50] cursor-pointer",
-            index === current ? "bg-[#a3a3a3]" : "bg-[#ccc]",
-          )}
-          onClick={() => onChange(index)}
-        />
+        <li key={url}>
+          <button
+            type="button"
+            aria-pressed={index === current}
+            aria-label={`显示第 ${index + 1} 张商品图片`}
+            className={clsx(
+              "h-[3px] w-[50px] cursor-pointer",
+              index === current ? "bg-[#a3a3a3]" : "bg-[#ccc]",
+            )}
+            onClick={() => onChange(index)}
+          />
+        </li>
       ))}
     </ul>
   );

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
@@ -18,7 +19,20 @@ function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => 
   return (
     <div className={"p-[20_25]"}>
       <h3 className={"text-center text-lg leading-[40px]"}>修改密码</h3>
+      <p className="text-sm text-center">修改后所有设备都需要重新登录。</p>
       <form action={formAction} className={"mt-5 flex flex-col gap-y-5"}>
+        <Input
+          name="currentPassword"
+          placeholder="输入当前密码"
+          type="password"
+          required
+          error={!!errors?.currentPassword?.length}
+          aria-describedby="current-password-error"
+        />
+        <FormErrorTips id="current-password-error" errors={errors?.currentPassword} />
+        <Link className="text-primary text-sm" href="/auth/reset-password" onClick={onCancel}>
+          忘记密码或尚未设置密码？
+        </Link>
         <Input
           name={"password"}
           placeholder={"输入新密码"}

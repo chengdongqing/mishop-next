@@ -1,17 +1,15 @@
 "use server";
 
 import * as authService from "@/auth";
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 import { EMAIL_REGEX, PASSWORD_REGEX, PHONE_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
 import { users } from "@/lib/schema";
-import { generateRandomCode } from "@/lib/utils";
-import {
-  verifyEmailVerificationCode,
-  verifySmsVerificationCode,
-} from "@/services/verification-code";
+import { consumeCode } from "@/modules/auth/verification-code";
+import { passwordLogin, smsLogin } from "@/modules/auth/schemas";
+import { CredentialsSignin } from "next-auth";
 import { ActionState } from "@/types/common";
 import bcrypt from "bcryptjs";
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -56,7 +54,7 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
   const { phone, password, verificationCode } = validatedFields.data;
 
   // 校验验证码是否正确
-  const verified = await verifySmsVerificationCode(phone, verificationCode);
+  const verified = await consumeCode(phone, "signup", verificationCode);
   if (!verified) {
     return {
       errors: {
@@ -76,11 +74,11 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
   }
 
   // 计算密码哈希
-  const hashedPassword = bcrypt.hashSync(password, 10);
+  const hashedPassword = await bcrypt.hash(password, 10);
 
   try {
     // 保存用户信息
-    await db.insert(users).values({
+    await getDatabase().insert(users).values({
       phone,
       password: hashedPassword,
     });
@@ -101,25 +99,13 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
  * 是否存在账号
  */
 async function accountExists(identifier: string) {
-  const existing = await db.query.users.findFirst({
+  const existing = await getDatabase().query.users.findFirst({
     columns: { id: true },
     where: or(eq(users.phone, identifier), eq(users.email, identifier)),
   });
 
   return !!existing;
 }
-
-const signInSchema = z.object({
-  identifier: z.string().refine(
-    (val) => {
-      return PHONE_REGEX.test(val) || EMAIL_REGEX.test(val);
-    },
-    {
-      message: "账号不存在",
-    },
-  ),
-  password: z.string().regex(PASSWORD_REGEX, "密码错误"),
-});
 
 type AuthenticateState = ActionState<{
   identifier?: string[];
@@ -131,7 +117,7 @@ type AuthenticateState = ActionState<{
  */
 export async function signIn(_: AuthenticateState, formData: FormData): Promise<AuthenticateState> {
   // 校验数据格式
-  const validatedFields = signInSchema.safeParse({
+  const validatedFields = passwordLogin.safeParse({
     identifier: formData.get("identifier"),
     password: formData.get("password"),
   });
@@ -141,59 +127,18 @@ export async function signIn(_: AuthenticateState, formData: FormData): Promise<
     };
   }
 
-  const { identifier, password } = validatedFields.data;
-
-  const isEmail = identifier.includes("@");
   try {
-    const user = await db.query.users.findFirst({
-      where: isEmail ? eq(users.email, identifier) : eq(users.phone, identifier),
-    });
-
-    if (!user) {
-      return {
-        errors: {
-          identifier: ["账号不存在"],
-        },
-      };
-    }
-
-    const passwordMatch = await bcrypt.compare(password, user.password);
-    if (!passwordMatch) {
-      return {
-        errors: {
-          password: ["密码错误"],
-        },
-      };
-    }
-
-    await authService.signIn("credentials", {
-      ...user,
+    await authService.signIn("password", {
+      ...validatedFields.data,
       redirect: false,
+      redirectTo: "/",
     });
-  } catch (e) {
-    console.error(e);
-    return {
-      success: false,
-      message: "系统错误: 登录失败",
-    };
+    return { success: true };
+  } catch (error) {
+    if (error instanceof CredentialsSignin) return { errors: { password: ["账号或密码错误"] } };
+    return { success: false, message: "登录失败，请稍后重试" };
   }
-
-  return {
-    success: true,
-  };
 }
-
-const signInByCodeSchema = z.object({
-  phone: z.string().refine(
-    (val) => {
-      return PHONE_REGEX.test(val) || EMAIL_REGEX.test(val);
-    },
-    {
-      message: "请输入正确的手机号或邮箱",
-    },
-  ),
-  verificationCode: z.string().regex(VERIFICATION_CODE_REGEX, "验证码错误"),
-});
 
 type AuthenticateByCodeState = ActionState<{
   phone?: string[];
@@ -208,7 +153,7 @@ export async function signInByCode(
   formData: FormData,
 ): Promise<AuthenticateByCodeState> {
   // 校验数据格式
-  const validatedFields = signInByCodeSchema.safeParse({
+  const validatedFields = smsLogin.safeParse({
     phone: formData.get("phone"),
     verificationCode: formData.get("verificationCode"),
   });
@@ -218,52 +163,14 @@ export async function signInByCode(
     };
   }
 
-  const { phone, verificationCode } = validatedFields.data;
-
-  // 校验验证码是否正确
-  const verified = await verifySmsVerificationCode(phone, verificationCode);
-  if (!verified) {
-    return {
-      errors: {
-        verificationCode: ["验证码错误"],
-      },
-    };
+  try {
+    await authService.signIn("sms", { ...validatedFields.data, redirect: false, redirectTo: "/" });
+    return { success: true };
+  } catch (error) {
+    if (error instanceof CredentialsSignin)
+      return { errors: { verificationCode: ["验证码错误或已过期"] } };
+    return { success: false, message: "登录失败，请稍后重试" };
   }
-
-  const user = await db.query.users.findFirst({
-    where: eq(users.phone, phone),
-  });
-  if (user) {
-    await authService.signIn("credentials", {
-      ...user,
-      redirect: false,
-    });
-  } else {
-    // 不存在则自动注册
-    try {
-      // 保存用户信息
-      const [{ insertId }] = await db.insert(users).values({
-        phone,
-        // 密码使用随机数，下次登录仅能继续通过验证码登录或重置密码
-        password: bcrypt.hashSync(generateRandomCode(), 10),
-      });
-
-      await authService.signIn("credentials", {
-        id: insertId,
-        redirect: false,
-      });
-    } catch (e) {
-      console.error(e);
-      return {
-        success: false,
-        message: "系统错误: 自动注册失败",
-      };
-    }
-  }
-
-  return {
-    success: true,
-  };
 }
 
 const resetPasswordSchema = z
@@ -329,9 +236,7 @@ export async function resetPassword(
   const { identifier, verificationCode, password } = validatedFields.data;
 
   // 验证码是否正确
-  const res = await (identifier.includes("@")
-    ? verifyEmailVerificationCode(identifier, verificationCode)
-    : verifySmsVerificationCode(identifier, verificationCode));
+  const res = await consumeCode(identifier, "reset", verificationCode);
   if (!res) {
     return {
       errors: {
@@ -352,9 +257,12 @@ export async function resetPassword(
 
   // 重置密码
   try {
-    await db
+    await getDatabase()
       .update(users)
-      .set({ password: bcrypt.hashSync(password, 10) })
+      .set({
+        password: await bcrypt.hash(password, 10),
+        sessionVersion: sql`${users.sessionVersion}+1`,
+      })
       .where(or(eq(users.phone, identifier), eq(users.email, identifier)));
   } catch (e) {
     console.error(e);

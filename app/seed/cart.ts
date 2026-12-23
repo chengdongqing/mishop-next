@@ -1,11 +1,11 @@
-import { db } from "@/lib/db";
+import { getDatabase } from "@/infrastructure/database";
 
 export async function seedCartItems() {
   // 删除表
-  await db.execute("drop table if exists mishop.cart_items;");
+  await getDatabase().execute("drop table if exists mishop.cart_items;");
 
   // 创建表
-  await db.execute(`
+  await getDatabase().execute(`
       create table mishop.cart_items
       (
           id         int auto_increment primary key,

@@ -6,7 +6,7 @@ import styles from "./styles.module.css";
 
 export default function HeroSub() {
   return (
-    <section className={"w-primary mt-4 mb-[26] flex h-[170] gap-x-3.5"}>
+    <section className={"w-primary mb-5 flex gap-[var(--grid-gap)] mt-4 h-[170px]"}>
       <Channels />
       <Suspense fallback={<PromotionsSkeleton />}>
         <Promotions />
@@ -17,7 +17,7 @@ export default function HeroSub() {
 
 function Channels() {
   return (
-    <ul className={"grid h-full w-[234] grid-cols-3 bg-[#5f5750]"}>
+    <ul className={"grid grid-cols-3 bg-[#5f5750] h-full w-[234px]"}>
       {channels.map((channel) => (
         <li key={channel.title} className={styles.channelItem}>
           <a
@@ -29,6 +29,7 @@ function Channels() {
             }
           >
             <Image
+              unoptimized
               src={channel.icon}
               alt={channel.title}
               width={24}
@@ -47,12 +48,12 @@ async function Promotions() {
   const promotions = await findBannersByType(BannerType.HOME_HERO_SUB, 3);
 
   return (
-    <ul className={"flex gap-x-3.5"}>
+    <ul className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
       {promotions.map((promo) => (
         <li
           key={promo.src}
           className={
-            "cursor-pointer duration-200 ease-linear hover:shadow-[0_15px_30px_rgba(0,0,0,.1)]"
+            "overflow-hidden cursor-pointer duration-200 ease-linear hover:shadow-[0_15px_30px_rgba(0,0,0,.1)]"
           }
         >
           <a href={promo.href} target={"_blank"} rel={"nofollow"}>
@@ -66,7 +67,7 @@ async function Promotions() {
 
 function PromotionsSkeleton() {
   return (
-    <ul className={"flex gap-x-3.5"}>
+    <ul className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
       {[...Array(3)].map((_, index) => (
         <li key={index} className={"h-[170px] w-[317px] animate-pulse bg-gray-200"} />
       ))}

@@ -12,7 +12,7 @@ import clsx from "clsx";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 export default function MiniCart() {
   const [open, setOpen] = useState(false);
@@ -48,19 +48,10 @@ export default function MiniCart() {
 }
 
 function CartPopover({ open, count }: { open: boolean; count: number }) {
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (open) {
-      setLoading(true);
-      setTimeout(() => setLoading(false), 500);
-    }
-
-    return () => setLoading(false);
-  }, [open]);
-
+  const { isLoading: loading } = useCart();
   return (
     <motion.div
+      inert={!open}
       className={
         "absolute top-full right-0 z-20 flex max-h-[500] w-[320] flex-col overflow-hidden bg-[var(--color-bg)] shadow-[0_2px_10px_rgba(0,0,0,0.15)]"
       }

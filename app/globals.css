@@ -1,6 +1,7 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(.storefront *));
 
 @layer utilities {
   .text-primary {
@@ -25,25 +26,8 @@
   }
 }
 
-:root {
-  --color-primary: #ff6700;
-  --color-error: #f04645;
-  --color-success: #83c44e;
-  --color-border: #e0e0e0;
-  --color-text-primary: #333;
-  --color-bg: #fff;
-  --color-bg-secondary: #f5f5f5;
-
-  --width-primary: 1226px;
-}
-
-:root:where(.dark, .dark *) {
-  --color-text-primary: #fffc;
-  --color-bg: #000;
-  --color-bg-secondary: #242424;
-}
-
 body {
+  min-width: var(--width-primary);
   font-size: 14px;
   color: var(--color-text-primary);
   background-color: var(--color-bg);
@@ -55,8 +39,44 @@ body {
   overflow: hidden;
 }
 
-* {
-  outline: none;
+.storefront {
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.storefront > main {
+  flex: 1;
+  min-width: 0;
+}
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+.skip-link {
+  position: fixed;
+  z-index: 999;
+  top: 12px;
+  left: 12px;
+  padding: 10px 18px;
+  background: var(--color-bg);
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 @keyframes spin {

@@ -7,7 +7,7 @@ import { useState } from "react";
 
 export default function ProductList({ products }: { products: SearchProduct[] }) {
   return (
-    <ul className={"grid grid-cols-4 gap-3.5"}>
+    <ul className={"grid grid-cols-4 gap-[var(--grid-gap)]"}>
       {products.map((product) => (
         <ProductItem key={product.id} product={product} />
       ))}
@@ -19,21 +19,19 @@ function ProductItem({ product }: { product: SearchProduct }) {
   const [currentImage, setCurrentImage] = useState(0);
 
   return (
-    <Link href={createProductUrl(product)}>
-      <li
-        className={
-          "flex cursor-pointer flex-col items-center bg-[var(--color-bg)] py-[46] duration-300 ease-linear hover:shadow-[0_5px_15px_rgba(0,0,0,0.2)]"
-        }
-      >
+    <li className="min-w-0 bg-[var(--color-bg)] p-3 text-center transition-shadow hover:shadow-[var(--shadow-card)] py-9">
+      <Link className="block" href={createProductUrl(product)}>
         <Image
           src={product.pictureUrls[currentImage]}
           alt={product.name}
           width={200}
           height={200}
           unoptimized
-          className={"mb-4 h-[200] w-[200] object-scale-down"}
+          className={"mx-auto mb-4 aspect-square w-full max-w-[200px] object-contain"}
         />
-        <div className={"text-sm text-[rgb(117,117,117)]"}>{product.name}</div>
+        <div className={"line-clamp-2 min-h-10 text-sm text-[var(--color-text-primary)]"}>
+          {product.name}
+        </div>
         <div>
           <span className={"text-primary"}>{formatAmount(product.price)}元</span>
           {product.originalPrice && product.originalPrice > product.price && (
@@ -42,13 +40,13 @@ function ProductItem({ product }: { product: SearchProduct }) {
             </span>
           )}
         </div>
-        <ProductPictures
-          urls={product.pictureUrls}
-          current={currentImage}
-          onChange={setCurrentImage}
-        />
-      </li>
-    </Link>
+      </Link>
+      <ProductPictures
+        urls={product.pictureUrls}
+        current={currentImage}
+        onChange={setCurrentImage}
+      />
+    </li>
   );
 }
 
@@ -61,24 +59,31 @@ function ProductPictures({
   current: number;
   onChange: (index: number) => void;
 }) {
+  if (urls.length < 2) return null;
   return (
-    <ul className={"mt-4 flex gap-2"}>
+    <ul className={"mt-4 flex flex-wrap justify-center gap-1.5"}>
       {urls.map((pictureUrl, index) => (
-        <li
-          key={index}
-          className={clsx(
-            "cursor-pointer border-1 duration-200",
-            index === current ? "border-[var(--color-primary)]" : "border-primary",
-          )}
-          onMouseEnter={() => onChange(index)}
-        >
-          <Image
-            src={pictureUrl}
-            alt={"thumbnail"}
-            width={36}
-            height={36}
-            className={"h-[36] w-[36] object-scale-down"}
-          />
+        <li key={index}>
+          <button
+            type="button"
+            aria-pressed={index === current}
+            aria-label={`查看图片 ${index + 1}`}
+            onClick={() => onChange(index)}
+            className={clsx(
+              "cursor-pointer border-1 duration-200",
+              index === current ? "border-[var(--color-primary)]" : "border-primary",
+            )}
+            onMouseEnter={() => onChange(index)}
+          >
+            <Image
+              src={pictureUrl}
+              unoptimized
+              alt=""
+              width={36}
+              height={36}
+              className={"size-9 object-scale-down"}
+            />
+          </button>
         </li>
       ))}
     </ul>

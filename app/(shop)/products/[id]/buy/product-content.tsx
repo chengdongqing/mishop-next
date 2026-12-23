@@ -16,76 +16,59 @@ import { CheckCircleIcon, HeartIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as SolidHeartIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import styles from "./styles.module.css";
+import ProductGallery from "./product-gallery";
 import useSkus from "./useSkus";
 
 export default function ProductContent() {
-  const { product, setPictures } = useProduct();
-  const [sku, setSku] = useState<ProductSku>();
-  const router = useRouter();
-
-  const fullName = [product.name, sku?.name].join(" ");
-
-  if (!product.skus.length) {
-    router.replace("/404");
-  }
-
+  const { product } = useProduct();
+  const selection = useSkus(product.skus);
+  const sku = selection.activeSku;
+  if (!sku) return <p className="col-span-full py-16 text-center">该商品暂无可购买的规格</p>;
+  const fullName = [product.name, sku.name].join(" ");
   return (
-    <div className={"flex-1"}>
-      <h2 className={"text-2xl text-[#212121]"}>{product.name}</h2>
-      {!!product.description && <p className={"mt-2 text-[#b0b0b0]"}>{product.description}</p>}
-      <div className={"py-3"}>
-        <span className={"text-primary text-lg"}>{formatAmount(sku?.price)}元</span>
-        {!!sku?.originalPrice && sku.originalPrice > sku.price && (
-          <span className={"ml-1.5 text-[#b0b0b0] line-through"}>
-            {formatAmount(sku.originalPrice)}元
-          </span>
+    <>
+      <ProductGallery key={sku.id} pictures={sku.gallery.length ? sku.gallery : [sku.pictureUrl]} />
+      <div className="min-w-0">
+        <h1 className={"text-2xl text-[#212121]"}>{product.name}</h1>
+        {!!product.description && (
+          <p className={"mt-2 text-[var(--color-text-muted)]"}>{product.description}</p>
         )}
+        <div className={"py-3"}>
+          <span className={"text-primary text-lg"}>{formatAmount(sku?.price)}元</span>
+          {!!sku?.originalPrice && sku.originalPrice > sku.price && (
+            <span className={"ml-1.5 text-[var(--color-text-muted)] line-through"}>
+              {formatAmount(sku.originalPrice)}元
+            </span>
+          )}
+        </div>
+        <div className={"border-primary mt-3 border-t-1"} />
+        <ProductSkus {...selection} />
+        <SelectedInfo name={fullName} amount={sku?.price} />
+        <div className={"mt-2.5 mb-5 flex gap-x-2.5"}>
+          <AddToCartButton product={product} name={fullName} sku={sku} />
+          <FavoriteButton sku={sku} />
+        </div>
+        <ServiceGuarantee />
       </div>
-      <div className={"border-primary mt-3 border-t-1"} />
-      <ProductSkus
-        skus={product.skus}
-        onChange={(sku) => {
-          setSku(sku);
-          setPictures(sku?.gallery || []);
-        }}
-      />
-      <SelectedInfo name={fullName} amount={sku?.price} />
-      <div className={"mt-2.5 mb-5 flex gap-x-2.5"}>
-        <AddToCartButton product={product} name={fullName} sku={sku!} />
-        <FavoriteButton sku={sku!} />
-      </div>
-      <ServiceGuarantee />
-    </div>
+    </>
   );
 }
-
-function ProductSkus({
-  skus,
-  onChange,
-}: {
-  skus: ProductSku[];
-  onChange: (value?: ProductSku) => void;
-}) {
-  const { categories, activeSkus, activeSku, switchSku } = useSkus(skus);
-  useEffect(() => {
-    onChange(activeSku);
-  }, [activeSku, onChange]);
-
+function ProductSkus({ categories, activeSkus, switchSku }: ReturnType<typeof useSkus>) {
   return (
     <div>
       {categories.map((item) => (
         <div key={item.name} className={"mt-[26]"}>
           <div className={"mb-3 text-lg"}>选择{item.name}</div>
           <div className={"grid grid-cols-2 gap-3"}>
-            {item.children.map((item1, index) => (
-              <div
+            {item.children.map((item1) => (
+              <button
+                type="button"
                 key={item1}
-                role="button"
-                tabIndex={index}
+                aria-pressed={activeSkus[item.name] === item1}
                 className={clsx(
-                  "flex h-[44] cursor-pointer items-center justify-center border-1 text-base duration-200 ease-in-out select-none",
+                  "flex min-h-[44px] px-2 py-1 cursor-pointer items-center justify-center border-1 text-base duration-200 ease-in-out select-none",
                   "hover:text-primary hover:border-[var(--color-primary)]",
                   activeSkus[item.name] === item1
                     ? "text-primary border-[var(--color-primary)]"
@@ -94,7 +77,7 @@ function ProductSkus({
                 onClick={() => switchSku(item.name, item1)}
               >
                 {item1}
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -105,8 +88,8 @@ function ProductSkus({
 
 function SelectedInfo({ name, amount }: { name?: string; amount?: string }) {
   return (
-    <div className={"my-[30] bg-[rgb(249,249,249)] p-[30]"}>
-      <div className={"flex justify-between text-[rgb(97,97,97)]"}>
+    <div className={"my-6 bg-[var(--color-field)] p-7"}>
+      <div className={"flex justify-between gap-2 text-[var(--color-text-secondary)]"}>
         <span>{name}</span>
         <span>{formatAmount(amount)}元</span>
       </div>
@@ -166,7 +149,7 @@ function FavoriteButton({ sku }: { sku: ProductSku }) {
   const { product } = useProduct();
   const hasLogin = !!useUserInfo();
   const [liked, setLiked] = useState(false);
-  const flag = useRef(false);
+  const [animate, setAnimate] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -190,7 +173,7 @@ function FavoriteButton({ sku }: { sku: ProductSku }) {
     startTransition(async () => {
       const res = await (!liked ? addFavoriteProduct : deleteFavoriteProduct)(sku.id);
       if (res.ok) {
-        flag.current = true;
+        setAnimate(true);
         setLiked(!liked);
       } else {
         popup.alert(res.error);
@@ -208,7 +191,7 @@ function FavoriteButton({ sku }: { sku: ProductSku }) {
       {liked ? (
         <>
           <SolidHeartIcon className={"mr-1 w-5.5 text-[var(--color-error)]"} />
-          {flag.current && (
+          {animate && (
             <SolidHeartIcon
               className={clsx("mr-1 w-[60] text-[var(--color-error)]", styles.animation)}
             />
@@ -224,7 +207,7 @@ function FavoriteButton({ sku }: { sku: ProductSku }) {
 
 function ServiceGuarantee() {
   return (
-    <div className={"mt-5 mb-2.5 flex gap-4"}>
+    <div className={"mt-5 mb-2.5 flex flex-wrap gap-4"}>
       {["7天无理由退货", "7天价格保护"].map((item) => (
         <div key={item} className={"flex items-center text-[rgb(176,176,176)]"}>
           <CheckCircleIcon className={"mr-1 w-6"} />
