@@ -7,6 +7,7 @@ import React, {
   PropsWithChildren,
   RefObject,
   useImperativeHandle,
+  useState,
 } from "react";
 import styles from "./styles.module.css";
 import useCarousel from "./useCarousel";
@@ -55,11 +56,12 @@ export default function Carousel({
   afterChange,
   beforeChange,
 }: CarouselProps) {
+  const [focusWithin, setFocusWithin] = useState(false);
   const [{ activeIndex, prevIndex, nextIndex, direction, timer }, { switchIndex, startPlay }] =
     useCarousel({
       direction: direction1,
       children,
-      autoplay,
+      autoplay: autoplay && !focusWithin,
       interval,
       circular,
       afterChange,
@@ -96,10 +98,18 @@ export default function Carousel({
         clearInterval(timer.current);
       }}
       onMouseLeave={startPlay}
+      onFocusCapture={() => {
+        clearInterval(timer.current);
+        setFocusWithin(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
+      }}
     >
       {Children.map(children, (child, index) => (
         <li
           inert={index !== activeIndex}
+          aria-hidden={index !== activeIndex}
           className={clsx(
             styles.carouselItem,
             styles[animation],

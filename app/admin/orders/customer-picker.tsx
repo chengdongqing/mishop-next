@@ -97,6 +97,7 @@ export default function CustomerPicker({
           className="mr-2 cursor-pointer rounded p-1 text-neutral-500 hover:bg-neutral-100"
           onClick={() => {
             setOpen(false);
+            trigger.current?.focus();
             onSelect();
           }}
         >
@@ -105,7 +106,7 @@ export default function CustomerPicker({
       )}
       {open && (
         <div className="absolute top-full left-0 z-30 mt-2 w-72 rounded-xl border border-neutral-200 bg-white p-3 shadow-lg">
-          <label className="flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-2 focus-within:border-[#ff6700]">
+          <label className="flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-2 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
             <MagnifyingGlassIcon className="size-4 text-neutral-500" />
             <span className="sr-only">搜索客户昵称或手机号</span>
             <input
@@ -140,6 +141,7 @@ export default function CustomerPicker({
                 className="block w-full cursor-pointer rounded-lg px-2 py-2.5 text-left text-sm hover:bg-orange-50 focus-visible:bg-orange-50"
                 onClick={() => {
                   setOpen(false);
+                  trigger.current?.focus();
                   onSelect(option);
                 }}
               >

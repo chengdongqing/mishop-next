@@ -10,21 +10,30 @@ interface Props {
 }
 
 export default function SettingItem({ icon, label, value, onClick }: Props) {
+  const row = "flex w-full items-center justify-between p-[15_20] text-left text-base";
+  const content = (
+    <>
+      <span className="flex items-center">
+        <Image src={icon} alt="" width={30} height={30} unoptimized className="size-[30]" />
+        <span className="ms-2.5">{label}</span>
+      </span>
+      <span className="flex items-center gap-x-2.5">
+        {!!value && <span dir="ltr">{value}</span>}
+        {onClick && (
+          <ChevronRightIcon aria-hidden="true" className="w-6 text-[silver] rtl:rotate-180" />
+        )}
+      </span>
+    </>
+  );
   return (
-    <li
-      className={clsx("flex items-center justify-between p-[15_20] text-base", {
-        "cursor-pointer": !!onClick,
-      })}
-      onClick={onClick}
-    >
-      <div className={"flex items-center"}>
-        <Image src={icon} alt={""} width={30} height={30} unoptimized className={"size-[30]"} />
-        <h4 className={"ms-2.5"}>{label}</h4>
-      </div>
-      <div className={"flex items-center gap-x-2.5"}>
-        {!!value && <span dir={"ltr"}>{value}</span>}
-        <ChevronRightIcon className={"w-6 text-[silver] rtl:rotate-180"} />
-      </div>
+    <li>
+      {onClick ? (
+        <button type="button" className={clsx(row, "cursor-pointer")} onClick={onClick}>
+          {content}
+        </button>
+      ) : (
+        <div className={row}>{content}</div>
+      )}
     </li>
   );
 }

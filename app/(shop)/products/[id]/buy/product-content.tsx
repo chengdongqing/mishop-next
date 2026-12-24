@@ -240,7 +240,7 @@ function ServiceGuarantee() {
   return (
     <div className={"mt-5 mb-2.5 flex flex-wrap gap-4"}>
       {["7天无理由退货", "7天价格保护"].map((item) => (
-        <div key={item} className={"flex items-center text-[rgb(176,176,176)]"}>
+        <div key={item} className={"flex items-center text-[var(--color-text-secondary)]"}>
           <CheckCircleIcon className={"mr-1 w-6"} />
           {item}
         </div>

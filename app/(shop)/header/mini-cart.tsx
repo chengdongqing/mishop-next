@@ -11,10 +11,11 @@ import clsx from "clsx";
 import { motion } from "motion/react";
 import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 export default function MiniCart() {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const { totalCount: count } = useCart();
 
   return (
@@ -31,15 +32,17 @@ export default function MiniCart() {
         }
       }}
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseLeave={(event) => {
+        if (!event.currentTarget.contains(document.activeElement)) setOpen(false);
+      }}
     >
-      <Link href={"/cart"} aria-expanded={open}>
+      <Link href={"/cart"} aria-expanded={open} aria-controls={panelId}>
         <div
           className={clsx(
             "relative z-21 flex h-full cursor-pointer items-center px-3.5",
             "hover:text-primary hover:bg-[var(--color-bg)]",
             "group-hover:bg-[var(--color-bg)] group-hover:text-[var(--color-primary)]",
-            count ? "bg-[var(--color-primary)] text-white" : "bg-[#424242]",
+            count ? "bg-[var(--action-bg)] text-white" : "bg-[#424242]",
           )}
         >
           {count ? (
@@ -51,15 +54,16 @@ export default function MiniCart() {
         </div>
       </Link>
 
-      <CartPopover open={open} count={count} />
+      <CartPopover id={panelId} open={open} count={count} />
     </li>
   );
 }
 
-function CartPopover({ open, count }: { open: boolean; count: number }) {
+function CartPopover({ id, open, count }: { id: string; open: boolean; count: number }) {
   const { isLoading: loading } = useCart();
   return (
     <motion.div
+      id={id}
       inert={!open}
       aria-hidden={!open}
       className={
@@ -169,7 +173,7 @@ function CartTotal() {
       </div>
       <Link
         href="/cart"
-        className="flex h-[40px] w-[130px] items-center justify-center bg-[var(--color-primary)] text-sm text-white transition-colors hover:bg-[var(--color-primary-hover)]"
+        className="flex h-[40px] w-[130px] items-center justify-center bg-[var(--action-bg)] text-sm text-white transition-colors hover:bg-[var(--action-hover)]"
       >
         去购物车结算
       </Link>

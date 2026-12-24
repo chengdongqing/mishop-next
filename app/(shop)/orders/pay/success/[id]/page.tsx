@@ -90,7 +90,7 @@ function DetailsPanel({ order }: { order: Order }) {
           {order.items.map((item) => (
             <Fragment key={item.id}>
               {item.productName} {item.skuName}
-              <span className={"ml-1 text-[rgb(176,176,176)]"}>x {item.quantity}</span>
+              <span className={"ml-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
               <br />
             </Fragment>
           ))}
@@ -118,7 +118,7 @@ function DetailsPanel({ order }: { order: Order }) {
 function DetailItem({ label, children }: PropsWithChildren<{ label: string }>) {
   return (
     <li className={"mb-2 flex leading-[24px]"}>
-      <span className={"text-[#b0b0b0]"}>{label}：</span>
+      <span className={"text-[var(--color-text-secondary)]"}>{label}：</span>
       <span className={"text-[#757575]"}>{children}</span>
     </li>
   );

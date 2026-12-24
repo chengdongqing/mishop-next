@@ -42,6 +42,7 @@ export default function ResetForm() {
   return (
     <form action={formAction} className={"flex flex-col gap-y-5"}>
       <Select
+        label="选择密码找回方式"
         name={"type"}
         value={type}
         options={types}

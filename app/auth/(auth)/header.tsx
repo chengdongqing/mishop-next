@@ -50,12 +50,15 @@ export default async function Header() {
   );
 }
 
-function LinkItem(props: HTMLProps<HTMLAnchorElement>) {
+function LinkItem({ children, ...props }: HTMLProps<HTMLAnchorElement>) {
   return (
     <a
       {...props}
       target={"_blank"}
-      className={"hover:text-primary font-extralight text-[#838383] duration-200"}
-    />
+      rel="noopener noreferrer"
+      className={"hover:text-primary font-extralight text-[#737373] duration-200"}
+    >
+      {children}
+    </a>
   );
 }

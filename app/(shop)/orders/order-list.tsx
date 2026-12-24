@@ -37,7 +37,7 @@ function Header({ order }: { order: Order }) {
         className={clsx(
           "mb-2 text-lg",
           [OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELED].includes(order.status)
-            ? "text-[#b0b0b0]"
+            ? "text-[var(--color-text-secondary)]"
             : "text-[var(--color-success)]",
         )}
       >

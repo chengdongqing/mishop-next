@@ -68,7 +68,11 @@ function FilteredReviews({
 
   if (!reviews.length && !isPending) {
     return (
-      <div className={"flex h-full items-center justify-center text-lg text-[#b0b0b0]"}>
+      <div
+        className={
+          "flex h-full items-center justify-center text-lg text-[var(--color-text-secondary)]"
+        }
+      >
         暂无数据
       </div>
     );
@@ -122,7 +126,9 @@ function ReviewHeader({ review }: { review: ProductReview }) {
       <div className={"flex flex-1 justify-between"}>
         <div>
           <div className={"text-base text-[#8d665a]"}>{review.user.name}</div>
-          <div className={"mt-1 text-[#b0b0b0]"}>{dayjs(review.createdAt).format(DateFormat)}</div>
+          <div className={"mt-1 text-[var(--color-text-secondary)]"}>
+            {dayjs(review.createdAt).format(DateFormat)}
+          </div>
         </div>
         <Rate
           disabled

@@ -7,7 +7,11 @@ import { PropsWithChildren } from "react";
 
 export default function MainCard({ children }: PropsWithChildren) {
   return (
-    <main className={"w-full rounded-sm p-[40_45] shadow-[var(--shadow-panel)] dark:bg-[#242424]"}>
+    <main
+      id="auth-main"
+      tabIndex={-1}
+      className={"w-full rounded-sm p-[40_45] shadow-[var(--shadow-panel)] dark:bg-[#242424]"}
+    >
       <PanelTab />
       <div className={"px-0.5 pt-5"}>{children}</div>
     </main>

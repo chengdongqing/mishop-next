@@ -105,7 +105,7 @@ function SearchBar() {
         aria-label="搜索订单"
         className={clsx(
           "-ml-[1px] flex h-[42] w-[42] cursor-pointer items-center justify-center border-1 text-[#616161]",
-          "duration-300 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white",
+          "duration-300 hover:border-[var(--color-primary)] hover:bg-[var(--action-bg)] hover:text-white",
           focused ? "border-[var(--color-primary)]" : "border-primary group-hover:border-[#b0b0b0]",
         )}
       >

@@ -73,7 +73,9 @@ export default function SignInForm() {
         }}
       />
       <FormErrorTips id={"verification-code-error"} errors={errors?.verificationCode} />
-      <span className={"text-xs text-[#999]"}>未注册的手机号验证后将自动创建小米账号</span>
+      <span className={"text-xs text-[var(--color-text-secondary)]"}>
+        未注册的手机号验证后将自动创建小米账号
+      </span>
       <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>

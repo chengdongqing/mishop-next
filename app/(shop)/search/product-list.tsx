@@ -38,7 +38,7 @@ function ProductItem({ product }: { product: SearchProduct }) {
             {formatAmount(product.price)}元{product.hasMultipleSkus && "起"}
           </span>
           {product.originalPrice && new Decimal(product.originalPrice).gt(product.price) && (
-            <span className={"ml-1 text-[rgb(176,176,176)] line-through"}>
+            <span className={"ml-1 text-[var(--color-text-secondary)] line-through"}>
               {formatAmount(product.originalPrice)}元
             </span>
           )}

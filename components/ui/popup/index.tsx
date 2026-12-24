@@ -69,13 +69,19 @@ function Popup({
     const element = dialog.current;
     if (!open || !element) return;
     setFailed(false);
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     element.showModal();
     return () => {
       clearTimeout(timer.current);
-      element.close();
+      if (element.open) element.close();
       document.body.style.overflow = overflow;
+      queueMicrotask(() => {
+        if (previousFocus?.isConnected && !document.querySelector("dialog[open]"))
+          previousFocus.focus();
+      });
     };
   }, [open]);
 

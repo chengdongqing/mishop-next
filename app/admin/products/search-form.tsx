@@ -72,7 +72,7 @@ export default function CatalogSearchForm({
           ))}
         </select>
       </label>
-      <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[#ff6700]">
+      <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
         <MagnifyingGlassIcon className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
         <span className="sr-only">搜索商品名称、编号或访问标识</span>
         <input

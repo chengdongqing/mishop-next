@@ -27,7 +27,11 @@ export default function SearchResult({
 
   if (!products.length) {
     return (
-      <div className={"flex flex-col items-center py-[10vh] text-center text-lg text-[#b0b0b0]"}>
+      <div
+        className={
+          "flex flex-col items-center py-[10vh] text-center text-lg text-[var(--color-text-secondary)]"
+        }
+      >
         <DocumentMagnifyingGlassIcon className={"mb-5 w-20"} />
         对应筛选条件下没有找到商品，换个筛选条件吧
       </div>

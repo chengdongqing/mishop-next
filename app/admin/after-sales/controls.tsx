@@ -13,7 +13,7 @@ export function AfterSaleSearch({ view }: { view: AfterSaleSearch }) {
   return (
     <Form action="/admin/after-sales" scroll={false} className="flex gap-3">
       {view.state && <input type="hidden" name="state" value={view.state} />}
-      <label className="flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 flex-1 focus-within:border-[#ff6700]">
+      <label className="flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 flex-1 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
         <MagnifyingGlassIcon aria-hidden className="size-5 text-neutral-500" />
         <span className="sr-only">订单号、售后编号或原因</span>
         <input

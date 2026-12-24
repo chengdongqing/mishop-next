@@ -58,7 +58,7 @@ function StatusLabel({ order }: { order: Order }) {
         "my-[25] text-lg",
         !["pending_payment", "canceled"].includes(order.status)
           ? "text-[var(--color-success)]"
-          : "text-[#b0b0b0]",
+          : "text-[var(--color-text-secondary)]",
       )}
     >
       {OrderStatusMap[order.status]}

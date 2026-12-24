@@ -12,13 +12,19 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 export default function CloseIcon({ size = 30, hoverable = true, ...rest }: Props) {
   return (
     <button
+      type="button"
+      aria-label="关闭"
       {...rest}
       className={clsx(styles.container, {
         [styles.hoverable]: hoverable,
       })}
       style={{ width: size, height: size }}
     >
-      {size === 30 ? <XMarkIcon className={"w-6"} /> : <XMarkIcon1 className={"w-4"} />}
+      {size === 30 ? (
+        <XMarkIcon aria-hidden="true" className={"w-6"} />
+      ) : (
+        <XMarkIcon1 aria-hidden="true" className={"w-4"} />
+      )}
     </button>
   );
 }

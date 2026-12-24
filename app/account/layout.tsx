@@ -11,6 +11,9 @@ export default async function AccountLayout({ children }: PropsWithChildren) {
   return (
     <UserInfoProvider userInfo={userInfo}>
       <div className={"flex min-h-screen flex-col"}>
+        <a href="#account-main" className="skip-link">
+          跳到主要内容
+        </a>
         <Header />
         <div
           className={
@@ -18,7 +21,13 @@ export default async function AccountLayout({ children }: PropsWithChildren) {
           }
         >
           <SideBar />
-          <main className={"flex-1 rounded-sm shadow-[0_20px_50px_6px_#a3a3a31a]"}>{children}</main>
+          <main
+            id="account-main"
+            tabIndex={-1}
+            className={"flex-1 rounded-sm shadow-[0_20px_50px_6px_#a3a3a31a]"}
+          >
+            {children}
+          </main>
           <Footer className={"!bottom-0"} />
         </div>
       </div>

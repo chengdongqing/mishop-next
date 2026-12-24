@@ -65,7 +65,7 @@ function ChatButton() {
     <button
       className={clsx(
         "text-primary mt-2 inline-flex h-[30px] w-[120px] cursor-pointer items-center justify-center border border-[var(--color-primary)] text-xs",
-        "duration-200 hover:bg-[var(--color-primary)] hover:text-white",
+        "duration-200 hover:bg-[var(--action-bg)] hover:text-white",
       )}
     >
       <ChatBubbleLeftEllipsisIcon className={"mr-1 inline w-3.5"} />

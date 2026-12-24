@@ -73,21 +73,30 @@ function PrivacyItem({
   description: string;
   onClick?: () => void;
 }) {
+  const content = (
+    <>
+      <span className="flex gap-x-2.5">
+        <Image src={icon} alt="" width={30} height={30} unoptimized className="size-[30]" />
+        <span className="text-left">
+          <span className="mb-1 block text-base text-[#666]">{label}</span>
+          <span className="block text-[var(--color-text-secondary)]">{description}</span>
+        </span>
+      </span>
+      {onClick && (
+        <ChevronRightIcon aria-hidden="true" className="w-6 text-[silver] rtl:rotate-180" />
+      )}
+    </>
+  );
+  const row = "flex w-full items-center justify-between text-left";
   return (
-    <li
-      className={clsx("m-[48_40] flex items-center justify-between", {
-        "cursor-pointer": !!onClick,
-      })}
-      onClick={onClick}
-    >
-      <div className={"flex gap-x-2.5"}>
-        <Image src={icon} alt={"icon"} width={30} height={30} unoptimized className={"size-[30]"} />
-        <div>
-          <h4 className={"mb-1 text-base text-[#666]"}>{label}</h4>
-          <p className={"text-[#999]"}>{description}</p>
-        </div>
-      </div>
-      <ChevronRightIcon className={"w-6 text-[silver] rtl:rotate-180"} />
+    <li className="m-[48_40]">
+      {onClick ? (
+        <button type="button" className={clsx(row, "cursor-pointer")} onClick={onClick}>
+          {content}
+        </button>
+      ) : (
+        <div className={row}>{content}</div>
+      )}
     </li>
   );
 }

@@ -53,8 +53,12 @@ export default function Rate({
           {Array(count)
             .fill(null)
             .map((_, index) => (
-              <div
+              <button
                 key={index}
+                type="button"
+                aria-label={`评价 ${index + 1} 星`}
+                aria-pressed={value === index + 1}
+                disabled={disabled}
                 className={clsx(
                   styles.item,
                   tempValue > index && styles.active,
@@ -74,7 +78,7 @@ export default function Rate({
                 }}
               >
                 {typeof character === "function" ? character(tempValue) : character}
-              </div>
+              </button>
             ))}
         </Space>
         {!!suffix && (

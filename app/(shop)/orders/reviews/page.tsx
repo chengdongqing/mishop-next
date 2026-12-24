@@ -66,7 +66,7 @@ function OrderItem({ order }: { order: ReviewOrder }) {
         <div className={"ml-[40] flex flex-col items-center gap-2"}>
           <Link
             href={`/orders/${order.id}`}
-            className={"text-[#b0b0b0] duration-200 hover:text-[#757575]"}
+            className={"text-[var(--color-text-secondary)] duration-200 hover:text-[#757575]"}
           >
             订单详情
           </Link>

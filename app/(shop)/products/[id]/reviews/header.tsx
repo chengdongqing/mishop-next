@@ -50,7 +50,7 @@ export default function Header({ ratingsMap, all }: Props) {
           checked={onlyWithPhotos ? Boolean(Number(onlyWithPhotos)) : false}
           onChange={(value) => handleSearch("onlyWithPhotos", value ? 1 : 0)}
         >
-          <span className={"text-[#b0b0b0]"}>只显示带图评价</span>
+          <span className={"text-[var(--color-text-secondary)]"}>只显示带图评价</span>
         </Checkbox>
       </div>
     </>
@@ -69,16 +69,20 @@ function CategoryItem({
   onClick: () => void;
 }) {
   return (
-    <li
-      className={clsx(
-        "h-[44] w-[170] cursor-pointer border-1 text-center leading-[44px] duration-200",
-        isActive
-          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-          : "bg-primary border-primary text-[#b0b0b0] hover:bg-[#eee]",
-      )}
-      onClick={onClick}
-    >
-      {label}（{value}）
+    <li>
+      <button
+        type="button"
+        aria-pressed={isActive}
+        className={clsx(
+          "h-[44] w-[170] cursor-pointer border-1 text-center leading-[44px] duration-200",
+          isActive
+            ? "border-[var(--action-bg)] bg-[var(--action-bg)] text-white"
+            : "bg-primary border-primary text-[var(--color-text-secondary)] hover:bg-[#eee]",
+        )}
+        onClick={onClick}
+      >
+        {label}（{value}）
+      </button>
     </li>
   );
 }

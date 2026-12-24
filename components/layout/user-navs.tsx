@@ -7,7 +7,7 @@ import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { motion } from "motion/react";
 import Link from "next/link";
 import useAuthCallback from "@/hooks/useAuthCallback";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { NavItem, Sep } from "./navigation-items";
 
 const menus = [
@@ -42,6 +42,7 @@ export default function UserNavs({ isCartHeader }: { isCartHeader?: boolean }) {
 
 function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const userInfo = useUserInfo()!;
 
   return (
@@ -59,11 +60,14 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
           }
         }}
         onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
+        onMouseLeave={(event) => {
+          if (!event.currentTarget.contains(document.activeElement)) setOpen(false);
+        }}
       >
         <Link
           href="/user"
           aria-expanded={open}
+          aria-controls={panelId}
           className={`relative z-13 block leading-[40px] group-hover:bg-[var(--color-bg)] group-hover:text-[#424242] focus-visible:bg-[var(--color-bg)] focus-visible:text-[#424242] ${isCartHeader ? "text-[#757575]" : ""}`}
         >
           <span className={"hover:text-primary flex w-[110] items-center justify-center"}>
@@ -75,7 +79,9 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
         </Link>
 
         <motion.div
+          id={panelId}
           inert={!open}
+          aria-hidden={!open}
           className={
             "absolute top-full right-0 left-0 z-12 overflow-hidden bg-[var(--color-bg)] text-center shadow-[0_2px_10px_rgba(0,0,0,0.15)]"
           }

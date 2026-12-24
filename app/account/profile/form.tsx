@@ -59,6 +59,7 @@ export default function ProfileForm() {
         ) : (
           <Input
             name={"name"}
+            aria-label="昵称"
             value={profile.name}
             required
             error={!!errors?.name?.length}
@@ -111,23 +112,27 @@ function EditableAvatar({
   onChange: (value: string) => void;
 }) {
   return (
-    <div
-      className={"flex cursor-pointer items-center justify-between"}
-      onClick={() =>
-        openImageCropper(async (file) => {
-          const res = await uploadFile(file);
-          if (res.ok) {
-            onChange(res.data);
-          } else {
-            popup.alert(res.error);
-          }
-        })
-      }
-    >
-      {avatar}
-      <input type={"hidden"} name={"avatarUrl"} value={value} />
-      <ChevronRightIcon className={"w-7 text-[silver]"} />
-    </div>
+    <>
+      <input type="hidden" name="avatarUrl" value={value} />
+      <button
+        type="button"
+        aria-label="更换头像"
+        className={"flex w-full cursor-pointer items-center justify-between"}
+        onClick={() =>
+          openImageCropper(async (file) => {
+            const res = await uploadFile(file);
+            if (res.ok) {
+              onChange(res.data);
+            } else {
+              popup.alert(res.error);
+            }
+          })
+        }
+      >
+        {avatar}
+        <ChevronRightIcon aria-hidden="true" className={"w-7 text-[silver]"} />
+      </button>
+    </>
   );
 }
 
@@ -139,7 +144,7 @@ function GenderRadioGroup({
   onChange: (gender: GenderType) => void;
 }) {
   return (
-    <div className={"flex gap-x-6"}>
+    <div role="group" aria-label="性别" className={"flex gap-x-6"}>
       <Radio
         name={"gender"}
         value={GenderType.MALE}

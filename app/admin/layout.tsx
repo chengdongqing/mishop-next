@@ -45,6 +45,9 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
       : [];
   return (
     <div lang="zh-CN" dir="ltr" className="storefront flex min-h-screen flex-col !bg-[#f6f7f9]">
+      <a href="#admin-main" className="skip-link">
+        跳到主要内容
+      </a>
       <header className="border-b border-neutral-200 bg-white">
         <div className="w-primary flex h-16 items-center justify-between px-6">
           <Link href="/admin" className="flex items-center gap-3 text-lg font-semibold">
@@ -91,7 +94,9 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
             }
           />
         </aside>
-        <main className="min-w-0 px-7 py-8">{children}</main>
+        <main id="admin-main" tabIndex={-1} className="min-w-0 px-7 py-8">
+          {children}
+        </main>
       </div>
       <footer className="border-t border-neutral-200 bg-white text-xs text-neutral-500">
         <div className="w-primary space-y-1.5 py-5 text-center">

@@ -4,7 +4,7 @@ export default function Footer({ className }: { className?: string }) {
   return (
     <footer
       className={clsx(
-        "absolute right-0 bottom-4 left-0 px-5 text-center text-xs text-ellipsis text-[#999]",
+        "absolute right-0 bottom-4 left-0 px-5 text-center text-xs text-ellipsis text-[var(--color-text-secondary)]",
         className,
       )}
     >

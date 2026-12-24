@@ -4,20 +4,28 @@ import { LayoutHeroCategoryItemType } from "@/enums/layout";
 import { LayoutHeroCategory, LayoutHeroCategoryItem } from "@/types/layout";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function CategoryBar({ categories }: { categories: LayoutHeroCategory[] }) {
   const [current, setCurrent] = useState<number | null>(null);
+  const triggers = useRef(new Map<number, HTMLButtonElement>());
   const category = categories.find((c) => c.id === current);
   return (
     <nav
       aria-label="商品分类"
 
       onKeyDown={(e) => {
-        if (e.key === "Escape") setCurrent(null);
+        if (e.key === "Escape" && current !== null) {
+          triggers.current.get(current)?.focus();
+          setCurrent(null);
+        }
       }}
-      onMouseLeave={() => {
-        if (window.matchMedia("(hover:hover)").matches) setCurrent(null);
+      onMouseLeave={(event) => {
+        if (
+          window.matchMedia("(hover:hover)").matches &&
+          !event.currentTarget.contains(document.activeElement)
+        )
+          setCurrent(null);
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setCurrent(null);
@@ -31,9 +39,13 @@ export default function CategoryBar({ categories }: { categories: LayoutHeroCate
             ) : (
               <button
                 type="button"
+                ref={(node) => {
+                  if (node) triggers.current.set(c.id, node);
+                  else triggers.current.delete(c.id);
+                }}
                 aria-label={c.name}
                 aria-expanded={current === c.id}
-                className="flex w-full cursor-pointer items-center py-2 text-sm hover:bg-[var(--color-primary)] hover:text-white aria-expanded:bg-[var(--color-primary)] aria-expanded:text-white h-[42px] justify-between pr-[18px] pl-[30px] text-white"
+                className="flex w-full cursor-pointer items-center py-2 text-sm hover:bg-[var(--action-bg)] hover:text-white aria-expanded:bg-[var(--action-bg)] aria-expanded:text-white h-[42px] justify-between pr-[18px] pl-[30px] text-white"
                 onMouseEnter={() => {
                   if (window.matchMedia("(hover:hover)").matches) setCurrent(c.id);
                 }}

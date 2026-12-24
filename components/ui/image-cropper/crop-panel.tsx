@@ -98,8 +98,29 @@ export default function CropPanel({
           </g>
         </svg>
 
-        <div
+        <button
+          type="button"
           className={styles.cropHandler}
+          aria-label="头像裁剪区域，方向键移动，加号减号调整大小"
+          onKeyDown={(event) => {
+            const step = event.shiftKey ? 10 : 2;
+            const { x, y, w, h } = rect;
+            const directions: Record<string, [number, number]> = {
+              ArrowLeft: [-step, 0],
+              ArrowRight: [step, 0],
+              ArrowUp: [0, -step],
+              ArrowDown: [0, step],
+            };
+            if (directions[event.key]) {
+              event.preventDefault();
+              const [dx, dy] = directions[event.key];
+              setRect({ ...rect, ...clampRect({ x: x + dx, y: y + dy, w, h }) });
+            } else if (["+", "=", "-"].includes(event.key)) {
+              event.preventDefault();
+              const size = Math.max(10, Math.min(boxSize, w + (event.key === "-" ? -step : step)));
+              setRect(clampRect({ x, y, w: size, h: size }));
+            }
+          }}
           style={{
             left: rect.x,
             top: rect.y,
@@ -129,7 +150,7 @@ export default function CropPanel({
             className={"bottom-[-6] left-[-6] cursor-sw-resize"}
             onResize={(e) => handleResizeStart(e, "sw")}
           />
-        </div>
+        </button>
       </div>
 
       <div className={"mt-[30] flex gap-x-5"}>

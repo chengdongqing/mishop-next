@@ -84,11 +84,13 @@ export default defineConfig({
           "jsx-a11y/role-has-required-aria-props": "warn",
           "jsx-a11y/role-supports-aria-props": "warn",
           "jsx-a11y/media-has-caption": "off",
-          "jsx-a11y/click-events-have-key-events": "off",
+          // Keep actionable mouse-only interaction and empty-link checks enabled.
+          // Container event delegation and valid status/group roles are audited separately.
+          "jsx-a11y/click-events-have-key-events": "error",
           "jsx-a11y/no-static-element-interactions": "off",
           "jsx-a11y/no-noninteractive-element-interactions": "off",
           "jsx-a11y/prefer-tag-over-role": "off",
-          "jsx-a11y/anchor-has-content": "off",
+          "jsx-a11y/anchor-has-content": "error",
           "nextjs/google-font-display": "warn",
           "nextjs/google-font-preconnect": "warn",
           "nextjs/next-script-for-ga": "warn",

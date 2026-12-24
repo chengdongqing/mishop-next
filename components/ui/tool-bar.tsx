@@ -19,14 +19,13 @@ function ToCartButton() {
   const { totalCount } = useCart();
 
   return (
-    <Link href={"/cart"}>
-      <ToolButton
-        label={"购物车"}
-        iconUrl={"https://i8.mifile.cn/b2c-mimall-media/d7db56d1d850113f016c95e289e36efa.png"}
-        iconHLUrl={"https://i8.mifile.cn/b2c-mimall-media/692a6c3b0a93a24f74a29c0f9d68ec71.png"}
-        badge={totalCount}
-      />
-    </Link>
+    <ToolButton
+      href="/cart"
+      label={"购物车"}
+      iconUrl={"https://i8.mifile.cn/b2c-mimall-media/d7db56d1d850113f016c95e289e36efa.png"}
+      iconHLUrl={"https://i8.mifile.cn/b2c-mimall-media/692a6c3b0a93a24f74a29c0f9d68ec71.png"}
+      badge={totalCount}
+    />
   );
 }
 
@@ -53,6 +52,7 @@ function ToTopButton() {
 }
 
 function ToolButton(props: {
+  href?: string;
   iconUrl: string;
   iconHLUrl: string;
   label: string;
@@ -60,14 +60,12 @@ function ToolButton(props: {
   className?: string;
   onClick?: () => void;
 }) {
-  return (
-    <button
-      className={clsx(
-        "group relative flex h-[90] w-[82] cursor-pointer flex-col items-center justify-center border-1 border-[#f5f5f5] bg-[var(--color-bg)]",
-        props.className,
-      )}
-      onClick={props.onClick}
-    >
+  const className = clsx(
+    "group relative flex h-[90] w-[82] cursor-pointer flex-col items-center justify-center border-1 border-[#f5f5f5] bg-[var(--color-bg)]",
+    props.className,
+  );
+  const content = (
+    <>
       <div className={"relative mb-2"}>
         <Image
           src={props.iconUrl}
@@ -95,12 +93,21 @@ function ToolButton(props: {
       {!!props.badge && (
         <div
           className={
-            "absolute top-4.5 right-3.5 rounded-xl border-2 border-white bg-[var(--color-primary)] px-[5] text-[10px] text-white"
+            "absolute top-4.5 right-3.5 rounded-xl border-2 border-white bg-[var(--action-bg)] px-[5] text-[10px] text-white"
           }
         >
           {props.badge}
         </div>
       )}
+    </>
+  );
+  return props.href ? (
+    <Link href={props.href} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" className={className} onClick={props.onClick}>
+      {content}
     </button>
   );
 }

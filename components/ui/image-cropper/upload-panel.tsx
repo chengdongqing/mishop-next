@@ -1,4 +1,3 @@
-import Button from "@/components/ui/button";
 import toast from "@/components/ui/toast";
 import React from "react";
 
@@ -24,12 +23,12 @@ export default function UploadPanel({ onChange }: { onChange: (value: File) => v
 
   return (
     <div className={"h-[180]"}>
-      <label className={"relative"}>
-        <Button className={"!h-[60] !w-full rounded-sm !text-lg"}>上传头像</Button>
+      <label className="relative block">
         <input
           type="file"
-          accept="image/*"
-          className={"absolute top-0 right-0 bottom-0 left-0 z-1 cursor-pointer opacity-0"}
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="上传头像"
+          className={"peer absolute inset-0 z-1 h-full w-full cursor-pointer opacity-0"}
           onChange={(e) => {
             const { files } = e.target;
             if (files && files.length) {
@@ -37,6 +36,9 @@ export default function UploadPanel({ onChange }: { onChange: (value: File) => v
             }
           }}
         />
+        <span className="flex h-[60px] w-full items-center justify-center rounded-sm bg-[var(--action-bg)] text-lg text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)]">
+          上传头像
+        </span>
       </label>
       <p className={"mt-5 text-base"}>图片格式jpg、png、jpeg、webp，大小不超过5MB</p>
     </div>

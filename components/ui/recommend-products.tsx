@@ -69,6 +69,7 @@ function Header({ title }: { title: string }) {
 export function ProductCarousel({ products }: { products: RecommendedProduct[] }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   const panels = useMemo(() => {
     const data = [];
@@ -85,6 +86,7 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
       <Carousel
         ref={carouselRef}
         interval={5000}
+        autoplay={!paused}
         animation={"scrollX"}
         afterChange={setCurrent}
         style={{ height: 300 }}
@@ -93,21 +95,36 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
           <ProductGrid key={index} products={products} />
         ))}
       </Carousel>
-      <ul className={"flex justify-center p-3.5"}>
+      <ul className={"flex items-center justify-center p-3.5"}>
         {panels.map((_, index) => (
-          <li
-            key={index}
-            className={clsx(
-              "mx-2 h-2.5 w-2.5 cursor-pointer border-2 border-[#f5f5f5] opacity-80 duration-500",
-              index === current
-                ? "border-[var(--color-primary)] bg-[#f5f5f5] opacity-100"
-                : "bg-[rgba(0,0,0,.4)]",
-            )}
-            onClick={() => {
-              carouselRef.current?.to(index);
-            }}
-          />
+          <li key={index}>
+            <button
+              type="button"
+              aria-label={`显示第 ${index + 1} 组推荐商品`}
+              aria-pressed={index === current}
+              className={clsx(
+                "mx-2 h-2.5 w-2.5 cursor-pointer border-2 border-[#f5f5f5] opacity-80 duration-500",
+                index === current
+                  ? "border-[var(--color-primary)] bg-[#f5f5f5] opacity-100"
+                  : "bg-[rgba(0,0,0,.4)]",
+              )}
+              onClick={() => {
+                carouselRef.current?.to(index);
+              }}
+            />
+          </li>
         ))}
+        {panels.length > 1 && (
+          <li>
+            <button
+              type="button"
+              className="ml-2 px-2 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:text-primary"
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? "继续轮播" : "暂停轮播"}
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   );

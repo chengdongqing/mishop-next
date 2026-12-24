@@ -11,6 +11,7 @@ export default function ProductGallery({ pictures }: { pictures: string[] }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const [paused, setPaused] = useState(false);
   const { product } = useProduct();
   const urls = Array.from(new Set(pictures.filter((url) => url.trim())));
   const slides = urls.map((url, index) => (
@@ -24,9 +25,17 @@ export default function ProductGallery({ pictures }: { pictures: string[] }) {
     >
       {urls.length > 1 ? (
         <>
-          <Carousel ref={carouselRef} autoplay={!keyboardFocus} afterChange={setCurrent}>
+          <Carousel ref={carouselRef} autoplay={!keyboardFocus && !paused} afterChange={setCurrent}>
             {slides}
           </Carousel>
+          <button
+            type="button"
+            aria-label={paused ? "继续商品图片轮播" : "暂停商品图片轮播"}
+            className="absolute right-2 bottom-10 z-2 rounded bg-white/90 px-2 py-1 text-xs text-neutral-600 hover:text-primary cursor-pointer"
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? "继续轮播" : "暂停轮播"}
+          </button>
           <Pagination
             pictures={urls}
             current={current}

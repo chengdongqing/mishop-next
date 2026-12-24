@@ -1,9 +1,9 @@
+"use client";
 import CloseIcon from "@/components/ui/close-icon";
-import Input from "@/components/ui/input";
 import { displayAddress } from "@/lib/utils";
 import { CityItem } from "@/types/user";
 import clsx from "clsx";
-import { useMemo, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import cities, { City } from "./cities";
 import styles from "./styles.module.css";
 
@@ -13,122 +13,126 @@ interface CitySelectorProps {
   name?: string;
   required?: boolean;
   error?: boolean;
+  "aria-describedby"?: string;
   ariaDescribedby?: string;
-
   onChange?(values: CityItem[]): void;
+}
+function childrenFor(path: CityItem[]): City[] {
+  let options = cities;
+  for (const item of path)
+    options = options.find((city) => city.code === item.code)?.children ?? [];
+  return options;
 }
 
 export default function CityPicker({
   value: propValue = [],
-  placeholder,
+  placeholder = "城市",
   name,
   required,
   error,
   ariaDescribedby,
+  "aria-describedby": describedBy,
   onChange,
 }: CitySelectorProps) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<CityItem[]>(propValue);
-
-  const tips = useMemo(() => {
-    return ["省份/自治区", "城市/地区", "区县"][value.length];
-  }, [value.length]);
-
-  const options = useMemo(() => {
-    function findOptions(values: City[], depth: number): CityItem[] {
-      if (!value.length) return values;
-      const options = values.find((item) => {
-        return item.code === value[depth]?.code;
-      })?.children;
-      if (options?.length && depth < value.length - 1) {
-        return findOptions(options, depth + 1);
-      }
-      if (!options) {
-        setOpen(false);
-      }
-      return options || values;
+  const [draft, setDraft] = useState<CityItem[]>(propValue);
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const level = draft.length === 3 ? 2 : draft.length;
+  const path = draft.slice(0, level);
+  const options = childrenFor(path);
+  const tips = ["省份/自治区", "城市/地区", "区县"][level];
+  // Focus the next set of choices after opening or selecting a level.
+  useLayoutEffect(() => {
+    if (open) panel.current?.querySelector<HTMLButtonElement>("[data-city-choice]")?.focus();
+  }, [open, draft.length]);
+  function close() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+  function choose(item: City) {
+    const next = [...path, { name: item.name, code: item.code }];
+    setDraft(next);
+    if (next.length >= 3 || !item.children?.length) {
+      setValue(next);
+      onChange?.(next);
+      close();
     }
-
-    return findOptions(cities, 0);
-  }, [value]);
-
+  }
   return (
-    <div className={"relative"}>
-      <div className={"relative"} onClick={() => setOpen(true)}>
-        <input
-          name={name}
-          required={required}
-          aria-describedby={ariaDescribedby}
-          value={value.length ? JSON.stringify(value) : ""}
-          className={"absolute top-0 left-0 h-full w-full opacity-0"}
-          onChange={() => {}}
-        />
-        <Input
-          clickable
-          readOnly
-          error={error}
-          placeholder={placeholder}
-          value={displayAddress(value)}
-        />
-      </div>
-
-      <div className={clsx(styles.picker, open && styles.open)} hidden={!open}>
+    <div
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <input type="hidden" name={name} value={value.length ? JSON.stringify(value) : ""} />
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={`${placeholder}${required ? "（必填）" : ""}${value.length ? "：" + displayAddress(value) : ""}${error ? "，请核对选择" : ""}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-describedby={describedBy ?? ariaDescribedby}
+        className={clsx(
+          "h-[60px] w-full cursor-pointer rounded-sm border text-left px-5 text-[17px] bg-[#f9f9f9] dark:bg-[#333] dark:text-[#ddd]",
+          error ? "border-[var(--color-error)]" : "border-transparent",
+          value.length ? "text-[#333]" : "text-neutral-500",
+          open && "!border-[var(--color-primary)]",
+        )}
+        onClick={() => {
+          if (open) close();
+          else {
+            setDraft(value);
+            setOpen(true);
+          }
+        }}
+      >
+        {value.length ? displayAddress(value) : placeholder}
+      </button>
+      <div
+        ref={panel}
+        id={panelId}
+        role="group"
+        aria-label="选择收货城市"
+        className={styles.picker}
+        hidden={!open}
+      >
         <div className={styles.header}>
-          <div className={"flex gap-2"}>
-            {value.map((item, index) => (
-              <span
+          <div className="flex gap-2">
+            {draft.map((item, index) => (
+              <button
                 key={item.code}
+                type="button"
                 className={styles.active}
-                onClick={() => {
-                  value.splice(index, value.length - index);
-                  const newValue = [...value];
-                  setValue(newValue);
-                  onChange?.(newValue);
-                }}
+                aria-label={`重新选择${item.name}`}
+                onClick={() => setDraft(draft.slice(0, index))}
               >
                 {item.name}
-              </span>
+              </button>
             ))}
-            {!!tips && <span>选择{tips}</span>}
+            <span aria-live="polite">选择{tips}</span>
           </div>
-          <CloseIcon
-            size={24}
-            type={"button"}
-            hoverable={false}
-            onClick={() => {
-              setOpen(false);
-
-              if (value.length !== 3) {
-                setValue([]);
-              }
-            }}
-          />
+          <CloseIcon aria-label="关闭城市选择" size={24} hoverable={false} onClick={close} />
         </div>
         <div className={styles.options}>
-          <div className={"flex flex-wrap gap-3.5"}>
-            {options?.map((item) => (
-              <div
+          <div className="flex flex-wrap gap-3.5">
+            {options.map((item) => (
+              <button
                 key={item.code}
+                type="button"
+                data-city-choice
                 className={styles.item}
-                onClick={() => {
-                  const option = {
-                    name: item.name,
-                    code: item.code,
-                  };
-                  if (!tips) {
-                    value.splice(value.length - 1, 1, option);
-                    const newValue = [...value];
-                    setValue(newValue);
-                    onChange?.(newValue);
-                  } else {
-                    const newValue = [...value, option];
-                    setValue(newValue);
-                    onChange?.(newValue);
-                  }
-                }}
+                onClick={() => choose(item)}
               >
                 {item.name}
-              </div>
+              </button>
             ))}
           </div>
         </div>

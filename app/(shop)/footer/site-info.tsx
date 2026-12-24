@@ -7,7 +7,7 @@ export default function SiteInfo() {
       <div className={"w-primary flex"}>
         <Image
           src={"/logo.png"}
-          alt={"logo"}
+          alt="小米"
           width={192}
           height={192}
           className={"mr-5 h-[56] w-[56]"}
@@ -26,6 +26,8 @@ export default function SiteInfo() {
 function Slogan() {
   return (
     <div
+      role="img"
+      aria-label="小米为发烧而生"
       className={
         'mt-[30px] h-[19px] w-full bg-[url("https://cdn.cnbj1.fds.api.mi-img.com/staticsfile/global/slogan2020.png")] bg-center bg-no-repeat'
       }
@@ -35,7 +37,7 @@ function Slogan() {
 
 function Remarks() {
   return (
-    <p className={"text-[#b0b0b0]"}>
+    <p className={"text-[var(--color-text-secondary)]"}>
       © mi.com 京ICP证110507号 京ICP备10046444号 京公网安备11010802020134号 京网文[2023]0169-004号
       <br />
       （京）网械平台备字（2018）第00005号 药品医疗器械网络信息服务备案
@@ -116,5 +118,5 @@ function NavItem({ title, href }: { title: string; href?: string }) {
 }
 
 function Sep() {
-  return <div className={"mx-1 text-xs text-[#b0b0b0]"}>|</div>;
+  return <div className={"mx-1 text-xs text-[var(--color-text-secondary)]"}>|</div>;
 }

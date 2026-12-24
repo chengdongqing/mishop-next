@@ -70,16 +70,18 @@ export default function Section8() {
 
       <div className={styles.tabs}>
         {options.map((item, index) => (
-          <div
+          <button
+            type="button"
+            aria-pressed={index === current}
             key={item.label}
             className={clsx(styles.tab_item, index === current && styles.active)}
             onClick={() => {
               setCurrent(index);
             }}
           >
-            <div className={styles.label}>{item.label}</div>
-            <div className={styles.remark}>{item.remark}</div>
-          </div>
+            <span className={styles.label}>{item.label}</span>
+            <span className={styles.remark}>{item.remark}</span>
+          </button>
         ))}
       </div>
     </div>

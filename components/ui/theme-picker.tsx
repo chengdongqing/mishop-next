@@ -20,8 +20,9 @@ export default function ThemePicker() {
   }
 
   return (
-    <div className={"group mx-2.5 text-[#838383]"}>
+    <div className={"group mx-2.5 text-[var(--color-text-secondary)]"}>
       <Dropdown
+        label="切换主题"
         menus={themes.filter((item) => item.key !== current?.key)}
         overlayStyle={{ minWidth: 65 }}
         onChange={handleChange}

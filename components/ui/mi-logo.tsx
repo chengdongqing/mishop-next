@@ -7,7 +7,7 @@ export default function MiLogo({ size = 56 }: { size?: number }) {
       <Image
         src={"/logo.png"}
         title={"小米官网"}
-        alt={"logo"}
+        alt="小米商城首页"
         unoptimized
         width={size}
         height={size}

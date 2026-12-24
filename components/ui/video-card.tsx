@@ -56,7 +56,11 @@ export default function VideoCard({ video, large }: { video: Video; large?: bool
       </button>
       <div className={clsx("text-center", large ? "h-[130] pt-[30]" : "min-h-[85px] p-3 pt-6")}>
         <div className={clsx(large ? "mb-[10] text-2xl" : "mb-1.5")}>{video.title}</div>
-        <div className={clsx(large ? "text-sm text-[#757575]" : "text-xs text-[#b0b0b0]")}>
+        <div
+          className={clsx(
+            large ? "text-sm text-[#757575]" : "text-xs text-[var(--color-text-secondary)]",
+          )}
+        >
           {video.description}
         </div>
       </div>

@@ -6,14 +6,24 @@ import clsx from "clsx";
 import Image from "next/image";
 import { RefObject, useRef, useState } from "react";
 import styles from "./styles.module.css";
+import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
+import { useReducedMotion } from "motion/react";
 
 export default function HeroCarousel({ banners }: { banners: Banner[] }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   return (
     <div className={"relative h-full w-full"}>
-      <Carousel ref={carouselRef} interval={6000} duration={800} afterChange={setCurrent}>
+      <Carousel
+        ref={carouselRef}
+        autoplay={!paused && !reduceMotion}
+        interval={6000}
+        duration={800}
+        afterChange={setCurrent}
+      >
         {banners.map((banner, index) => (
           <a
             key={banner.src}
@@ -34,6 +44,20 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
         ))}
       </Carousel>
 
+      {banners.length > 1 && !reduceMotion && (
+        <button
+          type="button"
+          aria-label={paused ? "继续推荐轮播" : "暂停推荐轮播"}
+          className="absolute bottom-3 right-16 z-10 flex size-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+          onClick={() => setPaused(!paused)}
+        >
+          {paused ? (
+            <PlayIcon aria-hidden="true" className="size-4" />
+          ) : (
+            <PauseIcon aria-hidden="true" className="size-4" />
+          )}
+        </button>
+      )}
       <CarouselControls banners={banners} carouselRef={carouselRef} current={current} />
     </div>
   );
@@ -51,11 +75,13 @@ function CarouselControls({
   return (
     <>
       <button
+        type="button"
         aria-label="上一页"
         className={clsx(styles.carouselBtn, styles.prev)}
         onClick={() => carouselRef.current?.prev()}
       />
       <button
+        type="button"
         aria-label="下一页"
         className={clsx(styles.carouselBtn, styles.next)}
         onClick={() => carouselRef.current?.next()}

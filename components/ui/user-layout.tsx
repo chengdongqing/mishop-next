@@ -39,7 +39,11 @@ export default function UserLayout({
 
 export function Empty({ children }: PropsWithChildren) {
   return (
-    <div className={"mt-[-10%] flex flex-1 items-center justify-center text-lg text-[#b0b0b0]"}>
+    <div
+      className={
+        "mt-[-10%] flex flex-1 items-center justify-center text-lg text-[var(--color-text-secondary)]"
+      }
+    >
       {children}
     </div>
   );

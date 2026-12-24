@@ -14,6 +14,9 @@ export const metadata: Metadata = {
 export default function AuthLayout({ children }: PropsWithChildren) {
   return (
     <div className={"flex min-h-screen"}>
+      <a href="#auth-main" className="skip-link">
+        跳到主要内容
+      </a>
       <SideBar />
       <div className={"relative flex min-w-0 flex-1 flex-col"}>
         <Header />

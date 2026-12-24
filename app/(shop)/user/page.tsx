@@ -35,7 +35,7 @@ async function UserInfo() {
         />
         <div className={"ms-5"}>
           <h3 className={"text-2xl text-[#616161]"}>{userInfo.name ?? userInfo.phone}</h3>
-          <div className={"mb-2.5 text-[#b0b0b0]"}>{currentPeriod()}好～</div>
+          <div className={"mb-2.5 text-[var(--color-text-secondary)]"}>{currentPeriod()}好～</div>
           <Link target={"_blank"} href={"/account/profile"} className={"text-primary text-xs"}>
             修改个人信息 {">"}
           </Link>

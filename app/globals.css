@@ -5,11 +5,11 @@
 
 @layer utilities {
   .text-primary {
-    color: var(--color-primary);
+    color: var(--action-text);
   }
 
   .hover\:text-primary:hover {
-    color: var(--color-primary);
+    color: var(--action-text);
   }
 
   .bg-primary {

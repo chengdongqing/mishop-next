@@ -123,7 +123,7 @@ function OrderInfo({ order }: { order: Order }) {
           {order.items.map((item) => (
             <span key={item.id}>
               {item.productName} {item.skuName}
-              <span className={"ml-1 text-[rgb(176,176,176)]"}>x {item.quantity}</span>
+              <span className={"ml-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
               <br />
             </span>
           ))}
