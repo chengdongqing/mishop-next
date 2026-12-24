@@ -34,6 +34,8 @@ export default function Textarea({
   style,
   className,
   onChange,
+  readOnly,
+  ...rest
 }: TextareaProps) {
   const [innerValue, setInnerValue] = useState(propValue ?? defaultValue ?? "");
 
@@ -43,16 +45,20 @@ export default function Textarea({
     <div className={"relative flex"}>
       {withPrefix && <PencilIcon className={styles.prefix_icon} />}
       <textarea
+        {...rest}
+        aria-invalid={error || rest["aria-invalid"]}
+        aria-label={rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : placeholder)}
         value={value}
         name={name}
         required={required}
         disabled={disabled}
-        readOnly={readonly}
-        autoComplete={"off"}
+        readOnly={readOnly ?? readonly}
+        autoComplete={rest.autoComplete ?? "off"}
         placeholder={placeholder}
         maxLength={maxLength}
         className={clsx(
           styles.textarea,
+          showCount && styles.counted,
           withPrefix && styles.indent,
           gray && styles.gray,
           error && styles.error,

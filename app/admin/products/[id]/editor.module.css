@@ -1,0 +1,37 @@
+.editor {
+  color: #262626;
+  font-size: 14px;
+}
+.editor section {
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  background: white;
+}
+.editor :is(input:not([type="checkbox"]):not([type="file"]), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 12px;
+  border: 1px solid #a3a3a3;
+  border-radius: 6px;
+  background: white;
+  font: inherit;
+}
+.editor :is(input, select, textarea):disabled,
+.editor input[readonly] {
+  background: #fafafa;
+  color: #525252;
+}
+.editor button:not([class]) {
+  color: var(--action-text);
+  cursor: pointer;
+  padding-block: 10px;
+}
+
+.editor fieldset:disabled button,
+.editor button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

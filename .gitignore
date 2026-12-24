@@ -44,3 +44,6 @@ yarn-error.log*
 /.idea
 /scripts/dist/
 /public/uploads/
+
+# User-provided local product snapshots
+/.mishop-import-snapshots.json

@@ -8,7 +8,7 @@ import { sendEmailVerificationCode, sendSmsVerificationCode } from "@/services/v
 import { useActionState, useEffect, useRef, useState } from "react";
 import Steps from "./steps";
 
-export type AccountTypes = "phoneNumber" | "email";
+import type { AccountTypes } from "@/modules/auth/schemas";
 
 function AccountModify({ type, onOk }: { type: AccountTypes; onOk(): void }) {
   const title = type === "phoneNumber" ? "手机号" : "邮箱";
@@ -100,7 +100,6 @@ function Step2({ type, account, onOk }: { type: AccountTypes; account: string; o
       <input type={"hidden"} name={"account"} value={account} />
       <VerificationCodeInput
         name={"verificationCode"}
-        type={"number"}
         required
         error={!!message}
         aria-describedby="verification-code-error"

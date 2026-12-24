@@ -8,6 +8,7 @@ export default function Xiaomi13UltraSpecs() {
       <div className={clsx("flex items-center justify-between", styles.section, styles.section1)}>
         <div>
           <Image
+            unoptimized
             src={
               "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-ultraeyyn4y/specs/4363.png"
             }
@@ -46,6 +47,7 @@ export default function Xiaomi13UltraSpecs() {
           </div>
         </div>
         <Image
+          unoptimized
           src={
             "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-ultraeyyn4y/specs/99999.png"
           }
@@ -74,6 +76,7 @@ export default function Xiaomi13UltraSpecs() {
             *以上数据为小米实验室测试数据，依据行业内测量方式不同，实际结果可能略有差异。
           </div>
           <Image
+            unoptimized
             src={
               "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-ultraeyyn4y/specs/4028.png"
             }
@@ -125,6 +128,7 @@ export default function Xiaomi13UltraSpecs() {
         <div className={styles.title}>屏幕显示</div>
         <div className={styles.content}>
           <Image
+            unoptimized
             src={
               "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-ultraeyyn4y/specs/3935.png"
             }

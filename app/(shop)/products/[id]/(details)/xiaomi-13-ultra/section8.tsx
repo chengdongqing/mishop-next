@@ -48,6 +48,7 @@ export default function Section8() {
 
       <div className={styles.images_composing}>
         <Image
+          unoptimized
           src={
             "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/14483.png?x-fds-process=image/resize,q_90"
           }
@@ -58,6 +59,7 @@ export default function Section8() {
           className={styles.background}
         />
         <Image
+          unoptimized
           src={options[current].src}
           alt={options[current].label}
           className={styles.content}

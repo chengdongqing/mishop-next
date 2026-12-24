@@ -1,3 +1,4 @@
+import { cartIssue } from "@/modules/cart/state";
 import Checkbox from "@/components/ui/checkbox";
 import CloseIcon from "@/components/ui/close-icon";
 import NumberInput from "@/components/ui/number-input";
@@ -6,9 +7,9 @@ import { useCart } from "@/contexts/cart-context";
 import { createProductUrl, formatAmount } from "@/lib/utils";
 import { CartProduct } from "@/types/product";
 import Decimal from "decimal.js";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
-import { startTransition, useOptimistic, useTransition } from "react";
+import { startTransition, useTransition } from "react";
 
 export default function ProductTable() {
   const { products } = useCart();
@@ -17,8 +18,8 @@ export default function ProductTable() {
     <table className={"w-full bg-[var(--color-bg)]"}>
       <TableHeader />
       <tbody>
-        {products.map((product) => (
-          <ProductRow key={product.skuId} product={product} />
+        {products.map((product, index) => (
+          <ProductRow key={product.skuId} product={product} first={index === 0} />
         ))}
       </tbody>
     </table>
@@ -27,7 +28,7 @@ export default function ProductTable() {
 
 function TableHeader() {
   const { products, selectedProducts, setAllChecked } = useCart();
-  const allChecked = selectedProducts.length === products.length;
+  const allChecked = products.length > 0 && selectedProducts.length === products.length;
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -37,7 +38,7 @@ function TableHeader() {
           <Checkbox
             checked={allChecked}
             disabled={isPending}
-            indeterminate={selectedProducts.length > 0}
+            indeterminate={!allChecked && selectedProducts.length > 0}
             onChange={(checked) => {
               startTransition(async () => {
                 try {
@@ -64,14 +65,15 @@ function TableHeader() {
   );
 }
 
-function ProductRow({ product }: { product: CartProduct }) {
+function ProductRow({ product, first }: { product: CartProduct; first: boolean }) {
   const { removeFromCart } = useCart();
 
   const linkUrl = createProductUrl({
     id: product.productId,
     slug: product.productSlug,
   });
-  const subtotal = new Decimal(product.price).mul(product.quantity).toNumber();
+  const issue = cartIssue(product);
+  const subtotal = new Decimal(product.price).mul(product.quantity).toString();
 
   return (
     <tr className={"border-primary h-[116] border-t-1"}>
@@ -80,21 +82,40 @@ function ProductRow({ product }: { product: CartProduct }) {
       </td>
       <td className={"w-[120]"}>
         <Link href={linkUrl}>
-          <Image src={product.pictureUrl} alt={"Product picture"} width={80} height={80} />
+          <ProductImage
+            src={product.pictureUrl}
+            alt={product.fullName}
+            loading={first ? "eager" : "lazy"}
+            width={80}
+            height={80}
+          />
         </Link>
       </td>
       <td className={"w-[380] max-w-[380] text-lg text-ellipsis text-[#424242]"}>
-        <Link href={linkUrl}>{product.fullName}</Link>
+        {product.enabled === false ? (
+          product.fullName
+        ) : (
+          <Link href={linkUrl}>{product.fullName}</Link>
+        )}
+        {issue && <p className="mt-1 text-sm text-[var(--color-error)]">{issue}</p>}
       </td>
       <td className={"w-[140] text-center text-base text-[#424242]"}>
         {formatAmount(product.price)}元
       </td>
       <td className={"w-[150] text-center"}>
-        <ProductQuantity product={product} />
+        {product.enabled === false || product.stocks === 0 ? (
+          product.quantity
+        ) : (
+          <ProductQuantity product={product} />
+        )}
       </td>
       <td className={"text-primary w-[120] text-center text-base"}>{formatAmount(subtotal)}元</td>
       <td className={"w-[80] text-center"}>
-        <CloseIcon size={24} onClick={() => remove(removeFromCart, product)} />
+        <CloseIcon
+          aria-label={`删除${product.fullName}`}
+          size={24}
+          onClick={() => remove(removeFromCart, product)}
+        />
       </td>
     </tr>
   );
@@ -102,14 +123,13 @@ function ProductRow({ product }: { product: CartProduct }) {
 
 function ProductCheckbox({ product }: { product: CartProduct }) {
   const { setChecked } = useCart();
-  const [optimisticChecked, setOptimisticChecked] = useOptimistic(product.checked);
 
   return (
     <Checkbox
-      checked={optimisticChecked}
+      checked={product.checked}
+      aria-label={`选择${product.fullName}`}
       onChange={(checked) => {
         startTransition(async () => {
-          setOptimisticChecked(checked);
           try {
             await setChecked(product, checked);
           } catch (e) {
@@ -125,16 +145,14 @@ function ProductCheckbox({ product }: { product: CartProduct }) {
 
 function ProductQuantity({ product }: { product: CartProduct }) {
   const { modifyCount, removeFromCart } = useCart();
-  const [optimisticQuantity, setOptimisticQuantity] = useOptimistic(product.quantity);
 
   return (
     <NumberInput
       max={100}
-      value={optimisticQuantity}
+      value={product.quantity}
       onChange={(quantity) => {
         startTransition(async () => {
           if (quantity) {
-            setOptimisticQuantity(quantity);
             try {
               await modifyCount(product, quantity);
             } catch (e) {

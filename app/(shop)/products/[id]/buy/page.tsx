@@ -1,5 +1,5 @@
 import ToolBar from "@/components/ui/tool-bar";
-import { findProductDetails } from "@/services/products";
+import { findProductDetails } from "@/modules/products/read";
 import { Metadata } from "next";
 import ProductContent from "./product-content";
 import ProductDetails from "./product-details";

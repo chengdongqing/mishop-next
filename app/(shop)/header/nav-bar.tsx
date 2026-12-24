@@ -21,7 +21,16 @@ export default function NavBar({
   const timer = useRef<NodeJS.Timeout>(null);
 
   return (
-    <section className={"relative"} onMouseLeave={() => setProducts([])}>
+    <section
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setProducts([]);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setProducts([]);
+      }}
+      className={"relative"}
+      onMouseLeave={() => setProducts([])}
+    >
       <div className={"h-[100px]"}>
         <div className={"w-primary flex h-full items-center"}>
           <div className={"w-[234px]"}>
@@ -35,6 +44,7 @@ export default function NavBar({
             }
           >
             <Navs
+              activeProducts={products}
               navsPromise={navsPromise}
               onProductsChange={(products) => {
                 if (timer.current) {
@@ -67,11 +77,13 @@ export default function NavBar({
 }
 
 function Navs({
+  activeProducts,
   navsPromise,
   onProductsChange,
   onMouseLeave,
 }: {
   navsPromise: Promise<LayoutHeaderNav[]>;
+  activeProducts: Product[];
   onProductsChange: (products: Product[]) => void;
   onMouseLeave: () => void;
 }) {
@@ -82,6 +94,7 @@ function Navs({
       {navs.map((nav) => (
         <NavItem
           key={nav.id}
+          expanded={!!nav.children?.length && nav.children === activeProducts}
           name={nav.name}
           href={nav.href}
           target={"_blank"}
@@ -93,11 +106,13 @@ function Navs({
 }
 
 function NavItem({
+  expanded,
   name,
   href,
   target,
   onMouseEnter,
 }: {
+  expanded: boolean;
   name: string;
   href?: string;
   target?: string;
@@ -110,9 +125,20 @@ function NavItem({
       }
       onMouseEnter={onMouseEnter}
     >
-      <a rel={"nofollow"} href={href} target={target}>
-        {name}
-      </a>
+      {href ? (
+        <a rel={"nofollow"} href={href} target={target} onFocus={onMouseEnter}>
+          {name}
+        </a>
+      ) : (
+        <button
+          type="button"
+          className="cursor-pointer"
+          aria-expanded={expanded}
+          onClick={onMouseEnter}
+        >
+          {name}
+        </button>
+      )}
     </li>
   );
 }
@@ -141,6 +167,7 @@ function ProductsPanel({
 
   return (
     <div
+      inert={!products.length}
       className={clsx(
         "border-primary absolute top-[100] left-0 z-24 w-full overflow-hidden bg-[var(--color-bg)]",
         products.length ? "h-[229] border-t-1 shadow-[0_3px_4px_rgba(0,0,0,.18)]" : "h-0",

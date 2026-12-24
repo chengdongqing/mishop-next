@@ -3,6 +3,7 @@ import { countStats, getUserInfo } from "@/services/users";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import { Metadata } from "next";
 import Image from "next/image";
+import UserAvatar from "@/components/ui/user-avatar";
 import Link from "next/link";
 
 const title = "个人中心";
@@ -26,12 +27,11 @@ async function UserInfo() {
   return (
     <div className={"border-primary flex items-center justify-between border-b-1 pt-6 pb-[40]"}>
       <div className={"flex items-center"}>
-        <Image
+        <UserAvatar
           src={userInfo.avatarUrl}
-          alt={"user avatar"}
-          width={160}
-          height={160}
-          className={"border-primary h-[160] w-[160] rounded-full border-1 p-1"}
+          alt="用户头像"
+          size={160}
+          className="border-primary size-[160px] border p-1"
         />
         <div className={"ms-5"}>
           <h3 className={"text-2xl text-[#616161]"}>{userInfo.name ?? userInfo.phone}</h3>

@@ -1,7 +1,6 @@
-import clsx from "clsx";
-import { ReactNode } from "react";
+import { NavItem, Sep } from "@/components/layout/navigation-items";
 import MiniCart from "./mini-cart";
-import UserNavs from "./user-navs";
+import UserNavs from "@/components/layout/user-navs";
 
 export default function TopBar() {
   return (
@@ -56,41 +55,5 @@ function Right() {
       <UserNavs />
       <MiniCart />
     </ul>
-  );
-}
-
-export function NavItem({
-  title,
-  href,
-  target,
-  className,
-  isCartHeader,
-}: {
-  title: ReactNode;
-  href?: string;
-  target?: string;
-  className?: string;
-  isCartHeader?: boolean;
-}) {
-  return (
-    <li className={className}>
-      <a
-        href={href}
-        target={target}
-        rel={"nofollow"}
-        className={clsx(
-          "cursor-pointer leading-[40px]",
-          isCartHeader ? "hover:text-primary text-[#757575]" : "hover:text-white",
-        )}
-      >
-        {title}
-      </a>
-    </li>
-  );
-}
-
-export function Sep({ isCartHeader }: { isCartHeader?: boolean }) {
-  return (
-    <span className={clsx("mx-1.5", isCartHeader ? "text-[#b0b0b0]" : "text-[#424242]")}>|</span>
   );
 }

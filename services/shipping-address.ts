@@ -6,7 +6,7 @@ import { PHONE_REGEX, USERNAME_REGEX } from "@/lib/regex";
 import { shippingAddresses } from "@/lib/schema";
 import { maskPhone } from "@/lib/utils";
 import { ActionState } from "@/types/common";
-import { CityItem, ShippingAddress } from "@/types/user";
+import { ShippingAddress } from "@/types/user";
 import { and, eq } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { revalidatePath } from "next/cache";
@@ -29,12 +29,20 @@ export async function findShippingAddresses(): Promise<ShippingAddress[]> {
   }));
 }
 
+const cityPath = z
+  .array(z.object({ name: z.string().trim().min(1), code: z.string().min(1) }))
+  .min(1)
+  .max(3);
 const createShippingAddressSchema = createInsertSchema(shippingAddresses, {
   id: z.string().nullable(),
   recipientName: z.string().regex(USERNAME_REGEX, "仅允许2~16位的中文、英文或数字"),
   recipientPhone: z.string(),
   city: z.string({ message: "请选择城市" }),
-  address: z.string({ message: "请输入详细地址" }).max(50, "详细地址不能超过50个字符"),
+  address: z
+    .string({ message: "请输入详细地址" })
+    .trim()
+    .min(1, "请输入详细地址")
+    .max(50, "详细地址不能超过50个字符"),
   label: z.string().max(10, "标签不能超过10个字符").nullable(),
 })
   .omit({ userId: true })
@@ -75,31 +83,50 @@ export async function submitShippingAddress(
   const { id, recipientName, recipientPhone, city, address, label } = validatedFields.data;
 
   const userId = await requireUserId();
-  const parsedCity = JSON.parse(city) as CityItem[];
+  let rawCity: unknown;
+  try {
+    rawCity = JSON.parse(city);
+  } catch {
+    return { errors: { city: ["请选择城市"] } };
+  }
+  const parsedCity = cityPath.safeParse(rawCity);
+  if (!parsedCity.success) return { errors: { city: ["请选择城市"] } };
 
   if (id) {
+    const addressId = Number(id);
+    const missing = { errors: { address: ["地址已失效，请刷新后重试"] } };
+    if (!Number.isSafeInteger(addressId) || addressId < 1) return missing;
+    const owner = and(eq(shippingAddresses.id, addressId), eq(shippingAddresses.userId, userId));
+    const [current] = await getDatabase()
+      .select({ phone: shippingAddresses.recipientPhone })
+      .from(shippingAddresses)
+      .where(owner);
+    if (!current) return missing;
+    if (!PHONE_REGEX.test(recipientPhone) && recipientPhone !== maskPhone(current.phone))
+      return { errors: { recipientPhone: ["手机号格式错误"] } };
     await getDatabase()
       .update(shippingAddresses)
       .set({
         recipientName,
         recipientPhone: PHONE_REGEX.test(recipientPhone) ? recipientPhone : undefined,
-        city: parsedCity,
+        city: parsedCity.data,
         address,
         label,
       })
-      .where(and(eq(shippingAddresses.id, Number(id)), eq(shippingAddresses.userId, userId)));
+      .where(owner);
   } else {
     await getDatabase().insert(shippingAddresses).values({
       userId,
       recipientName,
       recipientPhone,
-      city: parsedCity,
+      city: parsedCity.data,
       address,
       label,
     });
   }
 
   revalidatePath("/user/addresses");
+  revalidatePath("/cart/checkout");
 
   return {
     success: true,
@@ -117,4 +144,5 @@ export async function deleteShippingAddress(id: number) {
     .where(and(eq(shippingAddresses.id, id), eq(shippingAddresses.userId, userId)));
 
   revalidatePath("/user/addresses");
+  revalidatePath("/cart/checkout");
 }

@@ -6,9 +6,9 @@ import { signOut } from "@/services/auth";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import useAuthCallback from "@/hooks/useAuthCallback";
 import { useState } from "react";
-import { NavItem, Sep } from "./top-bar";
+import { NavItem, Sep } from "./navigation-items";
 
 const menus = [
   {
@@ -46,26 +46,36 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
 
   return (
     <>
-      <div
+      <li
         className={"group relative z-11"}
+        onFocus={() => setOpen(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.currentTarget.querySelector("a")?.focus();
+            setOpen(false);
+          }
+        }}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
       >
-        <NavItem
-          className={"relative z-13 group-hover:bg-[var(--color-bg)] group-hover:text-[#424242]"}
-          title={
-            <span className={"hover:text-primary flex w-[110] items-center justify-center"}>
-              <span className={"max-w-[80] text-ellipsis"} title={userInfo.name}>
-                {userInfo.name}
-              </span>
-              <ChevronDownIcon className={"ml-1 w-4"} />
+        <Link
+          href="/user"
+          aria-expanded={open}
+          className={`relative z-13 block leading-[40px] group-hover:bg-[var(--color-bg)] group-hover:text-[#424242] focus-visible:bg-[var(--color-bg)] focus-visible:text-[#424242] ${isCartHeader ? "text-[#757575]" : ""}`}
+        >
+          <span className={"hover:text-primary flex w-[110] items-center justify-center"}>
+            <span className={"max-w-[80] text-ellipsis"} title={userInfo.name}>
+              {userInfo.name}
             </span>
-          }
-          href={"/user"}
-          isCartHeader={isCartHeader}
-        />
+            <ChevronDownIcon className={"ml-1 w-4"} />
+          </span>
+        </Link>
 
         <motion.div
+          inert={!open}
           className={
             "absolute top-full right-0 left-0 z-12 overflow-hidden bg-[var(--color-bg)] text-center shadow-[0_2px_10px_rgba(0,0,0,0.15)]"
           }
@@ -106,17 +116,15 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
             </li>
           </ul>
         </motion.div>
-      </div>
-      <Sep />
+      </li>
+      <Sep isCartHeader={isCartHeader} />
       <NavItem title={"我的订单"} href={"/orders"} isCartHeader={isCartHeader} />
     </>
   );
 }
 
 function NavsWithoutSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
-  const pathname = usePathname();
-  const queryString = pathname !== "/" ? `?callback=${encodeURIComponent(pathname)}` : "";
-
+  const queryString = useAuthCallback();
   return (
     <>
       <NavItem title={"登录"} href={`/auth/signin${queryString}`} isCartHeader={isCartHeader} />

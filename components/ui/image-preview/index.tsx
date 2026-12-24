@@ -13,7 +13,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { startTransition, useLayoutEffect, useRef, useState } from "react";
 import { createRoot, Root } from "react-dom/client";
 import styles from "./styles.module.css";
 
@@ -24,79 +24,107 @@ interface ImagePreviewProps {
   onClose(): void;
 }
 
-function ImagePreview({ urls, index = 0, onClose }: ImagePreviewProps) {
+export function ImagePreview({ urls, index = 0, onClose }: ImagePreviewProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    setTimeout(() => setOpen(true));
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    element.showModal();
+    const timer = setTimeout(() => setOpen(true));
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(closing.current);
+      element.close();
+      document.body.style.overflow = overflow;
+    };
   }, []);
-
   function handleClose() {
+    if (closing.current !== undefined) return;
     setOpen(false);
-    setTimeout(onClose, 500);
+    closing.current = setTimeout(onClose, 500);
   }
-
   useKeyboardEscape(handleClose);
-
   const [current, setCurrent] = useState(index);
-  const isFirst = useMemo(() => {
-    return current === 0;
-  }, [current]);
-  const isLast = useMemo(() => {
-    return current === urls.length - 1;
-  }, [current, urls.length]);
-  useEffect(() => {
-    setCurrent(index);
-  }, [urls, index]);
-
+  const [failed, setFailed] = useState(false);
+  const isFirst = current === 0,
+    isLast = current === urls.length - 1;
+  function change(step: number) {
+    if (current + step < 0 || current + step >= urls.length) return;
+    setFailed(false);
+    setTransform({ scale: 1, rotate: 0 });
+    setCurrent(current + step);
+  }
   const [transform, setTransform] = useSetState({
     scale: 1,
     rotate: 0,
   });
 
-  useEffect(() => {}, []);
-
   return (
-    <div className={clsx(styles.container, open && styles.open)}>
-      <button className={styles.btn_close} onClick={handleClose}>
+    <dialog
+      ref={dialog}
+      aria-label="图片预览"
+      className={clsx(styles.container, open && styles.open)}
+      onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") change(-1);
+        if (event.key === "ArrowRight") change(1);
+      }}
+    >
+      <button
+        type="button"
+        aria-label="关闭预览"
+        className={styles.btn_close}
+        onClick={handleClose}
+      >
         <XMarkIcon className={styles.icon} />
       </button>
 
-      <div className={styles.image_wrapper}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={urls[current]}
-          alt={""}
-          style={{
-            transform: `scale(${transform.scale}) rotate(${transform.rotate}deg)`,
-          }}
-        />
+      <div className={styles.image_wrapper} aria-live="polite">
+        {failed || !urls[current] ? (
+          <span className="text-white" role="status">
+            图片加载失败
+          </span>
+        ) : (
+          // eslint-disable-next-line nextjs/no-img-element
+          <img
+            key={current}
+            onError={() => setFailed(true)}
+            src={urls[current]}
+            alt={`第 ${current + 1} 张图片，共 ${urls.length} 张`}
+            style={{
+              transform: `scale(${transform.scale}) rotate(${transform.rotate}deg)`,
+            }}
+          />
+        )}
       </div>
 
       <button
+        type="button"
+        aria-label="上一张"
+        disabled={isFirst}
         className={clsx(styles.btn_switch, styles.left, isFirst && styles.disabled)}
-        title={isFirst ? "已是第一张" : ""}
-        onClick={() => {
-          if (!isFirst) {
-            setCurrent(current - 1);
-          }
-        }}
+        onClick={() => change(-1)}
       >
         <ChevronLeftIcon className={styles.icon} />
       </button>
       <button
+        type="button"
+        aria-label="下一张"
+        disabled={isLast}
         className={clsx(styles.btn_switch, styles.right, isLast && styles.disabled)}
-        title={isLast ? "已是最后一张" : ""}
-        onClick={() => {
-          if (!isLast) {
-            setCurrent(current + 1);
-          }
-        }}
+        onClick={() => change(+1)}
       >
         <ChevronRightIcon className={styles.icon} />
       </button>
 
-      <ActionBar src={urls[current]} onChange={setTransform} />
-    </div>
+      {!failed && urls[current] && <ActionBar src={urls[current]} onChange={setTransform} />}
+    </dialog>
   );
 }
 
@@ -112,6 +140,7 @@ function ActionBar({
       <Space split={"|"} size={30}>
         <Space size={20}>
           <button
+            type="button"
             title={"缩小图片"}
             onClick={() => {
               onChange((value) => ({
@@ -122,6 +151,7 @@ function ActionBar({
             <MinusCircleIcon className={styles.icon} />
           </button>
           <button
+            type="button"
             title={"放大图片"}
             onClick={() => {
               onChange((value) => ({
@@ -134,6 +164,7 @@ function ActionBar({
         </Space>
         <Space size={20}>
           <button
+            type="button"
             title={"下载"}
             onClick={() => {
               startTransition(async () => {
@@ -148,6 +179,7 @@ function ActionBar({
             <ArrowDownTrayIcon className={styles.icon} />
           </button>
           <button
+            type="button"
             title={"还原缩放"}
             onClick={() => {
               onChange({
@@ -161,6 +193,7 @@ function ActionBar({
         </Space>
         <Space size={20}>
           <button
+            type="button"
             title={"向左旋转"}
             onClick={() => {
               onChange((value) => ({
@@ -171,6 +204,7 @@ function ActionBar({
             <RotateLeftIcon className={styles.icon1} />
           </button>
           <button
+            type="button"
             title={"向右旋转"}
             onClick={() => {
               onChange((value) => ({

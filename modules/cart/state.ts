@@ -1,0 +1,88 @@
+import type { CartProduct } from "@/types/product";
+import { calcOrderSummary } from "@/modules/orders/summary";
+import { CartError, quantityError } from "./rules";
+
+export type CartChange =
+  | { type: "add"; product: CartProduct }
+  | { type: "remove"; skuId: number }
+  | { type: "quantity"; skuId: number; quantity: number }
+  | { type: "check"; skuId: number; checked: boolean }
+  | { type: "checkAll"; checked: boolean }
+  | { type: "removeSelected" };
+
+// 无库存快照时只校验数量和限购。登录用户的实时限制以服务端为准。
+function guestQuantity(product: CartProduct, quantity: number) {
+  const error = quantityError(quantity, {
+    stocks: product.stocks ?? Number.MAX_SAFE_INTEGER,
+    limits: product.limits ?? null,
+  });
+  if (error) throw new CartError(error);
+  return quantity;
+}
+
+export function reduceCart(products: CartProduct[], change: CartChange): CartProduct[] {
+  switch (change.type) {
+    case "add": {
+      const existing = products.find((p) => p.skuId === change.product.skuId);
+      if (!existing)
+        return [...products, { ...change.product, quantity: guestQuantity(change.product, 1) }];
+      return products.map((p) =>
+        p === existing
+          ? {
+              ...p,
+              ...change.product,
+              checked: p.checked,
+              quantity: guestQuantity(change.product, p.quantity + 1),
+            }
+          : p,
+      );
+    }
+    case "quantity":
+      return products.map((p) =>
+        p.skuId === change.skuId ? { ...p, quantity: change.quantity } : p,
+      );
+    case "check":
+      return products.map((p) =>
+        p.skuId === change.skuId ? { ...p, checked: change.checked } : p,
+      );
+    case "checkAll":
+      return products.map((p) =>
+        p.checked === change.checked ? p : { ...p, checked: change.checked },
+      );
+    case "remove":
+      return products.filter((p) => p.skuId !== change.skuId);
+    case "removeSelected":
+      return products.filter((p) => !p.checked);
+  }
+}
+
+export function applyGuestChange(products: CartProduct[], change: CartChange) {
+  if (change.type === "quantity") {
+    const item = products.find((p) => p.skuId === change.skuId);
+    if (item) guestQuantity(item, change.quantity);
+  }
+  return reduceCart(products, change);
+}
+
+export function cartIssue(product: CartProduct) {
+  if (product.enabled === false) return "商品已下架";
+  if (product.stocks === 0) return "该规格暂时缺货";
+  return quantityError(product.quantity, {
+    stocks: product.stocks ?? Number.MAX_SAFE_INTEGER,
+    limits: product.limits ?? null,
+  });
+}
+
+export function cartSummary(products: CartProduct[]) {
+  const selectedProducts = products.filter((p) => p.checked);
+  const total = calcOrderSummary(products);
+  const selected = calcOrderSummary(selectedProducts);
+  return {
+    products,
+    selectedProducts,
+    totalCount: total.productsCount,
+    totalAmount: total.productsAmount,
+    selectedCount: selected.productsCount,
+    selectedAmount: selected.productsAmount,
+  };
+}

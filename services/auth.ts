@@ -6,6 +6,7 @@ import { EMAIL_REGEX, PASSWORD_REGEX, PHONE_REGEX, VERIFICATION_CODE_REGEX } fro
 import { users } from "@/lib/schema";
 import { consumeCode } from "@/modules/auth/verification-code";
 import { passwordLogin, smsLogin } from "@/modules/auth/schemas";
+import { DisabledAccountError } from "@/modules/auth/disabled-account";
 import { CredentialsSignin } from "next-auth";
 import { ActionState } from "@/types/common";
 import bcrypt from "bcryptjs";
@@ -130,11 +131,14 @@ export async function signIn(_: AuthenticateState, formData: FormData): Promise<
   try {
     await authService.signIn("password", {
       ...validatedFields.data,
+      timezone: formData.get("timezone"),
       redirect: false,
       redirectTo: "/",
     });
     return { success: true };
   } catch (error) {
+    if (error instanceof DisabledAccountError)
+      return { errors: { password: ["账号已被禁用：" + error.reason] } };
     if (error instanceof CredentialsSignin) return { errors: { password: ["账号或密码错误"] } };
     return { success: false, message: "登录失败，请稍后重试" };
   }
@@ -164,9 +168,16 @@ export async function signInByCode(
   }
 
   try {
-    await authService.signIn("sms", { ...validatedFields.data, redirect: false, redirectTo: "/" });
+    await authService.signIn("sms", {
+      ...validatedFields.data,
+      timezone: formData.get("timezone"),
+      redirect: false,
+      redirectTo: "/",
+    });
     return { success: true };
   } catch (error) {
+    if (error instanceof DisabledAccountError)
+      return { errors: { verificationCode: ["账号已被禁用：" + error.reason] } };
     if (error instanceof CredentialsSignin)
       return { errors: { verificationCode: ["验证码错误或已过期"] } };
     return { success: false, message: "登录失败，请稍后重试" };

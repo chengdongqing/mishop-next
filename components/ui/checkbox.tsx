@@ -2,32 +2,34 @@
 
 import { CheckIcon, MinusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
-import { PropsWithChildren, useState } from "react";
+import { PropsWithChildren } from "react";
+import styles from "./checkbox.module.css";
 
 interface Props {
+  "aria-label"?: string;
   name?: string;
   value?: string;
   checked?: boolean;
   disabled?: boolean;
   indeterminate?: boolean;
   required?: boolean;
+  preserveSelectionOnReset?: boolean;
 
   onChange?(checked: boolean): void;
 }
 
 export default function Checkbox({
   children,
+  "aria-label": ariaLabel,
   name,
   value,
   checked: propChecked,
   disabled,
   indeterminate,
   required,
+  preserveSelectionOnReset = false,
   onChange,
 }: PropsWithChildren<Props>) {
-  const [innerChecked, setInnerChecked] = useState(propChecked ?? false);
-  const checked = propChecked ?? innerChecked;
-
   return (
     <span className={"flex"}>
       <label
@@ -40,42 +42,41 @@ export default function Checkbox({
           ref={(element) => {
             if (element) element.indeterminate = !!indeterminate;
           }}
+          aria-label={ariaLabel}
           name={name}
           value={value}
           type="checkbox"
-          checked={checked}
+          checked={propChecked}
           required={required}
           disabled={disabled}
-          className={"peer absolute top-0 left-0 h-4.5 w-4.5 opacity-0"}
+          className={clsx(styles.input, "peer absolute top-0 left-0 h-4.5 w-4.5 opacity-0")}
           onChange={(e) => {
             const { checked } = e.target;
-            setInnerChecked(checked);
+            // Only preserve a choice made by this user in this form instance.
+            if (preserveSelectionOnReset && propChecked === undefined)
+              e.currentTarget.defaultChecked = checked;
             onChange?.(checked);
           }}
         />
         <span
           className={clsx(
             "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)] z-1 flex h-4.5 w-4.5 items-center justify-center rounded-xs border-1 text-white duration-200",
-            checked || indeterminate
-              ? "border-[var(--color-primary)] bg-[var(--color-primary)]"
-              : "border-primary bg-[var(--color-bg)] dark:!border-[#333] dark:bg-[#333]",
+            styles.visual,
+            "border-[var(--control-border)] bg-[var(--color-bg)]",
             {
               "opacity-80": disabled,
             },
-            !disabled && "group-hover:border-[var(--color-primary)]",
+            !disabled && "group-hover:border-[var(--action-text)]",
           )}
         >
-          {checked ? (
-            <CheckIcon className={"w-4"} />
-          ) : indeterminate ? (
-            <MinusIcon className={"w-4"} />
-          ) : null}
+          <CheckIcon aria-hidden="true" className={clsx("w-4", styles.check)} />
+          <MinusIcon aria-hidden="true" className={clsx("w-4", styles.minus)} />
         </span>
         {!!children && (
           <span
             className={clsx(
               "text-sm text-[var(--color-text-secondary)]",
-              !disabled && "group-hover:text-[var(--color-primary)]",
+              !disabled && "group-hover:text-[var(--action-text)]",
             )}
           >
             {children}

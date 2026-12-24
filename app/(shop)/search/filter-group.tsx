@@ -1,5 +1,6 @@
 "use client";
 
+import { productQuery } from "@/modules/products/query";
 import Checkbox from "@/components/ui/checkbox";
 
 import { ProductOrderBy } from "@/enums/product";
@@ -21,12 +22,17 @@ export default function FilterGroup({
   const pathname = usePathname();
   const { replace } = useRouter();
   const searchParams = useSearchParams();
-  const categoryId = searchParams.get("categoryId");
-  const subCategoryId = searchParams.get("subCategoryId");
-  const labelId = searchParams.get("labelId");
-  const orderBy = searchParams.get("orderBy");
-  const onlyAvailable = searchParams.get("onlyAvailable");
-
+  const {
+    categoryId,
+    subCategoryId,
+    request: { labelId, orderBy, onlyAvailable },
+  } = productQuery({
+    categoryId: searchParams.get("categoryId") ?? undefined,
+    subCategoryId: searchParams.get("subCategoryId") ?? undefined,
+    labelId: searchParams.get("labelId") ?? undefined,
+    orderBy: searchParams.get("orderBy") ?? undefined,
+    onlyAvailable: searchParams.get("onlyAvailable") ?? undefined,
+  });
   function handleSearch(field: string, value: Key | undefined) {
     const params = new URLSearchParams(searchParams);
     if (value) {
@@ -52,7 +58,7 @@ export default function FilterGroup({
         <FilterBar
           label={"分类"}
           options={categories}
-          value={categoryId ? Number(categoryId) : undefined}
+          value={categoryId}
           onChange={(id) => handleSearch("categoryId", id)}
         />
         {subCategories.length > 0 && (
@@ -61,7 +67,7 @@ export default function FilterGroup({
             <FilterBar
               label={"子分类"}
               options={subCategories}
-              value={subCategoryId ? Number(subCategoryId) : undefined}
+              value={subCategoryId}
               onChange={(id) => handleSearch("subCategoryId", id)}
             />
           </>
@@ -72,7 +78,7 @@ export default function FilterGroup({
             <FilterBar
               label={"标签"}
               options={labels}
-              value={labelId ? Number(labelId) : undefined}
+              value={labelId}
               onChange={(id) => handleSearch("labelId", id)}
             />
           </>
@@ -81,13 +87,13 @@ export default function FilterGroup({
       <div className={"bg-primary py-5"}>
         <div className={"w-primary flex justify-between pt-5 pb-2"}>
           <Sorter
-            value={orderBy ? (orderBy as ProductOrderBy) : undefined}
+            value={orderBy}
             onChange={(value) =>
               handleSearch("orderBy", value === ProductOrderBy.NEWEST ? undefined : value)
             }
           />
           <Checkbox
-            checked={onlyAvailable ? Boolean(Number(onlyAvailable)) : false}
+            checked={onlyAvailable}
             onChange={(value) => handleSearch("onlyAvailable", value ? 1 : 0)}
           >
             仅看有货

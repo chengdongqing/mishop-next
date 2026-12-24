@@ -1,11 +1,11 @@
-import Button from "@/components/ui/button";
+import Button, { ButtonLink } from "@/components/ui/button";
 import UserLayout, { Empty } from "@/components/ui/user-layout";
 import { favoriteProducts } from "@/lib/schema";
 import { createProductUrl, formatAmount } from "@/lib/utils";
 import { deleteFavoriteProduct, findFavoriteProducts } from "@/services/favorite-products";
-import clsx from "clsx";
+
 import { Metadata } from "next";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
 
 const title = "喜欢的商品";
@@ -34,16 +34,16 @@ export default async function FavoriteProductsPage() {
 
 function ProductItem({ product }: { product: typeof favoriteProducts.$inferSelect }) {
   const productUrl = createProductUrl({
-    id: product.id,
+    id: product.productId,
     slug: product.productSlug,
   });
 
   return (
     <div className={"border-primary group border-b-1 pt-[40] pb-5 text-center"}>
       <Link className={"cursor-pointer"} href={productUrl} target={"_blank"}>
-        <Image
+        <ProductImage
           src={product.pictureUrl}
-          alt={"product image"}
+          alt={product.productName}
           width={200}
           height={200}
           className={"inline-block h-[200] w-[200] object-scale-down"}
@@ -55,25 +55,24 @@ function ProductItem({ product }: { product: typeof favoriteProducts.$inferSelec
       <span className={"text-primary mt-1"}>{formatAmount(product.price)}元</span>
       <div
         className={
-          "mt-[36] flex justify-center gap-x-[14] opacity-0 duration-200 group-hover:opacity-100"
+          "mt-[36] flex justify-center gap-x-[14] opacity-0 duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
         }
       >
         <Button
           outlined
-          className={clsx(
-            "!h-[30] !w-[110] !border-[#b0b0b0] !text-xs !text-[#b0b0b0]",
-            "hover:!border-[#757575] hover:!bg-[#757575] hover:!text-white",
-          )}
+          gray
+          size="small"
+          className="w-[110px]"
           onClick={async () => {
             "use server";
-            await deleteFavoriteProduct(product.skuId);
+            await deleteFavoriteProduct(product.productId);
           }}
         >
           删除
         </Button>
-        <Link href={productUrl} target={"_blank"}>
-          <Button className={"!h-[30] !w-[110] !text-xs"}>查看详情</Button>
-        </Link>
+        <ButtonLink href={productUrl} target={"_blank"} size="small" className="w-[110px]">
+          查看详情
+        </ButtonLink>
       </div>
     </div>
   );

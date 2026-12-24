@@ -1,15 +1,13 @@
 "use client";
 
-import Input, { InputProps } from "@/components/ui/input";
+import Input, { type InputProps } from "@/components/ui/input";
 import toast from "@/components/ui/toast";
 import useCountdown from "@/hooks/useCountdown";
-import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import styles from "./styles.module.css";
 
-interface VerificationCodeInputProps extends InputProps {
+interface VerificationCodeInputProps extends Omit<InputProps, "type"> {
   interval?: number;
-
   onSend(): Promise<void>;
 }
 
@@ -19,55 +17,47 @@ export default function VerificationCodeInput({
   placeholder = "验证码",
   ...rest
 }: VerificationCodeInputProps) {
-  const sending = useRef(false);
-  const hasSent = useRef(false);
-  const [waiting, setWaiting] = useState(false);
-  const [seconds, { start }] = useCountdown(interval, true, () => {
-    setWaiting(false);
-  });
-
-  function send() {
-    if (!waiting && !sending.current) {
-      sending.current = true;
-      const closeLoading = toast.loading("发送中...");
-      onSend()
-        .finally(() => {
-          closeLoading();
-          sending.current = false;
-        })
-        .then(() => {
-          start();
-          setWaiting(true);
-          hasSent.current = true;
-          toast.success("发送成功，请注意查收");
-        })
-        .catch((e) => {
-          if (e instanceof Error) {
-            toast.warning(e.message);
-          }
-        });
+  const [status, setStatus] = useState<"idle" | "sending" | "waiting" | "sent">("idle");
+  const [seconds, { start }] = useCountdown(interval, true, () => setStatus("sent"));
+  const busy = status === "sending";
+  const disabled = rest.disabled || rest.readOnly || busy || status === "waiting";
+  async function send() {
+    if (disabled) return;
+    setStatus("sending");
+    const close = toast.loading("发送中...");
+    try {
+      await onSend();
+      start();
+      setStatus("waiting");
+      toast.success("发送成功，请注意查收");
+    } catch (error) {
+      setStatus(status);
+      toast.warning(error instanceof Error ? error.message : "发送失败，请稍后重试");
+    } finally {
+      close();
     }
   }
-
   return (
     <Input
-      type={"number"}
+      autoComplete="one-time-code"
+      inputMode="numeric"
+      maxLength={6}
+      pattern="[0-9]{6}"
+      {...rest}
+      type="text"
       placeholder={placeholder}
       suffix={
-        <div
-          role={"button"}
-          className={clsx(
-            "dark:!text-[#666]",
-            styles.btn_send,
-            waiting && !!seconds && styles.disabled,
-          )}
+        <button
+          type="button"
+          className={styles.btn_send}
+          disabled={disabled}
+          aria-busy={busy || undefined}
           onClick={send}
         >
-          {!hasSent.current ? "获取验证码" : "重新发送"}
-          {waiting && seconds ? ` ${seconds}s` : ""}
-        </div>
+          {busy ? "发送中…" : status === "idle" ? "获取验证码" : "重新发送"}
+          {status === "waiting" && seconds ? ` ${seconds}s` : ""}
+        </button>
       }
-      {...rest}
     />
   );
 }

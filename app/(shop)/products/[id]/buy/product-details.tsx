@@ -9,7 +9,11 @@ import { useState } from "react";
 export default function ProductDetails() {
   const { product } = useProduct();
 
-  return product.staticDetails ? <DetailsTab tabs={product.staticDetails} /> : <PriceExplanation />;
+  return product.staticDetails?.length ? (
+    <DetailsTab tabs={product.staticDetails} />
+  ) : (
+    <PriceExplanation />
+  );
 }
 
 function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {

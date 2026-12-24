@@ -1,6 +1,7 @@
 "use client";
 
 import { OrderStatus, OrderStatusMap } from "@/enums/order";
+import { orderQuery } from "@/modules/orders/query";
 import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -35,7 +36,7 @@ function Sep() {
 
 function StatusItem({ label, status }: { label: string; status?: OrderStatus }) {
   const searchParams = useSearchParams();
-  const active = searchParams.get("status") ?? undefined;
+  const active = orderQuery({ status: searchParams.get("status") ?? undefined }).status;
   const pathname = usePathname();
   const router = useRouter();
 
@@ -51,7 +52,9 @@ function StatusItem({ label, status }: { label: string; status?: OrderStatus }) 
   }
 
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={status === active}
       className={clsx(
         "cursor-pointer text-base",
         status === active
@@ -61,7 +64,7 @@ function StatusItem({ label, status }: { label: string; status?: OrderStatus }) 
       onClick={handleFilter}
     >
       {label}
-    </div>
+    </button>
   );
 }
 
@@ -86,6 +89,7 @@ function SearchBar() {
   return (
     <form action={formAction} className={"group flex"}>
       <input
+        aria-label="商品名称或订单号"
         name={"q1"}
         autoComplete={"off"}
         defaultValue={searchParams.get("q1") as string}
@@ -98,6 +102,7 @@ function SearchBar() {
         onBlur={() => setFocused(false)}
       />
       <button
+        aria-label="搜索订单"
         className={clsx(
           "-ml-[1px] flex h-[42] w-[42] cursor-pointer items-center justify-center border-1 text-[#616161]",
           "duration-300 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white",

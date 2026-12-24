@@ -50,6 +50,7 @@ export default function Section4() {
         </div>
 
         <Image
+          unoptimized
           src={item.src}
           alt={item.label}
           width={2560}
@@ -69,6 +70,7 @@ export default function Section4() {
             >
               <div className={styles.icon_wrapper}>
                 <Image
+                  unoptimized
                   src={index === current ? item.iconActive : item.icon}
                   className={styles.icon}
                   alt={item.label}

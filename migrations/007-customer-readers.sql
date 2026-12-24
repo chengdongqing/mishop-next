@@ -1,0 +1,1 @@
+ALTER TABLE admin_readers ADD COLUMN can_read_customers BOOLEAN NOT NULL DEFAULT FALSE;

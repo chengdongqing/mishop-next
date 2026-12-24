@@ -1,6 +1,6 @@
 import { createProductUrl } from "@/lib/utils";
 import { CartProduct } from "@/types/product";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
 import Title from "./title";
 
@@ -21,7 +21,7 @@ function ProductItem({ product }: { product: CartProduct }) {
   return (
     <li className={"flex py-4 text-[#424242]"}>
       <div className={"flex flex-1 items-center gap-x-2.5"}>
-        <Image
+        <ProductImage
           src={product.pictureUrl}
           alt={"Product Picture"}
           width={30}

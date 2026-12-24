@@ -93,18 +93,16 @@ function AddressForm({
       <FormErrorTips id={"label-error"} errors={errors?.label} />
       <div className={"mt-5 flex justify-center gap-x-5"}>
         <Button
-          className={
-            "!h-[50] !w-[200] rounded-sm !bg-[var(--color-bg-secondary)] !text-base !text-[var(--color-text-primary)]"
-          }
+          size="large"
+          gray
+          outlined
+          className="w-[200px] rounded-sm"
+          disabled={isPending}
           onClick={onCancel}
         >
           取消
         </Button>
-        <Button
-          type={"submit"}
-          loading={isPending}
-          className={"!h-[50] !w-[200] rounded-sm !text-base"}
-        >
+        <Button type="submit" loading={isPending} size="large" className="w-[200px] rounded-sm">
           确定
         </Button>
       </div>

@@ -3,10 +3,12 @@ import bcrypt from "bcryptjs";
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 
+vi.mock("./login-events", () => ({ recordSuccessfulLogin: vi.fn() }));
 vi.mock("./repository", () => ({
   sessionIsCurrent: vi.fn(),
   findPasswordAccount: vi.fn(),
   findOrCreatePhoneAccount: vi.fn(),
+  findDisabledReason: vi.fn(),
 }));
 it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () => {
   vi.stubEnv("AUTH_SECRET", randomUUID());
@@ -25,6 +27,7 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
     vi.mocked(findPasswordAccount).mockResolvedValue({
       id: 7,
       sessionVersion: 3,
+      enabled: true,
       password: await bcrypt.hash("test1234", 4),
     });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

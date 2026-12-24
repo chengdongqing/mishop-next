@@ -1,8 +1,8 @@
 "use client";
 
-import Button from "@/components/ui/button";
+import Button, { ButtonLink } from "@/components/ui/button";
 import Space from "@/components/ui/space";
-import clsx from "clsx";
+
 import { useRouter } from "next/navigation";
 
 export default function Actions() {
@@ -10,24 +10,12 @@ export default function Actions() {
 
   return (
     <Space size={14}>
-      <Button
-        outlined
-        className={clsx(
-          "!w-[182] !border-[#b0b0b0] !bg-transparent !text-[#b0b0b0]",
-          "hover:!border-[#757575] hover:!bg-[var(--color-bg)] hover:!text-[#757575]",
-        )}
-        onClick={router.back}
-      >
+      <Button outlined gray className="w-[182px]" onClick={router.back}>
         返回上一级
       </Button>
-      <Button
-        className={"!w-[182]"}
-        onClick={() => {
-          router.replace("/cart");
-        }}
-      >
+      <ButtonLink className="w-[182px]" href="/cart" replace>
         去购物车结算
-      </Button>
+      </ButtonLink>
     </Space>
   );
 }

@@ -18,6 +18,7 @@ export interface ProductDetailItem {
 }
 
 export interface ProductSku {
+  stocks: number;
   id: number;
   productId: number;
   name: string;
@@ -50,18 +51,24 @@ export interface ProductLabel {
 
 export interface SearchProduct extends Product {
   pictureUrls: string[];
+  availability: import("@/modules/products/discovery").Availability;
 }
 
 export interface DetailProduct {
+  pictureUrl: string;
   id: number;
   name: string;
   slug?: string | null;
   description?: string | null;
   skus: ProductSku[];
   staticDetails: ProductDetailItem[] | null;
+  detailMode?: "static" | "dynamic";
+  detailTemplate?: string | null;
 }
 
 export interface CartProduct {
+  enabled?: boolean;
+  stocks?: number;
   id?: number;
   productId: number;
   productSlug?: string | null;

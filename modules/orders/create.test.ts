@@ -41,7 +41,7 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
       await pool.query(
         "INSERT INTO shipping_addresses(id,user_id,recipient_name,recipient_phone,city,address) VALUES (1,1,'A','1','[]','a'),(2,2,'B','2','[]','b')",
       );
-      await pool.query("INSERT INTO products(id,name) VALUES (1,'phone')");
+      await pool.query("INSERT INTO products(id,name,enabled) VALUES (1,'phone',0)");
       await pool.query(
         "INSERT INTO product_skus(id,product_id,name,price,picture_url,stocks) VALUES (1,1,'red',10,'a',3),(2,1,'blue',10,'b',1)",
       );
@@ -56,6 +56,9 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
       const line = { id: cart.id, skuId: 1, quantity: 2, price: "10.00" };
       await expect(placeOrder(db, 1, 2, [line])).rejects.toThrow("收货地址");
       await expect(placeOrder(db, 1, 1, [{ ...line, price: "1.00" }])).rejects.toThrow("价格");
+      await expect(placeOrder(db, 1, 1, [line])).rejects.toThrow("已下架");
+      expect(await db.select().from(schema.orders)).toHaveLength(0);
+      await pool.query("UPDATE products SET enabled=1 WHERE id=1");
       const submit = () => placeOrder(db, 1, 1, [line]);
       const repeated = await Promise.allSettled([submit(), submit()]);
       expect(repeated.filter((r) => r.status === "fulfilled")).toHaveLength(1);

@@ -1,4 +1,4 @@
-import Button from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import UserLayout, { Empty } from "@/components/ui/user-layout";
 import { DateTimeFormat, formatAmount } from "@/lib/utils";
 import { findPendingReviewOrders } from "@/services/order-reviews";
@@ -70,9 +70,9 @@ function OrderItem({ order }: { order: ReviewOrder }) {
           >
             订单详情
           </Link>
-          <Link href={`/orders/reviews/${order.id}`}>
-            <Button size={"small"}>去评价</Button>
-          </Link>
+          <ButtonLink href={`/orders/reviews/${order.id}`} size={"small"}>
+            去评价
+          </ButtonLink>
         </div>
       </div>
     </li>

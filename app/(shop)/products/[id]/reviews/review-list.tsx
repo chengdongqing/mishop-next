@@ -3,66 +3,68 @@
 import previewImages from "@/components/ui/image-preview";
 import Loading from "@/components/ui/loading";
 import Rate from "@/components/ui/rate";
-import { DateFormat, sleep } from "@/lib/utils";
+import { DateFormat } from "@/lib/utils";
 import { findReviews } from "@/services/product-reviews";
 import { ProductReview } from "@/types/product-review";
 import { FaceFrownIcon, FaceSmileIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import dayjs from "dayjs";
 import Image from "next/image";
+import UserAvatar from "@/components/ui/user-avatar";
 import { useParams, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 export default function ReviewList() {
-  const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-
   const { id } = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
-
-  const loadReviews = useCallback(
-    (page?: number) => {
-      const params = new URLSearchParams(searchParams);
-      if (page) {
-        params.set("page", page.toString());
-      }
-
-      startTransition(async () => {
-        const start = new Date().getTime();
-        const res = await findReviews({
-          productId: Number(id),
-          rating: searchParams.get("rating") ? Number(searchParams.get("rating")) : undefined,
-          onlyWithPhotos: searchParams.get("onlyWithPhotos")
-            ? Boolean(Number(searchParams.get("onlyWithPhotos")))
-            : undefined,
-          page: page ? Number(page) : undefined,
-        });
-        const end = new Date().getTime();
-        const duration = end - start;
-        // 避免页面闪烁
-        if (duration < 300) {
-          await sleep(300 - duration);
-        }
-
-        setPage(res.page);
-        setPages(res.pages);
-        setReviews((prevState) => {
-          if (page) {
-            return prevState.concat(res.data);
-          }
-          return res.data;
-        });
-      });
-    },
-    [id, searchParams],
+  const params = useSearchParams();
+  const rating = Number(params.get("rating")) || undefined;
+  const onlyWithPhotos = params.get("onlyWithPhotos") === "1";
+  return (
+    <FilteredReviews
+      key={JSON.stringify([id, rating, onlyWithPhotos])}
+      productId={Number(id)}
+      rating={rating}
+      onlyWithPhotos={onlyWithPhotos}
+    />
   );
+}
 
+function FilteredReviews({
+  productId,
+  rating,
+  onlyWithPhotos,
+}: {
+  productId: number;
+  rating?: number;
+  onlyWithPhotos: boolean;
+}) {
+  const [data, setData] = useState<Awaited<ReturnType<typeof findReviews>> | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<unknown>(null);
   useEffect(() => {
-    setReviews([]);
-    loadReviews();
-  }, [loadReviews]);
+    let active = true;
+    findReviews({ productId, rating, onlyWithPhotos }).then(
+      (result) => {
+        if (active) setData(result);
+      },
+      (reason) => {
+        if (active) setError(reason);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [productId, rating, onlyWithPhotos]);
+  if (error) throw error;
+  if (!data) return <Loading className="min-h-[100px]" />;
+  const { page, pages, data: reviews } = data;
+  const isPending = pending;
+  function loadReviews(next: number) {
+    startTransition(async () => {
+      const result = await findReviews({ productId, rating, onlyWithPhotos, page: next });
+      setData({ ...result, data: reviews.concat(result.data) });
+    });
+  }
 
   if (!reviews.length && !isPending) {
     return (
@@ -111,12 +113,11 @@ function ReviewItem({ review }: { review: ProductReview }) {
 function ReviewHeader({ review }: { review: ProductReview }) {
   return (
     <>
-      <Image
+      <UserAvatar
         src={review.user.avatarUrl}
-        alt={"user avatar"}
-        width={47}
-        height={47}
-        className={"absolute top-[40] left-[40]"}
+        alt="评价用户头像"
+        size={47}
+        className="absolute top-[40px] left-[40px] size-[47px]"
       />
       <div className={"flex flex-1 justify-between"}>
         <div>
@@ -157,12 +158,13 @@ function ReviewPhotos({ urls }: { urls: string[] }) {
         <Image
           key={url}
           src={url}
+          unoptimized
           alt={"review photo"}
           width={photoSize}
           height={photoSize}
           className={clsx(
             "cursor-pointer object-cover",
-            singlePhoto ? "h-[330] w-[330]" : "h-[160] w-[160]",
+            singlePhoto ? "size-[330px]" : "size-[160px]",
           )}
           onClick={() => previewImages(urls, index)}
         />

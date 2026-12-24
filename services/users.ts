@@ -1,23 +1,16 @@
 "use server";
 import { currentUserId, requireUserId } from "@/modules/auth/session";
 
-import type { AccountTypes } from "@/app/account/(home)/account-modify";
 import { signOut } from "@/auth";
 import { OrderStatus } from "@/enums/order";
 import { GenderType } from "@/enums/user";
 import { getDatabase } from "@/infrastructure/database";
-import {
-  EMAIL_REGEX,
-  PASSWORD_REGEX,
-  PHONE_REGEX,
-  USERNAME_REGEX,
-  VERIFICATION_CODE_REGEX,
-} from "@/lib/regex";
+import { PASSWORD_REGEX, USERNAME_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
 import { Result } from "@/lib/result";
 import { cartItems, favoriteProducts, orders, shippingAddresses, users } from "@/lib/schema";
 import { maskEmail, maskPhone } from "@/lib/utils";
 import { consumeCode } from "@/modules/auth/verification-code";
-import { phone, email } from "@/modules/auth/schemas";
+import { accountChange } from "@/modules/auth/schemas";
 import { ActionState } from "@/types/common";
 import { User } from "@/types/user";
 import bcrypt from "bcryptjs";
@@ -37,10 +30,19 @@ export async function getUserInfo(): Promise<User | null> {
     return null;
   }
 
-  const user = await getDatabase().query.users.findFirst({
-    columns: { id: true, phone: true, email: true, name: true, avatarUrl: true, gender: true },
-    where: eq(users.id, userId),
-  });
+  const [user] = await getDatabase()
+    .select({
+      id: users.id,
+      phone: users.phone,
+      email: users.email,
+      name: users.name,
+      avatarUrl: users.avatarUrl,
+      gender: users.gender,
+      analyticsOptIn: users.analyticsOptIn,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
   if (!user) {
     return null;
   }
@@ -57,6 +59,7 @@ export async function getUserInfo(): Promise<User | null> {
     name: user.name ?? phone,
     avatarUrl: user.avatarUrl ?? "/avatar.webp",
     gender: user.gender,
+    analyticsOptIn: user.analyticsOptIn,
   };
 }
 
@@ -125,25 +128,19 @@ export async function checkAccountBeforeModify(
 ): Promise<ActionState> {
   await requireUserId();
 
-  const type = formData.get("type") as AccountTypes;
-  const account = formData.get("account") as string;
-
-  // 检查格式
-  if (type === "phoneNumber") {
-    if (!account || !PHONE_REGEX.test(account)) {
-      return {
-        success: false,
-        message: "手机号格式错误",
-      };
-    }
-  } else {
-    if (!account || !EMAIL_REGEX.test(account)) {
-      return {
-        success: false,
-        message: "邮箱格式错误",
-      };
-    }
-  }
+  const kind = formData.get("type");
+  const parsed = accountChange.safeParse({ type: kind, account: formData.get("account") });
+  if (!parsed.success)
+    return {
+      success: false,
+      message:
+        kind === "phoneNumber"
+          ? "手机号格式错误"
+          : kind === "email"
+            ? "邮箱格式错误"
+            : "账号格式错误",
+    };
+  const { type, account } = parsed.data;
 
   // 是否已存在该账号
   const exists = await accountExists(account);
@@ -165,8 +162,12 @@ export async function checkAccountBeforeModify(
 export async function modifyAccount(_: ActionState, formData: FormData): Promise<ActionState> {
   const userId = await requireUserId();
 
-  const type = formData.get("type") as AccountTypes;
-  const account = formData.get("account") as string;
+  const parsed = accountChange.safeParse({
+    type: formData.get("type"),
+    account: formData.get("account"),
+  });
+  if (!parsed.success) return { success: false, message: "账号格式错误" };
+  const { type, account } = parsed.data;
   const verificationCode = formData.get("verificationCode") as string;
 
   // 检查格式
@@ -177,12 +178,6 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
     };
   }
 
-  // 校验验证码
-  if (
-    (type !== "phoneNumber" && type !== "email") ||
-    !(type === "phoneNumber" ? phone : email).safeParse(account).success
-  )
-    return { success: false, message: "账号格式错误" };
   const verified = await consumeCode(account, `change-${userId}`, verificationCode);
   if (!verified) {
     return {

@@ -1,4 +1,4 @@
-import MiniHeader from "@/components/ui/mini-header";
+import MiniHeader from "@/components/layout/mini-header";
 import { OrderStatus } from "@/enums/order";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
 import { findOrder } from "@/services/orders";

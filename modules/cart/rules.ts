@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
 
 export const positiveId = z.number().int().positive();
@@ -19,9 +20,10 @@ export function quantityError(quantity: number, sku: { stocks: number; limits: n
   if (quantity > sku.stocks) return "商品库存不足";
 }
 
+export const cartPrice = z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/);
 export const checkoutInput = z
   .array(
-    cartInput.pick({ skuId: true, quantity: true }).extend({ id: positiveId, price: z.string() }),
+    cartInput.pick({ skuId: true, quantity: true }).extend({ id: positiveId, price: cartPrice }),
   )
   .min(1);
 export type CheckoutLine = z.infer<typeof checkoutInput>[number];
@@ -35,7 +37,7 @@ export function matchesCheckout(current: CheckoutLine[], expected: CheckoutLine[
       return (
         previous?.skuId === item.skuId &&
         previous.quantity === item.quantity &&
-        previous.price === item.price
+        new Decimal(item.price).eq(previous.price)
       );
     })
   );

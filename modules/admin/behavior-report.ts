@@ -1,0 +1,76 @@
+import { getDatabase } from "@/infrastructure/database";
+import { customerBehaviorEvents as events, productSkus, products } from "@/lib/schema";
+import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { forbidden } from "next/navigation";
+import { requireCatalogReader } from "./catalog";
+
+export async function readBehaviorReport(customer?: number, requestedPage = 1) {
+  const grant = await requireCatalogReader(
+    customer ? "/admin/customers/" + customer : "/admin?view=behavior",
+  );
+  if (!grant.canReadBehavior) forbidden();
+  const db = getDatabase(),
+    days = customer ? 90 : 7;
+  const scope = and(
+    gte(events.createdAt, sql`date_sub(now(),interval ${days} day)`),
+    customer ? eq(events.userId, customer) : undefined,
+  );
+  const [summary] = await db
+    .select({
+      views: sql<number>`coalesce(sum(case when ${events.eventType}='page_view' then 1 else 0 end),0)`,
+      clicks: sql<number>`coalesce(sum(case when ${events.eventType}='product_click' then 1 else 0 end),0)`,
+      dwell: sql<number>`coalesce(sum(case when ${events.eventType}='dwell' then ${events.durationSeconds} else 0 end),0)`,
+      adds: sql<number>`coalesce(sum(case when ${events.eventType}='add_to_cart' then 1 else 0 end),0)`,
+      visits: sql<number>`count(distinct case when ${events.eventType}='page_view' then ${events.userId} end)`,
+      viewedProduct: sql<number>`count(distinct case when ${events.eventType}='page_view' and ${events.page} like '/products/%' then ${events.userId} end)`,
+      addedUsers: sql<number>`count(distinct case when ${events.eventType}='add_to_cart' then ${events.userId} end)`,
+      checkout: sql<number>`count(distinct case when ${events.eventType}='page_view' and ${events.page}='/cart/checkout' then ${events.userId} end)`,
+    })
+    .from(events)
+    .where(scope);
+  const pages = await db
+    .select({
+      page: events.page,
+      views: sql<number>`coalesce(sum(case when ${events.eventType}='page_view' then 1 else 0 end),0)`,
+      duration: sql<number>`coalesce(sum(case when ${events.eventType}='dwell' then ${events.durationSeconds} else 0 end),0)`,
+    })
+    .from(events)
+    .where(
+      and(scope, sql`${events.page} is not null and ${events.eventType} in ('page_view','dwell')`),
+    )
+    .groupBy(events.page)
+    .orderBy(
+      desc(
+        sql`sum(case when ${events.eventType}='dwell' then ${events.durationSeconds} else 0 end)`,
+      ),
+      events.page,
+    )
+    .limit(10);
+  const recentPageSize = 20;
+  const recentTotal = customer
+    ? (await db.select({ total: count() }).from(events).where(scope))[0].total
+    : 0;
+  const recentPage = Math.max(1, Math.min(requestedPage, Math.ceil(recentTotal / recentPageSize)));
+  const recent = customer
+    ? await db
+        .select({
+          id: events.id,
+          type: events.eventType,
+          page: events.page,
+          time: events.createdAt,
+          skuId: events.skuId,
+          product: products.name,
+          sku: productSkus.name,
+          quantity: events.quantity,
+          duration: events.durationSeconds,
+        })
+        .from(events)
+        .leftJoin(productSkus, eq(productSkus.id, events.skuId))
+        .leftJoin(products, eq(products.id, productSkus.productId))
+        .where(scope)
+        .orderBy(desc(events.id))
+        .limit(recentPageSize)
+        .offset((recentPage - 1) * recentPageSize)
+    : [];
+  return { days, summary, pages, recent, recentTotal, recentPage, recentPageSize };
+}

@@ -1,12 +1,11 @@
 "use client";
 
-import Button from "@/components/ui/button";
+import Button, { ButtonLink } from "@/components/ui/button";
 import popup from "@/components/ui/popup";
 import Space from "@/components/ui/space";
 import toast from "@/components/ui/toast";
-import { cancelOrder } from "@/services/orders";
+import { cancelOrder, receiveOrder } from "@/services/orders";
 import { Order } from "@/types/order";
-import Link from "next/link";
 
 export default function ActionGroup({
   order,
@@ -18,29 +17,36 @@ export default function ActionGroup({
   return (
     <Space direction={direction} size={10}>
       {direction === "vertical" && (
-        <Link href={`/orders/${order.id}`}>
-          <Button outlined size={"small"} gray>
-            订单详情
-          </Button>
-        </Link>
+        <ButtonLink href={`/orders/${order.id}`} outlined size={"small"} gray>
+          订单详情
+        </ButtonLink>
       )}
       {order.status === "pending_payment" && (
-        <Link href={`/orders/pay?id=${order.id}`}>
-          <Button outlined size={"small"}>
-            去付款
-          </Button>
-        </Link>
+        <ButtonLink href={`/orders/pay?id=${order.id}`} outlined size={"small"}>
+          去付款
+        </ButtonLink>
       )}
       {order.status === "completed" && !order.isReviewed && (
-        <Link href={`/orders/reviews/${order.id}`}>
-          <Button outlined size={"small"}>
-            评价晒单
-          </Button>
-        </Link>
+        <ButtonLink href={`/orders/reviews/${order.id}`} outlined size={"small"}>
+          评价晒单
+        </ButtonLink>
       )}
-      {["pending_payment", "pending_packing", "pending_shipping", "pending_delivery"].includes(
-        order.status,
-      ) && (
+      {order.status === "pending_delivery" && (
+        <Button
+          size="small"
+          onClick={() =>
+            popup.confirm("确认已收到全部商品？", {
+              async onOk() {
+                if (await receiveOrder(order.id)) toast.success("已确认收货");
+                else toast.info("订单状态已变化，请刷新核对");
+              },
+            })
+          }
+        >
+          确认收货
+        </Button>
+      )}
+      {order.status === "pending_payment" && (
         <Button
           outlined
           gray

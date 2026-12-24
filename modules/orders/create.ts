@@ -65,14 +65,23 @@ export function placeOrder(
     if (!matchesCheckout(lines, expected))
       throw new CartError("购物车或价格已变化，请返回购物车重新结算");
     const catalog = await tx
-      .select({ id: products.id, name: products.name, slug: products.slug })
+      .select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+        enabled: products.enabled,
+      })
       .from(products)
       .where(
         inArray(
           products.id,
           skus.map((s) => s.productId),
         ),
-      );
+      )
+      .orderBy(products.id)
+      .for("share");
+    if (catalog.some((product) => !product.enabled))
+      throw new CartError("商品已下架，请返回购物车重新结算");
     const productMap = new Map(catalog.map((p) => [p.id, p]));
     const [{ insertId: orderId }] = await tx.insert(orders).values({
       orderNumber: Date.now().toString() + randomInt(10000, 100000),

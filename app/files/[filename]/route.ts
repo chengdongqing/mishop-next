@@ -1,39 +1,46 @@
-import { NextRequest, NextResponse } from "next/server";
-import path from "path";
-import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
+import { byteRange, mediaMime } from "@/modules/media/media-types";
 
-/**
- * 访问本地文件的API
- */
-export async function GET(_: NextRequest, { params }: { params: Promise<{ filename: string }> }) {
+export const runtime = "nodejs";
+export async function GET(request: Request, { params }: { params: Promise<{ filename: string }> }) {
   const { filename } = await params;
-
-  const filePath = path.join(process.cwd(), "public", "uploads", filename);
-
+  if (!/^[a-zA-Z0-9_-]{1,100}\.(?:jpe?g|png|gif|webp|mp4|webm)$/i.test(filename))
+    return new Response(null, { status: 404 });
+  const mime = mediaMime(filename);
+  if (!mime) return new Response(null, { status: 404 });
+  const file = path.join(process.cwd(), "public", "uploads", filename);
   try {
-    const fileBuffer = await readFile(filePath);
-
-    let contentType = "application/octet-stream";
-    if (filename.endsWith(".jpg") || filename.endsWith(".jpeg")) {
-      contentType = "image/jpeg";
-    } else if (filename.endsWith(".png")) {
-      contentType = "image/png";
-    } else if (filename.endsWith(".gif")) {
-      contentType = "image/gif";
-    } else if (filename.endsWith(".webp")) {
-      contentType = "image/webp";
-    }
-
-    return new NextResponse(fileBuffer, {
-      headers: {
-        "Content-Type": contentType,
-      },
+    const info = await stat(file);
+    if (!info.isFile()) return new Response(null, { status: 404 });
+    const headers = new Headers({
+      "Content-Type": mime,
+      "X-Content-Type-Options": "nosniff",
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "public, max-age=31536000, immutable",
     });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return new NextResponse("File not found", { status: 404 });
+    const raw = request.headers.get("range");
+    if (raw) {
+      const range = byteRange(raw, info.size);
+      if (!range)
+        return new Response(null, {
+          status: 416,
+          headers: { "Content-Range": "bytes */" + info.size },
+        });
+      headers.set("Content-Range", "bytes " + range.start + "-" + range.end + "/" + info.size);
+      headers.set("Content-Length", String(range.end - range.start + 1));
+      return new Response(
+        Readable.toWeb(createReadStream(file, range)) as ReadableStream<Uint8Array>,
+        { status: 206, headers },
+      );
     }
-    console.error("Error reading file:", error);
-    return new NextResponse("Internal Server Error", { status: 500 });
+    headers.set("Content-Length", String(info.size));
+    return new Response(Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>, {
+      headers,
+    });
+  } catch {
+    return new Response(null, { status: 404 });
   }
 }

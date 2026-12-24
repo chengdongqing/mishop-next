@@ -5,16 +5,18 @@ import openAddressFormPopup from "./form";
 
 export default function AddBox() {
   return (
-    <li
-      className={
-        "border-primary flex cursor-pointer items-center justify-center border-1 duration-200 hover:border-[#b0b0b0]"
-      }
-      onClick={() => openAddressFormPopup()}
-    >
-      <span className={"flex flex-col items-center text-[#b0b0b0]"}>
-        <PlusCircleIcon className={"mb-2 w-[35] text-[var(--color-border)]"} />
+    <li>
+      <button
+        type="button"
+        className="border-primary flex h-[178px] w-full cursor-pointer flex-col items-center justify-center border text-[var(--color-text-secondary)] duration-200 hover:border-[var(--control-border)] focus-visible:-outline-offset-4"
+        onClick={() => openAddressFormPopup()}
+      >
+        <PlusCircleIcon
+          aria-hidden="true"
+          className="mb-2 w-[35px] text-[var(--color-text-muted)]"
+        />
         添加新地址
-      </span>
+      </button>
     </li>
   );
 }

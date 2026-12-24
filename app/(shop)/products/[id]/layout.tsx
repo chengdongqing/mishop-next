@@ -1,5 +1,5 @@
 import { ProductProvider } from "@/contexts/product-context";
-import { findProductDetails } from "@/services/products";
+import { findProductDetails } from "@/modules/products/read";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PropsWithChildren } from "react";

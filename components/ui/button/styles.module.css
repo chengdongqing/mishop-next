@@ -1,67 +1,63 @@
-.btn {
-  width: 160px;
-  height: 40px;
-  font-size: 14px;
-  line-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  border: none;
-  background-color: var(--color-primary);
-  user-select: none;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast),
-    border-color var(--duration-fast);
-
-  &:enabled:hover {
-    background-color: var(--color-primary-hover);
-  }
-
-  &:enabled:active {
-    opacity: 0.8;
-  }
-
-  &.gray {
-    background-color: var(--color-neutral);
-
-    &:enabled:hover {
-      background-color: var(--color-neutral-hover);
-    }
-  }
-
-  &.outlined {
-    color: var(--color-primary);
-    border: 1px solid var(--color-primary);
-    background-color: var(--color-bg);
-
+@layer components {
+  .btn {
+    --fill: var(--action-bg);
+    --hover: var(--action-hover);
+    --ink: var(--action-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 160px;
+    height: var(--control-height);
+    font-size: 14px;
+    line-height: 1.25;
+    color: var(--action-on-bg);
+    background-color: var(--fill);
+    border: 1px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast),
+      border-color var(--duration-fast);
     &.gray {
-      color: var(--color-neutral-hover);
-      border-color: var(--color-neutral);
+      --fill: var(--color-neutral);
+      --hover: var(--color-neutral-hover);
+      --ink: var(--color-text-secondary);
     }
-
-    &:not(.gray):enabled:hover {
-      color: #fff;
-      background-color: var(--color-primary);
-    }
-
-    &.gray:enabled:hover {
-      color: var(--color-neutral);
+    &.outlined {
+      color: var(--ink);
+      border-color: var(--ink);
       background-color: transparent;
     }
+    &:not(:disabled):hover {
+      color: var(--action-on-bg);
+      border-color: var(--hover);
+      background-color: var(--hover);
+    }
+    &:not(:disabled):active {
+      opacity: 0.85;
+    }
+    &:disabled {
+      background-color: var(--control-disabled-bg);
+      border-color: transparent;
+      color: var(--control-disabled-text);
+      cursor: not-allowed;
+    }
+    &[aria-busy="true"] {
+      cursor: progress;
+    }
   }
-
-  &.small {
+  .small {
     width: 120px;
-    height: 30px;
-    line-height: 30px;
+    height: var(--control-height-sm);
     font-size: 12px;
   }
-
-  &.disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  .large {
+    height: var(--control-height-lg);
+    font-size: 16px;
+  }
+  .xlarge {
+    height: var(--control-height-xl);
+    font-size: 18px;
   }
 }

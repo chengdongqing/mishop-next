@@ -20,7 +20,7 @@ export default function CropPanel({
   onChange: (file: File) => void;
 }) {
   const src = useFileSrc(file);
-  const maskId = `hole-${Date.now()}`;
+  const maskId = React.useId();
   const [rect, setRect] = useSetState<Rect>({
     x: 30,
     y: 30,
@@ -231,9 +231,12 @@ function useFileSrc(file: File) {
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
-    setSrc(url);
+    const image = new Image();
+    image.onload = () => setSrc(url);
+    image.src = url;
 
     return () => {
+      image.onload = null;
       URL.revokeObjectURL(url);
     };
   }, [file]);

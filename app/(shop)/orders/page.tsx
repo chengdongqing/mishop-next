@@ -1,6 +1,7 @@
 import Loading from "@/components/ui/loading";
 import UserLayout from "@/components/ui/user-layout";
-import { OrderStatus } from "@/enums/order";
+import type { Query } from "@/lib/query";
+import { orderQuery } from "@/modules/orders/query";
 import { findOrders } from "@/services/orders";
 import { Metadata } from "next";
 import { Suspense } from "react";
@@ -14,31 +15,10 @@ export const metadata: Metadata = {
   title,
 };
 
-const pageSize = 10;
-
-export default async function OrdersPage({
-  searchParams,
-}: {
-  searchParams: Promise<
-    Partial<{
-      status: OrderStatus;
-      q1: string;
-      page: string;
-    }>
-  >;
-}) {
-  const { q1, status, page } = await searchParams;
-  const currentPage = page ? Number(page) : 1;
-
-  const searchPromise = findOrders({
-    status,
-    keyword: q1,
-    page: currentPage,
-    size: pageSize,
-  });
-
-  const searchKey = `${q1 ?? ""}-${status ?? ""}-${currentPage}`;
-
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const request = orderQuery(await searchParams);
+  const searchPromise = findOrders(request);
+  const searchKey = JSON.stringify(request);
   return (
     <UserLayout label={"交易订单"} title={title} extra={<Safety />}>
       <FilterBar />

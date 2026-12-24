@@ -14,6 +14,7 @@ export default function Search({ hotNamesPromise }: { hotNamesPromise: Promise<s
   function searchAction(formData: FormData) {
     const q = formData.get("q") as string;
     const params = new URLSearchParams(searchParams);
+    params.delete("page");
     if (q.trim()) {
       params.set("q", q);
     } else {

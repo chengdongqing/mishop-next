@@ -36,5 +36,6 @@ export interface LayoutBrickTab {
   id: number;
   name: string;
   keyword: string;
-  children: Product[];
+  href: string;
+  children: (Product & { availability: import("@/modules/products/discovery").Availability })[];
 }

@@ -1,11 +1,13 @@
 "use client";
 
+import { availabilityLabel } from "@/modules/products/discovery";
 import SectionHeader from "@/components/layout/section-header";
 import Space from "@/components/ui/space";
 import { createProductUrl, formatAmount } from "@/lib/utils";
 import { Banner } from "@/types/banner";
 import { LayoutBrickTab } from "@/types/layout";
 import { ArrowRightCircleIcon } from "@heroicons/react/24/outline";
+import Decimal from "decimal.js";
 import clsx from "clsx";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,7 +21,11 @@ interface Props {
 }
 
 export default function Brick({ name, tabs, promotions }: Props) {
-  const [currentTab, setCurrentTab] = useState(0);
+  const [activeId, setActiveId] = useState<number>();
+  const currentTab = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.id === activeId),
+  );
 
   if (!tabs.length) {
     return null;
@@ -27,7 +33,12 @@ export default function Brick({ name, tabs, promotions }: Props) {
 
   return (
     <section className={styles.brick}>
-      <Header title={name} tabs={tabs} current={currentTab} onChange={setCurrentTab} />
+      <Header
+        title={name}
+        tabs={tabs}
+        current={currentTab}
+        onChange={(index) => setActiveId(tabs[index].id)}
+      />
       <div className={"flex"}>
         <CategoryPromotions promotions={promotions} />
         <CategoryProducts tabs={tabs} current={currentTab} />
@@ -48,12 +59,7 @@ function Header({
   onChange: (index: number) => void;
 }) {
   return (
-    <SectionHeader
-      title={title}
-      href={
-        tabs.length === 1 ? `/search?q=${encodeURIComponent(tabs[0].keyword ?? title)}` : undefined
-      }
-    >
+    <SectionHeader title={title} href={tabs.length === 1 ? tabs[0].href : undefined}>
       <div className={styles.tabs}>
         {tabs.map((tab, index) => (
           <button
@@ -117,16 +123,19 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
             />
             <div>
               <div className={clsx(styles.label, "text-ellipsis")}>{product.name}</div>
-              <div className={clsx(styles.description, "text-ellipsis")}>{product.description}</div>
+              <div className={clsx(styles.description, "text-ellipsis")}>
+                {availabilityLabel(product.availability) || product.description}
+              </div>
               <Space>
                 <span className={styles.price}>
                   {formatAmount(product.price)}元{product.hasMultipleSkus && "起"}
                 </span>
-                {!!product.originalPrice && product.originalPrice > product.price && (
-                  <span className={clsx(styles.price, styles.original)}>
-                    {formatAmount(product.originalPrice)}元{product.hasMultipleSkus && "起"}
-                  </span>
-                )}
+                {!!product.originalPrice &&
+                  new Decimal(product.originalPrice).gt(product.price) && (
+                    <span className={clsx(styles.price, styles.original)}>
+                      {formatAmount(product.originalPrice)}元{product.hasMultipleSkus && "起"}
+                    </span>
+                  )}
               </Space>
             </div>
           </Link>
@@ -152,14 +161,17 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
               <div>
                 <div className={clsx(styles.label, "text-ellipsis")}>{overflowProduct.name}</div>
                 <span className={styles.price}>
-                  {formatAmount(overflowProduct.price)}元{overflowProduct.hasMultipleSkus && "起"}
+                  {availabilityLabel(overflowProduct.availability) ||
+                    formatAmount(overflowProduct.price) +
+                      "元" +
+                      (overflowProduct.hasMultipleSkus ? "起" : "")}
                 </span>
               </div>
             </Link>
           )}
           <Link
             target={"_blank"}
-            href={`/search?q=${encodeURIComponent(tab.keyword ?? tab.name)}`}
+            href={tab.href}
             className={clsx(styles.product_item, styles.small)}
           >
             <div className={styles.picture}>

@@ -1,4 +1,4 @@
-import MiniHeader from "@/components/ui/mini-header";
+import MiniHeader from "@/components/layout/mini-header";
 import { getCheckoutData } from "@/services/cart";
 import { findShippingAddresses } from "@/services/shipping-address";
 import { Metadata } from "next";

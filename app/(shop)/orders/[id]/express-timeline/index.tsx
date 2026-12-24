@@ -1,30 +1,41 @@
-import { ArrowRightCircleIcon } from "@heroicons/react/24/outline";
+import type { Order } from "@/types/order";
+import type { orderEvents } from "@/lib/schema";
+import dayjs from "dayjs";
 import styles from "./styles.module.css";
 
-export default function ExpressTimeline() {
+export default function ExpressTimeline({
+  order,
+  events,
+}: {
+  order: Order;
+  events?: typeof orderEvents.$inferSelect | null;
+}) {
+  const progress = [
+    ["订单创建", order.createdAt],
+    ["支付成功", events?.paymentAt ?? order.paymentTime],
+    ["配货完成", events?.packingAt],
+    ["已交接快递", events?.shippedAt],
+    ["客户确认收货", events?.completedAt],
+    ["订单取消", events?.canceledAt],
+  ] as const;
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <span>
-          快递公司：
-          <a href={"https://www.sf-express.com"} target={"_blank"}>
-            顺丰(北京-宅急送）
-            <ArrowRightCircleIcon className={"w-4"} />
-          </a>
-        </span>
-        <span>运单号：SF1989732423342</span>
+        <span>快递公司：{order.expressCompany || "尚未发货"}</span>
+        <span>运单号：{order.expressNumber || "暂无"}</span>
       </div>
       <div className={styles.timeline}>
-        <div className={styles.time_node}>
-          {"北京市：在官网'运单资料&签收图'，可查看签收人信息 2023-06-02 18:10:51"}
-        </div>
-        {[...Array(10)].map((_, i) => (
-          <div key={i} className={styles.time_node}>
-            北京市：快件已交接给顺丰合作点(京东照相馆，联系电话：18920222022)，合作点将与您联系派送或者自取，请保持电话畅通。
-            <br />
-            2023-06-01 12:52:08
-          </div>
-        ))}
+        {progress
+          .filter(([, time]) => !!time)
+          .reverse()
+          .map(([label, time]) => (
+            <div className={styles.time_node} key={label}>
+              {label} · {dayjs(time).format("YYYY-MM-DD HH:mm:ss")}
+            </div>
+          ))}
+        <p className="mt-3 text-xs text-neutral-500">
+          仅展示商城实际订单进度。承运商的详细轨迹尚未接入，请使用实际运单号查询。
+        </p>
       </div>
     </div>
   );

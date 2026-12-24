@@ -10,6 +10,7 @@ import {
   customType,
   decimal,
   int,
+  index,
   mysqlEnum,
   mysqlTable,
   serial,
@@ -33,6 +34,7 @@ const customJson = <T>(name: string) =>
   })(name);
 
 export const products = mysqlTable("products", {
+  importSource: varchar("import_source", { length: 256 }).unique(),
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
   slug: varchar("slug", { length: 100 }).unique(),
@@ -45,6 +47,8 @@ export const products = mysqlTable("products", {
   rating: int("rating").default(5).notNull(),
   categoryId: int("category_id").notNull(),
   staticDetails: customJson<ProductDetailItem[]>("static_details"),
+  detailMode: mysqlEnum("detail_mode", ["static", "dynamic"]).default("static").notNull(),
+  detailTemplate: varchar("detail_template", { length: 80 }),
   enabled: boolean("enabled").default(true).notNull(),
   sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -65,7 +69,7 @@ export const productSkus = mysqlTable("product_skus", {
   pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
   gallery: customJson<string[]>("gallery").notNull(),
   attributes: customJson<SkuAttribute[]>("attributes").notNull(),
-  stocks: int("stocks").default(100).notNull(),
+  stocks: int("stocks").default(0).notNull(),
   limits: int("limits"),
   sales: int("sales").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -112,6 +116,7 @@ export const productLabelRelations = mysqlTable(
 );
 
 export const productReviews = mysqlTable("product_reviews", {
+  visible: boolean("visible").default(true).notNull(),
   id: serial("id").primaryKey(),
   productId: int("product_id").notNull(),
   orderId: int("order_id").notNull(),
@@ -296,7 +301,9 @@ export const videos = mysqlTable("videos", {
 });
 
 export const users = mysqlTable("users", {
-  id: serial("id").primaryKey(),
+  analyticsOptIn: boolean("analytics_opt_in").default(false).notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 255 }),
   avatarUrl: varchar("avatar_url", { length: 255 }),
   gender: mysqlEnum("gender", [GenderType.MALE, GenderType.FEMALE]),
@@ -412,3 +419,248 @@ export const layoutBrickTabItemsRelations = relations(layoutBrickTabItems, ({ on
     references: [products.id],
   }),
 }));
+
+export const adminReaders = mysqlTable("admin_readers", {
+  canReadOverview: boolean("can_read_overview").default(false).notNull(),
+  canReadCatalog: boolean("can_read_catalog").default(false).notNull(),
+  canReadOrders: boolean("can_read_orders").default(false).notNull(),
+  canManageAdministrators: boolean("can_manage_administrators").default(false).notNull(),
+  canManageReviews: boolean("can_manage_reviews").default(false).notNull(),
+  canCreateProduct: boolean("can_create_product").default(false).notNull(),
+  canManageTaxonomy: boolean("can_manage_taxonomy").default(false).notNull(),
+  canShipOrders: boolean("can_ship_orders").default(false).notNull(),
+  canCloseOrders: boolean("can_close_orders").default(false).notNull(),
+  canReviewReturns: boolean("can_review_returns").default(false).notNull(),
+  canReceiveReturns: boolean("can_receive_returns").default(false).notNull(),
+  canRevokeSessions: boolean("can_revoke_sessions").default(false).notNull(),
+  canReadBehavior: boolean("can_read_behavior").default(false).notNull(),
+  canManageVideos: boolean("can_manage_videos").default(false).notNull(),
+  canManageContent: boolean("can_manage_content").default(false).notNull(),
+  canManageCustomers: boolean("can_manage_customers").default(false).notNull(),
+  canReadCustomers: boolean("can_read_customers").default(false).notNull(),
+  canFulfillOrders: boolean("can_fulfill_orders").default(false).notNull(),
+  canEditCatalog: boolean("can_edit_catalog").default(false).notNull(),
+  canPublish: boolean("can_publish").default(false).notNull(),
+  userId: int("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+});
+
+// 历史记录保留操作时的编号，删除账号或商品不级联删除日志。
+export const publicationEvents = mysqlTable(
+  "catalog_publication_events",
+  {
+    id: serial("id").primaryKey(),
+    actorId: int("actor_id").notNull(),
+    productId: int("product_id").notNull(),
+    previousEnabled: boolean("previous_enabled").notNull(),
+    enabled: boolean("enabled").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("publication_product").on(table.productId, table.id)],
+);
+
+export const catalogEditEvents = mysqlTable(
+  "catalog_edit_events",
+  {
+    id: serial("id").primaryKey(),
+    actorId: int("actor_id").notNull(),
+    productId: int("product_id").notNull(),
+    beforeData: customJson<unknown>("before_data").notNull(),
+    afterData: customJson<unknown>("after_data").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("edit_product").on(t.productId, t.id)],
+);
+
+export const orderFulfillmentEvents = mysqlTable(
+  "order_fulfillment_events",
+  {
+    id: serial("id").primaryKey(),
+    orderId: int("order_id").notNull(),
+    actorId: int("actor_id").notNull(),
+    previousStatus: varchar("previous_status", { length: 32 }).notNull(),
+    nextStatus: varchar("next_status", { length: 32 }).notNull(),
+    expressCompany: varchar("express_company", { length: 255 }),
+    expressNumber: varchar("express_number", { length: 255 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("fulfillment_order").on(t.orderId, t.id)],
+);
+
+export const customerStatusEvents = mysqlTable(
+  "customer_status_events",
+  {
+    action: varchar("action", { length: 24 }).default("status_change").notNull(),
+    id: serial("id").primaryKey(),
+    userId: int("user_id").notNull(),
+    actorId: int("actor_id").notNull(),
+    enabled: boolean("enabled").notNull(),
+    reason: varchar("reason", { length: 240 }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("customer_status_user").on(t.userId, t.id)],
+);
+export const customerLoginEvents = mysqlTable(
+  "customer_login_events",
+  {
+    id: serial("id").primaryKey(),
+    userId: int("user_id").notNull(),
+    method: varchar("method", { length: 20 }).notNull(),
+    sourceIp: varchar("source_ip", { length: 45 }),
+    ipSource: varchar("ip_source", { length: 40 }),
+    timezone: varchar("timezone", { length: 80 }),
+    userAgent: varchar("user_agent", { length: 500 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("customer_login_user").on(t.userId, t.id)],
+);
+
+export const contentEditEvents = mysqlTable(
+  "content_edit_events",
+  {
+    id: serial("id").primaryKey(),
+    actorId: int("actor_id").notNull(),
+    resource: varchar("resource", { length: 30 }).notNull(),
+    resourceId: int("resource_id").notNull(),
+    beforeData: customJson<unknown>("before_data"),
+    afterData: customJson<unknown>("after_data").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("content_resource").on(t.resource, t.resourceId, t.id)],
+);
+
+export const customerBehaviorEvents = mysqlTable(
+  "customer_behavior_events",
+  {
+    id: serial("id").primaryKey(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    eventKey: varchar("event_key", { length: 36 }).notNull(),
+    eventType: varchar("event_type", { length: 24 }).notNull(),
+    page: varchar("page", { length: 160 }),
+    skuId: int("sku_id"),
+    quantity: int("quantity"),
+    durationSeconds: int("duration_seconds"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    unique().on(t.userId, t.eventKey),
+    index("behavior_user_time").on(t.userId, t.createdAt),
+    index("behavior_retention").on(t.createdAt),
+  ],
+);
+
+export const productSkuCosts = mysqlTable("product_sku_costs", {
+  skuId: int("sku_id")
+    .primaryKey()
+    .references(() => productSkus.id, { onDelete: "cascade" }),
+  costPrice: decimal("cost_price", { precision: 10, scale: 2 }).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const adminPermissionEvents = mysqlTable("admin_permission_events", {
+  id: serial("id").primaryKey(),
+  actorId: int("actor_id").notNull(),
+  targetId: int("target_id").notNull(),
+  reason: varchar("reason", { length: 240 }).notNull(),
+  beforeData: customJson<Record<string, boolean>>("before_data"),
+  afterData: customJson<Record<string, boolean>>("after_data"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const afterSaleRequests = mysqlTable(
+  "after_sale_requests",
+  {
+    id: serial("id").primaryKey(),
+    orderId: int("order_id").notNull(),
+    userId: int("user_id").notNull(),
+    kind: mysqlEnum("kind", ["refund", "return_refund"]).notNull(),
+    state: mysqlEnum("state", [
+      "requested",
+      "return_required",
+      "return_sent",
+      "refund_pending",
+      "rejected",
+      "withdrawn",
+    ]).notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    amount: decimal("amount", { precision: 19, scale: 2 }).notNull(),
+    response: varchar("response", { length: 500 }),
+    expressCompany: varchar("express_company", { length: 100 }),
+    expressNumber: varchar("express_number", { length: 100 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [
+    index("after_sale_order").on(t.orderId, t.id),
+    index("after_sale_state").on(t.state, t.id),
+  ],
+);
+export const afterSaleEvents = mysqlTable(
+  "after_sale_events",
+  {
+    id: serial("id").primaryKey(),
+    requestId: int("request_id").notNull(),
+    actorId: int("actor_id").notNull(),
+    actorType: mysqlEnum("actor_type", ["customer", "admin"]).notNull(),
+    previous: varchar("previous", { length: 32 }),
+    next: varchar("next", { length: 32 }).notNull(),
+    note: varchar("note", { length: 500 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("after_sale_events_request").on(t.requestId, t.id)],
+);
+
+export const reviewModerationEvents = mysqlTable(
+  "review_moderation_events",
+  {
+    id: serial("id").primaryKey(),
+    reviewId: int("review_id").notNull(),
+    actorId: int("actor_id").notNull(),
+    visible: boolean("visible").notNull(),
+    reason: varchar("reason", { length: 240 }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("moderation_review").on(t.reviewId, t.id)],
+);
+
+export const layoutQuickLinks = mysqlTable("layout_quick_links", {
+  id: serial("id").primaryKey(),
+  title: varchar("title", { length: 60 }).notNull(),
+  icon: varchar("icon", { length: 255 }).notNull(),
+  href: varchar("href", { length: 2000 }).notNull(),
+  target: mysqlEnum("target", [TargetType.BLANK, TargetType.SELF])
+    .default(TargetType.BLANK)
+    .notNull(),
+  sortNo: int("sort_no").default(0).notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+});
+
+export const adminRoles = mysqlTable("admin_roles", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 64 }).notNull().unique(),
+  grants: customJson<Record<string, boolean>>("grants_data").notNull(),
+  revision: int("revision").notNull().default(1),
+});
+export const roleMembers = mysqlTable(
+  "admin_role_members",
+  {
+    id: serial("id").primaryKey(),
+    userId: int("user_id").notNull(),
+    roleId: int("role_id").notNull(),
+  },
+  (t) => [unique().on(t.userId, t.roleId)],
+);
+export const roleEvents = mysqlTable("admin_role_events", {
+  id: serial("id").primaryKey(),
+  actorId: int("actor_id").notNull(),
+  roleId: int("role_id"),
+  targetId: int("target_id"),
+  beforeData: customJson<unknown>("before_data"),
+  afterData: customJson<unknown>("after_data"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

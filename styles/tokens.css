@@ -1,6 +1,20 @@
 :root,
 .storefront {
   --color-primary: #ff6700;
+  --action-bg: #be4900;
+  --action-hover: #a33e00;
+  --action-text: #ae4200;
+  --action-on-bg: #fff;
+  --control-border: #878787;
+  --control-disabled-bg: #e8e8e8;
+  --control-disabled-text: #616161;
+  --control-radius: 4px;
+  --control-height-sm: 30px;
+  --control-height: 40px;
+  --control-height-lg: 50px;
+  --control-height-xl: 60px;
+  --focus-width: 2px;
+  --focus-gap: 3px;
   --color-primary-hover: #f25807;
   --color-error: #c63434;
   --color-success: #428224;
@@ -23,6 +37,10 @@
   --heading-section: 22px;
 }
 :root.dark {
+  --action-text: #ffab77;
+  --control-border: #929292;
+  --control-disabled-bg: #383838;
+  --control-disabled-text: #c6c6c6;
   --color-text-primary: #f1f1f1;
   --color-text-secondary: #d4d4d4;
   --color-text-muted: #b8b8b8;

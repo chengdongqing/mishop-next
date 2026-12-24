@@ -9,6 +9,8 @@ interface Props {
   current?: number;
   pageSize?: number;
   totalSize?: number;
+  compact?: boolean;
+  showTotal?: boolean;
 
   onChange?(page: number): void;
 }
@@ -17,6 +19,8 @@ export default function Pagination({
   current = 1,
   pageSize = 10,
   totalSize = 10,
+  compact = false,
+  showTotal = false,
   onChange,
 }: Props) {
   const pages = useMemo(() => {
@@ -59,20 +63,30 @@ export default function Pagination({
   }, [middlePages, pages]);
 
   function handleChange(page: number) {
-    if (page !== current) {
+    if (Number.isInteger(page) && page >= 1 && page <= pages && page !== current) {
       onChange?.(page);
     }
   }
 
-  const numbers = [
-    1,
-    ...(hasPrevMore ? ["before"] : []),
-    ...middlePages,
-    ...(hasNextMore ? ["after"] : []),
-    ...(pages > 1 ? [pages] : []),
-  ];
+  const numbers =
+    pages === 0
+      ? []
+      : [
+          1,
+          ...(hasPrevMore ? ["before"] : []),
+          ...middlePages,
+          ...(hasNextMore ? ["after"] : []),
+          ...(pages > 1 ? [pages] : []),
+        ];
   return (
-    <nav aria-label="分页" className="flex items-center justify-center py-7 gap-2.5">
+    <nav
+      aria-label="分页"
+      className={clsx(
+        "flex flex-wrap items-center justify-center gap-2.5",
+        compact ? styles.compact : "py-7",
+      )}
+    >
+      {showTotal && <span className="mr-1 text-xs text-neutral-600">共 {totalSize} 条</span>}
       <button
         type="button"
         className={styles.item}

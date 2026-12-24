@@ -52,7 +52,8 @@ export default function ResetForm() {
       <Input
         name={"password"}
         placeholder={"新密码"}
-        type={"password"}
+        type="password"
+        autoComplete="new-password"
         required
         error={!!errors?.password?.length}
         aria-describedby="password-error"
@@ -61,13 +62,14 @@ export default function ResetForm() {
       <Input
         name={"confirmPassword"}
         placeholder={"确认新密码"}
-        type={"password"}
+        type="password"
+        autoComplete="new-password"
         required
         error={!!errors?.confirmPassword?.length}
         aria-describedby="confirmPassword-error"
       />
       <FormErrorTips id={"confirmPassword-error"} errors={errors?.confirmPassword} />
-      <Button type={"submit"} loading={isPending} className={"!h-[60] !w-full rounded-sm !text-lg"}>
+      <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
         重置密码
       </Button>
     </form>
@@ -82,6 +84,9 @@ function PhoneGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
       <Input
         name={"identifier"}
         placeholder={"手机号"}
+        type="tel"
+        autoComplete="tel"
+        inputMode="numeric"
         required
         error={!!errors?.identifier?.length}
         aria-describedby="phone-error"
@@ -120,6 +125,7 @@ function EmailGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
         name={"identifier"}
         placeholder={"邮箱"}
         type={"email"}
+        autoComplete="email"
         required
         error={!!errors?.identifier?.length}
         aria-describedby="email-error"

@@ -3,11 +3,14 @@ import { requireUserId } from "@/modules/auth/session";
 
 import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
-import { productReviews } from "@/lib/schema";
-import { createPaginationMeta, maskPhone } from "@/lib/utils";
+import { positiveId } from "@/modules/cart/rules";
+import { lockReviewOrder } from "@/modules/reviews/access";
+import { productReviewInput, reviewAuthor } from "@/modules/reviews/rules";
+import { productReviews, orderItems } from "@/lib/schema";
+import { createPaginationMeta } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
 import { ProductReview } from "@/types/product-review";
-import { and, eq, gte, isNotNull, SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, SQL, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -17,7 +20,7 @@ export async function countReviews(productId: number) {
   // 评价总数
   const totalCount = await getDatabase().$count(
     productReviews,
-    eq(productReviews.productId, productId),
+    and(eq(productReviews.productId, productId), eq(productReviews.visible, true)),
   );
 
   // 每种评分的数量
@@ -27,7 +30,7 @@ export async function countReviews(productId: number) {
       value: sql<number>`count(*)`,
     })
     .from(productReviews)
-    .where(eq(productReviews.productId, productId))
+    .where(and(eq(productReviews.productId, productId), eq(productReviews.visible, true)))
     .groupBy(productReviews.rating);
   const ratingsMap = groupedRatings.reduce((acc: Record<number, number>, { rating, value }) => {
     acc[rating] = value;
@@ -37,7 +40,11 @@ export async function countReviews(productId: number) {
   // 好评数量
   const positiveCount = await getDatabase().$count(
     productReviews,
-    and(eq(productReviews.productId, productId), gte(productReviews.rating, 3)),
+    and(
+      eq(productReviews.productId, productId),
+      eq(productReviews.visible, true),
+      gte(productReviews.rating, 3),
+    ),
   );
 
   // 好评率
@@ -64,7 +71,7 @@ interface ReviewsRequest extends PageRequest {
 export async function findReviews(request: ReviewsRequest): Promise<Page<ProductReview>> {
   // 构建查询条件
   const filters: SQL[] = [];
-  filters.push(eq(productReviews.productId, request.productId));
+  filters.push(eq(productReviews.productId, request.productId), eq(productReviews.visible, true));
   if (request.rating) {
     filters.push(eq(productReviews.rating, request.rating));
   }
@@ -92,6 +99,7 @@ export async function findReviews(request: ReviewsRequest): Promise<Page<Product
       },
     },
     where: conditions,
+    orderBy: desc(productReviews.id),
     limit: size,
     offset,
   });
@@ -101,20 +109,14 @@ export async function findReviews(request: ReviewsRequest): Promise<Page<Product
     size,
     pages,
     total,
-    data: list.map(({ user, ...review }) => {
-      const phone = maskPhone(user.phone);
-
-      return {
-        ...review,
-        photoUrls: review.photoUrls ?? [],
-        user: {
-          id: user.id,
-          name: user.name ?? phone,
-          avatarUrl: user.avatarUrl ?? "/avatar.webp",
-          phone,
-        },
-      };
-    }),
+    data: list.map(({ user, id, rating, content, photoUrls, createdAt, isAnonymous }) => ({
+      id,
+      rating,
+      content,
+      photoUrls: photoUrls ?? [],
+      createdAt,
+      user: reviewAuthor(isAnonymous, user),
+    })),
   };
 }
 
@@ -135,29 +137,30 @@ export async function createProductReview(
 ): Promise<Result<void>> {
   const userId = await requireUserId();
 
-  // 查询该订单是否已评价
-  const isExisted = !!(await getDatabase().query.productReviews.findFirst({
-    where: and(
-      eq(productReviews.userId, userId),
-      eq(productReviews.orderId, orderId),
-      eq(productReviews.productId, productId),
-    ),
-  }));
-  if (isExisted) {
-    return Result.fail("该商品已评价");
-  }
-
-  // 保存评价信息
-  await getDatabase()
-    .insert(productReviews)
-    .values({
-      userId,
-      orderId,
-      productId,
-      ...request,
+  const parsed = productReviewInput.safeParse(request);
+  if (
+    !parsed.success ||
+    !positiveId.safeParse(orderId).success ||
+    !positiveId.safeParse(productId).success
+  )
+    return Result.fail("评价信息无效");
+  const result = await getDatabase().transaction(async (tx) => {
+    if (!(await lockReviewOrder(tx, orderId, userId))) return Result.fail("订单不存在或尚未完成");
+    const item = await tx.query.orderItems.findFirst({
+      columns: { id: true },
+      where: and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)),
     });
-
-  revalidatePath("/orders/reviews");
-
-  return Result.ok();
+    if (!item) return Result.fail("订单中没有该商品");
+    const existing = await tx.query.productReviews.findFirst({
+      columns: { id: true },
+      where: and(eq(productReviews.orderId, orderId), eq(productReviews.productId, productId)),
+    });
+    if (existing) return Result.fail("该商品已评价");
+    await tx
+      .insert(productReviews)
+      .values({ ...parsed.data, userId, orderId, productId, visible: true });
+    return Result.ok<void>();
+  });
+  if (result.ok) revalidatePath("/orders/reviews");
+  return result;
 }

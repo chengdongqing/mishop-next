@@ -1,19 +1,17 @@
 "use server";
+import { readOrder, readOrders, type OrdersRequest } from "@/modules/orders/read";
 import { requireUserId } from "@/modules/auth/session";
 
-import { OrderStatus } from "@/enums/order";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
-import { getOrderQueue } from "@/jobs/queues/order";
+import { scheduleCancellation } from "@/jobs/queues/schedule";
 import { getDatabase } from "@/infrastructure/database";
 
 import { Result } from "@/lib/result";
-import { orderEvents, orderItems, orders } from "@/lib/schema";
-import { createPaginationMeta, maskPhone } from "@/lib/utils";
+import { orderEvents } from "@/lib/schema";
 
+import { confirmReceipt } from "@/modules/orders/receive";
 import { cancelOrderTransaction } from "@/modules/orders/cancel";
-import { Page, PageRequest } from "@/types/common";
-import { Order } from "@/types/order";
-import { and, desc, eq, like, or, SQL } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { placeOrder } from "@/modules/orders/create";
 import { CartError, checkoutInput, positiveId } from "@/modules/cart/rules";
 import { revalidatePath } from "next/cache";
@@ -29,15 +27,8 @@ export async function createOrder(addressId: number, expected: unknown) {
     const orderId = await placeOrder(getDatabase(), userId, addressId, parsed.data);
     // 加入队列，超时未支付自动取消订单
     try {
-      await getOrderQueue().add(
-        "cancelOrder",
-        { orderId },
-        {
-          delay,
-          attempts: 3,
-          backoff: { type: "exponential", delay: 1000 },
-        },
-      );
+      if (!(await scheduleCancellation(orderId, delay)))
+        console.warn("超时任务暂未确认，等待 Worker 补查", orderId);
     } catch (error) {
       console.error("超时任务入队失败，等待 Worker 补查", orderId, error);
     }
@@ -52,115 +43,25 @@ export async function createOrder(addressId: number, expected: unknown) {
 /**
  * 查询订单详情
  */
-export async function findOrder(id: number): Promise<Order> {
+export async function findOrder(id: number) {
   const userId = await requireUserId();
-
-  const order = await getDatabase().query.orders.findFirst({
-    with: {
-      items: true,
-    },
-    where: and(eq(orders.id, id), eq(orders.userId, userId)),
-  });
-
-  if (!order) {
-    notFound();
-  }
-
-  // 手机号脱敏
-  order.recipientPhone = maskPhone(order.recipientPhone);
-
+  const order = await readOrder(getDatabase(), userId, id);
+  if (!order) notFound();
   return order;
 }
-
-interface OrdersRequest extends PageRequest {
-  keyword: string;
-  status: OrderStatus;
-}
-
-/**
- * 查询订单列表
- */
-export async function findOrders(request: Partial<OrdersRequest> = {}): Promise<Page<Order>> {
+export async function findOrders(request: Partial<OrdersRequest> = {}) {
   const userId = await requireUserId();
-
-  const conditions = getSearchConditions(request, userId);
-
-  // 查询总数量
-  const totalQuery = await getDatabase()
-    .select({
-      id: orders.id,
-    })
-    .from(orders)
-    .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
-    .where(conditions)
-    .groupBy(orders.id);
-  const total = totalQuery.length;
-
-  // 计算分页参数
-  const { page, size, offset, pages } = createPaginationMeta(request, total);
-
-  // 查询订单数据
-  const list = await getDatabase()
-    .select({
-      order: orders,
-    })
-    .from(orders)
-    .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
-    .where(conditions)
-    .groupBy(orders.id)
-    .orderBy(desc(orders.createdAt))
-    .limit(size)
-    .offset(offset);
-
-  // 查询订单子项
-  const list1 = await Promise.all(
-    list.map(async ({ order }) => {
-      const items = await getDatabase().query.orderItems.findMany({
-        where: eq(orderItems.orderId, order.id),
-      });
-
-      return {
-        ...order,
-        items,
-      };
-    }),
-  );
-
-  return {
-    total,
-    page,
-    size,
-    pages,
-    data: list1,
-  };
+  return readOrders(getDatabase(), userId, request);
 }
-
-function getSearchConditions(request: Partial<OrdersRequest>, userId: number) {
-  const filters: SQL[] = [];
-
-  filters.push(eq(orders.userId, userId));
-  if (request.status) {
-    filters.push(eq(orders.status, request.status));
-  }
-  if (request.keyword) {
-    const keywordLike = `%${request.keyword}%`;
-    filters.push(
-      or(
-        like(orders.orderNumber, keywordLike),
-        like(orderItems.productName, keywordLike),
-        like(orderItems.skuName, keywordLike),
-      )!,
-    );
-  }
-
-  return and(...filters);
-}
-
 export async function cancelOrder(id: number) {
   const userId = await requireUserId();
 
+  if (!positiveId.safeParse(id).success) return false;
   const changed = await cancelOrderTransaction(getDatabase(), id, { userId });
   revalidatePath("/orders");
+  revalidatePath("/orders/" + id);
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
   return changed;
 }
 
@@ -173,4 +74,18 @@ export async function findOrderEvents(id: number) {
   return getDatabase().query.orderEvents.findFirst({
     where: and(eq(orderEvents.orderId, id), eq(orderEvents.userId, userId)),
   });
+}
+
+export async function receiveOrder(id: number) {
+  const userId = await requireUserId();
+  if (!positiveId.safeParse(id).success) return false;
+  const changed = await confirmReceipt(getDatabase(), userId, id);
+  if (changed) {
+    revalidatePath("/orders");
+    revalidatePath("/orders/" + id);
+    revalidatePath("/admin");
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/orders/" + id);
+  }
+  return changed;
 }

@@ -1,0 +1,18 @@
+@keyframes readout-fade {
+  from {
+    opacity: 0.55;
+    transform: translateY(1px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.readoutContent {
+  animation: readout-fade 160ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .readoutContent {
+    animation: none;
+  }
+}

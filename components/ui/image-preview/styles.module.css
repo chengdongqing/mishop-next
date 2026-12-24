@@ -1,4 +1,12 @@
 .container {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  &::backdrop {
+    background: transparent;
+  }
   z-index: 100;
   position: fixed;
   top: 0;

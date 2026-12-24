@@ -1290,7 +1290,7 @@ export const productLabelRelationsData: ProductLabelRelation[] = [
   },
 ];
 
-export const productSkusData: ProductSku[] = [
+export const productSkusData: Omit<ProductSku, "stocks">[] = [
   {
     id: 1,
     productId: 1,

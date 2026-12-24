@@ -16,9 +16,12 @@ it.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_REDIS_URL)(
     try {
       await connection.query(`CREATE TEMPORARY TABLE users (
  id INT PRIMARY KEY AUTO_INCREMENT, phone VARCHAR(11) UNIQUE NOT NULL,
- email VARCHAR(50) UNIQUE, password VARCHAR(255) NOT NULL, session_version INT NOT NULL DEFAULT 1,
+ email VARCHAR(50) UNIQUE, password VARCHAR(255) NOT NULL, session_version INT NOT NULL DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT TRUE,
  name VARCHAR(255), avatar_url VARCHAR(255), gender VARCHAR(10), created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL
 ) ENGINE=InnoDB`);
+      await connection.query(
+        "CREATE TEMPORARY TABLE customer_login_events (id INT PRIMARY KEY AUTO_INCREMENT,user_id INT,method VARCHAR(20),source_ip VARCHAR(45),ip_source VARCHAR(40),timezone VARCHAR(80),user_agent VARCHAR(500),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
+      );
       const db = drizzle({ client: connection, schema, mode: "default" });
       vi.spyOn(database, "getDatabase").mockReturnValue(
         db as ReturnType<typeof database.getDatabase>,

@@ -10,7 +10,7 @@ import { createProductUrl, formatAmount } from "@/lib/utils";
 import { findRecommendedProducts } from "@/services/products";
 import { RecommendedProduct } from "@/types/product";
 import clsx from "clsx";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -137,12 +137,11 @@ function ProductCard({ product }: { product: RecommendedProduct }) {
           slug: product.productSlug,
         })}
       >
-        <Image
+        <ProductImage
           src={product.pictureUrl}
           alt={"product image"}
           width={140}
           height={140}
-          unoptimized
           className={"mt-[40] mb-[20] h-[140] w-[140] object-scale-down"}
         />
         <h4 className={"mb-2.5 w-full px-5 text-ellipsis"}>{product.fullName}</h4>

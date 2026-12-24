@@ -1,4 +1,4 @@
-import UserNavs from "@/app/(shop)/header/user-navs";
+import UserNavs from "./user-navs";
 import MiLogo from "@/components/ui/mi-logo";
 import { ReactNode } from "react";
 

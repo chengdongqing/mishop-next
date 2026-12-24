@@ -32,6 +32,8 @@ export default function Input({
   className,
   required,
   clickable,
+  onFocus,
+  onBlur,
   onChange,
   ...rest
 }: InputProps) {
@@ -45,16 +47,13 @@ export default function Input({
   const isPwdType = type === "password";
 
   return (
-    <div
-      style={style}
-      className={clsx(className, styles.container, focused && styles.active, error && styles.error)}
-    >
+    <div style={style} className={clsx(className, styles.container, error && styles.error)}>
       {prefix}
       <input
         {...rest}
         name={name}
         id={inputId}
-        aria-invalid={error || undefined}
+        aria-invalid={error || rest["aria-invalid"]}
         value={value}
         required={required}
         readOnly={readOnly}
@@ -69,8 +68,14 @@ export default function Input({
           setInnerValue(value);
           onChange?.(value);
         }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
       />
       {!!placeholder && (
         <label
@@ -78,7 +83,7 @@ export default function Input({
           className={clsx(
             "rtl:right-5",
             styles.label,
-            (value || (focused && !disabled && !readOnly)) && styles.active,
+            (String(value).length > 0 || (focused && !disabled && !readOnly)) && styles.active,
           )}
         >
           {placeholder}

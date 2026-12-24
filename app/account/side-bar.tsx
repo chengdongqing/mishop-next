@@ -2,7 +2,7 @@
 
 import { useUserInfo } from "@/contexts/user-info-context";
 import clsx from "clsx";
-import Image from "next/image";
+import UserAvatar from "@/components/ui/user-avatar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HTMLAttributeAnchorTarget, PropsWithChildren } from "react";
@@ -68,12 +68,11 @@ function UserInfo() {
       )}
     >
       <div className={"dark:filter-[invert(1)_hue-rotate(180deg)]"}>
-        <Image
+        <UserAvatar
           src={userInfo.avatarUrl}
-          alt={"User Avatar"}
-          width={128}
-          height={128}
-          className={"mb-1 inline h-[80] w-[80] rounded-full object-scale-down"}
+          alt="用户头像"
+          size={80}
+          className="mb-1 inline size-20"
         />
         <h4 className={"text-lg leading-[40px]"} dir={"ltr"}>
           {userInfo.name}

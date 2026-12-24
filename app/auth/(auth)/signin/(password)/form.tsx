@@ -29,7 +29,16 @@ export default function SignInForm() {
   }, [searchParams, message, router, success]);
 
   return (
-    <form action={formAction} className={"flex flex-col gap-y-5"}>
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        const field = event.currentTarget.elements.namedItem("timezone");
+        if (field instanceof HTMLInputElement)
+          field.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      }}
+      className={"flex flex-col gap-y-5"}
+    >
+      <input type="hidden" name="timezone" />
       <Input
         name={"identifier"}
         autoComplete="username"
@@ -51,10 +60,10 @@ export default function SignInForm() {
         defaultValue={"12345678abc"}
       />
       <FormErrorTips id={"password-error"} errors={errors?.password} />
-      <Checkbox name={"agreed"} value={"1"} required>
+      <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>
-      <Button type={"submit"} loading={isPending} className={"!h-[60] !w-full rounded-sm !text-lg"}>
+      <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
         登录
       </Button>
     </form>

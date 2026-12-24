@@ -24,6 +24,7 @@ export default function Section3() {
 
         <div className={styles.mask}>
           <Image
+            unoptimized
             src={
               "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/15132.png?x-fds-process=image/resize,q_90"
             }

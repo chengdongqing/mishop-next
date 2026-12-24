@@ -40,7 +40,11 @@ interface ToastProps {
 
 function Toast({ type, content, style, className }: ToastProps) {
   return (
-    <div style={style} className={clsx(styles.container, className)}>
+    <div
+      role={type === "error" ? "alert" : "status"}
+      style={style}
+      className={clsx(styles.container, className)}
+    >
       <span className={styles.icon} style={{ color: types[type].color }}>
         {types[type].icon}
       </span>
@@ -59,18 +63,25 @@ let toast: Root | undefined, timeoutId: NodeJS.Timeout | undefined;
 
 function open({ duration = 3000, onClose, ...rest }: OpenToastProps) {
   toast?.unmount();
-  toast = createRoot(document.getElementById("toast") as HTMLElement);
+  const root = createRoot(
+    document.querySelector("dialog[open] [data-dialog-toast]") ?? document.getElementById("toast")!,
+  );
+  toast = root;
+  function close() {
+    if (toast !== root) return;
+    clearTimeout(timeoutId);
+    toast = undefined;
+    root.unmount();
+  }
   clearTimeout(timeoutId);
   toast.render(<Toast {...rest} />);
   if (duration > 0) {
     timeoutId = setTimeout(() => {
-      toast?.unmount();
+      close();
       onClose?.();
     }, duration);
   }
-  return () => {
-    toast?.unmount();
-  };
+  return close;
 }
 
 type ToastType = Omit<OpenToastProps, "type" | "content">;

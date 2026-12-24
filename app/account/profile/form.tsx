@@ -12,31 +12,27 @@ import useSetState from "@/hooks/useSetState";
 import { uploadFile } from "@/services/file";
 import { modifyProfile } from "@/services/users";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
-import Image from "next/image";
-import { PropsWithChildren, ReactNode, useActionState, useEffect, useState } from "react";
+import UserAvatar from "@/components/ui/user-avatar";
+import { PropsWithChildren, ReactNode, useActionState, useState } from "react";
 
 export default function ProfileForm() {
   const userInfo = useUserInfo()!;
   const [isEdit, setIsEdit] = useState(false);
 
   const avatar = (src: string) => (
-    <Image
-      src={src}
-      alt={"User Avatar"}
-      width={128}
-      height={128}
-      className={"h-[60] w-[60] rounded-full object-scale-down"}
-    />
+    <UserAvatar src={src} alt="用户头像" size={60} className="size-[60px]" />
   );
   const btnClass = "-ml-5 !h-[60] !w-[360] rounded-sm !text-lg";
 
-  const [state, formAction, isPending] = useActionState(modifyProfile, {});
+  const [state, formAction, isPending] = useActionState(
+    async (prev: Parameters<typeof modifyProfile>[0], data: FormData) => {
+      const result = await modifyProfile(prev, data);
+      if (result.success) setIsEdit(false);
+      return result;
+    },
+    {},
+  );
   const { errors } = state;
-  useEffect(() => {
-    if (state.success) {
-      setIsEdit(false);
-    }
-  }, [state]);
 
   const [profile, setProfile] = useSetState({
     name: userInfo.name,

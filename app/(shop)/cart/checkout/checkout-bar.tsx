@@ -1,3 +1,4 @@
+import openAddressFormPopup from "@/app/(shop)/user/addresses/form";
 import type { CartProduct } from "@/types/product";
 import Button from "@/components/ui/button";
 import popup from "@/components/ui/popup";
@@ -29,18 +30,18 @@ export default function CheckoutBar({
               <br />
               {displayAddress(address.city)} {address.address}
             </span>
-            <button className={"text-primary ml-2 cursor-pointer"}>修改</button>
+            <button
+              type="button"
+              onClick={() => openAddressFormPopup(address)}
+              className={"text-primary ml-2 cursor-pointer"}
+            >
+              修改
+            </button>
           </>
         )}
       </div>
       <div className={"flex gap-x-[30]"}>
-        <Button
-          outlined
-          className={
-            "!border-[#b0b0b0] !text-[#b0b0b0] hover:!border-[#757575] hover:!bg-transparent hover:!text-[#757575]"
-          }
-          onClick={() => router.back()}
-        >
+        <Button outlined gray onClick={() => router.push("/cart")}>
           返回购物车
         </Button>
         <Button
@@ -57,7 +58,7 @@ export default function CheckoutBar({
                 products.map(({ id, skuId, quantity, price }) => ({ id, skuId, quantity, price })),
               );
               if (res.ok) {
-                reloadCart();
+                void reloadCart();
                 router.replace(`/orders/pay?id=${res.data}`);
               } else {
                 popup.alert(res.error);

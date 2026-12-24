@@ -2,8 +2,9 @@ import Breadcrumb from "@/components/ui/breadcrumb";
 import Loading from "@/components/ui/loading";
 import RecommendProducts from "@/components/ui/recommend-products";
 
-import { ProductOrderBy } from "@/enums/product";
-import { findProductCategories, findProductLabels, searchProducts } from "@/services/products";
+import type { Query } from "@/lib/query";
+import { productQuery } from "@/modules/products/query";
+import { findProductCategories, findProductLabels, searchProducts } from "@/modules/products/read";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import FilterGroup from "./filter-group";
@@ -15,54 +16,15 @@ export const metadata: Metadata = {
   keywords: ["所有产品-小米商城"],
 };
 
-const pageSize = 20;
-
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: Promise<
-    Partial<{
-      q: string;
-      categoryId: string;
-      subCategoryId: string;
-      labelId: string;
-      orderBy: string;
-      onlyAvailable: string;
-      page: string;
-    }>
-  >;
-}) {
-  const {
-    q,
-    categoryId: category,
-    subCategoryId: subCategory,
-    labelId,
-    orderBy,
-    onlyAvailable,
-    page,
-  } = await searchParams;
-  const categoryId = category ? Number(category) : undefined;
-  const subCategoryId = subCategory ? Number(subCategory) : undefined;
-  const currentPage = page ? Number(page) : 1;
-
+export default async function SearchPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const { categoryId, request } = productQuery(await searchParams);
   const filtersPromise = Promise.all([
     findProductCategories(),
     categoryId ? findProductCategories(categoryId) : [],
-    (subCategoryId ?? categoryId) ? findProductLabels(subCategoryId ?? categoryId!) : [],
+    request.categoryId ? findProductLabels(request.categoryId) : [],
   ]);
-
-  const searchPromise = searchProducts({
-    orderBy: orderBy ? (orderBy as ProductOrderBy) : undefined,
-    categoryId: subCategoryId ?? categoryId,
-    labelId: labelId ? Number(labelId) : undefined,
-    onlyAvailable: onlyAvailable ? Boolean(Number(onlyAvailable)) : false,
-    keyword: q,
-    page: currentPage,
-    size: pageSize,
-  });
-
-  const searchKey = `${q ?? ""}-${categoryId ?? ""}-${subCategoryId ?? ""}-${labelId ?? ""}-${orderBy ?? ""}-${onlyAvailable ?? ""}-${currentPage}`;
-
+  const searchPromise = searchProducts(request);
+  const searchKey = JSON.stringify(request);
   return (
     <>
       <Breadcrumb value={"全部结果"} split={">"} />

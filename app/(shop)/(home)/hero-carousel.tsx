@@ -15,7 +15,12 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
     <div className={"relative h-full w-full"}>
       <Carousel ref={carouselRef} interval={6000} duration={800} afterChange={setCurrent}>
         {banners.map((banner, index) => (
-          <a key={banner.src} href={banner.href} target={"_blank"} rel={"nofollow"}>
+          <a
+            key={banner.src}
+            href={banner.href}
+            target={banner.target}
+            rel="noopener noreferrer nofollow"
+          >
             <Image
               src={banner.src}
               alt={`商城推荐 ${index + 1}`}
@@ -55,7 +60,7 @@ function CarouselControls({
         className={clsx(styles.carouselBtn, styles.next)}
         onClick={() => carouselRef.current?.next()}
       />
-      <ul className={"absolute right-[30px] bottom-5 z-10 flex"}>
+      <ul className={"absolute right-[104px] bottom-5 z-10 flex"}>
         {banners.map((item, index) => (
           <li key={item.src}>
             <button

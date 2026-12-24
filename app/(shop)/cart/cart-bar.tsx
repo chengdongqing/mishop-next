@@ -1,4 +1,6 @@
+import { cartIssue } from "@/modules/cart/state";
 import Button from "@/components/ui/button";
+import toast from "@/components/ui/toast";
 import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
 import { useUserInfo } from "@/contexts/user-info-context";
@@ -10,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
 export default function CartBar() {
-  const { selectedCount, selectedProducts, selectedAmount, removeSelected } = useCart();
+  const { selectedCount, selectedProducts, selectedAmount, removeSelected, isSaving } = useCart();
 
   const footerRef = useRef<HTMLDivElement>(null);
   const fixed = useElementVisible(footerRef, (rect) =>
@@ -33,10 +35,17 @@ export default function CartBar() {
           <>
             <Sep />
             <button
-              className={"cursor-pointer hover:text-[var(--color-error)]"}
+              disabled={isSaving}
+              className={"cursor-pointer hover:text-[var(--color-error)] disabled:cursor-wait"}
               onClick={() => {
                 popup.confirm(`确定删除已选的${selectedProducts.length}种商品吗？`, {
-                  onOk: removeSelected,
+                  onOk: async () => {
+                    try {
+                      await removeSelected();
+                    } catch {
+                      toast.error("删除失败，请刷新购物车后重试");
+                    }
+                  },
                 });
               }}
             >
@@ -61,7 +70,8 @@ export default function CartBar() {
 }
 
 function CheckoutButton() {
-  const { selectedCount } = useCart();
+  const { selectedCount, isSaving, selectedProducts } = useCart();
+  const blocked = selectedProducts.some((p) => !!cartIssue(p));
   const noChecked = !selectedCount;
   const hasLogin = !!useUserInfo();
   const router = useRouter();
@@ -69,10 +79,9 @@ function CheckoutButton() {
   return (
     <>
       <Button
-        disabled={noChecked}
-        className={clsx("ml-[50] !h-full !w-[202] !text-lg", {
-          "!cursor-default !bg-[var(--color-border)] !text-[#b0b0b0] !opacity-100": noChecked,
-        })}
+        disabled={noChecked || isSaving || blocked}
+        size="large"
+        className="ml-[50px] w-[202px] text-lg"
         onClick={() => {
           if (hasLogin) {
             router.push("/cart/checkout");
@@ -84,13 +93,13 @@ function CheckoutButton() {
         去结算
       </Button>
 
-      {noChecked && (
+      {(noChecked || blocked) && (
         <div
           className={
             "text-primary absolute top-[-58] right-0 z-1 h-[50] w-[202] border-1 border-[var(--color-primary)] bg-[var(--color-bg)] text-center leading-[48px]"
           }
         >
-          请勾选需要结算的商品
+          {blocked ? "请调整或取消勾选异常商品" : "请勾选需要结算的商品"}
           <i
             className={
               "absolute bottom-[-8] left-1/2 -translate-x-1/2 border-x-10 border-t-8 border-[var(--color-primary)] border-x-transparent"

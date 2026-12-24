@@ -1,0 +1,15 @@
+.input:checked + .visual,
+.input:indeterminate + .visual {
+  border-color: var(--action-bg);
+  background-color: var(--action-bg);
+}
+.check,
+.minus {
+  display: none;
+}
+.input:checked + .visual .check {
+  display: block;
+}
+.input:indeterminate:not(:checked) + .visual .minus {
+  display: block;
+}

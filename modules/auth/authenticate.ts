@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { passwordLogin, smsLogin } from "./schemas";
-import { findPasswordAccount, findOrCreatePhoneAccount } from "./repository";
+import { findPasswordAccount, findOrCreatePhoneAccount, findDisabledReason } from "./repository";
+import { DisabledAccountError } from "./disabled-account";
 import { consumeCode } from "./verification-code";
 
 function identity(account: { id: number; sessionVersion: number }) {
@@ -13,6 +14,7 @@ export async function authenticateWithPassword(input: unknown) {
   const { identifier, password } = parsed.data;
   const account = await findPasswordAccount(identifier);
   if (!account || !(await bcrypt.compare(password, account.password))) return null;
+  if (!account.enabled) throw new DisabledAccountError(await findDisabledReason(account.id));
   return identity(account);
 }
 export async function authenticateWithSms(input: unknown) {
@@ -21,5 +23,7 @@ export async function authenticateWithSms(input: unknown) {
   const { phone, verificationCode } = parsed.data;
   if (!(await consumeCode(phone, "login", verificationCode))) return null;
   const account = await findOrCreatePhoneAccount(phone);
-  return account ? identity(account) : null;
+  if (!account) return null;
+  if (!account.enabled) throw new DisabledAccountError(await findDisabledReason(account.id));
+  return identity(account);
 }

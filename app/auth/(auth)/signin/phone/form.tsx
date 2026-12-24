@@ -32,11 +32,22 @@ export default function SignInForm() {
   }, [searchParams, message, router, success]);
 
   return (
-    <form action={formAction} className={"flex flex-col gap-y-5"}>
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        const field = event.currentTarget.elements.namedItem("timezone");
+        if (field instanceof HTMLInputElement)
+          field.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      }}
+      className={"flex flex-col gap-y-5"}
+    >
+      <input type="hidden" name="timezone" />
       <Input
         name={"phone"}
         placeholder={"手机号"}
-        type={"number"}
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel"
         required
         error={!!errors?.phone?.length}
         aria-describedby="phone-error"
@@ -47,7 +58,6 @@ export default function SignInForm() {
       <FormErrorTips id={"phone-error"} errors={errors?.phone} />
       <VerificationCodeInput
         name={"verificationCode"}
-        type={"number"}
         required
         error={!!errors?.verificationCode?.length}
         aria-describedby="verification-code-error"
@@ -64,10 +74,10 @@ export default function SignInForm() {
       />
       <FormErrorTips id={"verification-code-error"} errors={errors?.verificationCode} />
       <span className={"text-xs text-[#999]"}>未注册的手机号验证后将自动创建小米账号</span>
-      <Checkbox name={"agreed"} value={"1"} required>
+      <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>
-      <Button type={"submit"} loading={isPending} className={"!h-[60] !w-full rounded-sm !text-lg"}>
+      <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
         登录
       </Button>
     </form>

@@ -4,12 +4,14 @@ import { createProductUrl, formatAmount } from "@/lib/utils";
 import { findOrder, findOrderEvents } from "@/services/orders";
 import { Order, OrderItem } from "@/types/order";
 import clsx from "clsx";
+import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PropsWithChildren, ReactNode } from "react";
 import ActionGroup from "../action-group";
 import Safety from "../safety";
+import AfterSales from "./after-sales";
 import ExpressTimeline from "./express-timeline";
 import ProgressBar from "./progress-bar";
 
@@ -19,8 +21,10 @@ export const metadata: Metadata = {
   title,
 };
 
-export default async function OrderPage({ params }: { params: Promise<{ id: number }> }) {
-  const { id } = await params;
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: rawId } = await params;
+  const id = Number(rawId);
+  if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(id)) notFound();
   const [order, events] = await Promise.all([findOrder(id), findOrderEvents(id)]);
 
   return (
@@ -28,8 +32,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: numb
       <Header order={order} />
       <StatusLabel order={order} />
       {!!events && <ProgressBar events={events} status={order.status} />}
-      <ExpressTimeline />
+      <ExpressTimeline order={order} events={events} />
       <ProductList products={order.items} />
+      <AfterSales order={order} />
       <ShippingInfo order={order} />
       <PaymentInfo order={order} />
       <SummaryInfo order={order} />
@@ -51,7 +56,7 @@ function StatusLabel({ order }: { order: Order }) {
     <div
       className={clsx(
         "my-[25] text-lg",
-        !["PENDING_PAYMENT", "CANCELED"].includes(order.status)
+        !["pending_payment", "canceled"].includes(order.status)
           ? "text-[var(--color-success)]"
           : "text-[#b0b0b0]",
       )}
@@ -76,6 +81,7 @@ function ProductList({ products }: { products: OrderItem[] }) {
           >
             <Image
               src={product.pictureUrl}
+              unoptimized
               alt={"product picture"}
               width={80}
               height={80}

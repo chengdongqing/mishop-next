@@ -12,6 +12,7 @@ export default function Section7() {
     <div ref={containerRef} style={{ backgroundColor: "#000" }}>
       <div className={clsx(styles.section, styles.section7, visible && styles.active)}>
         <Image
+          unoptimized
           src={
             "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/2921.jpg?x-fds-process=image/resize,q_90"
           }
@@ -28,6 +29,7 @@ export default function Section7() {
             徕卡光学
           </div>
           <Image
+            unoptimized
             src={
               "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/1226.png?x-fds-process=image/resize,q_90"
             }

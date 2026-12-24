@@ -15,11 +15,16 @@ interface CheckoutProps {
 }
 
 export default function Checkout({ addresses, checkoutData }: CheckoutProps) {
-  const [address, setAddress] = useState<ShippingAddress | null>(null);
+  const [addressId, setAddressId] = useState<ShippingAddress["id"] | null>(null);
+  const address = addresses.find((item) => item.id === addressId) ?? null;
 
   return (
     <>
-      <CheckoutAddresses value={address} onChange={setAddress} addresses={addresses} />
+      <CheckoutAddresses
+        value={address}
+        onChange={(item) => setAddressId(item.id)}
+        addresses={addresses}
+      />
       <CheckoutProducts products={checkoutData.products} />
       <Divider />
       <section className={"flex h-[100] items-center"}>

@@ -1,17 +1,17 @@
 .btn_send {
   flex-shrink: 0;
-  color: var(--color-primary);
+  color: var(--action-text);
   font-size: 14px;
   padding: 4px 15px;
-  transition: 0.3s;
   cursor: pointer;
-
-  &:hover:not(.disabled) {
-    opacity: 0.8;
+  &:enabled:hover {
+    text-decoration: underline;
   }
-
-  &.disabled {
-    color: rgba(0, 0, 0, 0.25);
+  &:disabled {
+    color: var(--control-disabled-text);
     cursor: not-allowed;
+  }
+  &[aria-busy="true"] {
+    cursor: progress;
   }
 }

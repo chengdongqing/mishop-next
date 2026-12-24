@@ -1,7 +1,7 @@
 "use client";
 
 import Loading from "@/components/ui/loading";
-import MiniHeader from "@/components/ui/mini-header";
+import MiniHeader from "@/components/layout/mini-header";
 import RecommendProducts from "@/components/ui/recommend-products";
 import { useCart } from "@/contexts/cart-context";
 import CartBar from "./cart-bar";

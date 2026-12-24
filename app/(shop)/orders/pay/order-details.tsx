@@ -12,7 +12,7 @@ import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 dayjs.extend(duration);
 
@@ -64,17 +64,12 @@ function PaymentInfo({
   }, [order, timeout]);
   // 倒计时
   const [remaining] = useCountdown(seconds, false, () => {
-    popup.alert("支付超时，订单已取消", () => {
+    popup.alert("支付时间已到，请查看订单状态", () => {
       router.replace("/orders");
     });
   });
 
-  // 格式化后的时长
-  // 避免在jsx中直接格式化，可能因为客户端和服务端的时间不一致导致水合出错
-  const [formattedDuration, setFormattedDuration] = useState("");
-  useEffect(() => {
-    setFormattedDuration(formatDuration(remaining));
-  }, [remaining]);
+  const formattedDuration = remaining === null ? "" : formatDuration(remaining);
 
   return (
     <div className={"flex justify-between pt-5"}>

@@ -33,7 +33,9 @@ export default function SignUpForm() {
       <Input
         name={"phone"}
         placeholder={"手机号"}
-        type={"number"}
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel"
         required
         error={!!errors?.phone?.length}
         aria-describedby="phone-error"
@@ -44,7 +46,6 @@ export default function SignUpForm() {
       <FormErrorTips id={"phone-error"} errors={errors?.phone} />
       <VerificationCodeInput
         name={"verificationCode"}
-        type={"number"}
         required
         error={!!errors?.verificationCode?.length}
         aria-describedby="verification-code-error"
@@ -63,7 +64,8 @@ export default function SignUpForm() {
       <Input
         name={"password"}
         placeholder={"密码"}
-        type={"password"}
+        type="password"
+        autoComplete="new-password"
         required
         error={!!errors?.password?.length}
         aria-describedby="password-error"
@@ -72,16 +74,17 @@ export default function SignUpForm() {
       <Input
         name={"confirmPassword"}
         placeholder={"确认密码"}
-        type={"password"}
+        type="password"
+        autoComplete="new-password"
         required
         error={!!errors?.confirmPassword?.length}
         aria-describedby="confirm-password-error"
       />
       <FormErrorTips id={"confirm-password-error"} errors={errors?.confirmPassword} />
-      <Checkbox name={"agreed"} value={"1"} required>
+      <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>
-      <Button type={"submit"} loading={isPending} className={"!h-[60] !w-full rounded-sm !text-lg"}>
+      <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
         注册
       </Button>
     </form>

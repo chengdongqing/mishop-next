@@ -78,6 +78,7 @@ export default function Section6() {
       <div className={clsx(styles.section, styles.section6, visible && styles.active)}>
         <div className={styles.header}>
           <Image
+            unoptimized
             src={
               "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/4397.jpg?x-fds-process=image/resize,q_90"
             }
@@ -100,6 +101,7 @@ export default function Section6() {
           <div className={styles.left}>
             <div className={styles.group}>
               <Image
+                unoptimized
                 src={
                   "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/2302.png?x-fds-process=image/resize,q_90"
                 }
@@ -120,7 +122,7 @@ export default function Section6() {
           <div className={clsx(styles.right, "grid grid-cols-2 gap-[10]")}>
             {options.map((item) => (
               <div key={item.pictureUrl} className={clsx(styles.group, item.className)}>
-                <Image src={item.pictureUrl} alt={""} width={426} height={416} />
+                <Image unoptimized src={item.pictureUrl} alt={""} width={426} height={416} />
                 <div className={styles.description}>
                   <div className={styles.keypoint}>{item.keypoint}</div>
                   <div className={styles.other_points}>{item.otherPoints}</div>
@@ -132,6 +134,7 @@ export default function Section6() {
         <div className={styles.footer}>
           <div className={styles.group}>
             <Image
+              unoptimized
               src={
                 "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/2877.png?x-fds-process=image/resize,q_90"
               }
@@ -154,6 +157,7 @@ export default function Section6() {
           </div>
           <div className={styles.group}>
             <Image
+              unoptimized
               src={
                 "https://cdn.cnbj1.fds.api.mi-img.com/product-images/xiaomi-13-Ulimited-edition1byfh9/2353.png?x-fds-process=image/resize,q_90"
               }

@@ -1,6 +1,7 @@
 "use client";
 
-import Button from "@/components/ui/button";
+import { isRegisteredTemplate } from "@/modules/products/presentation";
+import { ButtonLink } from "@/components/ui/button";
 import { DetailProduct } from "@/types/product";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,19 +9,20 @@ import { PropsWithChildren } from "react";
 
 export default function Links({ product }: { product: DetailProduct }) {
   const { id, slug } = product;
+  const ref = slug ?? id;
 
   return (
     <div className={"flex items-center"}>
-      {!!product.slug && (
+      {isRegisteredTemplate(product.detailMode, product.detailTemplate) && (
         <>
-          <ProductLink href={`/products/${slug}`}>概述页</ProductLink>
+          <ProductLink href={`/products/${ref}`}>概述页</ProductLink>
           <Sep />
-          <ProductLink href={`/products/${slug}/specs`}>参数页</ProductLink>
+          <ProductLink href={`/products/${ref}/specs`}>参数页</ProductLink>
           <Sep />
         </>
       )}
       <ProductLink href={`/products/${id}/reviews`}>用户评价</ProductLink>
-      <BuyNowButton id={id} />
+      <BuyNowButton id={id} available={product.skus.some((s) => s.stocks > 0)} />
     </div>
   );
 }
@@ -33,7 +35,7 @@ function ProductLink({ children, href }: PropsWithChildren<{ href: string }>) {
   );
 }
 
-function BuyNowButton({ id }: { id: number }) {
+function BuyNowButton({ id, available }: { id: number; available: boolean }) {
   const pathname = usePathname();
 
   if (pathname.endsWith("/buy")) {
@@ -41,9 +43,9 @@ function BuyNowButton({ id }: { id: number }) {
   }
 
   return (
-    <Link href={`/products/${id}/buy`} className={"ml-2"}>
-      <Button size={"small"}>立即购买</Button>
-    </Link>
+    <ButtonLink href={`/products/${id}/buy`} size={"small"} className="ml-2">
+      {available ? "立即购买" : "查看商品"}
+    </ButtonLink>
   );
 }
 

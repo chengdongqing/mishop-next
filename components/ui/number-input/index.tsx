@@ -1,6 +1,7 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "@heroicons/react/16/solid";
+import { useState } from "react";
 import styles from "./styles.module.css";
 
 interface NumberInputProps {
@@ -17,6 +18,7 @@ export default function NumberInput({
   max = Number.MAX_VALUE,
   onChange,
 }: NumberInputProps) {
+  const [empty, setEmpty] = useState(false);
   function handleChange(val: number) {
     if (val >= min && val <= max) {
       onChange?.(val);
@@ -26,6 +28,9 @@ export default function NumberInput({
   return (
     <div className={styles.container}>
       <button
+        type="button"
+        aria-label="减少数量"
+        disabled={value <= min}
         onClick={() => {
           handleChange(value - 1);
         }}
@@ -34,9 +39,15 @@ export default function NumberInput({
       </button>
       <input
         type={"number"}
-        value={value}
+        aria-label="商品数量"
+        min={min}
+        max={max}
+        value={empty ? "" : value}
+        onBlur={() => setEmpty(false)}
         className={styles.input}
         onChange={(e) => {
+          setEmpty(e.target.value === "");
+          if (!e.target.value) return;
           const val = Number(e.target.value);
           if (Number.isInteger(val) && val >= 0) {
             handleChange(val);
@@ -44,6 +55,9 @@ export default function NumberInput({
         }}
       />
       <button
+        type="button"
+        aria-label="增加数量"
+        disabled={value >= max}
         onClick={() => {
           handleChange(value + 1);
         }}

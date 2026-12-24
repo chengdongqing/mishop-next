@@ -2,6 +2,7 @@ import RecommendProducts from "@/components/ui/recommend-products";
 import Space from "@/components/ui/space";
 import Image from "next/image";
 import Actions from "./actions";
+import { decodeCartProductName } from "@/modules/cart/route-name";
 
 export default async function AddToCartSuccessPage({
   params,
@@ -18,6 +19,7 @@ export default async function AddToCartSuccessPage({
         >
           <Space>
             <Image
+              unoptimized
               src={"https://c1.mifile.cn/f/i/17/static/success.png"}
               className={"h-[64] w-[64]"}
               alt={""}
@@ -26,7 +28,9 @@ export default async function AddToCartSuccessPage({
             />
             <div className={"ml-4"}>
               <div className={"text-[24px] text-[rgb(66,66,66)]"}>已成功加入购物车！</div>
-              <div className={"text-sm text-[rgba(117,117,117)]"}>{decodeURIComponent(name)}</div>
+              <div className={"text-sm text-[rgba(117,117,117)]"}>
+                {decodeCartProductName(name)}
+              </div>
             </div>
           </Space>
           <Actions />

@@ -57,18 +57,19 @@ export async function addFavoriteProduct(skuId: number) {
     pictureUrl: sku.pictureUrl,
   });
 
+  revalidatePath("/user/favorites");
   return Result.ok();
 }
 
 /**
  * 删除收藏的商品
  */
-export async function deleteFavoriteProduct(skuId: number) {
+export async function deleteFavoriteProduct(productId: number) {
   const userId = await requireUserId();
 
   await getDatabase()
     .delete(favoriteProducts)
-    .where(and(eq(favoriteProducts.userId, userId), eq(favoriteProducts.skuId, skuId)));
+    .where(and(eq(favoriteProducts.userId, userId), eq(favoriteProducts.productId, productId)));
 
   revalidatePath("/user/favorites");
 

@@ -17,3 +17,9 @@ export function userId(value: unknown) {
   const id = Number(value);
   return Number.isSafeInteger(id) ? id : null;
 }
+
+export const accountChange = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("phoneNumber"), account: phone }),
+  z.object({ type: z.literal("email"), account: email }),
+]);
+export type AccountTypes = z.infer<typeof accountChange>["type"];

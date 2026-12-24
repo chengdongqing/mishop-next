@@ -1,4 +1,8 @@
 "use server";
+import { notFound } from "next/navigation";
+import { positiveId } from "@/modules/cart/rules";
+import { lockReviewOrder, reviewableOrder } from "@/modules/reviews/access";
+import { orderReviewInput } from "@/modules/reviews/rules";
 import { requireUserId } from "@/modules/auth/session";
 
 import { OrderStatus } from "@/enums/order";
@@ -47,37 +51,36 @@ export async function findPendingReviewOrders() {
 export async function findOrderReview(id: number) {
   const userId = await requireUserId();
 
-  // 查询订单评价信息
-  const orderReview = await getDatabase().query.orderReviews.findFirst({
-    where: and(eq(orderReviews.userId, userId), eq(orderReviews.orderId, id)),
+  if (!positiveId.safeParse(id).success) notFound();
+  const db = getDatabase();
+  const order = await db.query.orders.findFirst({
+    columns: { id: true },
+    where: reviewableOrder(id, userId),
   });
-  // 查询订单商品列表
-  const orderProducts = await getDatabase().query.orderItems.findMany({
-    where: eq(orderItems.orderId, id),
-  });
-  // 构建订单商品评价信息
-  const items = await Promise.all(
-    orderProducts.map(async (product) => {
-      const productReview = await getDatabase().query.productReviews.findFirst({
-        where: and(eq(productReviews.orderId, id), eq(productReviews.productId, product.productId)),
-      });
-
-      return {
-        id: product.productId,
-        name: product.productName,
-        pictureUrl: product.pictureUrl,
-        rating: productReview?.rating,
-        content: productReview?.content,
-        photoUrls: productReview?.photoUrls,
-        isAnonymous: productReview?.isAnonymous,
-      };
+  if (!order) notFound();
+  const [orderReview, products, reviews] = await Promise.all([
+    db.query.orderReviews.findFirst({
+      where: and(eq(orderReviews.userId, userId), eq(orderReviews.orderId, id)),
     }),
-  );
-
-  return {
-    orderReview,
-    items,
-  };
+    db.query.orderItems.findMany({ where: eq(orderItems.orderId, id) }),
+    db.query.productReviews.findMany({
+      where: and(eq(productReviews.orderId, id), eq(productReviews.userId, userId)),
+    }),
+  ]);
+  const byProduct = new Map(reviews.map((r) => [r.productId, r]));
+  const items = [...new Map(products.map((p) => [p.productId, p])).values()].map((product) => {
+    const review = byProduct.get(product.productId);
+    return {
+      id: product.productId,
+      name: product.productName,
+      pictureUrl: product.pictureUrl,
+      rating: review?.rating,
+      content: review?.content,
+      photoUrls: review?.photoUrls,
+      isAnonymous: review?.isAnonymous,
+    };
+  });
+  return { orderReview, items };
 }
 
 interface CreateOrderReviewRequest {
@@ -98,40 +101,20 @@ export async function createOrderReview(
 ): Promise<Result<void>> {
   const userId = await requireUserId();
 
-  // 查询该订单是否存在
-  const order = await getDatabase().query.orders.findFirst({
-    where: and(eq(orders.id, orderId), eq(orders.userId, userId)),
+  const parsed = orderReviewInput.safeParse(request);
+  if (!parsed.success || !positiveId.safeParse(orderId).success) return Result.fail("评价信息无效");
+  const result = await getDatabase().transaction(async (tx) => {
+    const order = await lockReviewOrder(tx, orderId, userId);
+    if (!order) return Result.fail("订单不存在或尚未完成");
+    if (
+      order.isReviewed ||
+      (await tx.query.orderReviews.findFirst({ where: eq(orderReviews.orderId, orderId) }))
+    )
+      return Result.fail("该订单已评价");
+    await tx.insert(orderReviews).values({ ...parsed.data, userId, orderId });
+    await tx.update(orders).set({ isReviewed: true }).where(reviewableOrder(orderId, userId));
+    return Result.ok<void>();
   });
-  if (!order) {
-    return Result.fail("该订单不存在");
-  }
-
-  // 查询该订单是否已评价
-  const isExisted = !!(await getDatabase().query.orderReviews.findFirst({
-    where: and(eq(orderReviews.userId, userId), eq(orderReviews.orderId, orderId)),
-  }));
-  if (isExisted) {
-    return Result.fail("该订单已评价");
-  }
-
-  await getDatabase().transaction(async (tx) => {
-    // 保存评价信息
-    await tx.insert(orderReviews).values({
-      userId,
-      orderId,
-      ...request,
-    });
-
-    // 修改订单评价状态
-    await tx
-      .update(orders)
-      .set({
-        isReviewed: true,
-      })
-      .where(eq(orders.id, orderId));
-  });
-
-  revalidatePath("/orders/reviews");
-
-  return Result.ok();
+  if (result.ok) revalidatePath("/orders/reviews");
+  return result;
 }

@@ -93,7 +93,7 @@ const createProductSkuTableSql = `
         picture_url    varchar(200)   not null comment '图片地址',
         gallery        json           not null comment '商品图库',
         attributes     json           not null comment '属性集合',
-        stocks         int            not null default '100' comment '库存',
+        stocks         int            not null default '0' comment '库存',
         limits         int comment '购买限制数量',
         sales          int            not null default '0' comment '销量',
         created_at     timestamp      not null default CURRENT_TIMESTAMP,

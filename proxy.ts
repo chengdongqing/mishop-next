@@ -9,5 +9,11 @@ export const proxy = auth((req) => {
   }
 });
 export const config = {
-  matcher: ["/cart/checkout/:path*", "/account/:path*", "/orders/:path*", "/user/:path*"],
+  matcher: [
+    "/cart/checkout/:path*",
+    "/account/:path*",
+    "/orders/:path*",
+    "/user/:path*",
+    "/admin/:path*",
+  ],
 };

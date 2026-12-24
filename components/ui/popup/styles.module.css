@@ -29,6 +29,18 @@
 }
 
 .popup {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  &::backdrop {
+    background: transparent;
+  }
   z-index: 100;
   position: fixed;
   left: 0;
@@ -42,6 +54,8 @@
     animation: close 0.5s forwards;
 
     .container {
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
       animation: close1 0.5s forwards;
     }
   }
@@ -54,6 +68,8 @@
 }
 
 .container {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   z-index: 1;
   position: absolute;
   top: 50%;

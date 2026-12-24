@@ -1,8 +1,15 @@
 import Button from "@/components/ui/button";
 import CloseIcon from "@/components/ui/close-icon";
-import { useKeyboardEscape } from "@/hooks/useKeyboardShortcuts";
 import clsx from "clsx";
-import { PropsWithChildren, ReactNode, useState, useTransition } from "react";
+import {
+  PropsWithChildren,
+  ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { createPortal } from "react-dom";
 import { createRoot, Root } from "react-dom/client";
 import styles from "./styles.module.css";
@@ -50,26 +57,55 @@ function Popup({
   onOk,
   onCancel,
 }: PopupProps) {
+  const [failed, setFailed] = useState(false);
   const [closing, setClosing] = useState(false);
   const [loading, startTransition] = useTransition();
   const finalLoading = loading || confirmLoading;
 
-  useKeyboardEscape(handleClose);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!open || !element) return;
+    setFailed(false);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    element.showModal();
+    return () => {
+      clearTimeout(timer.current);
+      element.close();
+      document.body.style.overflow = overflow;
+    };
+  }, [open]);
 
   function handleClose() {
+    if (closing) return;
     setClosing(true);
-    setTimeout(() => {
+    timer.current = setTimeout(() => {
       onCancel?.();
       setClosing(false);
     }, 500);
   }
 
   function handleOk() {
-    const ok = onOk?.();
+    if (closing || finalLoading) return;
+    setFailed(false);
+    let ok: Promise<void> | void;
+    try {
+      ok = onOk?.();
+    } catch {
+      setFailed(true);
+      return;
+    }
     if (ok instanceof Promise) {
       startTransition(async () => {
-        await ok;
-        handleClose();
+        try {
+          await ok;
+          handleClose();
+        } catch {
+          setFailed(true);
+        }
       });
     } else if (closeOnOk) {
       handleClose();
@@ -81,14 +117,40 @@ function Popup({
   }
 
   return createPortal(
-    <div className={clsx(styles.popup, closing && styles.closing)}>
+    <dialog
+      ref={dialog}
+      aria-labelledby={title ? titleId : undefined}
+      aria-label={title ? undefined : "提示"}
+      aria-describedby={!title ? titleId : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (closable && !finalLoading) handleClose();
+      }}
+      className={clsx(styles.popup, closing && styles.closing)}
+    >
       <div style={{ width }} className={clsx(styles.container, "dark:!bg-[#181818]")}>
         <div className={clsx(styles.header, !title && styles.headless)} dir={"ltr"}>
-          {!!title && <div className={styles.title}>{title}</div>}
-          {closable && <CloseIcon onClick={handleClose} />}
+          {!!title && (
+            <div id={titleId} className={styles.title}>
+              {title}
+            </div>
+          )}
+          {closable && (
+            <CloseIcon
+              aria-label="关闭"
+              type="button"
+              disabled={finalLoading}
+              onClick={handleClose}
+            />
+          )}
         </div>
-        <div className={styles.body} dir={"ltr"}>
+        <div id={title ? undefined : titleId} className={styles.body} dir={"ltr"}>
           {children}
+          {failed && (
+            <p role="alert" className="text-center text-[var(--color-error)]">
+              操作未能确认，请刷新后核对结果
+            </p>
+          )}
         </div>
         {footer !== undefined ? (
           footer
@@ -101,7 +163,7 @@ function Popup({
                 </Button>
               )}
               {!!cancelText && (
-                <Button gray onClick={handleClose}>
+                <Button gray disabled={finalLoading} onClick={handleClose}>
                   {cancelText}
                 </Button>
               )}
@@ -111,15 +173,16 @@ function Popup({
       </div>
 
       <div
-        aria-label={"关闭"}
+        aria-hidden="true"
         className={clsx(styles.mask, "dark:!bg-[hsla(0,0%,100%,.5)]")}
         onClick={() => {
-          if (maskClosable) {
+          if (maskClosable && !finalLoading) {
             handleClose();
           }
         }}
       />
-    </div>,
+      <div data-dialog-toast="" />
+    </dialog>,
     document.getElementById("popup")!,
   );
 }
@@ -128,23 +191,27 @@ let popup: Root | undefined;
 
 function open(props: Omit<PopupProps, "open" | "children"> & { content?: ReactNode }) {
   popup?.unmount();
-  popup = createRoot(document.getElementById("popup")!);
-  popup.render(
+  const root = createRoot(document.getElementById("popup")!);
+  popup = root;
+  function close() {
+    if (popup !== root) return;
+    popup = undefined;
+    root.unmount();
+  }
+  root.render(
     <Popup
       open
       {...props}
       onCancel={() => {
+        close();
         props.onCancel?.();
-        popup?.unmount();
       }}
     >
       {props.content}
     </Popup>,
   );
 
-  return () => {
-    popup?.unmount();
-  };
+  return close;
 }
 
 function alert(title: ReactNode, onOk?: () => void) {

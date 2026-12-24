@@ -31,3 +31,13 @@ it.each([{ price: "2.00" }, { quantity: 2 }, { skuId: 3 }, { id: 3 }])(
     expect(matchesCheckout([line], [{ ...line, ...change }])).toBe(false);
   },
 );
+
+it("结算价格按金额比较，保留分的差异", () => {
+  for (const price of ["1", "1.0", "1.00"]) {
+    expect(matchesCheckout([line], [{ ...line, price }])).toBe(true);
+  }
+  expect(matchesCheckout([line], [{ ...line, price: "1.01" }])).toBe(false);
+});
+it.each(["", "-1", "1e0", "Infinity", "1.001", "100000000"])("拒绝非法快照金额 %s", (price) => {
+  expect(checkoutInput.safeParse([{ ...line, price }]).success).toBe(false);
+});

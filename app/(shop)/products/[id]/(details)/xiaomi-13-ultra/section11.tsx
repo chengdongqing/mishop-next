@@ -56,6 +56,7 @@ export default function Section11() {
           <div key={item.label} className={styles.feature_item}>
             <div className={styles.img_wrapper}>
               <Image
+                unoptimized
                 src={item.icon}
                 alt={item.label}
                 width={89}

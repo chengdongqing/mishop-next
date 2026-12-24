@@ -7,7 +7,7 @@ import { displayAddress } from "@/lib/utils";
 import { ShippingAddress } from "@/types/user";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
-import { motion } from "motion/react";
+
 import { useRef } from "react";
 import Title from "./title";
 
@@ -19,18 +19,17 @@ interface Props {
 
 export default function CheckoutAddresses({ addresses, value, onChange }: Props) {
   const [expanded, onToggle] = useToggle();
+  const firstRow = addresses.slice(0, 4);
+  if (value && !firstRow.some((item) => item.id === value.id)) firstRow[3] = value;
+  const visible = expanded ? addresses : firstRow;
   const containerRef = useRef<HTMLElement | null>(null);
 
   return (
     <>
       <section className={"mb-[30]"} ref={containerRef}>
         <Title>收货地址</Title>
-        <motion.ul
-          className={"grid grid-cols-4 gap-4 overflow-hidden"}
-          initial={{ height: 178 }}
-          animate={{ height: expanded ? "auto" : 178 }}
-        >
-          {addresses.map((address) => (
+        <ul id="checkout-addresses" className="grid grid-cols-4 gap-4">
+          {visible.map((address) => (
             <AddressBox
               key={address.id}
               address={address}
@@ -39,9 +38,9 @@ export default function CheckoutAddresses({ addresses, value, onChange }: Props)
               onClickAction={() => onChange(address)}
             />
           ))}
-          <AddBox />
-        </motion.ul>
-        {addresses.length > 4 && <ExpandButton expanded={expanded} onToggle={onToggle} />}
+          {(expanded || addresses.length < 4) && <AddBox />}
+        </ul>
+        {addresses.length >= 4 && <ExpandButton expanded={expanded} onToggle={onToggle} />}
       </section>
 
       {!value && addresses.length > 0 && (
@@ -66,9 +65,12 @@ function ExpandButton({ expanded, onToggle }: { expanded: boolean; onToggle: () 
       className={
         "mt-5 flex h-[50] w-full cursor-pointer items-center justify-center bg-[#eee] text-[#424242]"
       }
+      type="button"
+      aria-controls="checkout-addresses"
+      aria-expanded={expanded}
       onClick={onToggle}
     >
-      {expanded ? "收起" : "显示"}更多地址
+      {expanded ? "收起更多地址" : "显示更多地址或添加新地址"}
       <ChevronDownIcon
         className={clsx("w-6 duration-200", {
           "rotate-180": expanded,

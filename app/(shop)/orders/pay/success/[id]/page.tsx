@@ -1,4 +1,4 @@
-import Button from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import RecommendProducts from "@/components/ui/recommend-products";
 import { OrderStatus } from "@/enums/order";
 import { formatAmount } from "@/lib/utils";
@@ -7,7 +7,7 @@ import { Order } from "@/types/order";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+
 import { redirect } from "next/navigation";
 import { Fragment, PropsWithChildren } from "react";
 
@@ -49,14 +49,13 @@ function SuccessPanel({ order }: { order: Order }) {
       <div className={"m-[20_0_30] text-[#ff0]"}>
         <span className={"text-2xl"}>{formatAmount(order.payableAmount)}</span>元
       </div>
-      <Link href={`/orders/${order.id}`}>
-        <Button
-          className={"mx-auto mb-[30] !border-[#fff] !bg-transparent !text-white hover:opacity-80"}
-          outlined
-        >
-          查看订单详情
-        </Button>
-      </Link>
+      <ButtonLink
+        href={`/orders/${order.id}`}
+        className={"mx-auto mb-[30] !border-[#fff] !bg-transparent !text-white hover:opacity-80"}
+        outlined
+      >
+        查看订单详情
+      </ButtonLink>
       <p className={"text-xs"}>
         小米公司不会以任何理由要求您提供银行卡信息或支付额外费用
         <br />

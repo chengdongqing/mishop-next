@@ -1,5 +1,5 @@
 import { countReviews } from "@/services/product-reviews";
-import { findProductDetails } from "@/services/products";
+import { findProductDetails } from "@/modules/products/read";
 import { Metadata } from "next";
 import { Suspense } from "react";
 import GoTopButton from "./go-top-button";

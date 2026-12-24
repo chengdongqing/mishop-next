@@ -3,6 +3,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  experimental: { authInterrupts: true },
   images: {
     remotePatterns: [
       {
@@ -10,9 +11,6 @@ const nextConfig: NextConfig = {
         hostname: "*",
       },
     ],
-  },
-  experimental: {
-    useCache: true,
   },
 };
 

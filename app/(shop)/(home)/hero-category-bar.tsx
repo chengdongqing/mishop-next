@@ -26,27 +26,31 @@ export default function CategoryBar({ categories }: { categories: LayoutHeroCate
       <ul className="absolute left-0 top-0 z-10 block h-[460px] w-[234px] bg-black/40 py-5">
         {categories.map((c) => (
           <li key={c.id}>
-            <button
-              type="button"
-              aria-label={c.name}
-              aria-expanded={current === c.id}
-              className="flex w-full cursor-pointer items-center py-2 text-sm hover:bg-[var(--color-primary)] hover:text-white aria-expanded:bg-[var(--color-primary)] aria-expanded:text-white h-[42px] justify-between pr-[18px] pl-[30px] text-white"
-              onMouseEnter={() => {
-                if (window.matchMedia("(hover:hover)").matches) setCurrent(c.id);
-              }}
-              onClick={(e) =>
-                setCurrent(
-                  e.detail && window.matchMedia("(hover:hover)").matches
-                    ? c.id
-                    : current === c.id
-                      ? null
-                      : c.id,
-                )
-              }
-            >
-              {c.name}
-              <ChevronRightIcon className="size-5" />
-            </button>
+            {!c.children.length ? (
+              <span className="flex h-[42px] items-center pl-[30px] text-white">{c.name}</span>
+            ) : (
+              <button
+                type="button"
+                aria-label={c.name}
+                aria-expanded={current === c.id}
+                className="flex w-full cursor-pointer items-center py-2 text-sm hover:bg-[var(--color-primary)] hover:text-white aria-expanded:bg-[var(--color-primary)] aria-expanded:text-white h-[42px] justify-between pr-[18px] pl-[30px] text-white"
+                onMouseEnter={() => {
+                  if (window.matchMedia("(hover:hover)").matches) setCurrent(c.id);
+                }}
+                onClick={(e) =>
+                  setCurrent(
+                    e.detail && window.matchMedia("(hover:hover)").matches
+                      ? c.id
+                      : current === c.id
+                        ? null
+                        : c.id,
+                  )
+                }
+              >
+                {c.name}
+                <ChevronRightIcon className="size-5" />
+              </button>
+            )}
           </li>
         ))}
       </ul>

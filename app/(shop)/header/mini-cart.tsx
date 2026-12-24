@@ -1,6 +1,5 @@
 "use client";
 
-import Button from "@/components/ui/button";
 import Loading from "@/components/ui/loading";
 import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
@@ -10,21 +9,31 @@ import { ShoppingCartIcon as ShoppingCartIcon1, XMarkIcon } from "@heroicons/rea
 import { ShoppingCartIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { motion } from "motion/react";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 export default function MiniCart() {
   const [open, setOpen] = useState(false);
   const { totalCount: count } = useCart();
 
   return (
-    <div
+    <li
       className={"group relative ml-6 h-full"}
+      onFocus={() => setOpen(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.currentTarget.querySelector("a")?.focus();
+          setOpen(false);
+        }
+      }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
-      <Link href={"/cart"}>
+      <Link href={"/cart"} aria-expanded={open}>
         <div
           className={clsx(
             "relative z-21 flex h-full cursor-pointer items-center px-3.5",
@@ -43,7 +52,7 @@ export default function MiniCart() {
       </Link>
 
       <CartPopover open={open} count={count} />
-    </div>
+    </li>
   );
 }
 
@@ -52,6 +61,7 @@ function CartPopover({ open, count }: { open: boolean; count: number }) {
   return (
     <motion.div
       inert={!open}
+      aria-hidden={!open}
       className={
         "absolute top-full right-0 z-20 flex max-h-[500] w-[320] flex-col overflow-hidden bg-[var(--color-bg)] shadow-[0_2px_10px_rgba(0,0,0,0.15)]"
       }
@@ -93,13 +103,6 @@ function ProductItem({ product }: { product: CartProduct }) {
     slug: product.productSlug,
   });
 
-  // 乐观删除，减少等待
-  const [optimisticRemoved, setOptimisticRemoved] = useOptimistic(false);
-
-  if (optimisticRemoved) {
-    return null;
-  }
-
   return (
     <li
       className={
@@ -108,9 +111,9 @@ function ProductItem({ product }: { product: CartProduct }) {
     >
       <div className={"flex flex-1 items-center"}>
         <Link href={linkUrl}>
-          <Image
+          <ProductImage
             src={product.pictureUrl}
-            alt={""}
+            alt={product.fullName}
             width={60}
             height={60}
             className={"h-[60] w-[60] object-scale-down"}
@@ -129,14 +132,14 @@ function ProductItem({ product }: { product: CartProduct }) {
         {formatAmount(product.price)}元 x {product.quantity}
       </span>
       <button
+        aria-label={`删除${product.fullName}`}
         disabled={isPending}
         className={clsx(
-          "invisible ml-1.5 text-[#b0b0b0] group-hover/product:visible hover:text-[#424242]",
+          "opacity-0 ml-1.5 text-[#757575] group-hover/product:opacity-100 focus-visible:opacity-100 hover:text-[#424242]",
           isPending ? "cursor-progress" : "cursor-pointer",
         )}
         onClick={() => {
           startTransition(async () => {
-            setOptimisticRemoved(true);
             try {
               await removeFromCart(product);
             } catch (e) {
@@ -164,8 +167,11 @@ function CartTotal() {
           <span className={"text-2xl"}>{formatAmount(totalAmount)}</span>元
         </div>
       </div>
-      <Link href={"/cart"}>
-        <Button className={"!w-[130]"}>去购物车结算</Button>
+      <Link
+        href="/cart"
+        className="flex h-[40px] w-[130px] items-center justify-center bg-[var(--color-primary)] text-sm text-white transition-colors hover:bg-[var(--color-primary-hover)]"
+      >
+        去购物车结算
       </Link>
     </div>
   );
