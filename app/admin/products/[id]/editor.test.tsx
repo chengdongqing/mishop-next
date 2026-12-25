@@ -31,6 +31,13 @@ const model = {
 };
 it("只读无保存入口，编辑时必须主动录入库存，冲突保留输入且不允许直接发布", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const action = (text: string) =>
@@ -89,6 +96,13 @@ it("只读无保存入口，编辑时必须主动录入库存，冲突保留输�
 
 it("下架商品的详情和SKU画廊立即响应上下移除，保存提交真实顺序", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const variant = {
@@ -169,3 +183,10 @@ it("下架商品的详情和SKU画廊立即响应上下移除，保存提交真�
     vi.unstubAllGlobals();
   }
 });
+
+vi.mock("next-intl", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next-intl")>()),
+  useLocale: () => "zh-CN",
+}));
+
+vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "light" }));

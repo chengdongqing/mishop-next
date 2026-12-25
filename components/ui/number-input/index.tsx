@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { MinusIcon, PlusIcon } from "@heroicons/react/16/solid";
 import { useState } from "react";
@@ -18,6 +19,7 @@ export default function NumberInput({
   max = Number.MAX_VALUE,
   onChange,
 }: NumberInputProps) {
+  const t = useShopT();
   const [empty, setEmpty] = useState(false);
   function handleChange(val: number) {
     if (val >= min && val <= max) {
@@ -29,7 +31,7 @@ export default function NumberInput({
     <div className={styles.container}>
       <button
         type="button"
-        aria-label="减少数量"
+        aria-label={t("shopHome.decrease")}
         disabled={value <= min}
         onClick={() => {
           handleChange(value - 1);
@@ -39,7 +41,7 @@ export default function NumberInput({
       </button>
       <input
         type={"number"}
-        aria-label="商品数量"
+        aria-label={t("shopHome.quantity")}
         min={min}
         max={max}
         value={empty ? "" : value}
@@ -56,7 +58,7 @@ export default function NumberInput({
       />
       <button
         type="button"
-        aria-label="增加数量"
+        aria-label={t("shopHome.increase")}
         disabled={value >= max}
         onClick={() => {
           handleChange(value + 1);

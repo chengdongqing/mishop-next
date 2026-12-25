@@ -1,0 +1,22 @@
+.btn {
+  color: var(--editor-text, #fff);
+  padding: 0 2px;
+  transition: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.small {
+    transform: scale(0.8);
+  }
+
+  &:hover {
+    color: var(--editor-action, #fff) !important;
+    background: var(--editor-active, transparent);
+  }
+
+  :global(&.ant-btn-text:disabled) {
+    color: var(--editor-text, #fff) !important;
+    opacity: 0.5;
+  }
+}

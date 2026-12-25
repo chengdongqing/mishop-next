@@ -1,0 +1,139 @@
+.rect_control {
+  --color-primary: var(--editor-selection, #00c4cc);
+
+  position: absolute;
+  left: 0;
+  top: 0;
+  user-select: none;
+  border: 2px solid var(--color-primary);
+  cursor: pointer;
+  z-index: 900;
+}
+
+.label {
+  color: var(--color-primary);
+  font-size: 18px;
+  font-weight: bold;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: 90%;
+  transform: translate(-50%, -50%);
+}
+
+.angle {
+  position: absolute;
+  top: -12px;
+  left: calc(50% + 8px);
+  padding: 3px 6px;
+  z-index: 2;
+  background-color: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  color: #fff;
+  font-size: 12px;
+}
+
+.size {
+  position: absolute;
+  top: calc(100% + 3px);
+  padding: 0 3px;
+  left: 50%;
+  transform: translate(-50%);
+  background: var(--color-primary);
+  color: var(--editor-selection-text, #103438);
+  font-size: 12px;
+}
+
+.axis {
+  position: absolute;
+  border: 0 dotted var(--color-primary);
+
+  &.x {
+    left: 50%;
+    top: 0;
+    height: 100%;
+    border-left-width: 1px;
+  }
+
+  &.y {
+    left: 0;
+    top: 50%;
+    width: 100%;
+    border-top-width: 1px;
+  }
+}
+
+.points {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+
+  .point_item {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border-radius: 100%;
+    box-shadow:
+      0 0 5px 1px rgba(57, 76, 96, 0.15),
+      0 0 0 1px rgba(53, 71, 90, 0.2);
+    position: absolute;
+
+    &:nth-child(1) {
+      right: 0;
+      top: 0;
+      transform: translate(50%, -50%);
+      cursor: nesw-resize;
+    }
+
+    &:nth-child(2) {
+      right: 0;
+      bottom: 0;
+      transform: translate(50%, 50%);
+      cursor: nwse-resize;
+    }
+
+    &:nth-child(3) {
+      left: 0;
+      bottom: 0;
+      transform: translate(-50%, 50%);
+      cursor: nesw-resize;
+    }
+
+    &:nth-child(4) {
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      cursor: nwse-resize;
+    }
+  }
+}
+
+.stick_rotate {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: -30px;
+  left: 50%;
+  transform: translate(-50%, 0);
+  box-shadow:
+    0 0 5px 1px rgba(57, 76, 96, 0.15),
+    0 0 0 1px rgba(53, 71, 90, 0.2);
+  background: #fff url("./rotation.svg") no-repeat 50%;
+  border-radius: 100%;
+  background-size: 12px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+.stick_handle {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 2px;
+  height: 12px;
+  transform: translate(-50%, 0);
+  background-color: var(--color-primary);
+}

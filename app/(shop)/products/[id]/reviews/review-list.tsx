@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import previewImages from "@/components/ui/image-preview";
 import Loading from "@/components/ui/loading";
@@ -38,6 +39,7 @@ function FilteredReviews({
   rating?: number;
   onlyWithPhotos: boolean;
 }) {
+  const t = useShopT();
   const [data, setData] = useState<Awaited<ReturnType<typeof findReviews>> | null>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<unknown>(null);
@@ -73,7 +75,7 @@ function FilteredReviews({
           "flex h-full items-center justify-center text-lg text-[var(--color-text-secondary)]"
         }
       >
-        暂无数据
+        {t("shop.noData")}
       </div>
     );
   }
@@ -97,7 +99,7 @@ function FilteredReviews({
           }
           onClick={() => loadReviews(page + 1)}
         >
-          加载更多
+          {t("shop.moreReviews")}
         </button>
       ) : null}
     </>
@@ -115,11 +117,12 @@ function ReviewItem({ review }: { review: ProductReview }) {
 }
 
 function ReviewHeader({ review }: { review: ProductReview }) {
+  const t = useShopT();
   return (
     <>
       <UserAvatar
         src={review.user.avatarUrl}
-        alt="评价用户头像"
+        alt={t("shop.reviewAvatar")}
         size={47}
         className="absolute top-[40px] left-[40px] size-[47px]"
       />
@@ -151,7 +154,11 @@ function ReviewContent({ content }: { content: string | null }) {
     return null;
   }
 
-  return <div className={"mt-2 text-lg leading-[27px] text-[#5e5e5e]"}>{content}</div>;
+  return (
+    <div className={"mt-2 text-lg leading-[27px] text-[var(--color-text-secondary)]"}>
+      {content}
+    </div>
+  );
 }
 
 function ReviewPhotos({ urls }: { urls: string[] }) {

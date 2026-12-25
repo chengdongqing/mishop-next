@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import popup from "@/components/ui/popup";
 import { displayAddress } from "@/lib/utils";
@@ -18,24 +19,34 @@ export default function AddressBox({
   allowDelete?: boolean;
   onClickAction?: () => void;
 }) {
+  const t = useShopT();
   return (
     <li
       className={clsx(
-        "group relative h-[178] border-1 p-[16_24] leading-[22px] text-[var(--color-text-secondary)] duration-200",
-        active ? "border-[var(--color-primary)]" : "border-primary hover:border-[#b0b0b0]",
+        "shop-address-card group relative h-[178] border-1 p-[16_24] leading-[22px] text-[var(--color-text-secondary)] duration-200",
+        active
+          ? "border-[var(--color-primary)]"
+          : "border-primary hover:border-[var(--control-border)]",
       )}
     >
       {onClickAction && (
         <button
           type="button"
-          aria-label={`选择收货地址 ${address.recipientName} ${address.recipientPhone} ${displayAddress(address.city)} ${address.address}`}
+          aria-label={t("shopHome.chooseAddress", {
+            address: [
+              address.recipientName,
+              address.recipientPhone,
+              displayAddress(address.city),
+              address.address,
+            ].join(" "),
+          })}
           aria-pressed={!!active}
           className="absolute inset-0 cursor-pointer focus-visible:-outline-offset-4"
           onClick={onClickAction}
         />
       )}
       <div className={"mb-2.5 flex items-center justify-between"}>
-        <span className={"text-lg text-[#333]"}>{address.recipientName}</span>
+        <span className={"text-lg text-[var(--color-text-primary)]"}>{address.recipientName}</span>
         <span className={"text-[var(--color-text-muted)]"}>{address.label}</span>
       </div>
       <div>{address.recipientPhone}</div>
@@ -46,31 +57,33 @@ export default function AddressBox({
       </div>
       <div
         className={
-          "absolute right-6 bottom-2.5 flex gap-x-2.5 text-[var(--action-text)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+          "absolute end-6 bottom-2.5 flex gap-x-2.5 text-[var(--action-text)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
         }
       >
         <button
           className={"cursor-pointer"}
           type="button"
-          aria-label={`修改${address.recipientName}的收货地址`}
-          onClick={() => openAddressFormPopup(address)}
+          aria-label={t("shopHome.editAddressFor", { name: address.recipientName })}
+          onClick={() => openAddressFormPopup(address, t)}
         >
-          修改
+          {t("shopHome.edit")}
         </button>
         {allowDelete && (
           <button
             className={"cursor-pointer"}
             type="button"
-            aria-label={`删除${address.recipientName}的收货地址`}
+            aria-label={t("shopHome.deleteAddressFor", { name: address.recipientName })}
             onClick={() => {
-              popup.confirm("确定删除该地址吗？", {
+              popup.confirm(t("shopHome.deleteAddressAsk"), {
+                okText: t("shopHome.confirm"),
+                cancelText: t("shopHome.cancel"),
                 async onOk() {
                   await deleteShippingAddress(address.id);
                 },
               });
             }}
           >
-            删除
+            {t("shopHome.delete")}
           </button>
         )}
       </div>

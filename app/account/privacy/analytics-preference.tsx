@@ -1,10 +1,13 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { updateAnalyticsPreference } from "./analytics-action";
 import Button from "@/components/ui/button";
 export default function AnalyticsPreference() {
+  const t = useShopT();
   const user = useUserInfo();
   const router = useRouter();
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
@@ -13,12 +16,13 @@ export default function AnalyticsPreference() {
   const enabled = confirmed ?? user?.analyticsOptIn === true;
   return (
     <section className="mx-10 my-5 rounded-xl border border-neutral-200 p-5">
-      <h3 className="font-semibold">商城使用分析</h3>
-      <p className="my-3 text-sm text-neutral-600">
-        自愿分享商城页面浏览、可见停留时间、商品点击和成功加购，用于改善购买体验。仅关联已登录账户，不收集搜索词、表单内容、支付信息。记录保留
-        90 天，关闭后删除已记录的行为。
+      <h3 className="font-semibold">{t("shopHome.analytics")}</h3>
+      <p className="my-3 text-sm text-neutral-600">{t("shopHome.analyticsDescription")}</p>
+      <p className="mb-3 text-sm">
+        {t("shopHome.analyticsStatus", {
+          status: enabled ? t("shopHome.consented") : t("shopHome.notConsented"),
+        })}
       </p>
-      <p className="mb-3 text-sm">状态：{enabled ? "已同意" : "未同意"}</p>
       <Button
         type="button"
         size="small"
@@ -30,18 +34,18 @@ export default function AnalyticsPreference() {
             setError("");
             try {
               const next = !enabled;
-              if (!(await updateAnalyticsPreference(next))) setError("设置更新失败");
+              if (!(await updateAnalyticsPreference(next))) setError(t("shopHome.settingsFailed"));
               else {
                 setConfirmed(next);
                 router.refresh();
               }
             } catch {
-              setError("设置更新失败");
+              setError(t("shopHome.settingsFailed"));
             }
           })
         }
       >
-        {enabled ? "关闭并清除" : "同意并开启"}
+        {enabled ? t("shopHome.disableClear") : t("shopHome.acceptEnable")}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-red-600">

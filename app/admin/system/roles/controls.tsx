@@ -1,13 +1,16 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
-import { useRef, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/button";
+import AdminModal from "@/components/admin/admin-modal";
 import Pagination from "@/components/ui/pagination";
 import { mutateRole } from "./actions";
 const path = "/admin/system/roles";
 export function RoleFilters({ q }: { q: string }) {
+  const t = useAdminT();
   const router = useRouter(),
     input = useRef<HTMLInputElement>(null);
   return (
@@ -20,13 +23,13 @@ export function RoleFilters({ q }: { q: string }) {
           name="q"
           maxLength={64}
           defaultValue={q}
-          placeholder="搜索角色名称"
-          aria-label="搜索角色名称"
+          placeholder={t("system.roleSearch")}
+          aria-label={t("system.roleSearch")}
           className="flex-1 outline-none"
         />
       </label>
       <Button type="submit" className="w-auto px-5">
-        搜索
+        {t("common.search")}
       </Button>
       <Button
         type="button"
@@ -41,7 +44,7 @@ export function RoleFilters({ q }: { q: string }) {
           router.push(path, { scroll: false });
         }}
       >
-        重置
+        {t("common.reset")}
       </Button>
     </Form>
   );
@@ -82,29 +85,57 @@ export function DeleteRole({
   revision: number;
   assigned: boolean;
 }) {
+  const t = useAdminT();
   const [pending, start] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
   return (
-    <Button
-      type="button"
-      size="small"
-      outlined
-      gray
-      className="w-auto rounded-md px-3 enabled:!text-red-700"
-      disabled={assigned || pending}
-      title={assigned ? "请先解除所有成员的角色关联" : "删除角色"}
-      onClick={() => {
-        if (!window.confirm("确认删除角色「" + name + "」？删除后无法恢复。")) return;
-        start(async () => {
-          try {
-            const r = await mutateRole({ action: "delete", id, revision });
-            if (!r.ok) window.alert(r.error);
-          } catch {
-            window.alert("删除结果未确认，请刷新核对。");
-          }
-        });
-      }}
-    >
-      删除
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="small"
+        outlined
+        gray
+        className="w-auto rounded-md px-3 enabled:!text-red-700"
+        disabled={assigned || pending}
+        title={assigned ? t("system.roleAssigned") : t("system.deleteRole")}
+        onClick={() => {
+          setError("");
+          setOpen(true);
+        }}
+      >
+        {t("common.delete")}
+      </Button>
+      <AdminModal
+        open={open}
+        title={t("system.deleteRole")}
+        okText={t("common.delete")}
+        okButtonProps={{ danger: true }}
+        maskClosable={false}
+        confirmLoading={pending}
+        width={420}
+        onCancel={() => setOpen(false)}
+        onOk={() => {
+          if (assigned || pending) return;
+          setError("");
+          start(async () => {
+            try {
+              const result = await mutateRole({ action: "delete", id, revision });
+              if (!result.ok) setError(result.error);
+              else setOpen(false);
+            } catch {
+              setError(t("system.deleteUnconfirmed"));
+            }
+          });
+        }}
+      >
+        <p>{t("system.deleteConfirm", { name })}</p>
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+      </AdminModal>
+    </>
   );
 }

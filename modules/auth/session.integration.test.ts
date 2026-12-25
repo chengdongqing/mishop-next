@@ -10,13 +10,13 @@ import { issueCode } from "./verification-code";
 
 // 所有账号操作都使用同一连接上的临时表。不会修改持久化的用户数据。
 it.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_REDIS_URL)(
-  "真实数据库登录、短信注册、会话撤销及账号删除",
+  "真实数据库邮箱登录、旧账号升级、会话撤销及账号删除",
   async () => {
     const connection = await mysql.createConnection(process.env.TEST_DATABASE_URL!);
     try {
       await connection.query(`CREATE TEMPORARY TABLE users (
- id INT PRIMARY KEY AUTO_INCREMENT, phone VARCHAR(11) UNIQUE NOT NULL,
- email VARCHAR(50) UNIQUE, password VARCHAR(255) NOT NULL, session_version INT NOT NULL DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ id INT PRIMARY KEY AUTO_INCREMENT, phone VARCHAR(11) UNIQUE NULL,
+ email VARCHAR(254) UNIQUE, email_verified_at TIMESTAMP NULL,password VARCHAR(255) NULL, session_version INT NOT NULL DEFAULT 1, enabled BOOLEAN NOT NULL DEFAULT TRUE,
  name VARCHAR(255), avatar_url VARCHAR(255), gender VARCHAR(10), created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL
 ) ENGINE=InnoDB`);
       await connection.query(
@@ -32,7 +32,10 @@ it.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_REDIS_URL)(
       vi.stubEnv("REDIS_URL", process.env.TEST_REDIS_URL);
       const { handlers } = await import("@/auth");
       const root = "http://localhost/api/auth/";
-      async function login(provider: "sms" | "password", values: Record<string, string>) {
+      async function login(
+        provider: "email-code" | "password" | "legacy-password",
+        values: Record<string, string>,
+      ) {
         const csrf = await handlers.GET(new NextRequest(root + "csrf"));
         const { csrfToken } = await csrf.json();
         const cookie = csrf.headers
@@ -58,24 +61,33 @@ it.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_REDIS_URL)(
       }
       const email = "test@example.invalid";
       const password = "example123";
-      await connection.execute("INSERT INTO users(phone,email,password) VALUES (?,?,?)", [
-        "13800000001",
-        email,
+      await connection.execute(
+        "INSERT INTO users(phone,email,password,email_verified_at) VALUES (?,?,?,CURRENT_TIMESTAMP)",
+        ["13800000001", email, await bcrypt.hash(password, 4)],
+      );
+      const byEmail = await login("password", { identifier: email, password });
+      await connection.execute("INSERT INTO users(phone,password) VALUES (?,?)", [
+        "13800000002",
         await bcrypt.hash(password, 4),
       ]);
-      const byEmail = await login("password", { identifier: email, password });
-      const byPhone = await login("password", { identifier: "13800000001", password });
+      const byPhone = await login("legacy-password", { identifier: "13800000002", password });
       expect((await byEmail()).user).toEqual({ id: "1" });
-      expect((await byPhone()).user).toEqual({ id: "1" });
-      await connection.execute("UPDATE users SET session_version=session_version+1 WHERE id=1");
+      expect((await byPhone()).user).toEqual({ id: "2" });
+      await connection.execute(
+        "UPDATE users SET session_version=session_version+1 WHERE id IN (1,2)",
+      );
       expect(await byEmail()).toBeNull();
       expect(await byPhone()).toBeNull();
-      const phone = "139" + randomUUID().replace(/\D/g, "").slice(0, 8).padEnd(8, "0");
+      const otpEmail = randomUUID() + "@example.invalid";
+      await connection.execute(
+        "INSERT INTO users(email,email_verified_at) VALUES (?,CURRENT_TIMESTAMP)",
+        [otpEmail],
+      );
       const verificationCode = "123456";
-      expect(await issueCode(phone, "login", verificationCode)).toBe(true);
-      const byCode = await login("sms", { phone, verificationCode });
-      expect((await byCode()).user).toEqual({ id: "2" });
-      await connection.execute("DELETE FROM users WHERE id=2");
+      expect(await issueCode(otpEmail, "login", verificationCode)).toBe(true);
+      const byCode = await login("email-code", { email: otpEmail, verificationCode });
+      expect((await byCode()).user).toEqual({ id: "3" });
+      await connection.execute("DELETE FROM users WHERE id=3");
       expect(await byCode()).toBeNull();
     } finally {
       globalThis.mishopRedis?.disconnect();

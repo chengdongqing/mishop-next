@@ -1,5 +1,6 @@
 "use client";
 
+import { useShopT } from "@/i18n/shop/client";
 import popup from "@/components/ui/popup";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { signOut } from "@/services/auth";
@@ -12,19 +13,19 @@ import { NavItem, Sep } from "./navigation-items";
 
 const menus = [
   {
-    label: "个人中心",
+    label: "shop.account" as const,
     href: "/user",
   },
   {
-    label: "评价晒单",
+    label: "shop.reviews" as const,
     href: "/orders/reviews",
   },
   {
-    label: "我的喜欢",
+    label: "shop.favorites" as const,
     href: "/user/favorites",
   },
   {
-    label: "小米账户",
+    label: "shop.miAccount" as const,
     href: "/account",
     target: "_blank",
   },
@@ -41,6 +42,7 @@ export default function UserNavs({ isCartHeader }: { isCartHeader?: boolean }) {
 }
 
 function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
+  const t = useShopT();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const userInfo = useUserInfo()!;
@@ -68,13 +70,13 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
           href="/user"
           aria-expanded={open}
           aria-controls={panelId}
-          className={`relative z-13 block leading-[40px] group-hover:bg-[var(--color-bg)] group-hover:text-[#424242] focus-visible:bg-[var(--color-bg)] focus-visible:text-[#424242] ${isCartHeader ? "text-[#757575]" : ""}`}
+          className={`relative z-13 block leading-[40px] group-hover:bg-[var(--color-bg)] group-hover:text-[var(--color-text-primary)] focus-visible:bg-[var(--color-bg)] focus-visible:text-[var(--color-text-primary)] ${isCartHeader ? "text-[var(--color-text-muted)]" : ""}`}
         >
           <span className={"hover:text-primary flex w-[110] items-center justify-center"}>
             <span className={"max-w-[80] text-ellipsis"} title={userInfo.name}>
               {userInfo.name}
             </span>
-            <ChevronDownIcon className={"ml-1 w-4"} />
+            <ChevronDownIcon className={"ms-1 w-4"} />
           </span>
         </Link>
 
@@ -96,20 +98,20 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
                   href={item.href}
                   target={item.target}
                   className={
-                    "hover:text-primary inline-block w-full cursor-pointer text-xs leading-[30px] text-[#424242] duration-200 hover:bg-[#f5f5f5]"
+                    "hover:text-primary inline-block w-full cursor-pointer text-xs leading-[30px] text-[var(--color-text-primary)] duration-200 hover:bg-[var(--color-bg-secondary)]"
                   }
                 >
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               </li>
             ))}
             <li>
               <button
                 className={
-                  "w-full cursor-pointer text-xs leading-[30px] text-[#424242] duration-200 hover:bg-[#f5f5f5] hover:text-[var(--color-error)]"
+                  "w-full cursor-pointer text-xs leading-[30px] text-[var(--color-text-primary)] duration-200 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-error)]"
                 }
                 onClick={() => {
-                  popup.confirm("确定退出登录吗？", {
+                  popup.confirm(t("shop.confirmLogout"), {
                     async onOk() {
                       await signOut();
                       window.location.reload();
@@ -117,25 +119,34 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
                   });
                 }}
               >
-                退出登录
+                {t("shop.logout")}
               </button>
             </li>
           </ul>
         </motion.div>
       </li>
       <Sep isCartHeader={isCartHeader} />
-      <NavItem title={"我的订单"} href={"/orders"} isCartHeader={isCartHeader} />
+      <NavItem title={t("shop.orders")} href={"/orders"} isCartHeader={isCartHeader} />
     </>
   );
 }
 
 function NavsWithoutSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
+  const t = useShopT();
   const queryString = useAuthCallback();
   return (
     <>
-      <NavItem title={"登录"} href={`/auth/signin${queryString}`} isCartHeader={isCartHeader} />
+      <NavItem
+        title={t("shop.signin")}
+        href={`/auth/signin${queryString}`}
+        isCartHeader={isCartHeader}
+      />
       <Sep isCartHeader={isCartHeader} />
-      <NavItem title={"注册"} href={`/auth/signup${queryString}`} isCartHeader={isCartHeader} />
+      <NavItem
+        title={t("shop.signup")}
+        href={`/auth/signup${queryString}`}
+        isCartHeader={isCartHeader}
+      />
     </>
   );
 }

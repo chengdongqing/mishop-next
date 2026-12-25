@@ -1,6 +1,7 @@
+import { useShopT, useShopFormats } from "@/i18n/shop/client";
 import Loading from "@/components/ui/loading";
 import MiLogo from "@/components/ui/mi-logo";
-import { createProductUrl, formatAmount } from "@/lib/utils";
+import { createProductUrl } from "@/lib/utils";
 import { LayoutHeaderNav } from "@/types/layout";
 import { Product } from "@/types/product";
 import clsx from "clsx";
@@ -152,6 +153,8 @@ function ProductsPanel({
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 }) {
+  const t = useShopT();
+  const { price } = useShopFormats();
   const [cachedProducts, setCachedProducts] = useState<Product[]>([]);
 
   useEffect(() => {
@@ -169,7 +172,7 @@ function ProductsPanel({
     <div
       inert={!products.length}
       className={clsx(
-        "border-primary absolute top-[100] left-0 z-24 w-full overflow-hidden bg-[var(--color-bg)]",
+        "border-primary absolute top-[100] start-0 z-24 w-full overflow-hidden bg-[var(--color-bg)]",
         products.length ? "h-[229] border-t-1 shadow-[0_3px_4px_rgba(0,0,0,.18)]" : "h-0",
       )}
       style={{
@@ -184,7 +187,7 @@ function ProductsPanel({
             key={product.id}
             className={clsx(
               "relative flex-1 px-[12] pt-[35]",
-              "after:absolute after:top-[35] after:right-0 after:w-[1] after:bg-[var(--color-border)]",
+              "after:absolute after:top-[35] after:end-0 after:w-[1] after:bg-[var(--color-border)]",
               {
                 "after:h-[110]": index < cachedProducts.length - 1,
               },
@@ -204,7 +207,9 @@ function ProductsPanel({
               />
               <span className={"text-center leading-[20px]"}>{product.name}</span>
               <span className={"text-primary leading-[20px]"}>
-                {formatAmount(product.price)}元{product.hasMultipleSkus && "起"}
+                {product.hasMultipleSkus
+                  ? t("shop.fromPrice", { price: price(product.price) })
+                  : price(product.price)}
               </span>
             </Link>
           </li>

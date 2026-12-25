@@ -1,11 +1,13 @@
 "use client";
 import PageState from "@/components/layout/page-state";
+import { useAdminT } from "@/i18n/admin/client";
 import Button from "@/components/ui/button";
 
 export default function PageError({ reset }: { reset: () => void }) {
+  const t = useAdminT();
   return (
-    <PageState title="页面加载失败" description="暂时无法获取页面内容，请稍后重试。">
-      <Button onClick={() => reset()}>重新加载</Button>
+    <PageState title={t("common.pageError")} description={t("common.pageErrorDescription")}>
+      <Button onClick={() => reset()}>{t("common.reload")}</Button>
     </PageState>
   );
 }

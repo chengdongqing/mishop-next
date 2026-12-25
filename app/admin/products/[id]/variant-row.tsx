@@ -1,3 +1,4 @@
+import { useAdminT } from "@/i18n/admin/client";
 import MediaUpload from "@/components/admin/media-upload";
 import ImageListEditor from "@/components/admin/image-list-editor";
 import ProductThumbnail from "../thumbnail";
@@ -29,26 +30,27 @@ export default function VariantRow({
   update: (key: string, patch: Partial<Row>) => void;
   remove: () => void;
 }) {
+  const t = useAdminT();
   return (
     <div
       role="group"
-      aria-label={`第 ${index + 1} 个规格`}
+      aria-label={t("catalog.variantNumber", { n: index + 1 })}
       className="border-t border-neutral-200 py-5"
     >
       <div className="mb-4 flex items-center justify-between">
         <strong>
-          {index + 1} · {r.id ? "SKU " + r.id : "待新增"}
+          {index + 1} · {r.id ? "SKU " + r.id : t("catalog.newVariant")}
         </strong>
         {!r.id && (
           <button type="button" onClick={remove}>
-            移除本行
+            {t("catalog.removeRow")}
           </button>
         )}
       </div>
       <div className="mb-4 grid grid-cols-4 gap-4">
         {axes.map((a, i) => (
           <label key={i}>
-            {a || "属性 " + (i + 1)}
+            {a || t("catalog.attributeN", { n: i + 1 })}
             <input
               required
               maxLength={32}
@@ -61,7 +63,7 @@ export default function VariantRow({
       </div>
       <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr] gap-4">
         <label>
-          规格简称
+          {t("catalog.variantName")}
           <input
             required
             maxLength={32}
@@ -70,7 +72,7 @@ export default function VariantRow({
           />
         </label>
         <label>
-          售价（元）
+          {t("catalog.salePrice")}
           <input
             required
             inputMode="decimal"
@@ -79,7 +81,7 @@ export default function VariantRow({
           />
         </label>
         <label>
-          原价（可选）
+          {t("catalog.originalPrice")}
           <input
             inputMode="decimal"
             value={r.originalPrice}
@@ -87,17 +89,17 @@ export default function VariantRow({
           />
         </label>
         <label>
-          成本价（私有）
+          {t("catalog.privateCost")}
           <input
             inputMode="decimal"
             readOnly={importing}
             value={r.costPrice}
             onChange={(e) => update(r.key, { costPrice: e.target.value })}
-            placeholder="未维护"
+            placeholder={t("catalog.notMaintained")}
           />
         </label>
         <label>
-          可售库存
+          {t("catalog.availableStock")}
           <input
             type="number"
             required
@@ -110,7 +112,7 @@ export default function VariantRow({
           />
         </label>
         <label>
-          限购（可选）
+          {t("catalog.limit")}
           <input
             type="number"
             min={1}
@@ -124,18 +126,20 @@ export default function VariantRow({
       <div className="mt-4 flex items-start gap-4">
         <ProductThumbnail src={r.pictureUrl} />
         <label className="flex-1">
-          规格主图
+          {t("catalog.variantImage")}
           <input
             value={r.pictureUrl}
             maxLength={200}
-            placeholder="留空沿用商品主图"
+            placeholder={t("catalog.inheritImage")}
             onChange={(e) => update(r.key, { pictureUrl: e.target.value })}
           />
         </label>
         <MediaUpload scope="product" onUploaded={(url) => update(r.key, { pictureUrl: url })} />
       </div>
       <details className="mt-4">
-        <summary className="cursor-pointer font-medium">规格图片画廊（{r.gallery.length}）</summary>
+        <summary className="cursor-pointer font-medium">
+          {t("catalog.galleryCount", { n: r.gallery.length })}
+        </summary>
         <div className="pt-3">
           <ImageListEditor images={r.gallery} onChange={(gallery) => update(r.key, { gallery })} />
         </div>

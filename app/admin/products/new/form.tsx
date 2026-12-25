@@ -1,4 +1,7 @@
 "use client";
+import AdminCategoryCascader from "@/components/admin/admin-category-cascader";
+import { useAdminT } from "@/i18n/admin/client";
+import { catalogError } from "@/i18n/admin/catalog-errors";
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Button, { ButtonLink } from "@/components/ui/button";
@@ -11,6 +14,7 @@ export default function NewProductForm({
 }: {
   categories: { id: number; name: string; parentId: number }[];
 }) {
+  const t = useAdminT();
   const router = useRouter();
   const [photo, setPhoto] = useState(""),
     [error, setError] = useState("");
@@ -32,12 +36,12 @@ export default function NewProductForm({
           description: data.get("description") || null,
         });
         if (!result.ok) {
-          setError(result.error);
+          setError(catalogError(t, result.error));
           return;
         }
         router.push("/admin/products/" + result.data);
       } catch {
-        setError("未能确认创建结果，请返回列表核对");
+        setError(t("catalog.creationUnconfirmed"));
       }
     });
   }
@@ -45,41 +49,39 @@ export default function NewProductForm({
     <form onSubmit={submit} className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
       <fieldset disabled={pending} className="grid grid-cols-2 gap-5 text-sm">
         <label>
-          商品名称
+          {t("catalog.productName")}
           <input
             name="name"
             className={control}
             maxLength={100}
             required
-            placeholder="输入商品名称"
+            placeholder={t("catalog.productNamePlaceholder")}
           />
         </label>
         <label>
-          所属分类
-          <select className={control} name="category" required defaultValue="">
-            <option value="" disabled>
-              选择分类
-            </option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.parentId ? categories.find((p) => p.id === c.parentId)?.name + " / " : ""}
-                {c.name}
-              </option>
-            ))}
-          </select>
+          {t("catalog.categoryRequired")}
+          <AdminCategoryCascader
+            categories={categories}
+            className="mt-1 w-full"
+            name="category"
+            label={t("catalog.categoryRequired")}
+            required
+            disabled={pending}
+            placeholder={t("catalog.chooseCategory")}
+          />
         </label>
         <label>
-          访问标识（选填）
+          {t("catalog.slug")}
           <input
             name="slug"
             maxLength={100}
             className={control}
-            placeholder="例如 mi-new-product"
+            placeholder={t("catalog.slugExample")}
           />
         </label>
         <div>
           <label>
-            商品主图（选填）
+            {t("catalog.productImageOptional")}
             <span className="mt-1 flex items-center gap-3">
               <ProductThumbnail key={photo} src={photo} />
               <input
@@ -88,7 +90,7 @@ export default function NewProductForm({
                 value={photo}
                 onChange={(e) => setPhoto(e.target.value)}
                 maxLength={200}
-                placeholder="站内路径 / HTTPS 图片地址"
+                placeholder={t("catalog.imagePath")}
               />
             </span>
           </label>
@@ -97,13 +99,13 @@ export default function NewProductForm({
           </div>
         </div>
         <label className="col-span-2">
-          商品简介（选填）
+          {t("catalog.descriptionOptional")}
           <textarea
             name="description"
             rows={4}
             maxLength={4000}
             className={control}
-            placeholder="填写核心卖点"
+            placeholder={t("catalog.sellingPoints")}
           />
         </label>
       </fieldset>
@@ -114,7 +116,7 @@ export default function NewProductForm({
       )}
       <div className="mt-6 flex justify-end gap-3">
         <ButtonLink href="/admin/products" gray outlined className="w-auto rounded-lg px-4">
-          取消
+          {t("common.cancel")}
         </ButtonLink>
         <Button
           type="submit"
@@ -122,7 +124,7 @@ export default function NewProductForm({
           disabled={!categories.length}
           className="w-auto rounded-lg px-5"
         >
-          创建草稿并维护规格
+          {t("catalog.createDraft")}
         </Button>
       </div>
     </form>

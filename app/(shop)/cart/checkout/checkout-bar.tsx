@@ -1,3 +1,4 @@
+import { useShopT } from "@/i18n/shop/client";
 import openAddressFormPopup from "@/app/(shop)/user/addresses/form";
 import type { CartProduct } from "@/types/product";
 import Button from "@/components/ui/button";
@@ -16,13 +17,18 @@ export default function CheckoutBar({
   products: CartProduct[];
   address: ShippingAddress | null;
 }) {
+  const t = useShopT();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const { reloadCart } = useCart();
 
   return (
-    <section className={"mx-[-48] flex justify-between border-t-2 border-[#f5f5f5] p-[20_48]"}>
-      <div className={"text-sm text-[#424242]"}>
+    <section
+      className={
+        "mx-[-32px] flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] p-[20px_32px]"
+      }
+    >
+      <div className={"text-sm text-[var(--color-text-primary)]"}>
         {!!address && (
           <>
             <span>
@@ -32,30 +38,36 @@ export default function CheckoutBar({
             </span>
             <button
               type="button"
-              onClick={() => openAddressFormPopup(address)}
-              className={"text-primary ml-2 cursor-pointer"}
+              onClick={() => openAddressFormPopup(address, t)}
+              className={"text-primary ms-2 cursor-pointer"}
             >
-              修改
+              {t("shop.edit")}
             </button>
           </>
         )}
       </div>
-      <div className={"flex gap-x-[30]"}>
+      <div className={"flex flex-wrap gap-x-3 gap-y-2"}>
         <Button outlined gray onClick={() => router.push("/cart")}>
-          返回购物车
+          {t("shop.backCart")}
         </Button>
         <Button
           loading={isPending}
           onClick={() => {
             if (!address) {
-              popup.alert("请选择地址");
+              popup.alert(t("shop.selectAddress"));
               return;
             }
 
             startTransition(async () => {
               const res = await createOrder(
                 address.id,
-                products.map(({ id, skuId, quantity, price }) => ({ id, skuId, quantity, price })),
+                products.map(({ id, skuId, quantity, price, lineKey }) => ({
+                  id,
+                  skuId,
+                  quantity,
+                  price,
+                  lineKey,
+                })),
               );
               if (res.ok) {
                 void reloadCart();
@@ -66,7 +78,7 @@ export default function CheckoutBar({
             });
           }}
         >
-          立即下单
+          {t("shop.placeOrder")}
         </Button>
       </div>
     </section>

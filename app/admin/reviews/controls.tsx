@@ -1,4 +1,6 @@
 "use client";
+import AdminSelect from "@/components/admin/admin-select";
+import { useAdminT } from "@/i18n/admin/client";
 import { useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Form from "next/form";
@@ -8,6 +10,7 @@ import type { ReviewSearch } from "@/modules/admin/reviews";
 import { reviewVisibility } from "./actions";
 import { reviewUrl } from "./query";
 export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
+  const t = useAdminT();
   const router = useRouter(),
     input = useRef<HTMLInputElement>(null);
   return (
@@ -20,27 +23,28 @@ export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
         ref={input}
         key={view.keyword}
         defaultValue={view.keyword}
-        placeholder="搜索商品、评价编号或评价内容"
-        aria-label="搜索评价"
+        placeholder={t("ops.review.searchPlaceholder")}
+        aria-label={t("ops.review.search")}
         maxLength={100}
         className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
       />
-      <select
+      <AdminSelect
         name="rating"
-        aria-label="评分"
-        defaultValue={view.rating ?? ""}
+        label={t("ops.review.rating")}
+        defaultValue={String(view.rating ?? "")}
         key={view.rating}
-        className="rounded-lg border border-neutral-300 px-3"
-      >
-        <option value="">全部评分</option>
-        {[5, 4, 3, 2, 1].map((r) => (
-          <option key={r} value={r}>
-            {r} 星
-          </option>
-        ))}
-      </select>
+        style={{ minWidth: 132 }}
+        size="large"
+        options={[
+          { value: "", label: t("ops.review.allRatings") },
+          ...[5, 4, 3, 2, 1].map((r) => ({
+            value: String(r),
+            label: t("ops.review.stars", { n: r }),
+          })),
+        ]}
+      />
       <Button type="submit" className="w-auto px-4">
-        筛选
+        {t("ops.filter")}
       </Button>
       <Button
         type="button"
@@ -52,7 +56,7 @@ export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
           router.push("/admin/reviews", { scroll: false });
         }}
       >
-        重置
+        {t("common.reset")}
       </Button>
     </Form>
   );
@@ -81,6 +85,7 @@ export function ReviewPager({
   );
 }
 export function ModerateReview({ id, visible }: { id: number; visible: boolean }) {
+  const t = useAdminT();
   const router = useRouter(),
     [open, setOpen] = useState(false),
     [reason, setReason] = useState(""),
@@ -99,7 +104,7 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
         setReason("");
         router.refresh();
       } catch {
-        setError("操作未确认，请刷新核对");
+        setError(t("ops.review.unconfirmed"));
       }
     });
   }
@@ -113,19 +118,19 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
         className="w-auto px-3"
         onClick={() => setOpen((v) => !v)}
       >
-        {visible ? "隐藏违规评价" : "恢复展示"}
+        {visible ? t("ops.review.hideViolation") : t("ops.review.restore")}
       </Button>
       {open && (
         <div className="mt-3 rounded-lg bg-neutral-50 p-3">
           <label className="text-sm block">
-            审核依据
+            {t("ops.review.reason")}
             <textarea
               rows={2}
               className="block w-full mt-1 p-2 border rounded border-neutral-300"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={240}
-              placeholder="仅限违规内容、垃圾信息或侵犯隐私等；不得因负面评分而隐藏"
+              placeholder={t("ops.review.reasonHint")}
             />
           </label>
           {error && (
@@ -142,7 +147,7 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
               disabled={reason.trim().length < 2}
               onClick={save}
             >
-              确认{visible ? "隐藏" : "恢复"}
+              {visible ? t("ops.review.confirmHide") : t("ops.review.confirmRestore")}
             </Button>
             <Button
               size="small"
@@ -153,7 +158,7 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
               disabled={pending}
               onClick={() => setOpen(false)}
             >
-              取消
+              {t("common.cancel")}
             </Button>
           </div>
         </div>

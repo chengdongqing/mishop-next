@@ -1,9 +1,10 @@
 "use client";
+import { useShopT, useShopFormats } from "@/i18n/shop/client";
 
 import { availabilityLabel } from "@/modules/products/discovery";
 import SectionHeader from "@/components/layout/section-header";
 import Space from "@/components/ui/space";
-import { createProductUrl, formatAmount } from "@/lib/utils";
+import { createProductUrl } from "@/lib/utils";
 import { Banner } from "@/types/banner";
 import { LayoutBrickTab } from "@/types/layout";
 import { ArrowRightCircleIcon } from "@heroicons/react/24/outline";
@@ -58,8 +59,13 @@ function Header({
   current: number;
   onChange: (index: number) => void;
 }) {
+  const t = useShopT();
   return (
-    <SectionHeader title={title} href={tabs.length === 1 ? tabs[0].href : undefined}>
+    <SectionHeader
+      moreLabel={t("shopHome.browseMore")}
+      title={title}
+      href={tabs.length === 1 ? tabs[0].href : undefined}
+    >
       <div className={styles.tabs}>
         {tabs.map((tab, index) => (
           <button
@@ -99,6 +105,16 @@ function CategoryPromotions({ promotions }: { promotions: Banner[] }) {
 }
 
 function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: number }) {
+  const t = useShopT();
+  const { price } = useShopFormats();
+  const displayPrice = (amount: string | number, multiple?: boolean | null) =>
+    multiple ? t("shop.fromPrice", { price: price(amount) }) : price(amount);
+  const stockLabel = (availability: Parameters<typeof availabilityLabel>[0]) =>
+    availability === "available"
+      ? ""
+      : availability === "sold-out"
+        ? t("shopHome.stockUnavailable")
+        : t("shopHome.variantsUnavailable");
   const tab = tabs[current];
   const hasMultipleTabs = tabs.length > 1;
   const products = tab?.children || [];
@@ -124,16 +140,16 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
             <div>
               <div className={clsx(styles.label, "text-ellipsis")}>{product.name}</div>
               <div className={clsx(styles.description, "text-ellipsis")}>
-                {availabilityLabel(product.availability) || product.description}
+                {stockLabel(product.availability) || product.description}
               </div>
               <Space>
                 <span className={styles.price}>
-                  {formatAmount(product.price)}元{product.hasMultipleSkus && "起"}
+                  {displayPrice(product.price, product.hasMultipleSkus)}
                 </span>
                 {!!product.originalPrice &&
                   new Decimal(product.originalPrice).gt(product.price) && (
                     <span className={clsx(styles.price, styles.original)}>
-                      {formatAmount(product.originalPrice)}元{product.hasMultipleSkus && "起"}
+                      {displayPrice(product.originalPrice, product.hasMultipleSkus)}
                     </span>
                   )}
               </Space>
@@ -161,10 +177,8 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
               <div>
                 <div className={clsx(styles.label, "text-ellipsis")}>{overflowProduct.name}</div>
                 <span className={styles.price}>
-                  {availabilityLabel(overflowProduct.availability) ||
-                    formatAmount(overflowProduct.price) +
-                      "元" +
-                      (overflowProduct.hasMultipleSkus ? "起" : "")}
+                  {stockLabel(overflowProduct.availability) ||
+                    displayPrice(overflowProduct.price, overflowProduct.hasMultipleSkus)}
                 </span>
               </div>
             </Link>
@@ -178,7 +192,7 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
               <ArrowRightCircleIcon className={styles.icon} />
             </div>
             <div>
-              <div className={styles.label}>浏览更多</div>
+              <div className={styles.label}>{t("shopHome.browseMore")}</div>
               <div className={clsx(styles.description, "text-ellipsis")}>{tab.name}</div>
             </div>
           </Link>

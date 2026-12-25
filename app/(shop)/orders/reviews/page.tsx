@@ -1,25 +1,28 @@
+import { getLocale } from "next-intl/server";
+import { shopPrice } from "@/i18n/shop/messages";
+import { formatQuantity } from "@/i18n/admin/quantity";
+import { getShopT } from "@/i18n/shop/server";
 import { ButtonLink } from "@/components/ui/button";
 import UserLayout, { Empty } from "@/components/ui/user-layout";
-import { DateTimeFormat, formatAmount } from "@/lib/utils";
+
 import { findPendingReviewOrders } from "@/services/order-reviews";
-import dayjs from "dayjs";
 import { Metadata } from "next";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
 
-const title = "订单评价";
-
-export const metadata: Metadata = {
-  title,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getShopT();
+  return { title: t("shop.reviewOrders") };
+}
 
 type ReviewOrder = Awaited<ReturnType<typeof findPendingReviewOrders>>[number];
 
 export default async function OrderReviewsPage() {
+  const t = await getShopT();
   const orders = await findPendingReviewOrders();
 
   return (
-    <UserLayout label={title} title={title}>
+    <UserLayout label={t("shop.reviewOrders")} title={t("shop.reviewOrders")}>
       {orders.length ? (
         <ul>
           {orders.map((order) => (
@@ -27,23 +30,41 @@ export default async function OrderReviewsPage() {
           ))}
         </ul>
       ) : (
-        <Empty>暂无数据。</Empty>
+        <Empty>{t("shop.noData")}</Empty>
       )}
     </UserLayout>
   );
 }
 
-function OrderItem({ order }: { order: ReviewOrder }) {
+async function OrderItem({ order }: { order: ReviewOrder }) {
+  const t = await getShopT(),
+    locale = await getLocale();
   return (
-    <li className={"border-primary mb-5 border-1 text-[#757575]"}>
-      <div className={"border-primary flex h-[60] items-center justify-between border-b-1 px-[30]"}>
+    <li className={"shop-card mb-4 overflow-hidden text-[var(--color-text-muted)]"}>
+      <div
+        className={
+          "border-primary flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b bg-[var(--shop-surface-soft)] px-5 py-3 sm:px-6"
+        }
+      >
         <div>
-          <span>下单时间：{dayjs(order.createdAt).format(DateTimeFormat)}</span>
-          <span className={"ml-4"}>订单号：{order.orderNumber}</span>
+          <span>
+            {t("shop.createdTime")}
+            {new Intl.DateTimeFormat(locale, {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "Asia/Shanghai",
+            }).format(new Date(order.createdAt))}
+          </span>
+          <span className={"ml-4"}>
+            {t("shop.orderNumber")}
+            {order.orderNumber}
+          </span>
         </div>
         <div>
-          实付金额：
-          <span className={"text-2xl"}>{formatAmount(order.payableAmount)}</span>元
+          {t("shop.paidAmount")}
+          <span className="text-xl font-semibold tabular-nums text-[var(--color-text-primary)]">
+            {shopPrice(locale, order.payableAmount)}
+          </span>
         </div>
       </div>
 
@@ -51,27 +72,31 @@ function OrderItem({ order }: { order: ReviewOrder }) {
         <div className={"flex flex-1 items-center"}>
           <div className={"flex flex-wrap gap-2"}>
             {order.items.map((item) => (
-              <Image
+              <ProductImage
                 key={item.id}
                 src={item.pictureUrl}
-                alt={"product image"}
+                alt={item.productName + " " + item.skuName}
                 width={80}
                 height={80}
-                className={"h-[80] w-[80] object-scale-down"}
+                className={"size-[80px] shrink-0 object-contain"}
               />
             ))}
           </div>
-          <span className={"ml-5 whitespace-nowrap"}>共{order.items.length}种商品</span>
+          <span className={"ml-5 whitespace-nowrap"}>
+            {formatQuantity(locale, order.items.length, "item")}
+          </span>
         </div>
         <div className={"ml-[40] flex flex-col items-center gap-2"}>
           <Link
             href={`/orders/${order.id}`}
-            className={"text-[var(--color-text-secondary)] duration-200 hover:text-[#757575]"}
+            className={
+              "text-[var(--color-text-secondary)] duration-200 hover:text-[var(--color-text-muted)]"
+            }
           >
-            订单详情
+            {t("shop.orderDetail")}
           </Link>
           <ButtonLink href={`/orders/reviews/${order.id}`} size={"small"}>
-            去评价
+            {t("shop.reviewNow")}
           </ButtonLink>
         </div>
       </div>

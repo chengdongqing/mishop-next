@@ -1,4 +1,5 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 
 import { loginDestination } from "@/modules/auth/redirect";
 import Button from "@/components/ui/button";
@@ -7,26 +8,30 @@ import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
 import popup from "@/components/ui/popup";
 import toast from "@/components/ui/toast";
-import { signIn } from "@/services/auth";
+import { signIn, signInLegacy } from "@/services/auth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import Agreement from "../../agreement";
 
-export default function SignInForm() {
-  const [{ errors, success, message }, formAction, isPending] = useActionState(signIn, {});
+export default function SignInForm({ legacy = false }: { legacy?: boolean }) {
+  const t = useAdminT();
+  const [{ errors, success, message }, formAction, isPending] = useActionState(
+    legacy ? signInLegacy : signIn,
+    {},
+  );
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
     if (success) {
-      toast.success("登录成功！");
+      toast.success(t("auth.success"));
 
       const callback = searchParams.get("callback");
-      router.replace(loginDestination(callback));
+      router.replace(legacy && !callback ? "/account" : loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
-  }, [searchParams, message, router, success]);
+  }, [searchParams, message, router, success, t, legacy]);
 
   return (
     <form
@@ -42,29 +47,28 @@ export default function SignInForm() {
       <Input
         name={"identifier"}
         autoComplete="username"
-        placeholder={"手机号/邮箱"}
+        placeholder={t(legacy ? "auth.phone" : "auth.email")}
+        type={legacy ? "tel" : "email"}
         required
         error={!!errors?.identifier?.length}
         aria-describedby="identifier-error"
-        defaultValue={"19999999999"}
       />
       <FormErrorTips id={"identifier-error"} errors={errors?.identifier} />
       <Input
         name={"password"}
         autoComplete="current-password"
-        placeholder={"密码"}
+        placeholder={t("auth.password")}
         type={"password"}
         required
         error={!!errors?.password?.length}
         aria-describedby="password-error"
-        defaultValue={"12345678abc"}
       />
       <FormErrorTips id={"password-error"} errors={errors?.password} />
       <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>
       <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
-        登录
+        {t("auth.login")}
       </Button>
     </form>
   );

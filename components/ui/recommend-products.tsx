@@ -1,4 +1,5 @@
 "use client";
+import { useShopT, useShopFormats } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import Carousel, { CarouselInstance } from "@/components/ui/carousel";
@@ -6,7 +7,7 @@ import Loading from "@/components/ui/loading";
 import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
 import useDebounce from "@/hooks/useDebounce";
-import { createProductUrl, formatAmount } from "@/lib/utils";
+import { createProductUrl } from "@/lib/utils";
 import { findRecommendedProducts } from "@/services/products";
 import { RecommendedProduct } from "@/types/product";
 import clsx from "clsx";
@@ -20,11 +21,8 @@ interface Props {
   size?: number;
 }
 
-export default function RecommendProducts({
-  title = "猜你喜欢",
-  type = "carousel",
-  size = 10,
-}: Props) {
+export default function RecommendProducts({ title, type = "carousel", size = 10 }: Props) {
+  const t = useShopT();
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [isPending, startTransition] = useTransition();
 
@@ -39,7 +37,7 @@ export default function RecommendProducts({
 
   return (
     <section>
-      <Header title={title} />
+      <Header title={title ?? t("shopHome.youMayLike")} />
 
       {isPending ? (
         <Loading className={"h-[300]"} />
@@ -53,20 +51,11 @@ export default function RecommendProducts({
 }
 
 function Header({ title }: { title: string }) {
-  return (
-    <div
-      className={clsx(
-        "relative mb-6 text-center text-3xl text-[#757575]",
-        "before:absolute before:top-1/2 before:left-0 before:h-0.25 before:w-3/10 before:bg-[var(--color-border)]",
-        "after:absolute after:top-1/2 after:right-0 after:h-0.25 after:w-3/10 after:bg-[var(--color-border)]",
-      )}
-    >
-      {title}
-    </div>
-  );
+  return <h2 className="shop-section-heading mb-5 mt-6">{title}</h2>;
 }
 
 export function ProductCarousel({ products }: { products: RecommendedProduct[] }) {
+  const t = useShopT();
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -89,7 +78,7 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
         autoplay={!paused}
         animation={"scrollX"}
         afterChange={setCurrent}
-        style={{ height: 300 }}
+        style={{ height: 320 }}
       >
         {panels.map((products, index) => (
           <ProductGrid key={index} products={products} />
@@ -100,12 +89,12 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
           <li key={index}>
             <button
               type="button"
-              aria-label={`显示第 ${index + 1} 组推荐商品`}
+              aria-label={t("shopHome.recommendationGroup", { n: index + 1 })}
               aria-pressed={index === current}
               className={clsx(
-                "mx-2 h-2.5 w-2.5 cursor-pointer border-2 border-[#f5f5f5] opacity-80 duration-500",
+                "mx-2 h-2.5 w-2.5 cursor-pointer border-2 border-[var(--color-border)] opacity-80 duration-500",
                 index === current
-                  ? "border-[var(--color-primary)] bg-[#f5f5f5] opacity-100"
+                  ? "border-[var(--color-primary)] bg-[var(--color-bg-secondary)] opacity-100"
                   : "bg-[rgba(0,0,0,.4)]",
               )}
               onClick={() => {
@@ -118,10 +107,10 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
           <li>
             <button
               type="button"
-              className="ml-2 px-2 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:text-primary"
+              className="ms-2 px-2 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:text-primary"
               onClick={() => setPaused(!paused)}
             >
-              {paused ? "继续轮播" : "暂停轮播"}
+              {t(paused ? "shop.resumeCarousel" : "shop.pauseCarousel")}
             </button>
           </li>
         )}
@@ -141,14 +130,16 @@ export function ProductGrid({ products }: { products: RecommendedProduct[] }) {
 }
 
 function ProductCard({ product }: { product: RecommendedProduct }) {
+  const t = useShopT();
+  const { price } = useShopFormats();
   const [isActive, setIsActive] = useState(false);
   const { addToCart } = useCart();
   const [isPending, startTransition] = useTransition();
 
   return (
-    <li className="group relative min-w-0 overflow-hidden bg-[var(--color-bg)]">
+    <li className="shop-card group relative flex h-[320px] min-w-0 flex-col overflow-hidden">
       <Link
-        className="flex h-[300px] flex-col items-center"
+        className="flex min-h-0 flex-1 flex-col items-start px-4 pb-2"
         href={createProductUrl({
           id: product.productId,
           slug: product.productSlug,
@@ -156,22 +147,22 @@ function ProductCard({ product }: { product: RecommendedProduct }) {
       >
         <ProductImage
           src={product.pictureUrl}
-          alt={"product image"}
+          alt={product.fullName}
           width={140}
           height={140}
-          className={"mt-[40] mb-[20] h-[140] w-[140] object-scale-down"}
+          className={"mx-auto mt-4 mb-3 size-[132px] shrink-0 rounded-lg bg-white object-contain"}
         />
-        <h4 className={"mb-2.5 w-full px-5 text-ellipsis"}>{product.fullName}</h4>
-        <span className={"text-primary mb-2.5"}>{formatAmount(product.price)}元</span>
-        <span className={"text-[#757575]"}>{product.reviews}人好评</span>
+        <h4 className={"mb-2 w-full line-clamp-2 font-medium"}>{product.fullName}</h4>
+        <span className={"text-primary shop-price mb-1 text-base"}>{price(product.price)}</span>
+        <span className={"text-[var(--color-text-muted)]"}>
+          {t("shopHome.reviewCount", { n: product.reviews })}
+        </span>
       </Link>
       <Button
         outlined
         size={"small"}
         loading={isPending}
-        className={
-          "absolute left-1/2 -translate-x-1/2 bottom-[-30] group-hover:bottom-3.5 focus-visible:bottom-3.5"
-        }
+        className={"mx-4 mb-3 !w-auto self-stretch"}
         onClick={(e) => {
           e.preventDefault();
 
@@ -194,15 +185,15 @@ function ProductCard({ product }: { product: RecommendedProduct }) {
           });
         }}
       >
-        加入购物车
+        {t("shopHome.addCart")}
       </Button>
       <div
         className={clsx(
-          "absolute top-0 right-0 left-0 flex h-[38] items-center justify-center bg-[var(--color-success)] text-white duration-200 ease-linear",
+          "pointer-events-none absolute top-0 inset-x-0 flex h-[38] items-center justify-center bg-[var(--color-success)] text-white duration-200 ease-linear",
           isActive ? "translate-y-0 opacity-100" : "translate-y-[-10px] opacity-0",
         )}
       >
-        成功加入购物车
+        {t("shopHome.addedCart")}
       </div>
     </li>
   );

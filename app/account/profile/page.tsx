@@ -1,15 +1,17 @@
+import { getShopT } from "@/i18n/shop/server";
 import { Metadata } from "next";
 import Title from "../title";
 import ProfileForm from "./form";
 
-export const metadata: Metadata = {
-  title: "个人信息-小米账号",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getShopT())("shopHome.accountProfileTitle") };
+}
 
-export default function ProfilePage() {
+export default async function ProfilePage() {
+  const t = await getShopT();
   return (
     <>
-      <Title>个人信息</Title>
+      <Title>{t("shopHome.personalInfo")}</Title>
       <ProfileForm />
     </>
   );

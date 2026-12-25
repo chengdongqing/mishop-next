@@ -1,4 +1,5 @@
 "use client";
+import { createShopT } from "@/i18n/shop/messages";
 import CloseIcon from "@/components/ui/close-icon";
 import { displayAddress } from "@/lib/utils";
 import { CityItem } from "@/types/user";
@@ -8,6 +9,7 @@ import cities, { City } from "./cities";
 import styles from "./styles.module.css";
 
 interface CitySelectorProps {
+  t?: ReturnType<typeof createShopT>;
   value?: CityItem[];
   placeholder?: string;
   name?: string;
@@ -26,7 +28,8 @@ function childrenFor(path: CityItem[]): City[] {
 
 export default function CityPicker({
   value: propValue = [],
-  placeholder = "城市",
+  t = createShopT("zh-CN"),
+  placeholder = t("shopHome.city"),
   name,
   required,
   error,
@@ -43,7 +46,7 @@ export default function CityPicker({
   const level = draft.length === 3 ? 2 : draft.length;
   const path = draft.slice(0, level);
   const options = childrenFor(path);
-  const tips = ["省份/自治区", "城市/地区", "区县"][level];
+  const tips = [t("shopHome.province"), t("shopHome.cityRegion"), t("shopHome.district")][level];
   // Focus the next set of choices after opening or selecting a level.
   useLayoutEffect(() => {
     if (open) panel.current?.querySelector<HTMLButtonElement>("[data-city-choice]")?.focus();
@@ -76,14 +79,14 @@ export default function CityPicker({
       <button
         ref={trigger}
         type="button"
-        aria-label={`${placeholder}${required ? "（必填）" : ""}${value.length ? "：" + displayAddress(value) : ""}${error ? "，请核对选择" : ""}`}
+        aria-label={`${placeholder}${required ? t("shopHome.required") : ""}${value.length ? "：" + displayAddress(value) : ""}${error ? t("shopHome.addressCheck") : ""}`}
         aria-expanded={open}
         aria-controls={panelId}
         aria-describedby={describedBy ?? ariaDescribedby}
         className={clsx(
-          "h-[60px] w-full cursor-pointer rounded-sm border text-left px-5 text-[17px] bg-[#f9f9f9] dark:bg-[#333] dark:text-[#ddd]",
+          "h-[60px] w-full cursor-pointer rounded-sm border text-left px-5 text-[17px] bg-[var(--color-field)] dark:bg-[#333] dark:text-[#ddd]",
           error ? "border-[var(--color-error)]" : "border-transparent",
-          value.length ? "text-[#333]" : "text-neutral-500",
+          value.length ? "text-[var(--color-text-primary)]" : "text-neutral-500",
           open && "!border-[var(--color-primary)]",
         )}
         onClick={() => {
@@ -100,7 +103,7 @@ export default function CityPicker({
         ref={panel}
         id={panelId}
         role="group"
-        aria-label="选择收货城市"
+        aria-label={t("shopHome.chooseCity")}
         className={styles.picker}
         hidden={!open}
       >
@@ -111,15 +114,20 @@ export default function CityPicker({
                 key={item.code}
                 type="button"
                 className={styles.active}
-                aria-label={`重新选择${item.name}`}
+                aria-label={t("shopHome.reselect", { name: item.name })}
                 onClick={() => setDraft(draft.slice(0, index))}
               >
                 {item.name}
               </button>
             ))}
-            <span aria-live="polite">选择{tips}</span>
+            <span aria-live="polite">{t("shopHome.chooseRegion", { region: tips })}</span>
           </div>
-          <CloseIcon aria-label="关闭城市选择" size={24} hoverable={false} onClick={close} />
+          <CloseIcon
+            aria-label={t("shopHome.closeCity")}
+            size={24}
+            hoverable={false}
+            onClick={close}
+          />
         </div>
         <div className={styles.options}>
           <div className="flex flex-wrap gap-3.5">

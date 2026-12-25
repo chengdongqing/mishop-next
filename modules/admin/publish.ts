@@ -1,3 +1,4 @@
+import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { lockedCatalog, publicationCheck, version } from "./editor";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -18,7 +19,7 @@ export async function changePublication(input: unknown): Promise<Result<void>> {
   const parsed = change.safeParse(input);
   if (!parsed.success) return Result.fail("商品信息无效");
   const { productId, expected } = parsed.data;
-  return getDatabase().transaction(async (tx) => {
+  const committed = await getDatabase().transaction(async (tx) => {
     const [grant] = await tx
       .select({ allowed: adminReaders.canPublish })
       .from(adminReaders)
@@ -52,4 +53,6 @@ export async function changePublication(input: unknown): Promise<Result<void>> {
       .values({ productId, actorId, previousEnabled: expected, enabled });
     return Result.ok<void>();
   });
+  if (committed.ok) await invalidateCatalogSearch();
+  return committed;
 }

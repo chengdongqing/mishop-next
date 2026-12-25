@@ -1,0 +1,6 @@
+.CampaignLayer {
+  position: absolute;
+  user-select: none;
+  mask-repeat: no-repeat;
+  mask-image: linear-gradient(black, black);
+}

@@ -21,7 +21,7 @@ export function NavItem({
         rel={"nofollow"}
         className={clsx(
           "cursor-pointer leading-[40px]",
-          isCartHeader ? "hover:text-primary text-[#757575]" : "hover:text-white",
+          isCartHeader ? "hover:text-primary text-[var(--color-text-muted)]" : "hover:text-white",
         )}
       >
         {title}

@@ -1,7 +1,9 @@
+import { createShopT } from "@/i18n/shop/messages";
+type ShopT = ReturnType<typeof createShopT>;
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import { openShopFormModal } from "@/components/ui/shop-form-modal";
 import Textarea from "@/components/ui/textarea";
 import { submitShippingAddress } from "@/services/shipping-address";
 import { ShippingAddress } from "@/types/user";
@@ -12,12 +14,18 @@ function AddressForm({
   address,
   onOk,
   onCancel,
+  onBusyChange,
+  t,
 }: {
   address?: ShippingAddress;
   onOk: () => void;
   onCancel: () => void;
+  onBusyChange: (busy: boolean) => void;
+  t: ShopT;
 }) {
   const [{ errors, success }, formAction, isPending] = useActionState(submitShippingAddress, {});
+
+  useEffect(() => onBusyChange(isPending), [isPending, onBusyChange]);
 
   useEffect(() => {
     if (success) {
@@ -32,7 +40,7 @@ function AddressForm({
       <div className={"flex gap-x-5"}>
         <div className={"flex-1"}>
           <Input
-            placeholder={"姓名"}
+            placeholder={t("shopHome.name")}
             defaultValue={address?.recipientName}
             name={"recipientName"}
             required
@@ -48,7 +56,7 @@ function AddressForm({
         <div className={"flex-1"}>
           <Input
             className={"flex-1"}
-            placeholder={"手机号"}
+            placeholder={t("shopHome.phone")}
             defaultValue={address?.recipientPhone}
             name={"recipientPhone"}
             required
@@ -63,7 +71,8 @@ function AddressForm({
         </div>
       </div>
       <CityPicker
-        placeholder={"城市"}
+        t={t}
+        placeholder={t("shopHome.city")}
         name={"city"}
         value={address?.city}
         required
@@ -73,7 +82,7 @@ function AddressForm({
       <FormErrorTips id={"city-error"} errors={errors?.city} />
       <Textarea
         gray
-        placeholder={"详细地址"}
+        placeholder={t("shopHome.detailedAddress")}
         defaultValue={address?.address}
         name={"address"}
         required
@@ -84,36 +93,50 @@ function AddressForm({
       <FormErrorTips id={"address-error"} errors={errors?.address} />
       <Input
         name={"label"}
-        placeholder={"地址标签"}
+        placeholder={t("shopHome.addressTag")}
         defaultValue={address?.label ?? undefined}
         maxLength={10}
         error={!!errors?.label?.length}
         aria-describedby={"label-error"}
       />
       <FormErrorTips id={"label-error"} errors={errors?.label} />
-      <div className={"mt-5 flex justify-center gap-x-5"}>
+      <div
+        className={
+          "mt-4 flex flex-wrap justify-end gap-3 border-t border-[var(--color-border)] pt-4"
+        }
+      >
         <Button
-          size="large"
+          size="default"
           gray
           outlined
-          className="w-[200px] rounded-sm"
+          className="min-w-[112px] w-auto px-5"
           disabled={isPending}
           onClick={onCancel}
         >
-          取消
+          {t("shopHome.cancel")}
         </Button>
-        <Button type="submit" loading={isPending} size="large" className="w-[200px] rounded-sm">
-          确定
+        <Button
+          type="submit"
+          loading={isPending}
+          size="default"
+          className="min-w-[112px] w-auto px-5"
+        >
+          {t("shopHome.confirm")}
         </Button>
       </div>
     </form>
   );
 }
 
-export default function openAddressFormPopup(address?: ShippingAddress) {
-  const close = popup.open({
-    title: `${address ? "修改" : "添加"}收货地址`,
-    content: <AddressForm address={address} onOk={() => close()} onCancel={() => close()} />,
-    footer: null,
+export default function openAddressFormPopup(
+  address?: ShippingAddress,
+  t: ShopT = createShopT("zh-CN"),
+) {
+  openShopFormModal({
+    title: t(address ? "shopHome.editShippingAddress" : "shopHome.addShippingAddress"),
+    closeLabel: t("shopHome.close"),
+    content: (close, setBusy) => (
+      <AddressForm t={t} address={address} onOk={close} onCancel={close} onBusyChange={setBusy} />
+    ),
   });
 }

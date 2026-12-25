@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
@@ -7,7 +8,7 @@ import Input from "@/components/ui/input";
 import popup from "@/components/ui/popup";
 import Radio from "@/components/ui/radio";
 import { useUserInfo } from "@/contexts/user-info-context";
-import { displayGender, GenderType } from "@/enums/user";
+import { GenderType } from "@/enums/user";
 import useSetState from "@/hooks/useSetState";
 import { uploadFile } from "@/services/file";
 import { modifyProfile } from "@/services/users";
@@ -16,13 +17,14 @@ import UserAvatar from "@/components/ui/user-avatar";
 import { PropsWithChildren, ReactNode, useActionState, useState } from "react";
 
 export default function ProfileForm() {
+  const t = useShopT();
   const userInfo = useUserInfo()!;
   const [isEdit, setIsEdit] = useState(false);
 
   const avatar = (src: string) => (
-    <UserAvatar src={src} alt="用户头像" size={60} className="size-[60px]" />
+    <UserAvatar src={src} alt={t("shopHome.userAvatar")} size={60} className="size-[60px]" />
   );
-  const btnClass = "-ml-5 !h-[60] !w-[360] rounded-sm !text-lg";
+  const btnClass = "-ms-5 !h-[60] !w-[360] rounded-sm !text-lg";
 
   const [state, formAction, isPending] = useActionState(
     async (prev: Parameters<typeof modifyProfile>[0], data: FormData) => {
@@ -42,7 +44,7 @@ export default function ProfileForm() {
 
   return (
     <form action={formAction}>
-      <FormItem label={"头像"}>
+      <FormItem label={t("shopHome.avatar")}>
         {!isEdit ? (
           avatar(userInfo.avatarUrl)
         ) : (
@@ -53,13 +55,13 @@ export default function ProfileForm() {
           />
         )}
       </FormItem>
-      <FormItem label={"昵称"}>
+      <FormItem label={t("shopHome.nickname")}>
         {!isEdit ? (
           userInfo.name
         ) : (
           <Input
             name={"name"}
-            aria-label="昵称"
+            aria-label={t("shopHome.nickname")}
             value={profile.name}
             required
             error={!!errors?.name?.length}
@@ -68,22 +70,28 @@ export default function ProfileForm() {
           />
         )}
       </FormItem>
-      <div className={"ml-[180]"}>
+      <div className={"ms-[180]"}>
         <FormErrorTips id={"name-error"} errors={errors?.name} />
       </div>
-      <FormItem label={"性别"}>
+      <FormItem label={t("shopHome.gender")}>
         {!isEdit ? (
-          displayGender(userInfo.gender)
+          t(
+            userInfo.gender === GenderType.MALE
+              ? "shopHome.male"
+              : userInfo.gender === GenderType.FEMALE
+                ? "shopHome.female"
+                : "shopHome.unknownGender",
+          )
         ) : (
           <GenderRadioGroup value={profile.gender} onChange={(gender) => setProfile({ gender })} />
         )}
       </FormItem>
-      <FormItem label={"小米ID"}>{userInfo.id}</FormItem>
-      <FormItem label={"国家/地区"}>中国</FormItem>
+      <FormItem label={t("shopHome.xiaomiID")}>{userInfo.id}</FormItem>
+      <FormItem label={t("shopHome.countryRegion")}>{t("shopHome.china")}</FormItem>
       <FormItem>
         {isEdit ? (
           <Button type={"submit"} loading={isPending} className={btnClass}>
-            保存
+            {t("shopHome.save")}
           </Button>
         ) : (
           <Button
@@ -94,7 +102,7 @@ export default function ProfileForm() {
               setIsEdit(true);
             }}
           >
-            编辑
+            {t("shopHome.edit")}
           </Button>
         )}
       </FormItem>
@@ -111,12 +119,13 @@ function EditableAvatar({
   avatar: ReactNode;
   onChange: (value: string) => void;
 }) {
+  const t = useShopT();
   return (
     <>
       <input type="hidden" name="avatarUrl" value={value} />
       <button
         type="button"
-        aria-label="更换头像"
+        aria-label={t("shopHome.changeAvatar")}
         className={"flex w-full cursor-pointer items-center justify-between"}
         onClick={() =>
           openImageCropper(async (file) => {
@@ -126,11 +135,11 @@ function EditableAvatar({
             } else {
               popup.alert(res.error);
             }
-          })
+          }, t)
         }
       >
         {avatar}
-        <ChevronRightIcon aria-hidden="true" className={"w-7 text-[silver]"} />
+        <ChevronRightIcon aria-hidden="true" className={"w-7 text-[silver] rtl:rotate-180"} />
       </button>
     </>
   );
@@ -143,8 +152,9 @@ function GenderRadioGroup({
   value: GenderType | null | undefined;
   onChange: (gender: GenderType) => void;
 }) {
+  const t = useShopT();
   return (
-    <div role="group" aria-label="性别" className={"flex gap-x-6"}>
+    <div role="group" aria-label={t("shopHome.gender")} className={"flex gap-x-6"}>
       <Radio
         name={"gender"}
         value={GenderType.MALE}
@@ -153,7 +163,7 @@ function GenderRadioGroup({
           onChange(GenderType.MALE);
         }}
       >
-        男
+        {t("shopHome.male")}
       </Radio>
       <Radio
         name={"gender"}
@@ -163,7 +173,7 @@ function GenderRadioGroup({
           onChange(GenderType.FEMALE);
         }}
       >
-        女
+        {t("shopHome.female")}
       </Radio>
     </div>
   );
@@ -172,18 +182,22 @@ function GenderRadioGroup({
 function FormItem({ children, label }: PropsWithChildren<{ label?: string }>) {
   return (
     <div className={"m-5 flex h-[80] items-center gap-x-5 text-base"}>
-      <h4 className={"w-[120] text-right"}>{label}</h4>
-      <div className={"w-[358] pl-5"}>{children}</div>
+      <h4 className={"w-[120] text-end"}>{label}</h4>
+      <div className={"w-[358] ps-5"}>{children}</div>
     </div>
   );
 }
 
-function openImageCropper(onChange: (file: File) => void) {
+function openImageCropper(
+  onChange: (file: File) => void,
+  t: ReturnType<typeof import("@/i18n/shop/messages").createShopT>,
+) {
   const close = popup.open({
     width: 450,
     footer: null,
     content: (
       <ImageCropper
+        t={t}
         onChange={(value) => {
           onChange(value);
           close();

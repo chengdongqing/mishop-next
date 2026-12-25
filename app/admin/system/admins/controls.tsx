@@ -1,4 +1,6 @@
 "use client";
+import AdminSelect from "@/components/admin/admin-select";
+import { useAdminT } from "@/i18n/admin/client";
 import Form from "next/form";
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -9,6 +11,7 @@ import { permissions } from "@/modules/admin/admin-permissions";
 import type { AdministratorSearch } from "@/modules/admin/administrators";
 import { administratorUrl } from "./query";
 export function AdministratorFilters({ view }: { view: AdministratorSearch }) {
+  const t = useAdminT();
   const input = useRef<HTMLInputElement>(null),
     router = useRouter();
   return (
@@ -23,39 +26,37 @@ export function AdministratorFilters({ view }: { view: AdministratorSearch }) {
           ref={input}
           key={view.keyword}
           name="q"
-          aria-label="搜索已授权管理员"
+          aria-label={t("system.adminFilters.search")}
           defaultValue={view.keyword}
-          placeholder="搜索管理员昵称、手机号或编号"
+          placeholder={t("system.adminFilters.placeholder")}
           maxLength={100}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
-      <select
-        aria-label="权限筛选"
-        className="h-11 rounded-lg border border-neutral-300 px-3 text-sm"
+      <AdminSelect
+        label={t("system.adminFilters.permission")}
+        style={{ minWidth: 150 }}
+        size="large"
         key={view.permission ?? ""}
         value={view.permission ?? ""}
-        onChange={(e) =>
+        onChange={(permission) =>
           router.push(
             administratorUrl(1, {
               keyword: input.current?.value.trim() ?? view.keyword,
-              permission: (e.target.value as AdministratorSearch["permission"]) || undefined,
+              permission: (permission as AdministratorSearch["permission"]) || undefined,
             }),
             { scroll: false },
           )
         }
         name="permission"
-      >
-        <option value="">全部权限</option>
-        <option value="owner">系统所有者</option>
-        {permissions.map((p) => (
-          <option key={p.key} value={p.key}>
-            {p.label}
-          </option>
-        ))}
-      </select>
+        options={[
+          { value: "", label: t("system.adminFilters.all") },
+          { value: "owner", label: t("header.owner") },
+          ...permissions.map((p) => ({ value: p.key, label: t(`permission.${p.key}`) })),
+        ]}
+      />
       <Button type="submit" className="w-auto rounded-lg px-5">
-        搜索
+        {t("common.search")}
       </Button>
       <Button
         type="button"
@@ -70,7 +71,7 @@ export function AdministratorFilters({ view }: { view: AdministratorSearch }) {
           router.push("/admin/system/admins", { scroll: false });
         }}
       >
-        重置
+        {t("common.reset")}
       </Button>
     </Form>
   );

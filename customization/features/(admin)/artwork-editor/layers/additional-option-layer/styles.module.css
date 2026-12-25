@@ -1,0 +1,78 @@
+@import "../styles.module.css";
+
+.additional_options {
+  margin-top: 20px;
+  padding: 10px;
+
+  .title {
+    margin-bottom: 10px;
+  }
+
+  .option_item {
+    max-width: 100%;
+    margin-bottom: 6px;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+}
+
+.default_value {
+  margin-top: 20px;
+
+  .title {
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+
+  .option_list {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+
+    .option_item {
+      padding: 6px 12px;
+      background-color: #6c757d;
+      cursor: pointer;
+      margin-inline-end: 6px;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      overflow: hidden;
+
+      &.active {
+        border-color: var(--color-primary);
+
+        .checkmark {
+          visibility: visible;
+        }
+      }
+    }
+
+    .checkmark {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 17px;
+      height: 17px;
+      background-color: var(--color-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+
+      .icon {
+        color: #fff;
+        margin-inline-start: -1px;
+        margin-top: -1px;
+      }
+    }
+  }
+
+  .action {
+    text-align: center;
+  }
+}
+
+:global(.ant-form-item .ant-form-item-label > label) {
+  max-height: 600px !important;
+}

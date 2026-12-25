@@ -1,3 +1,6 @@
+import { getLocale } from "next-intl/server";
+import { parseLocale, localeDirection } from "@/i18n/locales";
+import { createShopT } from "@/i18n/shop/messages";
 import { connection } from "next/server";
 import { CartProvider } from "@/contexts/cart-context";
 import { UserInfoProvider } from "@/contexts/user-info-context";
@@ -11,16 +14,18 @@ import BehaviorTracker from "./behavior-tracker";
 
 export default async function ShopLayout({ children }: PropsWithChildren) {
   await connection();
-  const navsPromise = findHeaderNavs();
+  const locale = parseLocale(await getLocale()),
+    t = createShopT(locale);
+  const navsPromise = findHeaderNavs(locale);
   const hotNamesPromise = findHotProductNames();
 
   return (
     <UserInfoProvider userInfo={await getUserInfo()}>
       <CartProvider>
         <BehaviorTracker />
-        <div className="storefront" lang="zh-CN" dir="ltr">
+        <div className="storefront" lang={locale} dir={localeDirection(locale)}>
           <a href="#shop-main" className="skip-link">
-            跳到主要内容
+            {t("shop.skip")}
           </a>
           <Header navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} />
           <main id="shop-main" tabIndex={-1}>

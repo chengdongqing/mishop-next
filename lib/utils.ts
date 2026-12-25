@@ -80,7 +80,8 @@ export function sleep(ms: number = 2000) {
 /**
  * 手机号脱敏
  */
-export function maskPhone(phone: string) {
+export function maskPhone(phone: string | null | undefined) {
+  if (!phone) return "";
   return `${phone.slice(0, 3)}****${phone.slice(-4)}`;
 }
 

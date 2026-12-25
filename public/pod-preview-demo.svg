@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-label="Synthetic POD preview fixture">
+  <rect width="640" height="640" fill="#fff4e9"/>
+  <rect x="130" y="105" width="380" height="430" rx="28" fill="#fff" stroke="#ff6700" stroke-width="6"/>
+  <path d="M225 210h190v170H225z" fill="#ffd7b5"/>
+  <circle cx="320" cy="295" r="56" fill="#ff6700"/>
+  <path d="M289 296l22 22 43-44" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="320" y="445" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#603100">POD PREVIEW TEST</text>
+  <text x="320" y="485" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="#7d4e2b">NOT FOR SALE</text>
+</svg>

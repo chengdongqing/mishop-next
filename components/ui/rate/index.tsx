@@ -1,3 +1,5 @@
+"use client";
+import { useShopT } from "@/i18n/shop/client";
 import Space from "@/components/ui/space";
 import { StarIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
@@ -28,6 +30,7 @@ export default function Rate({
   name,
   onChange,
 }: RateProps) {
+  const t = useShopT();
   const [innerValue, setInnerValue] = useState(propValue ?? defaultValue);
   const value = propValue ?? innerValue;
 
@@ -56,7 +59,7 @@ export default function Rate({
               <button
                 key={index}
                 type="button"
-                aria-label={`评价 ${index + 1} 星`}
+                aria-label={t("shopHome.rateStar", { n: index + 1 })}
                 aria-pressed={value === index + 1}
                 disabled={disabled}
                 className={clsx(

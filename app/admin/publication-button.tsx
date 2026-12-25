@@ -1,8 +1,10 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
+import { catalogError } from "@/i18n/admin/catalog-errors";
 
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
-import popup from "@/components/ui/popup";
+import AdminModal from "@/components/admin/admin-modal";
 import { publishProduct } from "./actions";
 
 export default function PublicationButton({
@@ -18,9 +20,11 @@ export default function PublicationButton({
   version?: string;
   compact?: boolean;
 }) {
+  const t = useAdminT();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const action = enabled ? "下架" : "上架";
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const action = enabled ? t("catalog.unpublish") : t("catalog.publish");
   return (
     <div className="max-w-48">
       <Button
@@ -31,24 +35,35 @@ export default function PublicationButton({
         className={compact ? "w-[76px] rounded-md px-1" : "h-[38px] w-auto rounded-md px-4"}
         aria-label={action + name}
         loading={pending}
-        onClick={() => {
-          popup.confirm(`确定${action}「${name}」吗？`, {
-            okText: action,
-            onOk: () =>
-              startTransition(async () => {
-                setError("");
-                try {
-                  const result = await publishProduct(id, enabled, version);
-                  if (!result.ok) setError(result.error);
-                } catch {
-                  setError("未能确认结果，请刷新后核对商品状态");
-                }
-              }),
+        onClick={() => setConfirmOpen(true)}
+      >
+        {pending ? t("catalog.submitting") : action}
+      </Button>
+      <AdminModal
+        open={confirmOpen}
+        title={action}
+        width={420}
+        okText={action}
+        okButtonProps={{ danger: enabled }}
+        maskClosable={false}
+        confirmLoading={pending}
+        onCancel={() => setConfirmOpen(false)}
+        onOk={() => {
+          setError("");
+          startTransition(async () => {
+            try {
+              const result = await publishProduct(id, enabled, version);
+              if (!result.ok) setError(catalogError(t, result.error));
+            } catch {
+              setError(t("catalog.publicationUnconfirmed"));
+            } finally {
+              setConfirmOpen(false);
+            }
           });
         }}
       >
-        {pending ? "提交中…" : action}
-      </Button>
+        {t("catalog.confirmPublication", { action, name })}
+      </AdminModal>
       {error && (
         <p className="mt-1 text-[var(--color-error)]" role="alert">
           {error}

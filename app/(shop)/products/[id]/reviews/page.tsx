@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import { countReviews } from "@/services/product-reviews";
 import { findProductDetails } from "@/modules/products/read";
 import { Metadata } from "next";
@@ -15,11 +16,12 @@ export async function generateMetadata({
   const { id } = await params;
   const product = await findProductDetails(id);
   const name = product?.name ?? "";
+  const t = await getShopT();
 
   return {
-    title: `【${name}怎么样，好不好】用户评价-小米商城`,
-    description: `米粉购买用户对${name}购买心得，在这里您可以知道${name}购买用户评价，了解${name}好不好、${name}怎么样。`,
-    keywords: [name, "小米评价", "评价列表", "小米商城", "小米手机", "小米生态", "小米物联网"],
+    title: `${name} · ${t("shop.userReviews")} · ${t("shop.store")}`,
+    description: `${name} · ${t("shop.userReviews")}`,
+    keywords: [name, t("shop.userReviews"), t("shop.store")],
   };
 }
 
@@ -30,6 +32,7 @@ export default async function ProductReviewsPage({ params }: { params: Promise<{
   const productId = Number(id);
   const { totalCount, ratingsMap, positiveRate, positiveCount } = await countReviews(productId);
 
+  const t = await getShopT();
   return (
     <div className={"bg-primary"}>
       <div className={"w-primary py-[30]"}>
@@ -48,7 +51,7 @@ export default async function ProductReviewsPage({ params }: { params: Promise<{
           </Suspense>
         ) : (
           <div className={"w-full bg-[var(--color-bg)] py-[50] text-center text-xl"}>
-            该商品暂无评论
+            {t("shop.noReviews")}
           </div>
         )}
       </div>

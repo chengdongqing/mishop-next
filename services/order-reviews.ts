@@ -32,6 +32,8 @@ export async function findPendingReviewOrders() {
         columns: {
           id: true,
           pictureUrl: true,
+          productName: true,
+          skuName: true,
         },
       },
     },

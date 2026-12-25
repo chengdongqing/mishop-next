@@ -1,0 +1,622 @@
+{
+  "kind": "shoppaas.pod.runtime",
+  "version": 1,
+  "profile": "native-preview",
+  "campaignId": 910001,
+  "podProductId": 910002,
+  "campaign": {
+    "artworkNames": ["Synthetic rich pet design"],
+    "createdAt": null,
+    "id": 910001,
+    "name": "Synthetic native runtime — preview only",
+    "primaryProductId": 910002,
+    "products": [
+      {
+        "mockups": [
+          {
+            "id": 1,
+            "image": "/api/media/runtime-demo-mockup",
+            "image_url": "/api/media/runtime-demo-mockup",
+            "layers": [
+              {
+                "artwork_id": 910003,
+                "id": 1,
+                "opacity": 1,
+                "rect": {
+                  "angle": 0,
+                  "height": 300,
+                  "left": 50,
+                  "top": 50,
+                  "width": 400
+                },
+                "title": "Print area",
+                "type": "print",
+                "url": "",
+                "visible": true
+              }
+            ]
+          }
+        ],
+        "printAreas": [
+          {
+            "artwork": {
+              "categoryId": 1,
+              "createdAt": null,
+              "document": {
+                "planConfig": {
+                  "title": "Choose template",
+                  "type": 1
+                },
+                "templates": [
+                  {
+                    "id": 1,
+                    "layers": [
+                      {
+                        "id": 1,
+                        "index_layer": 1,
+                        "index_preview": 9,
+                        "layer_id": 1,
+                        "pid": 0,
+                        "property": {
+                          "base_color": {
+                            "colorOption": 2,
+                            "layerDefaultEnable": true,
+                            "option": 0
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Background",
+                        "tools": {
+                          "angle": 0,
+                          "fill": "#f5eee5",
+                          "height": 300,
+                          "left": 0,
+                          "originX": "left",
+                          "originY": "top",
+                          "top": 0,
+                          "width": 400
+                        },
+                        "type": "color",
+                        "visible": true
+                      },
+                      {
+                        "id": 2,
+                        "index_layer": 2,
+                        "index_preview": 8,
+                        "layer_id": 2,
+                        "pid": 0,
+                        "property": {
+                          "base_option": {
+                            "category": {
+                              "value": 100,
+                              "valueDefault": 101
+                            },
+                            "priceOn": false,
+                            "requiredOn": true,
+                            "text": "Choose animal"
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Choose animal",
+                        "tools": {
+                          "angle": 0,
+                          "height": 0,
+                          "left": 0,
+                          "originX": "left",
+                          "originY": "top",
+                          "top": 0,
+                          "width": 0
+                        },
+                        "type": "option",
+                        "visible": true
+                      },
+                      {
+                        "id": 3,
+                        "index_layer": 3,
+                        "index_preview": 7,
+                        "layer_id": 3,
+                        "pid": 0,
+                        "property": {
+                          "clipartGroup": {
+                            "group": {
+                              "valueCategoryId": 200,
+                              "valueDefault": 203,
+                              "valueDefaultGroup": 201
+                            },
+                            "requiredOn": true,
+                            "title": "Pet clipart"
+                          },
+                          "condition": {
+                            "layer": {
+                              "value": 2,
+                              "valueTargetIds": [101],
+                              "valueType": "option"
+                            },
+                            "loadOn": false,
+                            "type": 1
+                          },
+                          "individuation_image": {
+                            "layerDefaultEnable": true,
+                            "option": 2
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Pet clipart",
+                        "tools": {
+                          "angle": 0,
+                          "height": 170,
+                          "left": 115,
+                          "originX": "left",
+                          "originY": "top",
+                          "top": 45,
+                          "width": 170
+                        },
+                        "type": "image",
+                        "url": "/api/media/runtime-demo-dog",
+                        "visible": true
+                      },
+                      {
+                        "id": 4,
+                        "index_layer": 4,
+                        "index_preview": 6,
+                        "layer_id": 4,
+                        "pid": 0,
+                        "property": {
+                          "base_text": {
+                            "option": 1,
+                            "text": "YOUR NAME"
+                          },
+                          "condition": {
+                            "layers": {
+                              "action": "show",
+                              "options": [
+                                {
+                                  "desired_value": [201],
+                                  "id": 1,
+                                  "valueType": "image",
+                                  "watch_option": 3
+                                }
+                              ]
+                            },
+                            "type": 2
+                          },
+                          "individuation_text": {
+                            "inputLimit": 24,
+                            "inputType": 1,
+                            "option": 1,
+                            "placeholder": "Dog name",
+                            "requiredOn": true,
+                            "title": "Dog name"
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Dog name",
+                        "tools": {
+                          "angle": 0,
+                          "fill": "#16243b",
+                          "fontFamily": "Arial",
+                          "fontSize": 32,
+                          "fontType": 1,
+                          "height": 45,
+                          "left": 200,
+                          "originX": "center",
+                          "originY": "center",
+                          "text": "YOUR NAME",
+                          "textAlign": "center",
+                          "top": 245,
+                          "width": 340
+                        },
+                        "type": "text",
+                        "visible": true
+                      },
+                      {
+                        "id": 5,
+                        "index_layer": 5,
+                        "index_preview": 5,
+                        "layer_id": 5,
+                        "pid": 0,
+                        "property": {
+                          "base_text": {
+                            "option": 1,
+                            "text": "YOUR NAME"
+                          },
+                          "condition": {
+                            "layer": {
+                              "value": 2,
+                              "valueTargetIds": [102],
+                              "valueType": "option"
+                            },
+                            "loadOn": false,
+                            "type": 1
+                          },
+                          "individuation_text": {
+                            "inputLimit": 24,
+                            "inputType": 1,
+                            "option": 1,
+                            "placeholder": "Cat name",
+                            "requiredOn": true,
+                            "title": "Cat name"
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Cat name",
+                        "tools": {
+                          "angle": 0,
+                          "fill": "#16243b",
+                          "fontFamily": "Arial",
+                          "fontSize": 32,
+                          "fontType": 1,
+                          "height": 45,
+                          "left": 200,
+                          "originX": "center",
+                          "originY": "center",
+                          "text": "YOUR NAME",
+                          "textAlign": "center",
+                          "top": 245,
+                          "width": 340
+                        },
+                        "type": "text",
+                        "visible": true
+                      }
+                    ],
+                    "name": "Warm theme",
+                    "sort": 1,
+                    "tid": 1
+                  },
+                  {
+                    "id": 2,
+                    "layers": [
+                      {
+                        "id": 1,
+                        "index_layer": 1,
+                        "index_preview": 9,
+                        "layer_id": 1,
+                        "pid": 0,
+                        "property": {
+                          "base_color": {
+                            "colorOption": 2,
+                            "layerDefaultEnable": true,
+                            "option": 0
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Background",
+                        "tools": {
+                          "angle": 0,
+                          "fill": "#e1f0fa",
+                          "height": 300,
+                          "left": 0,
+                          "originX": "left",
+                          "originY": "top",
+                          "top": 0,
+                          "width": 400
+                        },
+                        "type": "color",
+                        "visible": true
+                      },
+                      {
+                        "id": 2,
+                        "index_layer": 2,
+                        "index_preview": 8,
+                        "layer_id": 2,
+                        "pid": 0,
+                        "property": {
+                          "base_option": {
+                            "category": {
+                              "value": 100,
+                              "valueDefault": 101
+                            },
+                            "priceOn": false,
+                            "requiredOn": true,
+                            "text": "Choose animal"
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Choose animal",
+                        "tools": {
+                          "angle": 0,
+                          "height": 0,
+                          "left": 0,
+                          "originX": "left",
+                          "originY": "top",
+                          "top": 0,
+                          "width": 0
+                        },
+                        "type": "option",
+                        "visible": true
+                      },
+                      {
+                        "id": 3,
+                        "index_layer": 3,
+                        "index_preview": 7,
+                        "layer_id": 3,
+                        "pid": 0,
+                        "property": {
+                          "clipartGroup": {
+                            "group": {
+                              "valueCategoryId": 200,
+                              "valueDefault": 203,
+                              "valueDefaultGroup": 201
+                            },
+                            "requiredOn": true,
+                            "title": "Pet clipart"
+                          },
+                          "condition": {
+                            "layer": {
+                              "value": 2,
+                              "valueTargetIds": [101],
+                              "valueType": "option"
+                            },
+                            "loadOn": false,
+                            "type": 1
+                          },
+                          "individuation_image": {
+                            "layerDefaultEnable": true,
+                            "option": 2
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Pet clipart",
+                        "tools": {
+                          "angle": 0,
+                          "height": 170,
+                          "left": 115,
+                          "originX": "left",
+                          "originY": "top",
+                          "top": 45,
+                          "width": 170
+                        },
+                        "type": "image",
+                        "url": "/api/media/runtime-demo-dog",
+                        "visible": true
+                      },
+                      {
+                        "id": 4,
+                        "index_layer": 4,
+                        "index_preview": 6,
+                        "layer_id": 4,
+                        "pid": 0,
+                        "property": {
+                          "base_text": {
+                            "option": 1,
+                            "text": "YOUR NAME"
+                          },
+                          "condition": {
+                            "layers": {
+                              "action": "show",
+                              "options": [
+                                {
+                                  "desired_value": [201],
+                                  "id": 1,
+                                  "valueType": "image",
+                                  "watch_option": 3
+                                }
+                              ]
+                            },
+                            "type": 2
+                          },
+                          "individuation_text": {
+                            "inputLimit": 24,
+                            "inputType": 1,
+                            "option": 1,
+                            "placeholder": "Dog name",
+                            "requiredOn": true,
+                            "title": "Dog name"
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Dog name",
+                        "tools": {
+                          "angle": 0,
+                          "fill": "#16243b",
+                          "fontFamily": "Arial",
+                          "fontSize": 32,
+                          "fontType": 1,
+                          "height": 45,
+                          "left": 200,
+                          "originX": "center",
+                          "originY": "center",
+                          "text": "YOUR NAME",
+                          "textAlign": "center",
+                          "top": 245,
+                          "width": 340
+                        },
+                        "type": "text",
+                        "visible": true
+                      },
+                      {
+                        "id": 5,
+                        "index_layer": 5,
+                        "index_preview": 5,
+                        "layer_id": 5,
+                        "pid": 0,
+                        "property": {
+                          "base_text": {
+                            "option": 1,
+                            "text": "YOUR NAME"
+                          },
+                          "condition": {
+                            "layer": {
+                              "value": 2,
+                              "valueTargetIds": [102],
+                              "valueType": "option"
+                            },
+                            "loadOn": false,
+                            "type": 1
+                          },
+                          "individuation_text": {
+                            "inputLimit": 24,
+                            "inputType": 1,
+                            "option": 1,
+                            "placeholder": "Cat name",
+                            "requiredOn": true,
+                            "title": "Cat name"
+                          }
+                        },
+                        "selectable": true,
+                        "title": "Cat name",
+                        "tools": {
+                          "angle": 0,
+                          "fill": "#16243b",
+                          "fontFamily": "Arial",
+                          "fontSize": 32,
+                          "fontType": 1,
+                          "height": 45,
+                          "left": 200,
+                          "originX": "center",
+                          "originY": "center",
+                          "text": "YOUR NAME",
+                          "textAlign": "center",
+                          "top": 245,
+                          "width": 340
+                        },
+                        "type": "text",
+                        "visible": true
+                      }
+                    ],
+                    "name": "Cool theme",
+                    "sort": 2,
+                    "tid": 2
+                  }
+                ],
+                "version": 1
+              },
+              "height": 300,
+              "id": 910003,
+              "name": "Synthetic rich pet design",
+              "previewImageUrl": null,
+              "published": true,
+              "resources": [
+                {
+                  "category_type": "additional_options",
+                  "id": 100,
+                  "json": {},
+                  "list": [
+                    {
+                      "id": 101,
+                      "name": "Dog",
+                      "relation_id": 100,
+                      "type": "addition"
+                    },
+                    {
+                      "id": 102,
+                      "name": "Cat",
+                      "relation_id": 100,
+                      "type": "addition"
+                    }
+                  ],
+                  "name": "Animal",
+                  "pid": 0,
+                  "type": "3"
+                },
+                {
+                  "category_type": "clipart_category",
+                  "id": 200,
+                  "json": {},
+                  "list": [],
+                  "name": "Pets",
+                  "pid": 0,
+                  "type": "1"
+                },
+                {
+                  "category_type": "clipart_category",
+                  "id": 201,
+                  "json": {
+                    "showThumbnails": "1"
+                  },
+                  "list": [
+                    {
+                      "height": "128",
+                      "id": 203,
+                      "image": "/api/media/runtime-demo-dog",
+                      "image_url": "/api/media/runtime-demo-dog",
+                      "name": "Round dog",
+                      "relation_id": 201,
+                      "thumb_image_url": "/api/media/runtime-demo-dog",
+                      "type": "image",
+                      "width": "128"
+                    },
+                    {
+                      "height": "128",
+                      "id": 204,
+                      "image": "/api/media/runtime-demo-cat",
+                      "image_url": "/api/media/runtime-demo-cat",
+                      "name": "Square dog",
+                      "relation_id": 201,
+                      "thumb_image_url": "/api/media/runtime-demo-cat",
+                      "type": "image",
+                      "width": "128"
+                    }
+                  ],
+                  "name": "Dogs",
+                  "pid": 200,
+                  "type": "1"
+                }
+              ],
+              "status": "active",
+              "style": "PNG-RGB",
+              "thumbnailUrl": null,
+              "type": "image",
+              "updateRequired": false,
+              "updatedAt": null,
+              "width": 400
+            },
+            "artworkId": 910003,
+            "artworkName": "Synthetic rich pet design",
+            "height": 300,
+            "id": 1,
+            "name": "Front",
+            "width": 400
+          }
+        ],
+        "product": {
+          "createdAt": null,
+          "description": "Synthetic preview only",
+          "enabled": true,
+          "galleryUrls": ["/api/media/runtime-demo-mockup"],
+          "id": 910002,
+          "imageUrl": "/api/media/runtime-demo-mockup",
+          "name": "Not for sale",
+          "optionGroups": [],
+          "price": "0.00",
+          "stock": 0,
+          "updatedAt": null,
+          "variantDimensions": [],
+          "variants": []
+        },
+        "productId": 910002
+      }
+    ],
+    "publicationCurrent": true,
+    "published": true,
+    "settings": {
+      "openByDrawer": false,
+      "previewButtonEnabled": true
+    },
+    "updatedAt": null
+  },
+  "assets": [
+    {
+      "source": "/api/media/runtime-demo-cat",
+      "file": "fede65a4df7dec2316926eb989bf620e9c6928a681b17ff751df1797e22e90d0.png",
+      "sha256": "fede65a4df7dec2316926eb989bf620e9c6928a681b17ff751df1797e22e90d0",
+      "mime": "image/png",
+      "bytes": 1723
+    },
+    {
+      "source": "/api/media/runtime-demo-dog",
+      "file": "afc78d4ca605ecfda7fbe79e40408a833c7c02bf551b1f4f09a3506d4cdfd72e.png",
+      "sha256": "afc78d4ca605ecfda7fbe79e40408a833c7c02bf551b1f4f09a3506d4cdfd72e",
+      "mime": "image/png",
+      "bytes": 2883
+    },
+    {
+      "source": "/api/media/runtime-demo-mockup",
+      "file": "70f233044ee1c409b9dc84852cdd0532751098208d39378433d1d995ffcc65b9.png",
+      "sha256": "70f233044ee1c409b9dc84852cdd0532751098208d39378433d1d995ffcc65b9",
+      "mime": "image/png",
+      "bytes": 3991
+    }
+  ],
+  "designRevision": "e7da4eac88a7211d5c77b25e44a10070e6aabc23e6d8d88da20f696d8d870d91"
+}

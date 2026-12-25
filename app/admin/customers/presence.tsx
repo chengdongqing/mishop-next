@@ -1,4 +1,5 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 import { createContext, use, useEffect, useState, useRef, type ReactNode } from "react";
 import { refreshCustomerPresence } from "./actions";
 import type { CustomerPresence } from "@/modules/admin/customer-presence";
@@ -50,6 +51,7 @@ export function CustomerPresenceProvider({
   return <PresenceContext value={statuses}>{children}</PresenceContext>;
 }
 export function PresenceBadge({ id }: { id: number }) {
+  const t = useAdminT();
   const status = use(PresenceContext).find((row) => row.id === id);
   const state = status?.state ?? "unknown";
   return (
@@ -64,10 +66,10 @@ export function PresenceBadge({ id }: { id: number }) {
       }
       title={
         state === "unknown"
-          ? "未开启行为分析或暂时无法确认状态"
+          ? t("catalog.presenceUnknown")
           : status?.lastSeen
-            ? "最近上报：" + dateLabel(new Date(status.lastSeen)) + "（5 分钟内为在线）"
-            : "暂无行为上报记录"
+            ? t("catalog.lastSeen", { time: dateLabel(new Date(status.lastSeen)) })
+            : t("catalog.noPresence")
       }
     >
       <span
@@ -80,7 +82,11 @@ export function PresenceBadge({ id }: { id: number }) {
               : "bg-amber-500")
         }
       />
-      {state === "online" ? "在线" : state === "offline" ? "离线" : "未知"}
+      {state === "online"
+        ? t("catalog.online")
+        : state === "offline"
+          ? t("catalog.offline")
+          : t("catalog.unknown")}
     </span>
   );
 }

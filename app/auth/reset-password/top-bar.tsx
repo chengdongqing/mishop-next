@@ -1,7 +1,9 @@
+import { getShopT } from "@/i18n/shop/server";
 import { PrivacyIcon } from "@/components/icons";
 import LanguagePicker from "@/components/ui/language-picker";
 
-export default function TopBar() {
+export default async function TopBar() {
+  const t = await getShopT();
   return (
     <div className={"flex items-center justify-between py-4"}>
       <LanguagePicker />
@@ -24,7 +26,7 @@ export default function TopBar() {
           rel={"noreferrer"}
           className={"underline hover:not-dark:text-[rgba(0,0,0,.6)]"}
         >
-          帮助
+          {t("shopHome.help")}
         </a>
       </div>
     </div>

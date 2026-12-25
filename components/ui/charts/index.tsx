@@ -3,6 +3,9 @@
 import type { ReactNode, PointerEvent, MouseEvent, FocusEvent } from "react";
 import { useId, useState } from "react";
 import styles from "./styles.module.css";
+import { formatQuantity, type QuantityUnit } from "@/i18n/admin/quantity";
+import { createAdminT } from "@/i18n/admin/messages";
+import { donutGeometry } from "./donut-geometry";
 
 export type ChartDatum = {
   key: string | number;
@@ -13,7 +16,13 @@ export type ChartDatum = {
   portion?: number;
   axisLabel?: string;
 };
-type ChartProps = { title: string; subtitle?: string; data: ChartDatum[]; unit?: string };
+type ChartProps = {
+  title: string;
+  subtitle?: string;
+  data: ChartDatum[];
+  unit?: QuantityUnit;
+  locale?: string;
+};
 const palette = ["#ff6700", "#10b981", "#6366f1", "#06b6d4", "#f59e0b", "#94a3b8"];
 
 type TooltipPoint = { x: number; y: number; flipX: boolean; flipY: boolean };
@@ -31,7 +40,7 @@ function elementPoint(element: Element) {
   const rect = element.getBoundingClientRect();
   return tooltipPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
 }
-function useChart(data: ChartDatum[]) {
+function useChart(data: ChartDatum[], locale: string) {
   const [hovered, setHovered] = useState<ChartDatum["key"]>();
   const [focused, setFocused] = useState<ChartDatum["key"]>();
   const [selected, setSelected] = useState<ChartDatum["key"]>();
@@ -76,9 +85,13 @@ function useChart(data: ChartDatum[]) {
     point,
     dim: (item: ChartDatum) => (active && item.key !== active.key ? 0.35 : 1),
     pointer,
-    control: (item: ChartDatum, unit: string) => ({
+    control: (item: ChartDatum, unit: QuantityUnit) => ({
       type: "button" as const,
-      "aria-label": item.label + "：" + item.value + unit + (item.detail ? "，" + item.detail : ""),
+      "aria-label":
+        item.label +
+        "：" +
+        formatQuantity(locale, item.value, unit) +
+        (item.detail ? "，" + item.detail : ""),
       "aria-pressed": selected === item.key,
       ...pointer(item),
       onFocus: (event: FocusEvent<HTMLButtonElement>) => {
@@ -127,12 +140,14 @@ function ChartCard({
 }
 function Readout({
   active,
+  locale,
   unit,
   total,
   point,
 }: {
   active?: ChartDatum;
-  unit: string;
+  unit: QuantityUnit;
+  locale: string;
   total?: number;
   point?: TooltipPoint;
 }) {
@@ -156,7 +171,8 @@ function Readout({
       }
       className={
         active
-          ? "pointer-events-none fixed z-50 max-w-[min(85vw,300px)] rounded-lg border border-neutral-200 bg-white/95 px-3 py-2.5 text-xs text-neutral-600 shadow-lg backdrop-blur-sm"
+          ? "pointer-events-none fixed z-50 max-w-[min(85vw,300px)] rounded-lg border border-neutral-200 px-3 py-2.5 text-xs text-neutral-600 shadow-lg backdrop-blur-sm " +
+            styles.readout
           : "sr-only"
       }
     >
@@ -168,18 +184,23 @@ function Readout({
             styles.readoutContent
           }
         >
-          <span className="truncate font-medium text-neutral-800" title={active.label}>
+          <span
+            className={"truncate font-medium text-neutral-800 " + styles.readoutLabel}
+            title={active.label}
+          >
             {active.label}
           </span>
           <span className="tabular-nums font-semibold">
-            {active.value}
-            {unit}
+            {formatQuantity(locale, active.value, unit)}
             {total !== undefined && total > 0
               ? " · " + Math.round((active.value / total) * 100) + "%"
               : ""}
           </span>
           {active.detail && (
-            <span className="col-span-2 text-neutral-500" title={active.detail}>
+            <span
+              className={"col-span-2 text-neutral-500 " + styles.readoutDetail}
+              title={active.detail}
+            >
               {active.detail}
             </span>
           )}
@@ -193,13 +214,14 @@ export function DonutChart({
   title,
   subtitle,
   data,
-  unit = "件",
-  centerLabel = "合计",
+  unit = "item",
+  locale = "zh-CN",
+  centerLabel,
   centerValue,
   footer,
 }: ChartProps & { centerLabel?: string; centerValue?: string; footer?: string }) {
-  const chart = useChart(data);
-  const total = data.reduce((sum, d) => sum + d.value, 0);
+  const chart = useChart(data, locale);
+  const { total, segments } = donutGeometry(data.map((item) => item.value));
   return (
     <ChartCard title={title} subtitle={subtitle}>
       <div className="mt-6 flex items-center gap-5">
@@ -211,28 +233,27 @@ export function DonutChart({
           >
             <circle cx="50" cy="50" r="40" fill="none" stroke="#e5e7eb" strokeWidth="14" />
             {data.map((item, i) => {
-              const percent = total ? (item.value / total) * 100 : 0;
-              const start = total
-                ? (data.slice(0, i).reduce((sum, d) => sum + d.value, 0) / total) * 100
-                : 0;
-              return (
-                percent > 0 && (
-                  <circle
-                    key={item.key}
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    pathLength="100"
-                    fill="none"
-                    stroke={color(item, i)}
-                    strokeWidth={14}
-                    strokeDasharray={percent + " " + (100 - percent)}
-                    strokeDashoffset={-start}
-                    style={{ opacity: chart.dim(item) }}
-                    className="cursor-pointer transition-opacity motion-reduce:transition-none"
-                    {...chart.pointer(item)}
-                  />
-                )
+              const segment = segments[i];
+              if (!segment) return null;
+              const paint = color(item, i);
+              const common = {
+                style: { opacity: chart.dim(item) },
+                className: "cursor-pointer transition-opacity motion-reduce:transition-none",
+                ...chart.pointer(item),
+              };
+              return segment.kind === "full" ? (
+                <circle
+                  key={item.key}
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke={paint}
+                  strokeWidth={14}
+                  {...common}
+                />
+              ) : (
+                <path key={item.key} d={segment.path} fill={paint} {...common} />
               );
             })}
           </svg>
@@ -241,7 +262,7 @@ export function DonutChart({
               {chart.active ? chart.active.value : (centerValue ?? total)}
             </div>
             <div className="mt-1 max-w-[100px] truncate text-xs text-neutral-500">
-              {chart.active?.label ?? centerLabel}
+              {chart.active?.label ?? centerLabel ?? createAdminT(locale)("chart.total")}
             </div>
           </div>
         </div>
@@ -262,14 +283,26 @@ export function DonutChart({
           ))}
         </div>
       </div>
-      <Readout point={chart.point} active={chart.active} unit={unit} total={total} />
+      <Readout
+        locale={locale}
+        point={chart.point}
+        active={chart.active}
+        unit={unit}
+        total={total}
+      />
       {footer && <p className="mt-3 text-xs text-neutral-500">{footer}</p>}
     </ChartCard>
   );
 }
 
-export function ColumnChart({ title, subtitle, data, unit = "件" }: ChartProps) {
-  const chart = useChart(data),
+export function ColumnChart({
+  title,
+  subtitle,
+  data,
+  unit = "item",
+  locale = "zh-CN",
+}: ChartProps) {
+  const chart = useChart(data, locale),
     total = data.reduce((sum, item) => sum + item.value, 0);
   const max = Math.max(4, Math.ceil(Math.max(0, ...data.map((item) => item.value)) / 4) * 4);
   const columns = { gridTemplateColumns: "repeat(" + Math.max(1, data.length) + ",minmax(0,1fr))" };
@@ -279,8 +312,7 @@ export function ColumnChart({ title, subtitle, data, unit = "件" }: ChartProps)
       subtitle={subtitle}
       badge={
         <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium tabular-nums">
-          {total}
-          {unit}
+          {formatQuantity(locale, total, unit)}
         </span>
       }
     >
@@ -340,10 +372,16 @@ export function ColumnChart({ title, subtitle, data, unit = "件" }: ChartProps)
           ))}
         </div>
       </div>
-      <Readout point={chart.point} active={chart.active} unit={unit} total={total} />
+      <Readout
+        locale={locale}
+        point={chart.point}
+        active={chart.active}
+        unit={unit}
+        total={total}
+      />
       {total === 0 && (
         <p role="status" className="mt-2 text-xs text-neutral-500">
-          当前没有符合条件的数据。
+          {createAdminT(locale)("chart.noMatches")}
         </p>
       )}
     </ChartCard>
@@ -354,12 +392,13 @@ export function HorizontalBarChart({
   title,
   subtitle,
   data,
-  unit = "件",
+  unit = "item",
+  locale = "zh-CN",
   ranked = false,
-  emptyMessage = "暂无统计数据",
+  emptyMessage,
   portionLabel,
 }: ChartProps & { ranked?: boolean; emptyMessage?: string; portionLabel?: string }) {
-  const chart = useChart(data),
+  const chart = useChart(data, locale),
     max = Math.max(1, ...data.map((item) => item.value));
   return (
     <ChartCard
@@ -426,10 +465,10 @@ export function HorizontalBarChart({
         </div>
       ) : (
         <p role="status" className="py-12 text-center text-sm text-neutral-500">
-          {emptyMessage}
+          {emptyMessage ?? createAdminT(locale)("chart.empty")}
         </p>
       )}
-      <Readout point={chart.point} active={chart.active} unit={unit} />
+      <Readout locale={locale} point={chart.point} active={chart.active} unit={unit} />
     </ChartCard>
   );
 }
@@ -438,10 +477,11 @@ export function StackedChart({
   title,
   subtitle,
   data,
-  unit = "件",
+  unit = "item",
+  locale = "zh-CN",
   footer,
 }: ChartProps & { footer?: ReactNode }) {
-  const chart = useChart(data),
+  const chart = useChart(data, locale),
     total = data.reduce((sum, item) => sum + item.value, 0);
   return (
     <ChartCard title={title} subtitle={subtitle}>
@@ -475,7 +515,13 @@ export function StackedChart({
           </button>
         ))}
       </div>
-      <Readout point={chart.point} active={chart.active} unit={unit} total={total} />
+      <Readout
+        locale={locale}
+        point={chart.point}
+        active={chart.active}
+        unit={unit}
+        total={total}
+      />
       {footer}
     </ChartCard>
   );
@@ -485,11 +531,12 @@ export function LineChart({
   title,
   subtitle,
   data,
-  unit = "件",
+  unit = "item",
+  locale = "zh-CN",
   stroke = "#ff6700",
   comparison,
 }: ChartProps & { stroke?: string; comparison?: number[] }) {
-  const chart = useChart(data),
+  const chart = useChart(data, locale),
     gradient = useId(),
     total = data.reduce((sum, item) => sum + item.value, 0);
   const width = comparison || data.length > 12 ? 640 : 360,
@@ -520,9 +567,10 @@ export function LineChart({
         .join(" ")
     : "";
   const formatAxis = (value: number) =>
-    value >= 10000
-      ? (value / 10000).toFixed(value % 10000 ? 1 : 0) + "万"
-      : String(Math.round(value * 100) / 100);
+    new Intl.NumberFormat(locale, {
+      notation: value >= 10000 ? "compact" : "standard",
+      maximumFractionDigits: 2,
+    }).format(value);
   const area = points.length
     ? path +
       " L " +
@@ -542,8 +590,7 @@ export function LineChart({
       subtitle={subtitle}
       badge={
         <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold tabular-nums text-orange-700">
-          {unit === "元" ? total.toFixed(2) : total}
-          {unit}
+          {formatQuantity(locale, total, unit)}
         </span>
       }
     >
@@ -551,11 +598,11 @@ export function LineChart({
         <div className="mt-3 flex gap-5 text-xs text-neutral-600">
           <span className="flex items-center gap-1.5">
             <i className="h-0.5 w-5 bg-[#ff6700]" />
-            本期
+            {createAdminT(locale)("chart.current")}
           </span>
           <span className="flex items-center gap-1.5">
             <i className="h-0.5 w-5 border-t-2 border-dashed border-indigo-500" />
-            去年同期
+            {createAdminT(locale)("chart.previous")}
           </span>
         </div>
       )}
@@ -663,10 +710,10 @@ export function LineChart({
           />
         ))}
       </div>
-      <Readout point={chart.point} active={chart.active} unit={unit} />
+      <Readout locale={locale} point={chart.point} active={chart.active} unit={unit} />
       {!total && (
         <p role="status" className="mt-2 text-xs text-neutral-500">
-          暂无新增数据。
+          {createAdminT(locale)("chart.noNew")}
         </p>
       )}
     </ChartCard>

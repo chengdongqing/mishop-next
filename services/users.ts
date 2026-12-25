@@ -14,7 +14,7 @@ import { accountChange } from "@/modules/auth/schemas";
 import { ActionState } from "@/types/common";
 import { User } from "@/types/user";
 import bcrypt from "bcryptjs";
-import { and, eq, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, ne, notInArray, or, sql } from "drizzle-orm";
 import { unlink } from "fs/promises";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -35,6 +35,7 @@ export async function getUserInfo(): Promise<User | null> {
       id: users.id,
       phone: users.phone,
       email: users.email,
+      emailVerifiedAt: users.emailVerifiedAt,
       name: users.name,
       avatarUrl: users.avatarUrl,
       gender: users.gender,
@@ -56,7 +57,8 @@ export async function getUserInfo(): Promise<User | null> {
     id: user.id,
     phone,
     email,
-    name: user.name ?? phone,
+    name: user.name ?? (email || phone || String(user.id)),
+    emailVerified: Boolean(user.emailVerifiedAt),
     avatarUrl: user.avatarUrl ?? "/avatar.webp",
     gender: user.gender,
     analyticsOptIn: user.analyticsOptIn,
@@ -126,7 +128,7 @@ export async function checkAccountBeforeModify(
   _: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireUserId();
+  const userId = await requireUserId();
 
   const kind = formData.get("type");
   const parsed = accountChange.safeParse({ type: kind, account: formData.get("account") });
@@ -143,7 +145,7 @@ export async function checkAccountBeforeModify(
   const { type, account } = parsed.data;
 
   // 是否已存在该账号
-  const exists = await accountExists(account);
+  const exists = await accountExists(account, userId);
   if (exists) {
     return {
       success: false,
@@ -187,7 +189,7 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
   }
 
   // 是否已存在该账号
-  const exists = await accountExists(account);
+  const exists = await accountExists(account, userId);
   if (exists) {
     return {
       success: false,
@@ -201,6 +203,7 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
     .set({
       phone: type === "phoneNumber" ? account : undefined,
       email: type === "email" ? account : undefined,
+      emailVerifiedAt: type === "email" ? new Date() : undefined,
     })
     .where(eq(users.id, userId));
 
@@ -214,10 +217,10 @@ export async function modifyAccount(_: ActionState, formData: FormData): Promise
 /**
  * 账号是否存在
  */
-async function accountExists(account: string) {
+async function accountExists(account: string, userId: number) {
   const count = await getDatabase().$count(
     users,
-    or(eq(users.phone, account), eq(users.email, account)),
+    and(ne(users.id, userId), or(eq(users.phone, account), eq(users.email, account))),
   );
   return !!count;
 }
@@ -265,7 +268,7 @@ export async function modifyPassword(
     where: eq(users.id, userId),
     columns: { password: true, sessionVersion: true },
   });
-  if (!account || !(await bcrypt.compare(currentPassword, account.password)))
+  if (!account?.password || !(await bcrypt.compare(currentPassword, account.password)))
     return { errors: { currentPassword: ["当前密码错误"] } };
   const [result] = await getDatabase()
     .update(users)

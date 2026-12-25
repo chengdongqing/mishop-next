@@ -1,4 +1,5 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 
 import { useSearchParams } from "next/navigation";
 import SignInForm from "./form";
@@ -14,6 +15,7 @@ export default function SignInByPhonePage() {
 }
 
 function Links() {
+  const t = useAdminT();
   const searchParams = useSearchParams();
 
   return (
@@ -24,14 +26,14 @@ function Links() {
         href={"https://account.xiaomi.com/helpcenter/faq/_/01.guide/02.login/faq-3"}
         className={"text-primary text-base hover:text-[#ff7e29]"}
       >
-        忘记账号？
+        {t("auth.forgotAccount")}
       </a>
       <Link
         href={`/auth/signin?${searchParams.toString()}`}
         className={"text-primary text-base hover:text-[#ff7e29]"}
         replace
       >
-        密码登录
+        {t("auth.passwordLogin")}
       </Link>
     </div>
   );

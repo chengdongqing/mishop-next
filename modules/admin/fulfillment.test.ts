@@ -46,6 +46,12 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       ).toBe(false);
       expect(
         (await fulfillOrder({ id: 1, action: "ship", company: "顺丰", tracking: "SF12345" })).ok,
+      ).toBe(false);
+      await client.query(
+        "UPDATE orders SET recipient_name='示例收件人',recipient_phone='13800000001',recipient_address='示例地址' WHERE id=1",
+      );
+      expect(
+        (await fulfillOrder({ id: 1, action: "ship", company: "顺丰", tracking: "SF12345" })).ok,
       ).toBe(true);
       expect(
         (await fulfillOrder({ id: 1, action: "ship", company: "顺丰", tracking: "SF12345" })).ok,

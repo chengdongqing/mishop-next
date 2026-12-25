@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
@@ -7,63 +8,65 @@ import Input from "@/components/ui/input";
 import popup from "@/components/ui/popup";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { signup } from "@/services/auth";
-import { sendSmsVerificationCode } from "@/services/verification-code";
+import { sendEmailVerificationCode } from "@/services/verification-code";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import Agreement from "../agreement";
 
 export default function SignUpForm() {
+  const t = useShopT();
   const [{ errors, success, message }, formAction, isPending] = useActionState(signup, {});
-  const phone = useRef("");
+  const email = useRef("");
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
     if (success) {
-      popup.alert("恭喜您，注册成功！", () => {
+      popup.alert(t("shopHome.signupSuccess"), () => {
         router.replace(`/auth/signin?${searchParams.toString()}`);
       });
     } else if (message) {
       popup.alert(message);
     }
-  }, [message, router, searchParams, success]);
+  }, [message, router, searchParams, success, t]);
 
   return (
     <form action={formAction} className={"flex flex-col gap-y-5"}>
       <Input
-        name={"phone"}
-        placeholder={"手机号"}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel"
+        name={"email"}
+        placeholder={t("shopHome.email")}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
         required
-        error={!!errors?.phone?.length}
-        aria-describedby="phone-error"
+        error={!!errors?.email?.length}
+        aria-describedby="email-error"
         onChange={(value) => {
-          phone.current = value;
+          email.current = value;
         }}
       />
-      <FormErrorTips id={"phone-error"} errors={errors?.phone} />
+      <FormErrorTips id={"email-error"} errors={errors?.email} />
       <VerificationCodeInput
+        t={t}
         name={"verificationCode"}
         required
         error={!!errors?.verificationCode?.length}
         aria-describedby="verification-code-error"
         onSend={async () => {
-          if (phone.current.trim()) {
-            const res = await sendSmsVerificationCode(phone.current, "signup");
+          if (email.current.trim()) {
+            const res = await sendEmailVerificationCode(email.current, "signup");
             if (!res.success) {
               throw new Error(res.message);
             }
           } else {
-            throw new Error("请输入手机号");
+            throw new Error(t("shopHome.enterEmail"));
           }
         }}
       />
       <FormErrorTips id={"verification-code-error"} errors={errors?.verificationCode} />
       <Input
         name={"password"}
-        placeholder={"密码"}
+        placeholder={t("shopHome.password")}
         type="password"
         autoComplete="new-password"
         required
@@ -73,7 +76,7 @@ export default function SignUpForm() {
       <FormErrorTips id={"password-error"} errors={errors?.password} />
       <Input
         name={"confirmPassword"}
-        placeholder={"确认密码"}
+        placeholder={t("shopHome.confirmPassword")}
         type="password"
         autoComplete="new-password"
         required
@@ -85,7 +88,7 @@ export default function SignUpForm() {
         <Agreement />
       </Checkbox>
       <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
-        注册
+        {t("shopHome.signUp")}
       </Button>
     </form>
   );

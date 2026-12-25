@@ -24,6 +24,8 @@ function parseGuest(raw: string | null) {
   if (!Array.isArray(data)) throw new Error("购物车缓存格式错误");
   const bySku = new Map<number, CartProduct>();
   for (const item of data) {
+    if (item && typeof item === "object" && (item.lineKey || item.customization))
+      throw new Error("访客缓存不能包含个性化商品");
     const parsed = cachedProduct.safeParse(item);
     if (!parsed.success) throw new Error("购物车缓存包含无效商品");
     bySku.set(parsed.data.skuId, parsed.data);

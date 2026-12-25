@@ -1,16 +1,5 @@
-import { PaymentMethod } from "@/enums/order";
-import { handlePaySuccess } from "@/modules/orders/payment";
-import { NextRequest, NextResponse } from "next/server";
-
-export async function POST(request: NextRequest) {
-  const params = request.nextUrl.searchParams;
-  const out_trade_no = params.get("out_trade_no");
-
-  if (out_trade_no) {
-    await handlePaySuccess(Number(out_trade_no), PaymentMethod.ALIPAY);
-  }
-
-  return NextResponse.json({
-    status: 200,
-  });
+import { paymentNotify } from "@/modules/payments/http";
+export const runtime = "nodejs";
+export async function POST(request: Request) {
+  return paymentNotify("alipay", request);
 }

@@ -7,7 +7,7 @@
   display: flex;
   height: 20px;
   font-size: 12px;
-  background-color: #eee;
+  background-color: var(--color-bg-secondary);
   border-radius: 20px;
 
   .time_node {
@@ -40,12 +40,12 @@
 
     .step {
       height: 20px;
-      color: #424242;
+      color: var(--color-text-primary);
     }
 
     .datetime {
       margin-top: 15px;
-      color: #757575;
+      color: var(--color-text-muted);
     }
   }
 }

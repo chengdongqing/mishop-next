@@ -17,7 +17,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   box-shadow: 0 5px 20px rgba(162, 162, 162, 0.2);
-  background-color: #fff;
+  background-color: var(--color-bg);
   color: rgb(52, 52, 52);
   padding: 14px 20px;
   border-radius: 4px;
@@ -26,4 +26,23 @@
   display: flex;
   align-items: center;
   column-gap: 8px;
+}
+
+.shopToast {
+  max-width: min(420px, calc(100vw - 32px));
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-panel);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  animation-duration: 180ms;
+}
+.shopToast .icon {
+  flex: 0 0 auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shopToast {
+    animation: none;
+  }
 }

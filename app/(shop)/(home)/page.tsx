@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import Loading from "@/components/ui/loading";
 import ToolBar from "@/components/ui/tool-bar";
 import { BannerType } from "@/enums/banner";
@@ -9,12 +10,13 @@ import Hero, { HeroSkeleton } from "./hero";
 import HeroSub from "./hero-sub";
 import Videos from "./videos";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const t = await getShopT();
   const banners = findBannersByType(BannerType.HOME_BANNER, 2);
 
   return (
     <>
-      <h1 className="sr-only">小米商城</h1>
+      <h1 className="sr-only">{t("shopHome.homeTitle")}</h1>
       <Suspense fallback={<HeroSkeleton />}>
         <Hero />
       </Suspense>

@@ -1,4 +1,7 @@
 "use client";
+import { formatQuantity } from "@/i18n/admin/quantity";
+import { useAdminT } from "@/i18n/admin/client";
+import { useLocale } from "next-intl";
 import { HorizontalBarChart } from "@/components/ui/charts";
 import type { readBehaviorReport } from "@/modules/admin/behavior-report";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,31 +11,6 @@ import Pagination from "@/components/ui/pagination";
 import { refreshBehaviorReport } from "./behavior-actions";
 import { dateLabel } from "./orders/presentation";
 
-const labels: Record<string, string> = {
-  page_view: "浏览页面",
-  dwell: "可见停留",
-  product_click: "点击商品",
-  add_to_cart: "成功加购",
-};
-const pageName = (page: string | null) =>
-  page === "/"
-    ? "商城首页"
-    : page === "/cart"
-      ? "购物车"
-      : page === "/orders"
-        ? "订单列表"
-        : page === "/cart/checkout"
-          ? "结算页"
-          : page === "/search"
-            ? "商品搜索"
-            : page === "/videos"
-              ? "视频页"
-              : (page ?? "—");
-function time(seconds: number) {
-  return seconds >= 60
-    ? Math.floor(seconds / 60) + " 分 " + (seconds % 60) + " 秒"
-    : seconds + " 秒";
-}
 export default function BehaviorPanelView({
   customer,
   initialReport,
@@ -42,6 +20,36 @@ export default function BehaviorPanelView({
   initialReport: Awaited<ReturnType<typeof readBehaviorReport>>;
   initialUpdatedAt: string;
 }) {
+  const t = useAdminT(),
+    locale = useLocale();
+  const labels: Record<string, string> = {
+    page_view: t("behavior.pageView"),
+    dwell: t("behavior.dwell"),
+    product_click: t("behavior.productClick"),
+    add_to_cart: t("behavior.add"),
+  };
+  const pageName = (page: string | null) =>
+    page === "/"
+      ? t("behavior.home")
+      : page === "/cart"
+        ? t("behavior.cart")
+        : page === "/orders"
+          ? t("behavior.orders")
+          : page === "/cart/checkout"
+            ? t("behavior.checkout")
+            : page === "/search"
+              ? t("behavior.search")
+              : page === "/videos"
+                ? t("behavior.video")
+                : (page ?? "—");
+  function time(seconds: number) {
+    return seconds >= 60
+      ? formatQuantity(locale, Math.floor(seconds / 60), "minute") +
+          " " +
+          formatQuantity(locale, seconds % 60, "second")
+      : formatQuantity(locale, seconds, "second");
+  }
+
   const [report, setReport] = useState(initialReport);
   const [appliedInitial, setAppliedInitial] = useState(initialReport);
   const [pending, setPending] = useState(false);
@@ -72,7 +80,7 @@ export default function BehaviorPanelView({
         );
         setError(false);
         setLastUpdated(
-          new Intl.DateTimeFormat("zh-CN", {
+          new Intl.DateTimeFormat(locale, {
             timeZone: "Asia/Shanghai",
             hour: "2-digit",
             minute: "2-digit",
@@ -96,7 +104,7 @@ export default function BehaviorPanelView({
         }
       }
     },
-    [customer],
+    [customer, locale],
   );
   useEffect(() => {
     const onVisible = () => {
@@ -128,17 +136,19 @@ export default function BehaviorPanelView({
   }, [initialReport, refresh]);
   const stats = report.summary;
   return (
-    <section className="space-y-4" aria-label="行为分析">
+    <section className="space-y-4" aria-label={t("overview.behavior")}>
       <div className="rounded-xl border border-neutral-200 bg-white p-5">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-semibold">{customer ? "客户行为记录" : "商城行为分析"}</h2>
+          <h2 className="font-semibold">
+            {customer ? t("behavior.customer") : t("behavior.store")}
+          </h2>
           <div className="flex items-center gap-3">
             <span
-              className="w-[132px] shrink-0 text-right text-xs tabular-nums text-neutral-500 whitespace-nowrap"
+              className="w-[132px] shrink-0 text-end text-xs tabular-nums text-neutral-500 whitespace-nowrap"
               aria-live="polite"
-              title="每 10 秒自动更新"
+              title={t("behavior.auto")}
             >
-              {error ? "刷新失败，可重试" : "更新于 " + lastUpdated}
+              {error ? t("behavior.refreshFail") : t("behavior.updated") + lastUpdated}
             </span>
             {!customer && (
               <Button
@@ -148,7 +158,7 @@ export default function BehaviorPanelView({
                 size="small"
                 aria-busy={pending}
                 aria-disabled={pending}
-                className="w-[106px] shrink-0 gap-1.5 rounded-md px-2"
+                className="min-w-[106px] shrink-0 whitespace-nowrap gap-1.5 rounded-md px-2"
                 onClick={() => {
                   if (!pending) void refresh(requestedPage.current, true, true);
                 }}
@@ -162,20 +172,18 @@ export default function BehaviorPanelView({
                   }
                   aria-hidden="true"
                 />
-                刷新数据
+                {t("behavior.manual")}
               </Button>
             )}
           </div>
         </div>
-        <p className="mt-2 text-xs text-neutral-500">
-          最近 {report.days} 天 · 仅统计已自愿开启分析的登录客户；停留为页面可见时长估计。
-        </p>
+        <p className="mt-2 text-xs text-neutral-500">{t("behavior.intro", { n: report.days })}</p>
         <div className="mt-4 grid grid-cols-4 gap-3">
           {[
-            ["浏览次数", Number(stats.views)],
-            ["商品点击", Number(stats.clicks)],
-            ["可见停留", time(Number(stats.dwell))],
-            ["成功加购", Number(stats.adds)],
+            [t("behavior.views"), Number(stats.views)],
+            [t("behavior.clicks"), Number(stats.clicks)],
+            [t("behavior.dwell"), time(Number(stats.dwell))],
+            [t("behavior.add"), Number(stats.adds)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg bg-neutral-50 p-4">
               <p className="text-xs text-neutral-500">{label}</p>
@@ -186,34 +194,44 @@ export default function BehaviorPanelView({
       </div>
       <div className="grid grid-cols-2 gap-4">
         <HorizontalBarChart
-          title="页面停留排行"
-          subtitle="按累计可见秒数排序"
-          unit="秒"
+          title={t("behavior.ranking")}
+          subtitle={t("behavior.rankNote")}
+          locale={locale}
+          unit="second"
           ranked
           data={report.pages.map((row) => ({
             key: row.page ?? "",
             label: pageName(row.page),
             value: Number(row.duration),
-            detail: Number(row.views) + " 次浏览",
+            detail: formatQuantity(locale, Number(row.views), "view"),
           }))}
         />
         <HorizontalBarChart
-          title={customer ? "近90天事件分布" : "各购买阶段覆盖客户"}
-          subtitle={customer ? "真实记录次数" : "各阶段独立去重，不代表同一会话的连续转化"}
-          unit={customer ? "次" : "人"}
+          title={customer ? t("behavior.events") : t("behavior.funnel")}
+          subtitle={customer ? t("behavior.actual") : t("behavior.note")}
+          locale={locale}
+          unit={customer ? "event" : "person"}
           data={
             Number(stats.views) || Number(stats.adds)
               ? customer
                 ? [
-                    { key: "view", label: "浏览", value: Number(stats.views) },
-                    { key: "click", label: "商品点击", value: Number(stats.clicks) },
-                    { key: "add", label: "成功加购", value: Number(stats.adds) },
+                    { key: "view", label: t("behavior.browse"), value: Number(stats.views) },
+                    { key: "click", label: t("behavior.clicks"), value: Number(stats.clicks) },
+                    { key: "add", label: t("behavior.add"), value: Number(stats.adds) },
                   ]
                 : [
-                    { key: "visit", label: "访问商城", value: Number(stats.visits) },
-                    { key: "product", label: "查看商品", value: Number(stats.viewedProduct) },
-                    { key: "add", label: "成功加购", value: Number(stats.addedUsers) },
-                    { key: "checkout", label: "进入结算", value: Number(stats.checkout) },
+                    { key: "visit", label: t("behavior.visit"), value: Number(stats.visits) },
+                    {
+                      key: "product",
+                      label: t("behavior.viewProduct"),
+                      value: Number(stats.viewedProduct),
+                    },
+                    { key: "add", label: t("behavior.add"), value: Number(stats.addedUsers) },
+                    {
+                      key: "checkout",
+                      label: t("behavior.enterCheckout"),
+                      value: Number(stats.checkout),
+                    },
                   ]
               : []
           }
@@ -221,16 +239,16 @@ export default function BehaviorPanelView({
       </div>
       {customer && (
         <section className="rounded-xl border border-neutral-200 bg-white p-5">
-          <h3 className="mb-4 font-semibold">最近行为明细</h3>
+          <h3 className="mb-4 font-semibold">{t("behavior.recent")}</h3>
           {report.recent.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left text-xs">
+              <table className="w-full min-w-[600px] text-start text-xs">
                 <thead className="bg-neutral-50 text-neutral-600">
                   <tr>
-                    <th className="p-3">发生时间</th>
-                    <th>事件</th>
-                    <th>页面 / 商品</th>
-                    <th>详情</th>
+                    <th className="p-3">{t("behavior.occurred")}</th>
+                    <th>{t("behavior.event")}</th>
+                    <th>{t("behavior.pageProduct")}</th>
+                    <th>{t("behavior.detail")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -246,7 +264,8 @@ export default function BehaviorPanelView({
                         {event.duration
                           ? time(event.duration)
                           : event.quantity
-                            ? event.quantity + " 件 · " + (event.sku ?? "")
+                            ? formatQuantity(locale, Number(event.quantity), "item") +
+                              (event.sku ?? "")
                             : "—"}
                       </td>
                     </tr>
@@ -255,9 +274,7 @@ export default function BehaviorPanelView({
               </table>
             </div>
           ) : (
-            <p className="py-8 text-center text-sm text-neutral-500">
-              暂无行为记录。客户未开启分析或尚未产生行为。
-            </p>
+            <p className="py-8 text-center text-sm text-neutral-500">{t("behavior.empty")}</p>
           )}
           {report.recentTotal > 0 && (
             <div className="mt-4 flex justify-end border-t border-neutral-200 pt-4">

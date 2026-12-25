@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import Loading from "@/components/ui/loading";
 import UserLayout from "@/components/ui/user-layout";
 import type { Query } from "@/lib/query";
@@ -9,18 +10,18 @@ import FilterBar from "./filter-bar";
 import Safety from "./safety";
 import SearchResult from "./search-result";
 
-const title = "我的订单";
-
-export const metadata: Metadata = {
-  title,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getShopT();
+  return { title: t("shop.orders") };
+}
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const t = await getShopT();
   const request = orderQuery(await searchParams);
   const searchPromise = findOrders(request);
   const searchKey = JSON.stringify(request);
   return (
-    <UserLayout label={"交易订单"} title={title} extra={<Safety />}>
+    <UserLayout label={t("shop.transactionOrders")} title={t("shop.orders")} extra={<Safety />}>
       <FilterBar />
       <Suspense key={searchKey} fallback={<Loading className={"h-[20vh]"} />}>
         <SearchResult searchPromise={searchPromise} />

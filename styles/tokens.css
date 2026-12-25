@@ -36,7 +36,8 @@
   --duration-fast: 160ms;
   --heading-section: 22px;
 }
-:root.dark {
+:root.dark,
+:root.dark .storefront:not([data-admin-layout]) {
   --action-text: #ffab77;
   --control-border: #929292;
   --control-disabled-bg: #383838;
@@ -51,4 +52,123 @@
   --color-field-error: #45272a;
   --color-focus: #ff9d5c;
   --color-error: #ff8989;
+  --color-success: #9ddc75;
+  --color-neutral: #929292;
+  --color-neutral-hover: #b8b8b8;
+  --shadow-card: 0 12px 32px rgb(0 0 0 / 35%);
+  --shadow-panel: 0 8px 48px rgb(0 0 0 / 30%);
+}
+
+/* Only customer-facing surfaces use the storefront palette. The admin's
+   separate semantic colors remain scoped to its own workspace. */
+:root.dark:not([data-mishop-admin-theme]) {
+  color-scheme: dark;
+}
+:root.dark .storefront:not([data-admin-layout]) {
+  --color-neutral-50: #242424;
+  --color-neutral-100: #303030;
+  --color-neutral-200: #494949;
+  --color-neutral-300: #777;
+  --color-neutral-400: #aaa;
+  --color-neutral-500: #b8b8b8;
+  --color-neutral-600: #d4d4d4;
+  --color-neutral-700: #e0e0e0;
+  --color-neutral-800: #e9e9e9;
+  --color-neutral-900: #f1f1f1;
+  --color-gray-200: #303030;
+}
+
+:root.dark:not([data-mishop-admin-theme]),
+:root.dark .storefront:not([data-admin-layout]) {
+  --color-active-surface: #3d2c20;
+  --popup-dark-surface: var(--color-bg);
+  --popup-dark-mask: rgb(0 0 0 / 65%);
+}
+:root.dark .storefront:not([data-admin-layout]) [data-shop-media-surface] {
+  background-color: #fff;
+}
+:root.dark .storefront:not([data-admin-layout]) {
+  --color-orange-50: #39291f;
+  --color-orange-100: #4d3526;
+  --color-orange-700: #ffb47d;
+  --color-green-50: #1d3624;
+  --color-green-700: #9ddc75;
+  --color-emerald-50: #1d3624;
+  --color-emerald-700: #9ddc75;
+  --color-red-50: #45272a;
+  --color-red-700: #ff8989;
+}
+
+:root.dark .storefront:not([data-admin-layout]) :is([role="alert"], [role="status"]).bg-orange-50 {
+  color: var(--action-text);
+}
+
+/* Storefront-only visual primitives. Account/auth and the admin keep their
+   existing layouts; customer commerce surfaces share the same semantic palette. */
+.storefront:not([data-admin-layout]) {
+  --control-radius: 8px;
+  --shop-card-radius: 12px;
+  --shop-surface-raised: var(--color-bg);
+  --shop-surface-soft: var(--color-bg-secondary);
+  --shop-selection-surface: var(--color-active-surface, #fff3e6);
+  --shop-surface-shadow: 0 3px 12px rgb(0 0 0 / 4%);
+  --shop-title-size: 24px;
+  --shop-section-size: 20px;
+}
+:root.dark .storefront:not([data-admin-layout]) {
+  --shop-surface-shadow: 0 3px 12px rgb(0 0 0 / 24%);
+}
+.storefront:not([data-admin-layout]) :is(.shop-card, .shop-panel) {
+  border: 1px solid var(--color-border);
+  border-radius: var(--shop-card-radius);
+  background-color: var(--shop-surface-raised);
+}
+.storefront:not([data-admin-layout]) .shop-panel {
+  box-shadow: var(--shop-surface-shadow);
+}
+.storefront:not([data-admin-layout]) .shop-card {
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+.storefront:not([data-admin-layout]) .shop-card:is(:hover, :focus-within) {
+  border-color: var(--control-border);
+  box-shadow: var(--shadow-card);
+}
+.storefront:not([data-admin-layout]) .shop-soft-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--shop-card-radius);
+  background-color: var(--shop-surface-soft);
+}
+.storefront:not([data-admin-layout]) .shop-option {
+  border-radius: var(--control-radius);
+}
+.storefront:not([data-admin-layout]) .shop-option[aria-pressed="true"]:not(:disabled) {
+  color: var(--action-text);
+  background-color: var(--shop-selection-surface);
+  border-color: var(--action-text);
+}
+.storefront:not([data-admin-layout]) .shop-heading {
+  font-size: var(--shop-title-size);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.storefront:not([data-admin-layout]) .shop-section-heading {
+  font-size: var(--shop-section-size);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.storefront:not([data-admin-layout]) .shop-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.storefront:not([data-admin-layout]) .shop-address-card {
+  border-radius: var(--control-radius);
+  background: var(--shop-surface-raised);
+}
+.storefront:not([data-admin-layout]) .shop-address-card:has(button[aria-pressed="true"]) {
+  background: var(--shop-selection-surface);
+  border-color: var(--action-text);
 }

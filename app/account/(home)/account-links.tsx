@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import openAccountModifyPopup from "@/app/account/(home)/account-modify";
 import openPasswordModifyPopup from "@/app/account/(home)/password-modify";
@@ -8,48 +9,62 @@ import { useEffect } from "react";
 import SettingItem from "./setting-item";
 
 export default function AccountLinks({ action }: { action?: "password" }) {
+  const t = useShopT();
   const userInfo = useUserInfo()!;
 
   useEffect(() => {
     if (action === "password") {
       openPasswordModifyPopup(() => {
         window.location.replace("/auth/signin");
-      });
+      }, t);
     }
-  }, [action]);
+  }, [action, t]);
 
   return (
     <ul className={"p-5"}>
       <SettingItem
         icon={"/account/phone.png"}
-        label={"安全手机"}
-        value={`+86 ${userInfo.phone}`}
+        label={t("shopHome.securityPhone")}
+        value={userInfo.phone ? `+86 ${userInfo.phone}` : t("shopHome.unbound")}
         onClick={() =>
-          openAccountModifyPopup("phoneNumber", () => {
-            popup.alert("手机号修改成功！");
-          })
+          openAccountModifyPopup(
+            "phoneNumber",
+            () => {
+              popup.alert(t("shopHome.phoneChanged"));
+            },
+            t,
+          )
         }
       />
       <SettingItem
         icon={"/account/email.png"}
-        label={"安全邮箱"}
-        value={userInfo.email}
+        label={t("shopHome.securityEmail")}
+        value={userInfo.emailVerified ? userInfo.email : t("shopHome.verifyEmail")}
         onClick={() =>
-          openAccountModifyPopup("email", () => {
-            popup.alert("邮箱修改成功！");
-          })
+          openAccountModifyPopup(
+            "email",
+            () => {
+              popup.alert(t("shopHome.emailChanged"));
+            },
+            t,
+          )
         }
       />
+      {!userInfo.emailVerified && (
+        <li className="px-5 pb-3 text-sm text-[var(--color-text-secondary)]">
+          {t("shopHome.emailBindingHelp")}
+        </li>
+      )}
       <SettingItem
         icon={"/account/password.png"}
-        label={"修改密码"}
+        label={t("shopHome.changePassword")}
         onClick={() =>
           openPasswordModifyPopup(() => {
             window.location.replace("/auth/signin");
-          })
+          }, t)
         }
       />
-      <SettingItem icon={"/account/account.png"} label={"第三方账号"} />
+      <SettingItem icon={"/account/account.png"} label={t("shopHome.thirdPartyAccount")} />
     </ul>
   );
 }

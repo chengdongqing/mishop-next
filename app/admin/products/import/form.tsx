@@ -1,4 +1,6 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
+import { catalogError } from "@/i18n/admin/catalog-errors";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/button";
@@ -11,6 +13,7 @@ export default function ImportForm({
   categories,
   labels,
 }: Pick<ImportModel, "categories" | "labels">) {
+  const t = useAdminT();
   const router = useRouter();
   const [pending, start] = useTransition(),
     [error, setError] = useState(""),
@@ -20,36 +23,36 @@ export default function ImportForm({
     if (pending) return;
     setError("");
     if (!text.trim()) {
-      setError("请粘贴官网商品 JSON 内容，或选择 JSON 文件");
+      setError(t("catalog.importNeedJson"));
       return;
     }
     if (text.length > 8 * 1024 * 1024) {
-      setError("商品 JSON 超过 8 MB，请确认只包含一个商品响应");
+      setError(t("catalog.importLimit"));
       return;
     }
     let input: unknown;
     try {
       input = JSON.parse(text);
     } catch {
-      setError("不是有效 JSON，请复制完整的官网响应内容");
+      setError(t("catalog.invalidJson"));
       return;
     }
     const mapped = parseMiProductResponse(input);
     if (!mapped.ok) {
-      setError(mapped.error);
+      setError(catalogError(t, mapped.error));
       return;
     }
     start(async () => {
       try {
         const result = await previewCatalogDraft(mapped.data);
         if (!result.ok) {
-          setError(result.error);
+          setError(catalogError(t, result.error));
           return;
         }
         setRaw("");
         setDraft(result.data);
       } catch {
-        setError("未能读取商品资料，请稍后重试");
+        setError(t("catalog.importFailed"));
       }
     });
   }
@@ -62,7 +65,7 @@ export default function ImportForm({
             role="status"
             className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
           >
-            官网未提供可直接读取的完整 SKU 与价格。缺失字段保持空白，核对并补齐后才能上架。
+            {t("catalog.importMissing")}
           </p>
         )}
         <Editor
@@ -105,11 +108,8 @@ export default function ImportForm({
   }
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold">导入小米官网商品</h1>
-      <p className="mt-2 text-sm text-neutral-600">
-        粘贴官网商品接口返回的原始 JSON，或选择保存的 JSON 文件。自动识别商品名称、简介、SKU
-        规格、价格和图片，审核后保存为下架草稿。
-      </p>
+      <h1 className="text-2xl font-semibold">{t("catalog.importProduct")}</h1>
+      <p className="mt-2 text-sm text-neutral-600">{t("catalog.importExplain")}</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -118,11 +118,11 @@ export default function ImportForm({
         className="mt-6 space-y-4"
       >
         <label className="block text-sm font-medium">
-          原始商品 JSON
+          {t("catalog.rawJson")}
           <textarea
             rows={12}
             className="mt-2 block w-full rounded-lg border border-neutral-300 px-3 py-2.5 font-mono text-xs focus:border-primary"
-            placeholder='粘贴完整 JSON 响应，例如 {"code":200,"data":{...}}'
+            placeholder={t("catalog.jsonPlaceholder")}
             value={raw}
             disabled={pending}
             onChange={(event) => {
@@ -133,7 +133,7 @@ export default function ImportForm({
         </label>
         <div className="flex items-center justify-between gap-3">
           <label className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-50 focus-within:ring-2">
-            选择 JSON 文件
+            {t("catalog.chooseJson")}
             <input
               type="file"
               accept=".json,.txt,application/json,text/plain"
@@ -144,20 +144,20 @@ export default function ImportForm({
                 event.target.value = "";
                 if (!file) return;
                 if (file.size > 8 * 1024 * 1024) {
-                  setError("文件不能超过 8 MB");
+                  setError(t("catalog.fileLimit"));
                   return;
                 }
                 try {
                   const text = await file.text();
                   load(text);
                 } catch {
-                  setError("未能读取该文件");
+                  setError(t("catalog.readFileFailed"));
                 }
               }}
             />
           </label>
           <Button type="submit" loading={pending} className="w-auto px-5">
-            解析并审核商品
+            {t("catalog.parseReview")}
           </Button>
         </div>
       </form>

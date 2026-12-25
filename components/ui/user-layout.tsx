@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Breadcrumb from "@/components/ui/breadcrumb";
 import clsx from "clsx";
@@ -22,11 +23,15 @@ export default function UserLayout({
       <div className={"bg-primary"}>
         <div className={"w-primary flex gap-x-3.5 pb-[40]"}>
           <NavBar />
-          <section className={"flex flex-1 flex-col bg-[var(--color-bg)] p-[36px_48px]"}>
+          <section className={"shop-panel flex min-w-0 flex-1 flex-col p-8"}>
             {!!title && (
-              <header className={"flex items-center text-[#757575]"}>
-                <h2 className={"text-[30px] leading-[68px]"}>{title}</h2>
-                {!!extra && <span className={"mt-3 ml-2.5 text-xs"}>{extra}</span>}
+              <header
+                className={
+                  "mb-5 flex flex-wrap items-baseline gap-3 text-[var(--color-text-muted)]"
+                }
+              >
+                <h2 className={"shop-heading"}>{title}</h2>
+                {!!extra && <span className={"text-xs"}>{extra}</span>}
               </header>
             )}
             {children}
@@ -41,7 +46,7 @@ export function Empty({ children }: PropsWithChildren) {
   return (
     <div
       className={
-        "mt-[-10%] flex flex-1 items-center justify-center text-lg text-[var(--color-text-secondary)]"
+        "flex min-h-48 flex-1 items-center justify-center py-12 text-base text-[var(--color-text-secondary)]"
       }
     >
       {children}
@@ -50,29 +55,30 @@ export function Empty({ children }: PropsWithChildren) {
 }
 
 function NavBar() {
+  const t = useShopT();
   return (
-    <nav className={"flex w-[234] flex-col gap-y-3 bg-[var(--color-bg)] p-[36_48]"}>
+    <nav className={"shop-panel self-start flex w-[234px] shrink-0 flex-col gap-4 p-4"}>
       <dl>
-        <DT>订单中心</DT>
-        <DD href={"/orders"}>我的订单</DD>
-        <DD href={"/orders/reviews"}>评价晒单</DD>
+        <DT>{t("shopHome.orderCenter")}</DT>
+        <DD href={"/orders"}>{t("shopHome.myOrders")}</DD>
+        <DD href={"/orders/reviews"}>{t("shopHome.reviewOrders")}</DD>
       </dl>
       <dl>
-        <DT>个人中心</DT>
-        <DD href={"/user"}>我的个人中心</DD>
-        <DD href={"/user/favorites"}>喜欢的商品</DD>
-        <DD href={"/user/addresses"}>收货地址</DD>
+        <DT>{t("shopHome.accountCenter")}</DT>
+        <DD href={"/user"}>{t("shopHome.myAccount")}</DD>
+        <DD href={"/user/favorites"}>{t("shopHome.favorites")}</DD>
+        <DD href={"/user/addresses"}>{t("shopHome.shippingAddresses")}</DD>
       </dl>
       <dl>
-        <DT>账户管理</DT>
+        <DT>{t("shopHome.accountManagement")}</DT>
         <DD href={"/account/profile"} target={"_blank"}>
-          个人信息
+          {t("shopHome.personalInfo")}
         </DD>
         <DD href={"/account?action=password"} target={"_blank"}>
-          修改密码
+          {t("shopHome.changePassword")}
         </DD>
         <DD href={"/account/privacy?action=delete"} target={"_blank"}>
-          注销账号
+          {t("shopHome.deleteAccount")}
         </DD>
       </dl>
     </nav>
@@ -80,7 +86,11 @@ function NavBar() {
 }
 
 function DT({ children }: PropsWithChildren) {
-  return <dt className={"text-base leading-[52px]"}>{children}</dt>;
+  return (
+    <dt className={"px-3 pb-2 text-sm font-semibold text-[var(--color-text-secondary)]"}>
+      {children}
+    </dt>
+  );
 }
 
 function DD({
@@ -94,11 +104,18 @@ function DD({
   return (
     <dd
       className={clsx(
-        "cursor-pointer py-1.5 duration-200",
-        isActive ? "text-primary" : "text-[#757575]",
+        "shop-option duration-200 hover:bg-[var(--shop-surface-soft)]",
+        isActive
+          ? "bg-[var(--shop-selection-surface)] text-primary font-medium"
+          : "text-[var(--color-text-muted)]",
       )}
     >
-      <Link href={href} target={target} aria-current={isActive ? "page" : undefined}>
+      <Link
+        className="block rounded-lg px-3 py-2.5"
+        href={href}
+        target={target}
+        aria-current={isActive ? "page" : undefined}
+      >
         {children}
       </Link>
     </dd>

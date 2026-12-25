@@ -8,8 +8,9 @@ const colors: Record<OrderStatus, string> = {
   pending_delivery: "bg-indigo-50 text-indigo-800",
   completed: "bg-emerald-50 text-emerald-800",
   canceled: "bg-neutral-100 text-neutral-600",
+  refunded: "bg-neutral-100 text-neutral-600",
 };
-export function OrderBadge({ status }: { status: OrderStatus }) {
+export function OrderBadge({ status, label }: { status: OrderStatus; label?: string }) {
   return (
     <span
       className={
@@ -17,16 +18,16 @@ export function OrderBadge({ status }: { status: OrderStatus }) {
         colors[status]
       }
     >
-      {OrderStatusMap[status]}
+      {label ?? OrderStatusMap[status]}
     </span>
   );
 }
 export function money(value: string | null) {
   return value == null ? "—" : "¥" + new Decimal(value).toFixed(2);
 }
-export function dateLabel(value: Date | null | undefined) {
+export function dateLabel(value: Date | null | undefined, locale = "zh-CN") {
   return value
-    ? new Intl.DateTimeFormat("zh-CN", {
+    ? new Intl.DateTimeFormat(locale, {
         timeZone: "Asia/Shanghai",
         year: "numeric",
         month: "2-digit",

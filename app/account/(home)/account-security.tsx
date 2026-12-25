@@ -1,12 +1,14 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import SettingItem from "./setting-item";
 
 export default function AccountSecurity() {
+  const t = useShopT();
   return (
     <ul className={"p-5"}>
-      <SettingItem icon={"/account/security.png"} label={"密保问题"} />
-      <SettingItem icon={"/account/device.png"} label={"登录设备管理"} />
+      <SettingItem icon={"/account/security.png"} label={t("shopHome.securityQuestion")} />
+      <SettingItem icon={"/account/device.png"} label={t("shopHome.deviceManagement")} />
     </ul>
   );
 }

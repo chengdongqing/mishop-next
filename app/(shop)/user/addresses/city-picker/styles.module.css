@@ -6,7 +6,7 @@
   z-index: 1;
   padding: 16px;
   margin-top: 10px;
-  background-color: #fff;
+  background-color: var(--color-bg);
   border-radius: 4px;
   border: 1px solid var(--color-primary);
   box-shadow: 0 0 0 2px rgba(255, 92, 0, 0.2);
@@ -15,7 +15,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: #757575;
+    color: var(--color-text-muted);
     font-size: 14px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--color-border);
@@ -27,7 +27,7 @@
   }
 
   .options {
-    color: #333;
+    color: var(--color-text-primary);
     font-size: 14px;
     line-height: 20px;
     padding-top: 14px;

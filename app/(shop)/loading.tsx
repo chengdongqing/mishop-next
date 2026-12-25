@@ -1,5 +1,8 @@
+"use client";
+import { useShopT } from "@/i18n/shop/client";
 import Loading from "@/components/ui/loading";
 
 export default function ShopLoading() {
-  return <Loading role="status" aria-label="正在加载商城内容" className="min-h-[45vh]" />;
+  const t = useShopT();
+  return <Loading role="status" aria-label={t("shopHome.shopLoading")} className="min-h-[45vh]" />;
 }

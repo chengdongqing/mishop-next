@@ -3,16 +3,24 @@
 import { Theme } from "@/types/common";
 import { cookies } from "next/headers";
 
-const COOKIE_NAME = "theme";
+import {
+  isThemePreference,
+  THEME_COOKIE_NAME,
+  THEME_COOKIE_MAX_AGE,
+} from "@/modules/admin/appearance/preference";
 
-const defaultTheme: Theme = "light";
+const defaultTheme: Theme = "system";
 
 export async function getUserTheme() {
-  return ((await cookies()).get(COOKIE_NAME)?.value as Theme) ?? defaultTheme;
+  const value = (await cookies()).get(THEME_COOKIE_NAME)?.value;
+  return isThemePreference(value) ? value : defaultTheme;
 }
 
 export async function setUserTheme(theme: Theme) {
-  (await cookies()).set(COOKIE_NAME, theme, {
-    maxAge: 2592000, // 单位秒，一个月
+  if (!isThemePreference(theme)) throw new Error("Invalid theme");
+  (await cookies()).set(THEME_COOKIE_NAME, theme, {
+    path: "/",
+    sameSite: "lax",
+    maxAge: THEME_COOKIE_MAX_AGE,
   });
 }

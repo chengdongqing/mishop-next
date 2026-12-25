@@ -1,10 +1,12 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/button";
 
 export default function CustomerDetailRefresh() {
+  const t = useAdminT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [animating, setAnimating] = useState(false);
@@ -34,7 +36,7 @@ export default function CustomerDetailRefresh() {
           (busy ? "animate-spin [animation-duration:600ms] motion-reduce:animate-none" : "")
         }
       />
-      刷新数据
+      {t("catalog.refresh")}
     </Button>
   );
 }

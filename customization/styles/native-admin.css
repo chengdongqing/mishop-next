@@ -1,0 +1,120 @@
+/* Native POD chrome mapped onto the host admin semantic palette.
+   No html font-size reset, host-wide positioning reset, or separate theme store. */
+:root[data-mishop-admin-scope="admin"] {
+  --pod-admin-brand: #ff6700;
+  --pod-admin-action: var(--action-bg);
+  --pod-admin-action-hover: var(--action-hover);
+  --pod-admin-action-text: var(--admin-accent);
+  --pod-admin-active: var(--admin-active);
+  --pod-admin-active-hover: var(--admin-hover);
+  --pod-admin-workspace: var(--admin-workspace);
+  --pod-admin-surface: var(--admin-surface);
+  --pod-admin-border: var(--admin-border);
+  --pod-admin-control-border: var(--admin-control-border);
+  --pod-admin-text: var(--admin-text);
+  --pod-admin-muted: var(--admin-muted);
+  --pod-admin-secondary: var(--admin-secondary);
+  --pod-admin-focus: var(--admin-focus);
+  --pod-admin-danger: var(--admin-error);
+  --pod-admin-warning: var(--admin-warning);
+  --pod-admin-subtle: var(--admin-subtle);
+  --pod-admin-hover: var(--admin-hover);
+  --pod-admin-header-accent: var(--admin-hero-end);
+  --pod-admin-header-border: var(--admin-hero-border);
+  --pod-admin-highlight-border: var(--admin-highlight-border);
+  --pod-admin-canvas-workspace: #e7e9ec;
+  --pod-admin-editor-subtle: #f6f7f9;
+  --pod-admin-radius: 8px;
+  --pod-admin-card-radius: 12px;
+  --pod-admin-header-radius: 16px;
+  --pod-admin-header-height: 64px;
+  --pod-admin-sidebar-width: 200px;
+  --editor-text: var(--admin-text);
+  --editor-muted: var(--admin-muted);
+  --editor-border: var(--admin-border);
+  --editor-surface: var(--admin-surface);
+  --editor-subtle: var(--pod-admin-editor-subtle);
+  --editor-workspace: var(--pod-admin-canvas-workspace);
+  --editor-active: var(--admin-active);
+  --editor-selection: #be4900;
+  --editor-selection-text: #fff;
+  --editor-action: var(--admin-accent);
+}
+:root[data-mishop-admin-scope="admin"][data-mishop-admin-theme="dark"] {
+  --pod-admin-canvas-workspace: #17191d;
+  --pod-admin-editor-subtle: #202329;
+}
+.pod-native {
+  --color-primary: var(--action-bg);
+  --color-primary1: var(--admin-accent);
+  color: var(--admin-text);
+  font-size: 14px;
+}
+.pod-native :where(*, *::before, *::after) {
+  position: relative;
+  box-sizing: border-box;
+}
+.pod-native :where(svg, img) {
+  display: block;
+  vertical-align: middle;
+}
+.pod-native :where(input) {
+  text-transform: unset;
+}
+.pod-native .text-ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pod-native .ant-spin-nested-loading > div,
+.pod-native .ant-spin-nested-loading .ant-spin-dot-holder,
+.pod-native .ant-image-preview * {
+  position: unset;
+}
+[data-mishop-customization] .ant-form-item-control-input {
+  min-height: unset;
+}
+[data-mishop-customization] .ant-input-number-handler-wrap {
+  z-index: 1;
+}
+[data-mishop-customization] .ant-select-selection-placeholder {
+  font-weight: normal;
+}
+[data-mishop-customization] .ant-input-number-suffix {
+  padding-right: 10px;
+}
+[data-mishop-customization] .ant-select-tree-list-holder > div > div > .ant-select-tree-treenode {
+  margin-bottom: 0;
+  padding-bottom: 4px;
+}
+.pod-native :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: 3px;
+}
+.pod-native-editor-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 920;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--admin-surface);
+}
+.pod-native .pod-artwork-editor {
+  color: var(--editor-text);
+  background: var(--editor-surface);
+}
+.pod-native .skip-link {
+  position: fixed;
+  left: 10px;
+  top: -100px;
+  z-index: 10000;
+  padding: 10px 15px;
+  background: var(--admin-surface);
+  color: var(--admin-accent);
+  border: 2px solid var(--admin-focus);
+  border-radius: 4px;
+}
+.pod-native .skip-link:focus {
+  top: 10px;
+}

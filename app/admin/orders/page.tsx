@@ -2,7 +2,7 @@ import { mayProcessOrder } from "@/modules/admin/orders";
 import Link from "next/link";
 import { ArrowDownIcon, ArrowUpIcon, ArrowsUpDownIcon } from "@heroicons/react/24/outline";
 import { ButtonLink } from "@/components/ui/button";
-import { OrderStatus, OrderStatusMap, PaymentMethodMap } from "@/enums/order";
+import { OrderStatus } from "@/enums/order";
 import { readAdminOrders, type AdminOrderSearch } from "@/modules/admin/orders";
 import type { Query } from "@/lib/query";
 import { OrderSearch, OrderPagination } from "./controls";
@@ -10,10 +10,19 @@ import { orderUrl, parseOrderView } from "./query";
 import { dateLabel, money, OrderBadge } from "./presentation";
 import ProductThumbnail from "../products/thumbnail";
 import FulfillmentButton from "./fulfillment-button";
+import { getAdminT } from "@/i18n/admin/server";
+import { getLocale } from "next-intl/server";
 
-export const metadata = { title: "订单管理 · 商城管理", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  const t = await getAdminT();
+  return {
+    title: `${t("nav.orders")} · ${t("order.adminMeta")}`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   const { page, view } = parseOrderView(await searchParams);
   const {
     rows,
@@ -22,6 +31,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     pageSize,
     counts,
     operations,
+    simulationAllowed,
     canSearchCustomers,
     selectedCustomer,
   } = await readAdminOrders(page, view, orderUrl(page, view));
@@ -29,15 +39,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const totalOrders = counts.reduce((sum, entry) => sum + entry.total, 0);
   return (
     <section className="min-w-0 space-y-5">
-      <header className="rounded-2xl border border-orange-100 bg-gradient-to-br from-white via-white to-orange-50 p-6">
+      <header className="rounded-2xl border admin-page-hero admin-page-hero-soft p-6">
         <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-          交易中心 / 订单管理
+          {t("order.center")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">订单管理</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("nav.orders")}</h1>
         <p className="mt-2 text-sm text-neutral-600">
           {view.customer
-            ? "当前查看 " + (selectedCustomer?.name ?? "客户 #" + view.customer) + " 的订单"
-            : "跟踪订单、支付和配送进度，查看商品与交易明细。"}
+            ? t("order.viewCustomerOrders", {
+                name: selectedCustomer?.name || t("order.customer") + " #" + view.customer,
+              })
+            : t("order.listDescription")}
         </p>
       </header>
       <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -47,7 +59,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             canSearchCustomers={canSearchCustomers}
             selectedCustomer={selectedCustomer}
           />
-          <nav className="mt-4 flex flex-wrap gap-1" aria-label="订单状态">
+          <nav className="mt-4 flex flex-wrap gap-1" aria-label={t("order.listStatus")}>
             {statuses.map((status) => {
               const active = view.status === status;
               const count = status
@@ -66,7 +78,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       : "text-neutral-600 hover:bg-neutral-50")
                   }
                 >
-                  {status ? OrderStatusMap[status] : "全部订单"}
+                  {status ? t(`order.status.${status}`) : t("order.allOrders")}
                   <span className="rounded-full bg-neutral-100 px-1.5 text-[11px] tabular-nums text-neutral-600">
                     {count}
                   </span>
@@ -76,7 +88,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </nav>
         </div>
         <p className="sr-only" role="status">
-          共 {total} 笔订单
+          {t("order.total", { total })}
         </p>
         <div className="overflow-x-auto border-b border-neutral-200">
           <table className="w-full min-w-[930px] table-fixed text-center tabular-nums">
@@ -85,23 +97,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <col key={i} style={{ width }} />
               ))}
             </colgroup>
-            <caption className="sr-only">订单列表</caption>
+            <caption className="sr-only">{t("nav.orderList")}</caption>
             <thead className="bg-neutral-50 text-xs text-neutral-600">
               <tr>
-                <SortHeader label="订单号 / 下单时间" field="created" view={view} left />
-                <th scope="col" className="px-3 py-4 text-left font-semibold">
-                  商品
+                <SortHeader label={t("order.numberTime")} field="created" view={view} left />
+                <th scope="col" className="px-3 py-4 text-start font-semibold">
+                  {t("order.product")}
                 </th>
                 <th scope="col" className="px-2 py-4 font-semibold">
-                  客户
+                  {t("order.customer")}
                 </th>
-                <SortHeader label="件数" field="quantity" view={view} />
-                <SortHeader label="应付金额" field="amount" view={view} />
+                <SortHeader label={t("order.itemCount")} field="quantity" view={view} />
+                <SortHeader label={t("order.payable")} field="amount" view={view} />
                 <th scope="col" className="px-2 py-4 font-semibold">
-                  订单状态
+                  {t("order.listStatus")}
                 </th>
                 <th scope="col" className="px-2 py-4 font-semibold">
-                  操作
+                  {t("common.actions")}
                 </th>
               </tr>
             </thead>
@@ -111,25 +123,27 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   key={row.id}
                   className="border-t border-neutral-100 align-middle hover:bg-neutral-50"
                 >
-                  <th scope="row" className="px-4 py-4 text-left font-normal">
+                  <th scope="row" className="px-4 py-4 text-start font-normal">
                     <Link
                       href={"/admin/orders/" + row.id}
                       className="block break-all text-xs font-semibold text-neutral-900 hover:text-primary"
                     >
                       {row.number}
                     </Link>
-                    <p className="mt-1 text-[11px] text-neutral-500">{dateLabel(row.createdAt)}</p>
+                    <p className="mt-1 text-[11px] text-neutral-500">
+                      {dateLabel(row.createdAt, locale)}
+                    </p>
                   </th>
-                  <td className="px-3 py-4 text-left">
+                  <td className="px-3 py-4 text-start">
                     <div className="flex min-w-0 items-center gap-2">
                       <ProductThumbnail src={row.items[0]?.picture} />
                       <div className="min-w-0">
                         <p className="line-clamp-2 text-sm font-medium">
-                          {row.items[0]?.name ?? "商品明细缺失"}
+                          {row.items[0]?.name ?? t("order.itemMissing")}
                         </p>
                         {row.items.length > 1 && (
                           <p className="mt-1 text-[11px] text-neutral-500">
-                            另有 {row.items.length - 1} 种商品
+                            {t("order.otherProducts", { count: row.items.length - 1 })}
                           </p>
                         )}
                       </div>
@@ -137,7 +151,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   </td>
                   <td className="px-2 py-4 text-xs">
                     <p className="truncate" title={row.userName ?? undefined}>
-                      {row.userName ?? "匿名用户"}
+                      {row.userName ?? t("order.anonymous")}
                     </p>
                     <p className="mt-1 text-[11px] text-neutral-500"># {row.userId}</p>
                   </td>
@@ -147,13 +161,18 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <p className="mt-1 text-[11px] text-neutral-500">
                       {row.paymentTime
                         ? row.paymentMethod
-                          ? PaymentMethodMap[row.paymentMethod]
-                          : "已支付"
-                        : "未支付"}
+                          ? t(`order.payment.${row.paymentMethod}`)
+                          : t("order.paid")
+                        : t("order.unpaid")}
                     </p>
                   </td>
                   <td className="px-2 py-4">
-                    <OrderBadge status={row.status} />
+                    <OrderBadge status={row.status} label={t(`order.status.${row.status}`)} />
+                    {!!row.simulatedPayment && (
+                      <p className="mt-1 text-xs text-[var(--action-text)]">
+                        {t("order.payment.state.simulated")}
+                      </p>
+                    )}
                   </td>
                   <td className="px-2 py-4">
                     <div className="flex flex-col items-center gap-2">
@@ -163,9 +182,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         size="small"
                         className="w-auto rounded-md px-3"
                       >
-                        查看详情
+                        {t("order.viewDetail")}
                       </ButtonLink>
-                      {mayProcessOrder(operations, row.status) &&
+                      {(!row.simulatedPayment || simulationAllowed) &&
+                        mayProcessOrder(operations, row.status) &&
                         (row.paymentTime || row.status === OrderStatus.PENDING_PAYMENT) && (
                           <FulfillmentButton
                             key={row.status}
@@ -182,7 +202,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               {!rows.length && (
                 <tr>
                   <td colSpan={7} className="py-16 text-sm text-neutral-500">
-                    没有符合条件的订单
+                    {t("order.noMatching")}
                   </td>
                 </tr>
               )}
@@ -213,7 +233,7 @@ function SortHeader({
     <th
       scope="col"
       aria-sort={active ? (view.direction === "asc" ? "ascending" : "descending") : "none"}
-      className={"py-4 font-semibold " + (left ? "px-4 text-left" : "px-2")}
+      className={"py-4 font-semibold " + (left ? "px-4 text-start" : "px-2")}
     >
       <Link
         href={orderUrl(1, {

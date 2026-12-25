@@ -1,0 +1,27 @@
+.ArtworkCanvas {
+  flex: 1;
+  padding: 50px;
+  background-color: var(--editor-workspace);
+  overflow: auto;
+}
+
+.layerContainer {
+  z-index: 1;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
+  background: #fff url("/pod-assets/transparent.png") repeat 0 0;
+
+  .rootSvg {
+    display: block;
+    overflow: hidden;
+  }
+
+  .layerItem {
+    cursor: pointer;
+
+    &:not(.active):hover {
+      stroke: var(--editor-selection);
+      stroke-width: 2px;
+    }
+  }
+}

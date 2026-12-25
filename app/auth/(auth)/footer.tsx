@@ -1,6 +1,7 @@
+import { getShopT } from "@/i18n/shop/server";
 import clsx from "clsx";
 
-export default function Footer({ className }: { className?: string }) {
+export default async function Footer({ className }: { className?: string }) {
   return (
     <footer
       className={clsx(
@@ -8,7 +9,7 @@ export default function Footer({ className }: { className?: string }) {
         className,
       )}
     >
-      小米公司版权所有-京ICP备10046444-
+      {(await getShopT())("shopHome.copyright")} - 京ICP备10046444-
       <a
         href={"https://www.beian.gov.cn/portal/registerSystemInfo?recordcode=11010802020134"}
         target={"_blank"}

@@ -1,0 +1,48 @@
+.category_bar {
+  flex: 1;
+  min-width: 300px;
+  border-right: 1px solid var(--pod-admin-border);
+  padding-right: 8px;
+}
+
+.category_list {
+  margin-top: 10px;
+  user-select: none;
+}
+
+.category_item {
+  &.active {
+    background-color: var(--pod-admin-active);
+    color: var(--pod-admin-action-text);
+  }
+  &:hover {
+    background-color: var(--pod-admin-hover);
+  }
+  &.active:hover {
+    background-color: var(--pod-admin-active-hover);
+  }
+
+  &:hover .action,
+  &:focus-within .action {
+    opacity: 1;
+  }
+
+  .name {
+    padding: 8px 20px;
+    cursor: pointer;
+  }
+
+  .action {
+    z-index: 1;
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0 6px;
+    border-radius: 3px;
+    background-color: var(--pod-admin-surface);
+    border: 1px solid var(--pod-admin-border);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+}

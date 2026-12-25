@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
-@custom-variant dark (&:where(.dark, .dark *):not(.storefront *));
+@custom-variant dark (&:where(.dark:not([data-mishop-admin-theme="light"]), .dark:not([data-mishop-admin-theme="light"]) *, [data-mishop-admin-theme="dark"], [data-mishop-admin-theme="dark"] *):not([data-admin-layout].storefront *));
 
 @layer utilities {
   .text-primary {
@@ -86,4 +86,9 @@ body {
   100% {
     transform: rotate(360deg);
   }
+}
+
+/* Admin shell is responsive; customer storefront retains its 1226px desktop floor. */
+body:has([data-admin-layout]) {
+  min-width: 0;
 }

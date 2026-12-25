@@ -1,0 +1,37 @@
+@import "../right-side/styles.module.css";
+
+.LayerList {
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  .layerItem {
+    background-color: var(--editor-surface);
+    margin-bottom: -1px;
+    border: 1px solid rgba(0, 0, 0, 0.225);
+    cursor: move;
+  }
+
+  .itemContent {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--editor-border);
+    padding: 5px 10px;
+  }
+
+  .left {
+    flex: 1;
+    overflow: hidden;
+    margin-inline-end: 10px;
+  }
+
+  .name {
+    font-size: 13px;
+  }
+
+  .description {
+    font-size: 11px;
+    color: var(--editor-muted);
+  }
+}

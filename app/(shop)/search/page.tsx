@@ -1,33 +1,31 @@
+import { getShopT } from "@/i18n/shop/server";
 import Breadcrumb from "@/components/ui/breadcrumb";
 import Loading from "@/components/ui/loading";
 import RecommendProducts from "@/components/ui/recommend-products";
 
 import type { Query } from "@/lib/query";
 import { productQuery } from "@/modules/products/query";
-import { findProductCategories, findProductLabels, searchProducts } from "@/modules/products/read";
+import { findSearchFacets, searchProducts } from "@/modules/products/read";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import FilterGroup from "./filter-group";
 import SearchResult from "./search-result";
 
-export const metadata: Metadata = {
-  title: "所有产品-小米商城",
-  description: "所有产品-小米商城",
-  keywords: ["所有产品-小米商城"],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getShopT();
+  const title = t("shop.allResults") + " · " + t("shop.store");
+  return { title, description: title, keywords: [t("shop.store"), t("shop.searchProducts")] };
+}
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Query> }) {
   const { categoryId, request } = productQuery(await searchParams);
-  const filtersPromise = Promise.all([
-    findProductCategories(),
-    categoryId ? findProductCategories(categoryId) : [],
-    request.categoryId ? findProductLabels(request.categoryId) : [],
-  ]);
+  const filtersPromise = findSearchFacets(request, categoryId);
   const searchPromise = searchProducts(request);
   const searchKey = JSON.stringify(request);
+  const t = await getShopT();
   return (
     <>
-      <Breadcrumb value={"全部结果"} split={">"} />
+      <Breadcrumb value={t("shop.allResults")} split={">"} />
       <Suspense>
         <FilterGroup filtersPromise={filtersPromise} />
       </Suspense>

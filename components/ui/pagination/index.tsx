@@ -3,6 +3,8 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useMemo } from "react";
+import { useAdminT } from "@/i18n/admin/client";
+import { useLocale } from "next-intl";
 import styles from "./styles.module.css";
 
 interface Props {
@@ -23,6 +25,9 @@ export default function Pagination({
   showTotal = false,
   onChange,
 }: Props) {
+  const t = useAdminT(),
+    locale = useLocale();
+  const format = new Intl.NumberFormat(locale, { useGrouping: false });
   const pages = useMemo(() => {
     return totalSize > 0 ? Math.ceil(totalSize / pageSize) : 0;
   }, [pageSize, totalSize]);
@@ -80,21 +85,25 @@ export default function Pagination({
         ];
   return (
     <nav
-      aria-label="分页"
+      aria-label={t("common.pagination")}
       className={clsx(
         "flex flex-wrap items-center justify-center gap-2.5",
         compact ? styles.compact : "py-7",
       )}
     >
-      {showTotal && <span className="mr-1 text-xs text-neutral-600">共 {totalSize} 条</span>}
+      {showTotal && (
+        <span className="me-1 text-xs text-neutral-600">
+          {t("common.total", { n: format.format(totalSize) })}
+        </span>
+      )}
       <button
         type="button"
         className={styles.item}
         disabled={current <= 1}
-        aria-label="上一页"
+        aria-label={t("common.previous")}
         onClick={() => handleChange(current - 1)}
       >
-        <ChevronLeftIcon className="size-5" />
+        <ChevronLeftIcon className="size-5 rtl:rotate-180" />
       </button>
       <div className="flex gap-2.5">
         {numbers.map((page) =>
@@ -106,7 +115,7 @@ export default function Pagination({
               className={clsx(styles.item, page === current && styles.active)}
               onClick={() => handleChange(page)}
             >
-              {page}
+              {format.format(page)}
             </button>
           ) : (
             <span key={page} aria-hidden>
@@ -120,10 +129,10 @@ export default function Pagination({
         type="button"
         className={styles.item}
         disabled={current >= pages}
-        aria-label="下一页"
+        aria-label={t("common.next")}
         onClick={() => handleChange(current + 1)}
       >
-        <ChevronRightIcon className="size-5" />
+        <ChevronRightIcon className="size-5 rtl:rotate-180" />
       </button>
     </nav>
   );

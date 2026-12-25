@@ -1,31 +1,57 @@
 import Link from "next/link";
 import { adminAfterSales } from "@/modules/after-sales/service";
-import { afterSaleKind, afterSaleLabels } from "@/modules/after-sales/states";
+import { afterSaleLabels } from "@/modules/after-sales/states";
 import type { Query } from "@/lib/query";
 import { parseAfterSaleView, afterSaleUrl } from "./query";
 import { AfterSaleSearch, AfterSalePagination } from "./controls";
 import type { AfterSaleState } from "@/modules/after-sales/states";
+import { getLocale } from "next-intl/server";
+import { getAdminT } from "@/i18n/admin/server";
+import RefundButton from "./refund-button";
 import AfterSaleControl from "@/components/admin/after-sale-controls";
-export const metadata = { title: "售后管理 · 商城管理" };
+export async function generateMetadata() {
+  const t = await getAdminT();
+  return {
+    title: `${t("nav.returns")} · ${t("order.adminMeta")}`,
+    robots: { index: false, follow: false },
+  };
+}
 export default async function AfterSalesPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   const { page, view } = parseAfterSaleView(await searchParams);
-  const { canReview, canReceive, rows, events, counts, total, current, size } =
+  const { canReview, canReceive, refundDetails, rows, events, counts, total, current, size } =
     await adminAfterSales(page, view);
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border border-orange-100 bg-gradient-to-br from-white to-orange-50 p-6">
-        <p className="text-xs font-semibold text-[var(--action-text)] mb-2">订单中心</p>
-        <h1 className="text-3xl font-semibold">售后管理</h1>
-        <p className="text-sm text-neutral-600 mt-2">
-          审核整单售后，处理退货及待退款申请；支付退款尚未接入，不会将待退款误标为到账。
+      <header className="rounded-2xl border admin-page-hero p-6">
+        <p className="text-xs font-semibold text-[var(--action-text)] mb-2">
+          {t("order.afterSalesCenter")}
         </p>
+        <h1 className="text-3xl font-semibold">{t("nav.returns")}</h1>
+        <p className="text-sm text-neutral-600 mt-2">{t("order.afterSalesDescription")}</p>
       </header>
+      {view.orderId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm">
+          <Link
+            href={`/admin/orders/${view.orderId}`}
+            className="text-[var(--action-text)] hover:underline"
+          >
+            {t("order.afterSaleScope")} · #{view.orderId}
+          </Link>
+          <Link href="/admin/after-sales" className="text-[var(--action-text)] hover:underline">
+            {t("order.allAfterSales")}
+          </Link>
+        </div>
+      )}
       <section className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
         <div className="p-5 space-y-4 border-b border-neutral-200">
-          <nav className="flex flex-wrap gap-2" aria-label="售后状态">
+          <nav className="flex flex-wrap gap-2" aria-label={t("order.afterSalesStatus")}>
             {[
-              ["全部", undefined],
-              ...Object.entries(afterSaleLabels).map(([key, label]) => [label, key]),
+              [t("order.all"), undefined],
+              ...Object.keys(afterSaleLabels).map((key) => [
+                t(`order.afterSale.${key as AfterSaleState}`),
+                key,
+              ]),
             ].map(([label, state]) => {
               const key = state as AfterSaleState | undefined;
               const n = key
@@ -51,7 +77,9 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
           </nav>
           <AfterSaleSearch view={view} />
         </div>
-        {!rows.length && <p className="text-center p-8 text-neutral-500">暂无售后申请。</p>}
+        {!rows.length && (
+          <p className="text-center p-8 text-neutral-500">{t("order.afterSalesNoRequests")}</p>
+        )}
         {rows.map(({ request: r, number }) => (
           <div key={r.id} className="border-b border-neutral-100 last:border-0 p-5">
             <div className="flex items-start justify-between gap-4">
@@ -63,43 +91,48 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
                   {number}
                 </Link>
                 <p className="mt-1 text-xs text-neutral-500">
-                  售后 #{r.id} · 客户 #{r.userId} ·{" "}
-                  {r.createdAt.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}
+                  {t("order.afterSalesNumber")} #{r.id} · {t("order.customer")} #{r.userId} ·{" "}
+                  {r.createdAt.toLocaleString(locale, { timeZone: "Asia/Shanghai" })}
                 </p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <span className="inline-block rounded px-2 py-1 bg-orange-50 text-sm text-orange-800">
-                  {afterSaleLabels[r.state]}
+                  {t(`order.afterSale.${r.state}`)}
                 </span>
                 <p className="mt-1 text-sm font-semibold">¥{r.amount}</p>
               </div>
             </div>
             <p className="mt-3 text-sm">
-              <strong>{afterSaleKind[r.kind]}</strong> · {r.reason}
+              <strong>{t(`order.afterSaleKind.${r.kind}`)}</strong> · {r.reason}
             </p>
-            {r.response && <p className="mt-1 text-sm text-neutral-600">处理说明：{r.response}</p>}
+            {r.response && (
+              <p className="mt-1 text-sm text-neutral-600">
+                {t("order.response")}：{r.response}
+              </p>
+            )}
             {r.expressNumber && (
               <p className="mt-1 text-sm text-neutral-600">
-                退货物流：{r.expressCompany} · {r.expressNumber}
+                {t("order.returnShipping")}：{r.expressCompany} · {r.expressNumber}
               </p>
             )}
             {!!events[r.id]?.length && (
               <details className="mt-3 text-sm rounded-lg bg-neutral-50 p-3">
                 <summary className="text-neutral-600 cursor-pointer">
-                  操作记录（{events[r.id]?.length}）
+                  {t("order.afterSaleHistory")}（{events[r.id]?.length}）
                 </summary>
-                <ol className="mt-3 space-y-2 border-l border-neutral-200 pl-3">
+                <ol className="mt-3 space-y-2 border-s border-neutral-200 ps-3">
                   {events[r.id]?.map((event) => (
                     <li key={event.id}>
                       <p>
                         {event.previous
-                          ? afterSaleLabels[event.previous as AfterSaleState] + " → "
+                          ? t(`order.afterSale.${event.previous as AfterSaleState}`) + " → "
                           : ""}
-                        {afterSaleLabels[event.next as AfterSaleState]}
+                        {t(`order.afterSale.${event.next as AfterSaleState}`)}
                       </p>
                       <p className="text-xs text-neutral-500">
-                        {event.actorType === "admin" ? "管理员" : "客户"} #{event.actorId} ·{" "}
-                        {event.createdAt.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}
+                        {event.actorType === "admin" ? t("header.admin") : t("order.customer")} #
+                        {event.actorId} ·{" "}
+                        {event.createdAt.toLocaleString(locale, { timeZone: "Asia/Shanghai" })}
                       </p>
                       {event.note && <p className="text-neutral-600">{event.note}</p>}
                     </li>
@@ -109,13 +142,29 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
             )}
             {canReview && r.state === "requested" && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <AfterSaleControl action="approve" id={r.id} />
-                <AfterSaleControl action="reject" id={r.id} />
+                <AfterSaleControl admin action="approve" id={r.id} />
+                <AfterSaleControl admin action="reject" id={r.id} />
+              </div>
+            )}
+            {canReview && r.state === "refund_pending" && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                {refundDetails[r.id]?.state && (
+                  <span>
+                    {t(
+                      `order.refund.state.${refundDetails[r.id].state}` as Parameters<typeof t>[0],
+                    )}
+                  </span>
+                )}
+                {refundDetails[r.id]?.available && refundDetails[r.id]?.state !== "review" ? (
+                  <RefundButton id={r.id} amount={r.amount} state={refundDetails[r.id].state} />
+                ) : (
+                  <span className="text-neutral-500">{t("order.refund.unavailable")}</span>
+                )}
               </div>
             )}
             {canReceive && r.state === "return_sent" && (
               <div className="mt-3">
-                <AfterSaleControl action="receive-return" id={r.id} />
+                <AfterSaleControl admin action="receive-return" id={r.id} />
               </div>
             )}
           </div>

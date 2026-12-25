@@ -1,8 +1,10 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 import { useState } from "react";
 import ProductThumbnail from "./products/thumbnail";
-import { ImagePreview } from "@/components/ui/image-preview";
+import AdminImagePreview from "@/components/admin/admin-image-preview";
 export default function PreviewThumbnails({ label, urls }: { label: string; urls: string[] }) {
+  const t = useAdminT();
   const [index, select] = useState<number | null>(null);
   return (
     <div className="flex flex-wrap gap-2">
@@ -11,7 +13,7 @@ export default function PreviewThumbnails({ label, urls }: { label: string; urls
           type="button"
           key={i}
           aria-haspopup="dialog"
-          aria-label={`查看${label} 第 ${i + 1} 张图片，共 ${urls.length} 张`}
+          aria-label={t("ops.image.preview", { label, n: i + 1, total: urls.length })}
           className="cursor-pointer rounded-lg hover:ring-1 hover:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           onClick={() => select(i)}
         >
@@ -19,7 +21,7 @@ export default function PreviewThumbnails({ label, urls }: { label: string; urls
         </button>
       ))}
       {index !== null && urls[index] !== undefined && (
-        <ImagePreview urls={urls} index={index} onClose={() => select(null)} />
+        <AdminImagePreview urls={urls} index={index} onClose={() => select(null)} />
       )}
     </div>
   );

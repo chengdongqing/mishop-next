@@ -9,7 +9,7 @@
   cursor: pointer;
 
   &.prev {
-    left: 234px;
+    inset-inline-start: 234px;
     background-position: -84px 50%;
 
     &:hover {
@@ -18,13 +18,17 @@
   }
 
   &.next {
-    right: 0;
+    inset-inline-end: 0;
     background-position: -125px 50%;
 
     &:hover {
       background-position: -42px 50%;
     }
   }
+}
+
+:global([dir="rtl"]) .carouselBtn {
+  transform: translateY(-50%) scaleX(-1);
 }
 
 .channelItem {
@@ -38,14 +42,14 @@
   }
 
   &::before {
-    right: 8px;
+    inset-inline-end: 8px;
     top: 0;
     height: 1px;
     width: 62px;
   }
 
   &::after {
-    right: 0;
+    inset-inline-end: 0;
     top: 8px;
     width: 1px;
     height: 70px;
@@ -59,7 +63,7 @@
 
   .tabs {
     display: flex;
-    gap: 30px;
+    gap: 6px;
     max-width: 100%;
     overflow-x: auto;
   }
@@ -67,13 +71,21 @@
     white-space: nowrap;
     cursor: pointer;
     color: var(--color-text-secondary);
-    padding: 6px 0;
-    border-bottom: 2px solid transparent;
-    font-size: 16px;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    font-size: 14px;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .tabs button:hover {
+    background: var(--shop-surface-soft);
   }
   .tabs button[aria-pressed="true"] {
-    color: var(--color-primary);
-    border-color: currentColor;
+    color: var(--action-text);
+    background: var(--shop-selection-surface);
+    border-color: var(--action-text);
   }
   .stack {
     display: grid;
@@ -88,6 +100,8 @@
 
     .banner_item {
       flex: 1;
+      overflow: hidden;
+      border-radius: var(--shop-card-radius);
       margin-bottom: var(--grid-gap);
       transition: 0.2s linear;
 
@@ -109,7 +123,7 @@
 
   .products {
     flex: 1;
-    margin-left: 14px;
+    margin-inline-start: 14px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--grid-gap);
@@ -118,6 +132,8 @@
       min-width: 0;
       height: 300px;
       background-color: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--shop-card-radius);
       text-align: center;
       transition: 0.2s linear;
 
@@ -127,8 +143,9 @@
         align-items: center;
         justify-content: space-between;
         flex-direction: row-reverse;
-        padding: 0 20px 0 30px;
-        text-align: left;
+        padding-block: 0;
+        padding-inline: 30px 20px;
+        text-align: start;
 
         &:last-child {
           .picture {
@@ -146,7 +163,7 @@
           }
 
           .description {
-            color: #757575;
+            color: var(--color-text-muted);
             margin-bottom: 0;
           }
         }
@@ -179,9 +196,15 @@
         object-fit: scale-down;
       }
 
+      img.picture {
+        border-radius: var(--control-radius);
+        background: #fff;
+      }
+
       .label {
         color: var(--color-text-primary);
         font-size: 14px;
+        font-weight: 500;
         margin: 0 auto 2px;
         max-width: 200px;
       }
@@ -194,8 +217,9 @@
       }
 
       .price {
-        color: var(--color-primary);
+        color: var(--action-text);
         font-size: 14px;
+        font-weight: 600;
 
         &.original {
           color: var(--color-text-muted);

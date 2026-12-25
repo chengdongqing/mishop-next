@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { isRegisteredTemplate } from "@/modules/products/presentation";
 import { ButtonLink } from "@/components/ui/button";
@@ -8,20 +9,19 @@ import { usePathname } from "next/navigation";
 import { PropsWithChildren } from "react";
 
 export default function Links({ product }: { product: DetailProduct }) {
+  const t = useShopT();
   const { id, slug } = product;
   const ref = slug ?? id;
 
   return (
-    <div className={"flex items-center"}>
+    <div className={"flex flex-wrap items-center gap-1"}>
       {isRegisteredTemplate(product.detailMode, product.detailTemplate) && (
         <>
-          <ProductLink href={`/products/${ref}`}>概述页</ProductLink>
-          <Sep />
-          <ProductLink href={`/products/${ref}/specs`}>参数页</ProductLink>
-          <Sep />
+          <ProductLink href={`/products/${ref}`}>{t("shop.overview")}</ProductLink>
+          <ProductLink href={`/products/${ref}/specs`}>{t("shop.specs")}</ProductLink>
         </>
       )}
-      <ProductLink href={`/products/${id}/reviews`}>用户评价</ProductLink>
+      <ProductLink href={`/products/${id}/reviews`}>{t("shop.userReviews")}</ProductLink>
       <BuyNowButton id={id} available={product.skus.some((s) => s.stocks > 0)} />
     </div>
   );
@@ -29,13 +29,19 @@ export default function Links({ product }: { product: DetailProduct }) {
 
 function ProductLink({ children, href }: PropsWithChildren<{ href: string }>) {
   return (
-    <Link href={href} className={"hover:text-primary cursor-pointer leading-[10px] text-[#616161]"}>
+    <Link
+      href={href}
+      className={
+        "shop-option px-3 py-2 font-medium hover:bg-[var(--shop-surface-soft)] hover:text-primary cursor-pointer text-[var(--color-text-secondary)]"
+      }
+    >
       {children}
     </Link>
   );
 }
 
 function BuyNowButton({ id, available }: { id: number; available: boolean }) {
+  const t = useShopT();
   const pathname = usePathname();
 
   if (pathname.endsWith("/buy")) {
@@ -43,12 +49,8 @@ function BuyNowButton({ id, available }: { id: number; available: boolean }) {
   }
 
   return (
-    <ButtonLink href={`/products/${id}/buy`} size={"small"} className="ml-2">
-      {available ? "立即购买" : "查看商品"}
+    <ButtonLink href={`/products/${id}/buy`} size={"small"} className="ms-2">
+      {available ? t("shop.buyNow") : t("shop.viewProduct")}
     </ButtonLink>
   );
-}
-
-function Sep() {
-  return <span className={"mx-2 text-xs text-[var(--color-border)]"}>|</span>;
 }

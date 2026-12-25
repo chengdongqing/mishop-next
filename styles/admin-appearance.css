@@ -1,0 +1,465 @@
+/* Independent admin-only palette, aligned with MiPOD. The root attribute is
+   applied before paint and removed on navigation outside admin/admin login. */
+:root[data-mishop-admin-theme] {
+  color-scheme: light;
+  --admin-workspace: #f6f7f9;
+  --admin-surface: #fff;
+  --admin-subtle: #fafafa;
+  --admin-hover: #f5f5f5;
+  --admin-border: #e5e5e5;
+  --admin-control-border: #878787;
+  --admin-text: #333;
+  --admin-muted: #616161;
+  --admin-secondary: #757575;
+  --admin-accent: #ae4200;
+  --admin-active: #fff7ed;
+  --admin-hero-start: #ffffff;
+  --admin-hero-end: #fff7ed;
+  --admin-hero-border: #ffedd5;
+  --admin-highlight-border: #fed7aa;
+  --admin-editor-ink: #262626;
+  --admin-editor-field-border: #a3a3a3;
+  --admin-editor-readonly-text: #525252;
+  --admin-focus: #b54700;
+  --admin-error: #b42318;
+  --admin-error-bg: #fff1f2;
+  --admin-success: #166534;
+  --admin-warning: #8a4b00;
+  --admin-warning-bg: #fffbeb;
+  --admin-field: #f7f7f8;
+  --admin-disabled-bg: #e8e8e8;
+  --admin-disabled-text: #616161;
+  --action-text: var(--admin-accent);
+  --color-bg: var(--admin-surface);
+  --color-bg-secondary: var(--admin-hover);
+  --color-text-primary: var(--admin-text);
+  --color-text-secondary: var(--admin-muted);
+  --color-text-muted: var(--admin-secondary);
+  --color-border: var(--admin-border);
+  --control-border: var(--admin-control-border);
+  --control-disabled-bg: var(--admin-disabled-bg);
+  --control-disabled-text: var(--admin-disabled-text);
+  --color-focus: var(--admin-focus);
+  --color-error: var(--admin-error);
+  --color-field: var(--admin-field);
+  --color-field-error: var(--admin-error-bg);
+  --color-success: var(--admin-success);
+}
+:root[data-mishop-admin-theme="dark"] {
+  color-scheme: dark;
+  --admin-workspace: #17191d;
+  --popup-dark-surface: #24272d;
+  --popup-dark-mask: rgb(0 0 0 / 65%);
+  --admin-surface: #24272d;
+  --admin-subtle: #2c3037;
+  --admin-hover: #30343b;
+  --admin-border: #434851;
+  --admin-control-border: #858a94;
+  --admin-text: #e9e9eb;
+  --admin-muted: #c4c5cb;
+  --admin-secondary: #b0b1b9;
+  --admin-accent: #ffb47d;
+  --admin-active: #37291e;
+  --admin-hero-start: #24272d;
+  --admin-hero-end: #32291f;
+  --admin-hero-border: #594330;
+  --admin-highlight-border: #69472f;
+  --admin-editor-ink: var(--admin-text);
+  --admin-editor-field-border: var(--admin-control-border);
+  --admin-editor-readonly-text: var(--admin-muted);
+  --admin-focus: #ffb47d;
+  --admin-error: #ffaaa6;
+  --admin-error-bg: #442526;
+  --admin-success: #91eeb0;
+  --admin-warning: #ffcc80;
+  --admin-warning-bg: #41301a;
+  --admin-field: #2c3037;
+  --admin-disabled-bg: #383b42;
+  --admin-disabled-text: #a8aab2;
+  /* Tailwind utilities inside admin/admin login resolve semantic shades rather
+     than leaking hundreds of per-page light-color overrides. White is NOT
+     overridden: white text on solid orange buttons stays accessible. */
+  --color-neutral-50: var(--admin-subtle);
+  --color-neutral-100: var(--admin-hover);
+  --color-neutral-200: var(--admin-border);
+  --color-neutral-300: var(--admin-control-border);
+  --color-neutral-400: #a8aab2;
+  --color-neutral-500: var(--admin-secondary);
+  --color-neutral-600: var(--admin-muted);
+  --color-neutral-700: #d4d5da;
+  --color-neutral-800: var(--admin-text);
+  --color-neutral-900: var(--admin-text);
+  --color-orange-50: var(--admin-active);
+  --color-orange-100: #4c3423;
+  --color-orange-200: #69472f;
+  --color-orange-300: #a66b44;
+  --color-orange-400: #ff9d5c;
+  --color-orange-600: #ffb47d;
+  --color-orange-700: #ffb47d;
+  --color-orange-800: #ffcb9e;
+  --color-emerald-50: #183926;
+  --color-emerald-100: #254934;
+  --color-emerald-700: #91eeb0;
+  --color-emerald-800: #91eeb0;
+  --color-green-50: #183926;
+  --color-green-700: #91eeb0;
+  --color-green-800: #91eeb0;
+  --color-amber-50: var(--admin-warning-bg);
+  --color-amber-200: #8c6332;
+  --color-amber-700: var(--admin-warning);
+  --color-amber-800: var(--admin-warning);
+  --color-amber-900: var(--admin-warning);
+  --color-red-50: var(--admin-error-bg);
+  --color-red-100: #553033;
+  --color-red-600: var(--admin-error);
+  --color-red-700: var(--admin-error);
+  --color-red-800: var(--admin-error);
+  --color-blue-50: #25364d;
+  --color-blue-800: #afceff;
+}
+/* Decorated admin headers and KPI cards share the same theme-aware
+   surfaces. Preserve their light gradient without overriding white text. */
+.admin-page-hero {
+  border-color: var(--admin-hero-border, #ffedd5);
+  background-image: linear-gradient(
+    to bottom right,
+    var(--admin-hero-start, #fff),
+    var(--admin-hero-end, #fff7ed)
+  );
+}
+.admin-page-hero.admin-page-hero-soft {
+  background-image: linear-gradient(
+    to bottom right,
+    var(--admin-hero-start, #fff),
+    var(--admin-hero-start, #fff),
+    var(--admin-hero-end, #fff7ed)
+  );
+}
+.admin-metric-highlight {
+  border-color: var(--admin-highlight-border, #fed7aa);
+  background-image: linear-gradient(
+    to bottom right,
+    var(--admin-active, #fff7ed),
+    var(--admin-hero-start, #fff)
+  );
+}
+:root[data-mishop-admin-theme] body {
+  background-color: var(--admin-workspace);
+  color: var(--admin-text);
+}
+:root[data-mishop-admin-theme] [data-admin-layout].storefront {
+  background: var(--admin-workspace);
+  color: var(--admin-text);
+  --color-bg: var(--admin-surface);
+  --color-bg-secondary: var(--admin-hover);
+  --color-text-primary: var(--admin-text);
+  --color-text-secondary: var(--admin-muted);
+  --color-text-muted: var(--admin-secondary);
+  --color-border: var(--admin-border);
+  --control-border: var(--admin-control-border);
+  --control-disabled-bg: var(--admin-disabled-bg);
+  --control-disabled-text: var(--admin-disabled-text);
+  --action-text: var(--admin-accent);
+  --color-focus: var(--admin-focus);
+  --color-error: var(--admin-error);
+  --color-field: var(--admin-field);
+  --color-field-error: var(--admin-error-bg);
+  --color-success: var(--admin-success);
+}
+:root[data-mishop-admin-theme]
+  :is([data-admin-header], [data-admin-footer], [data-admin-frame] > aside) {
+  background: var(--admin-surface);
+  border-color: var(--admin-border);
+}
+:root[data-mishop-admin-theme="dark"] :is([data-admin-footer], [data-admin-frame] > aside > p) {
+  color: var(--admin-secondary);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-footer] p:first-child {
+  color: var(--admin-muted);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-frame] > aside nav :is(a, button) {
+  background: transparent;
+  color: var(--admin-muted);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-frame] > aside nav :is(a, button):hover {
+  background: var(--admin-hover);
+  color: var(--admin-text);
+}
+:root[data-mishop-admin-theme="dark"]
+  [data-admin-frame]
+  > aside
+  nav
+  :is([aria-current="page"], [data-current="true"]) {
+  background: var(--admin-active);
+  color: var(--admin-accent);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-frame] > aside nav button + div {
+  border-color: var(--admin-border);
+}
+:root[data-mishop-admin-theme="dark"] :is([data-admin-layout], #popup, #toast) :is(.bg-white) {
+  background-color: var(--admin-surface);
+}
+:root[data-mishop-admin-theme="dark"]
+  :is([data-admin-layout], #popup, #toast)
+  :is(.text-\[\#ae4200\], .text-\[\#9a3800\]) {
+  color: var(--admin-accent);
+}
+:root[data-mishop-admin-theme="dark"]
+  :is([data-admin-layout], #popup, #toast)
+  :is(input, textarea, select):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="file"],
+    [type="color"],
+    [type="hidden"]
+  ) {
+  color: var(--admin-text);
+  background-color: var(--admin-surface);
+}
+:root[data-mishop-admin-theme="dark"] :is(input, textarea)::placeholder {
+  color: var(--admin-secondary);
+}
+:root[data-mishop-admin-theme="dark"] #popup dialog > div:first-child {
+  background: var(--admin-surface) !important;
+  color: var(--admin-text);
+}
+:root[data-mishop-admin-theme="dark"] #popup dialog > div:first-child > div:first-child {
+  background: var(--admin-subtle);
+  color: var(--admin-text);
+}
+:root[data-mishop-admin-theme="dark"] #popup dialog > div:first-child > div:first-child > div {
+  color: var(--admin-text);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-layout] svg [stroke="#e5e7eb"] {
+  stroke: var(--admin-border);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-layout] svg [fill="#737373"] {
+  fill: var(--admin-secondary);
+}
+:root[data-mishop-admin-theme="dark"] [data-admin-layout] svg circle[fill="white"] {
+  fill: var(--admin-surface);
+}
+:root[data-mishop-admin-theme="dark"][data-mishop-admin-scope="login"] #auth-main {
+  background: var(--admin-surface);
+}
+:root[data-mishop-admin-theme="dark"][data-mishop-admin-scope="login"] .text-\[\#737373\] {
+  color: var(--admin-secondary);
+}
+:root[data-mishop-admin-theme] :focus-visible {
+  outline-color: var(--admin-focus);
+}
+
+/* Same control geometry and segmented options as the POD workspace, using
+   MiShop's shared theme tokens and logical direction-aware positioning. */
+.mishop-admin-appearance {
+  position: relative;
+}
+.mishop-admin-appearance-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--admin-muted, #616161);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  cursor: pointer;
+}
+.mishop-admin-appearance-trigger:hover {
+  background: var(--admin-active, #fff7ed);
+  color: var(--admin-accent, #ae4200);
+}
+.mishop-admin-appearance-trigger:focus-visible,
+.mishop-admin-appearance-panel :focus-visible {
+  outline: 2px solid var(--admin-focus, #b54700);
+  outline-offset: 2px;
+}
+.mishop-admin-appearance-panel {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  min-width: 190px;
+  padding: 12px;
+  color: var(--admin-text, #333);
+  background: var(--admin-surface, #fff);
+  border: 1px solid var(--admin-border, #e5e5e5);
+  border-radius: 8px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 16%);
+}
+.mishop-admin-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.mishop-admin-appearance-row input {
+  appearance: none;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  background: var(--admin-control-border, #878787);
+  border-radius: 20px;
+  padding: 2px;
+  cursor: pointer;
+}
+.mishop-admin-appearance-row input::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.mishop-admin-appearance-row input:checked {
+  background: #be4900;
+}
+.mishop-admin-appearance-row input:checked::before {
+  transform: translateX(16px);
+}
+[dir="rtl"] .mishop-admin-appearance-row input:checked::before {
+  transform: translateX(-16px);
+}
+.mishop-admin-appearance-options {
+  display: flex;
+  gap: 6px;
+  border: 0;
+  padding: 10px 0 0;
+  margin: 0;
+}
+.mishop-admin-appearance-option {
+  display: flex;
+  position: relative;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--admin-border, #e5e5e5);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.mishop-admin-appearance-option input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  cursor: pointer;
+}
+.mishop-admin-appearance-option:has(input:checked) {
+  color: var(--admin-accent, #ae4200);
+  background: var(--admin-active, #fff7ed);
+  border-color: var(--admin-accent, #ae4200);
+}
+.mishop-admin-appearance-option:has(input:focus-visible) {
+  outline: 2px solid var(--admin-focus, #b54700);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mishop-admin-appearance-row input::before {
+    transition: none;
+  }
+}
+
+/* Same appearance control and preference in the customer-facing shop.
+   Map the control's local tokens without leaking admin styles to the page. */
+.mishop-storefront-appearance {
+  --admin-text: var(--color-text-primary);
+  --admin-muted: var(--color-text-secondary);
+  --admin-surface: var(--color-bg);
+  --admin-border: var(--color-border);
+  --admin-control-border: var(--control-border);
+  --admin-accent: var(--action-text);
+  --admin-active: var(--color-bg-secondary);
+  --admin-focus: var(--color-focus);
+}
+.shop-topbar-setting .mishop-admin-appearance-trigger {
+  height: 40px;
+  margin-inline: 4px;
+  color: #c5c5c5;
+}
+.shop-topbar-setting .mishop-admin-appearance-trigger:hover {
+  background: #424242;
+  color: #fff;
+}
+
+/* Click-to-open storefront theme Popover. The AntD portal remains inside its
+   trigger's theme and writing-direction scope, shared by the two header settings. */
+.mishop-header-settings-popover .ant-popover-inner {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.shop-theme-controls {
+  min-width: 188px;
+  max-width: min(280px, calc(100vw - 32px));
+  color: var(--color-text-primary);
+  white-space: normal;
+}
+.shop-theme-options {
+  display: flex;
+  margin-block-start: 12px;
+  width: 100%;
+}
+.shop-theme-options .ant-radio-button-wrapper {
+  flex: 1;
+  text-align: center;
+  height: auto;
+  min-height: 34px;
+  padding: 6px 10px;
+  line-height: 20px;
+  white-space: normal;
+  cursor: pointer;
+}
+.shop-theme-options .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+  background-color: var(--color-active-surface, #fff3e6);
+  color: var(--action-text);
+  border-color: var(--action-text);
+}
+.shop-topbar-setting .mishop-admin-appearance-trigger[aria-expanded="true"] {
+  color: #fff;
+  background: #424242;
+}
+
+.header-language-options {
+  min-width: 156px;
+  max-width: min(260px, calc(100vw - 32px));
+}
+.header-language-option {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+.header-language-option:not(:disabled):hover {
+  background: var(--color-bg-secondary);
+  color: var(--action-text);
+}
+.header-language-option[aria-pressed="true"] {
+  color: var(--action-text);
+  background: var(--admin-active, var(--color-active-surface, #fff3e6));
+  font-weight: 500;
+}
+.header-language-option:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}

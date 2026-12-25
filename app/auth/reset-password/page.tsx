@@ -1,11 +1,12 @@
+import { getShopT } from "@/i18n/shop/server";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import ResetForm from "./form";
 import TopBar from "./top-bar";
 
-export const metadata: Metadata = {
-  title: "小米账号 - 重置密码",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getShopT())("shopHome.resetTitle") };
+}
 
 export default async function ResetPasswordPage() {
   const t = await getTranslations("ResetPassword");
@@ -14,7 +15,7 @@ export default async function ResetPasswordPage() {
     <div className={"min-h-screen min-w-screen"}>
       <div className={"mx-auto flex min-h-screen flex-col w-[956]"}>
         <a href="#reset-main" className="skip-link">
-          跳到主要内容
+          {(await getShopT())("shopHome.skipMain")}
         </a>
         <TopBar />
         <h1 className={"mb-4 pt-3 text-center text-xl dark:text-[hsla(0,0%,100%,.95)]"}>

@@ -1,4 +1,6 @@
 "use client";
+import { localizeShopError } from "@/i18n/shop/errors";
+import { useShopFormats, useShopT } from "@/i18n/shop/client";
 
 import Decimal from "decimal.js";
 import Button, { ButtonLink } from "@/components/ui/button";
@@ -6,7 +8,6 @@ import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
 import { useProduct } from "@/contexts/product-context";
 import { useUserInfo } from "@/contexts/user-info-context";
-import { formatAmount } from "@/lib/utils";
 import {
   addFavoriteProduct,
   deleteFavoriteProduct,
@@ -22,7 +23,15 @@ import styles from "./styles.module.css";
 import ProductGallery from "./product-gallery";
 import useSkus from "./useSkus";
 
-export default function ProductContent() {
+export default function ProductContent({
+  nativeRequired = false,
+  nativeAvailable = false,
+}: {
+  nativeRequired?: boolean;
+  nativeAvailable?: boolean;
+} = {}) {
+  const t = useShopT();
+  const { price } = useShopFormats();
   const { product } = useProduct();
   const viewer = useUserInfo();
   const selection = useSkus(product.skus);
@@ -31,13 +40,13 @@ export default function ProductContent() {
     return (
       <>
         <ProductGallery key={product.id} pictures={[product.pictureUrl]} />
-        <div className="pt-8">
-          <h1 className="text-2xl">{product.name}</h1>
+        <div className="shop-panel min-w-0 p-6">
+          <h1 className="shop-heading">{product.name}</h1>
           <p className="mt-2 text-[var(--color-text-secondary)]">{product.description}</p>
           <p role="status" className="my-6">
-            该商品暂无可选规格，暂时无法购买。
+            {t("shop.noSku")}
           </p>
-          <ButtonLink href="/search?onlyAvailable=1">查看有货商品</ButtonLink>
+          <ButtonLink href="/search?onlyAvailable=1">{t("shop.availableProducts")}</ButtonLink>
         </div>
       </>
     );
@@ -45,56 +54,79 @@ export default function ProductContent() {
   return (
     <>
       <ProductGallery key={sku.id} pictures={sku.gallery.length ? sku.gallery : [sku.pictureUrl]} />
-      <div className="min-w-0">
-        <h1 className={"text-2xl text-[#212121]"}>{product.name}</h1>
+      <div className="shop-panel min-w-0 p-6">
+        <h1 className={"shop-heading"}>{product.name}</h1>
         {!!product.description && (
           <p className={"mt-2 text-[var(--color-text-muted)]"}>{product.description}</p>
         )}
         <div className={"py-3"}>
-          <span className={"text-primary text-lg"}>{formatAmount(sku?.price)}元</span>
+          <span className={"text-primary shop-price text-2xl"}>{price(sku?.price)}</span>
           {!!sku?.originalPrice && new Decimal(sku.originalPrice).gt(sku.price) && (
-            <span className={"ml-1.5 text-[var(--color-text-muted)] line-through"}>
-              {formatAmount(sku.originalPrice)}元
+            <span className={"ms-1.5 text-[var(--color-text-muted)] line-through"}>
+              {price(sku.originalPrice)}
             </span>
           )}
         </div>
         <div className={"border-primary mt-3 border-t-1"} />
         <ProductSkus {...selection} />
         <SelectedInfo name={fullName} amount={sku?.price} />
-        <div className={"mt-2.5 mb-5 flex gap-x-2.5"}>
-          <AddToCartButton product={product} name={fullName} sku={sku} />
+        <div className={"mt-2.5 mb-5 flex flex-wrap gap-2.5"}>
+          {nativeRequired ? (
+            nativeAvailable ? (
+              <ButtonLink
+                href={`/products/${product.id}/customize?sku=${sku.id}`}
+                className="!h-[54] !w-[300] !text-base"
+              >
+                {t("shop.customize")}
+              </ButtonLink>
+            ) : (
+              <Button disabled>{t("shop.customUnavailable")}</Button>
+            )
+          ) : (
+            <AddToCartButton product={product} name={fullName} sku={sku} />
+          )}
           <FavoriteButton key={product.id + "-" + viewer?.id} sku={sku} />
         </div>
+        {nativeRequired && nativeAvailable && (
+          <p className="mb-5 text-sm text-neutral-600" role="status">
+            {t("shop.previewOnly")}
+          </p>
+        )}
         <ServiceGuarantee />
       </div>
     </>
   );
 }
 function ProductSkus({ categories, activeSkus, switchSku, notice }: ReturnType<typeof useSkus>) {
+  const t = useShopT();
   return (
     <div>
       {categories.map((item) => (
         <div key={item.name} className={"mt-[26]"}>
-          <div className={"mb-3 text-lg"}>选择{item.name}</div>
+          <div className={"mb-3 shop-section-heading"}>
+            {t("shop.selectVariant", { name: item.name })}
+          </div>
           <div className={"grid grid-cols-2 gap-3"}>
             {item.values.map((item1) => (
               <button
                 type="button"
                 key={item1}
                 disabled={item.unavailable.includes(item1)}
-                title={item.unavailable.includes(item1) ? "当前规格组合不支持此选项" : undefined}
+                title={item.unavailable.includes(item1) ? t("shop.skuUnsupported") : undefined}
                 aria-pressed={activeSkus[item.name] === item1}
                 className={clsx(
-                  "flex min-h-[44px] px-2 py-1 cursor-pointer items-center justify-center border-1 text-base duration-200 ease-in-out select-none",
+                  "shop-option flex min-h-[44px] px-3 py-2 cursor-pointer items-center justify-center border-1 text-base duration-200 ease-in-out select-none",
                   "enabled:hover:text-primary enabled:hover:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-400",
                   activeSkus[item.name] === item1
                     ? "text-primary border-[var(--color-primary)]"
-                    : "border-primary text-[#757575]",
+                    : "border-primary text-[var(--color-text-muted)]",
                 )}
                 onClick={() => switchSku(item.name, item1)}
               >
                 {item1}
-                {item.soldOut.includes(item1) && <span className="ml-2 text-xs">缺货</span>}
+                {item.soldOut.includes(item1) && (
+                  <span className="ms-2 text-xs">{t("shop.outOfStock")}</span>
+                )}
               </button>
             ))}
           </div>
@@ -108,13 +140,18 @@ function ProductSkus({ categories, activeSkus, switchSku, notice }: ReturnType<t
 }
 
 function SelectedInfo({ name, amount }: { name?: string; amount?: string }) {
+  const t = useShopT();
+  const { price } = useShopFormats();
   return (
-    <div className={"my-6 bg-[var(--color-field)] p-7"}>
+    <div className={"shop-soft-panel my-6 p-6"}>
       <div className={"flex justify-between gap-2 text-[var(--color-text-secondary)]"}>
         <span>{name}</span>
-        <span>{formatAmount(amount)}元</span>
+        <span>{price(amount)}</span>
       </div>
-      <div className={"text-primary mt-5 text-2xl"}>总计：{formatAmount(amount)}元</div>
+      <div className={"text-primary shop-price mt-4 text-2xl"}>
+        {t("shop.selectedTotal")}
+        {price(amount)}
+      </div>
     </div>
   );
 }
@@ -128,6 +165,7 @@ function AddToCartButton({
   name: string;
   sku: ProductSku;
 }) {
+  const t = useShopT();
   const router = useRouter();
   const { addToCart } = useCart();
   const [isPending, startTransition] = useTransition();
@@ -157,18 +195,20 @@ function AddToCartButton({
             router.push(`/cart/success/${encodeURIComponent(name)}`);
           } catch (e) {
             if (e instanceof Error) {
-              popup.alert(e.message);
+              popup.alert(localizeShopError(t, e.message));
             }
           }
         });
       }}
     >
-      {sku.stocks > 0 ? "加入购物车" : "该规格暂时缺货"}
+      {sku.stocks > 0 ? t("shop.addCart") : t("shop.skuOut")}
     </Button>
   );
 }
 
 function FavoriteButton({ sku }: { sku: ProductSku }) {
+  const t = useShopT();
+  const { price: _unusedPrice } = useShopFormats();
   const { product } = useProduct();
   const userId = useUserInfo()?.id;
   const hasLogin = !!userId;
@@ -221,27 +261,28 @@ function FavoriteButton({ sku }: { sku: ProductSku }) {
     >
       {liked ? (
         <>
-          <SolidHeartIcon className={"mr-1 w-5.5 text-[var(--color-error)]"} />
+          <SolidHeartIcon className={"me-1 w-5.5 text-[var(--color-error)]"} />
           {animate && (
             <SolidHeartIcon
-              className={clsx("mr-1 w-[60] text-[var(--color-error)]", styles.animation)}
+              className={clsx("me-1 w-[60] text-[var(--color-error)]", styles.animation)}
             />
           )}
         </>
       ) : (
-        <HeartIcon className={"mr-1 w-5.5"} />
+        <HeartIcon className={"me-1 w-5.5"} />
       )}
-      喜欢
+      {t("shop.like")}
     </Button>
   );
 }
 
 function ServiceGuarantee() {
+  const t = useShopT();
   return (
     <div className={"mt-5 mb-2.5 flex flex-wrap gap-4"}>
-      {["7天无理由退货", "7天价格保护"].map((item) => (
+      {[t("shop.return7"), t("shop.priceProtection")].map((item) => (
         <div key={item} className={"flex items-center text-[var(--color-text-secondary)]"}>
-          <CheckCircleIcon className={"mr-1 w-6"} />
+          <CheckCircleIcon className={"me-1 w-6"} />
           {item}
         </div>
       ))}

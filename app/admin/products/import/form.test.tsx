@@ -16,6 +16,13 @@ vi.mock("../thumbnail", () => ({ default: () => null }));
 
 it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修改后保存", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const source = "mi:25526";
@@ -74,11 +81,16 @@ it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修�
       "https://cdn.cnbj1.fds.api.mi-img.com/test.jpg",
     );
     expect(host.textContent).toContain("销售规格 · 1 个组合");
-    act(() => {
-      const select = host.querySelector("select")!;
-      select.value = "3";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
+    await act(async () => {
+      host
+        .querySelector(".ant-select-selector")!
+        .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
+    const option = [...document.querySelectorAll<HTMLElement>(".ant-cascader-menu-item")].find(
+      (item) => item.textContent === "测试分类",
+    );
+    expect(option).toBeDefined();
+    await act(async () => option!.click());
     set(name, "审核后的名称");
     await submit();
     expect(importCatalogDraft).toHaveBeenCalledWith(
@@ -98,3 +110,10 @@ it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修�
     vi.unstubAllGlobals();
   }
 });
+
+vi.mock("next-intl", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next-intl")>()),
+  useLocale: () => "zh-CN",
+}));
+
+vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "light" }));

@@ -1,0 +1,113 @@
+.ToolBar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 40px;
+  flex: 0 0 40px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  padding: 0 8px;
+  background-color: var(--editor-subtle);
+  color: var(--editor-text);
+  box-shadow: 0 1px 0 var(--editor-border);
+  z-index: 2;
+}
+
+.btn {
+  color: var(--editor-text);
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.small {
+    transform: scale(0.8);
+  }
+
+  &:hover {
+    color: var(--editor-action) !important;
+    background-color: var(--editor-active);
+  }
+
+  :global(&.ant-btn-text:disabled) {
+    color: var(--editor-text) !important;
+    opacity: 0.5;
+  }
+}
+
+.input {
+  width: 75px;
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--editor-text);
+
+  &:focus-within,
+  &:hover {
+    background-color: var(--editor-active);
+  }
+
+  :global(.ant-input-number-input) {
+    color: var(--editor-text);
+  }
+
+  :global(.ant-input-number-suffix) {
+    padding-inline-end: 0;
+  }
+}
+
+.alignIcon {
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 4px;
+}
+
+.caretDownIcon {
+  color: var(--editor-muted);
+  font-size: 12px;
+}
+
+.fontFamilyLabel {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 18vw;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.fontFamilyName,
+.fontFamilyVariant {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fontFamilyName {
+  max-width: 10vw;
+}
+
+.fontFamilyVariant {
+  margin-inline-start: 4px;
+  font-size: 12px;
+  font-weight: normal;
+  max-width: 6vw;
+}
+
+.fontFamilyCaret {
+  flex: 0 0 auto;
+  color: var(--editor-muted);
+  font-size: 12px;
+}
+
+.textEnabledCaret {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  top: 0;
+  right: 0;
+  background: var(--color-primary);
+  border-radius: 50%;
+}

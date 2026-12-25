@@ -1,0 +1,278 @@
+/* MiPOD admin semantic tokens. Inherited by Ant Design portals and editor chrome. */
+:root {
+  --pod-admin-brand: #ff6700;
+  --pod-admin-action: #be4900;
+  --pod-admin-action-hover: #a33e00;
+  --pod-admin-action-text: #ae4200;
+  --pod-admin-active: #fff7ed;
+  --pod-admin-active-hover: #ffedd5;
+  --pod-admin-workspace: #f6f7f9;
+  --pod-admin-surface: #fff;
+  --pod-admin-border: #e5e5e5;
+  --pod-admin-control-border: #878787;
+  --pod-admin-text: #333;
+  --pod-admin-muted: #616161;
+  --pod-admin-secondary: #757575;
+  --pod-admin-focus: #b54700;
+  --pod-admin-danger: #b42318;
+  --pod-admin-warning: #8a4b00;
+  --pod-admin-subtle: #fafafa;
+  --pod-admin-hover: #f5f5f5;
+  --pod-admin-header-accent: #fff7ed;
+  --pod-admin-header-border: #ffedd5;
+  --pod-admin-canvas-workspace: #e7e9ec;
+  --pod-admin-editor-subtle: #f6f7f9;
+  --pod-admin-highlight-border: #e8b895;
+  color-scheme: light;
+  --pod-admin-radius: 0.8rem;
+  --pod-admin-card-radius: 1.2rem;
+  --pod-admin-header-radius: 1.6rem;
+  --pod-admin-header-height: 6.4rem;
+  --pod-admin-sidebar-width: 200px;
+  --color-primary: var(--pod-admin-action);
+  color: var(--pod-admin-text);
+  background: var(--pod-admin-workspace);
+}
+
+[data-pod-admin-theme="dark"] {
+  color-scheme: dark;
+  --pod-admin-action-text: #ffb47d;
+  --pod-admin-active: #37291e;
+  --pod-admin-active-hover: #473123;
+  --pod-admin-workspace: #17191d;
+  --pod-admin-surface: #24272d;
+  --pod-admin-border: #434851;
+  --pod-admin-control-border: #858a94;
+  --pod-admin-text: #e9e9eb;
+  --pod-admin-muted: #c4c5cb;
+  --pod-admin-secondary: #b0b1b9;
+  --pod-admin-focus: #ffb47d;
+  --pod-admin-danger: #ffaaa6;
+  --pod-admin-warning: #ffcc80;
+  --pod-admin-subtle: #2c3037;
+  --pod-admin-hover: #30343b;
+  --pod-admin-header-accent: #32291f;
+  --pod-admin-header-border: #594330;
+  --pod-admin-highlight-border: #a66b44;
+  --pod-admin-canvas-workspace: #17191d;
+  --pod-admin-editor-subtle: #202329;
+}
+
+.pod-admin-shell,
+[data-admin-layout].pod-admin-shell,
+.pod-admin-signin {
+  color: var(--pod-admin-text);
+  background: var(--pod-admin-workspace);
+}
+
+.pod-appearance {
+  position: relative;
+}
+.pod-appearance-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0;
+  color: var(--pod-admin-muted);
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--pod-admin-radius);
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+.pod-appearance-switch:hover {
+  color: var(--pod-admin-action-text);
+  background-color: var(--pod-admin-active);
+}
+.pod-appearance-switch:focus-visible,
+.pod-appearance-panel :focus-visible {
+  outline: 2px solid var(--pod-admin-focus);
+  outline-offset: 2px;
+}
+.pod-appearance-panel {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  min-width: 19rem;
+  padding: 1.2rem;
+  color: var(--pod-admin-text);
+  background: var(--pod-admin-surface);
+  border: 1px solid var(--pod-admin-border);
+  border-radius: var(--pod-admin-radius);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 16%);
+}
+.pod-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.pod-appearance-row input {
+  appearance: none;
+  width: 3.6rem;
+  height: 2rem;
+  flex-shrink: 0;
+  background: var(--pod-admin-control-border);
+  border-radius: 2rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+.pod-appearance-row input::before {
+  content: "";
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.pod-appearance-row input:checked {
+  background: var(--pod-admin-action);
+}
+.pod-appearance-row input:checked::before {
+  transform: translateX(1.6rem);
+}
+.pod-appearance-options {
+  display: flex;
+  gap: 0.6rem;
+  border: 0;
+  padding: 1rem 0 0;
+  margin: 0;
+}
+.pod-appearance-option {
+  display: flex;
+  position: relative;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  border: 1px solid var(--pod-admin-border);
+  border-radius: 0.6rem;
+  cursor: pointer;
+  font-size: 1.3rem;
+}
+.pod-appearance-option input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  cursor: pointer;
+}
+.pod-appearance-option:has(input:checked) {
+  color: var(--pod-admin-action-text);
+  background: var(--pod-admin-active);
+  border-color: var(--pod-admin-action-text);
+}
+.pod-appearance-option:has(input:focus-visible) {
+  outline: 2px solid var(--pod-admin-focus);
+  outline-offset: 2px;
+}
+/* The shared shell has intentionally neutral defaults. Its public structural
+   hooks allow POD to theme it without modifying or forking the package. */
+.pod-admin-shell [data-admin-header],
+.pod-admin-shell [data-admin-footer],
+.pod-admin-shell [data-admin-frame] > aside {
+  background: var(--pod-admin-surface);
+  color: var(--pod-admin-muted);
+  border-color: var(--pod-admin-border);
+}
+.pod-admin-shell [data-admin-footer] p,
+.pod-admin-shell [data-admin-frame] > aside p {
+  color: var(--pod-admin-secondary);
+}
+.pod-admin-shell nav[aria-label="后台模块"] :is(a, button) {
+  color: var(--pod-admin-muted);
+  transition: none;
+}
+.pod-admin-shell nav[aria-label="后台模块"] :is(a, button):hover {
+  background: var(--pod-admin-hover);
+  color: var(--pod-admin-text);
+}
+.pod-admin-shell nav[aria-label="后台模块"] :is([aria-current="page"], [data-current="true"]) {
+  background: var(--pod-admin-active);
+  color: var(--pod-admin-action-text);
+}
+.pod-admin-shell nav[aria-label="后台模块"] [aria-current="page"]:hover {
+  background: var(--pod-admin-active-hover);
+}
+.pod-admin-shell nav div {
+  border-color: var(--pod-admin-border);
+}
+.pod-admin-shell > a:focus-visible {
+  color: var(--pod-admin-action-text);
+  background: var(--pod-admin-surface);
+}
+
+.pod-admin-shell {
+  min-height: 100vh;
+}
+
+.pod-admin-legacy-main {
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: var(--pod-admin-sidebar-width);
+  padding-top: var(--pod-admin-header-height);
+}
+
+.pod-admin-shell :where(button, a, input, select, textarea, [tabindex]):focus-visible,
+.pod-admin-signin :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--pod-admin-focus);
+  outline-offset: 3px;
+}
+
+.pod-admin-shell .skip-link {
+  color: var(--pod-admin-action-text);
+  border-color: var(--pod-admin-focus);
+}
+
+.pod-admin-shell a.pod-admin-link,
+.pod-admin-signin a.pod-admin-link {
+  color: var(--pod-admin-action-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Content areas should remain scrollable at desktop's narrower widths,
+   rather than forcing action bars or table cells out of the page. */
+.pod-admin-shell .pod-admin-table {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+  .pod-admin-shell {
+    --pod-admin-sidebar-width: 200px;
+  }
+}
+
+/* Campaign detail's established fullscreen editing layout remains independent. */
+.pod-admin-legacy-header {
+  z-index: 10;
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: var(--pod-admin-header-height);
+  background: var(--pod-admin-surface);
+  border-bottom: 1px solid var(--pod-admin-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 0 2.8rem;
+}
+
+[data-pod-admin-theme="dark"] .ant-btn-primary.ant-btn-background-ghost {
+  color: var(--pod-admin-action-text);
+  border-color: var(--pod-admin-action-text);
+}
+[data-pod-admin-theme="dark"] .ant-btn-primary.ant-btn-background-ghost:hover {
+  color: #ffcb9e;
+  border-color: #ffcb9e;
+}

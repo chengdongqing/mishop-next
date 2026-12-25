@@ -10,7 +10,7 @@ export function productQuery(params: Query) {
     request: {
       categoryId: subCategoryId ?? categoryId,
       labelId: positiveNumber(params.labelId),
-      keyword: first(params.q),
+      keyword: first(params.q)?.trim().slice(0, 100),
       onlyAvailable: first(params.onlyAvailable) === "1",
       orderBy: Object.values(ProductOrderBy).find((value) => value === first(params.orderBy)),
       page: pageNumber(params.page, size),

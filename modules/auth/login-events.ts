@@ -21,14 +21,14 @@ export function loginMetadata(request: Request, timezone: unknown) {
 }
 export async function recordSuccessfulLogin(
   userId: number,
-  method: "password" | "sms",
-  request: Request,
-  timezone: unknown,
+  method: "password" | "sms" | "email" | "github" | "google" | "wechat" | "alipay",
+  request?: Request,
+  timezone?: unknown,
 ) {
   try {
     await getDatabase()
       .insert(customerLoginEvents)
-      .values({ userId, method, ...loginMetadata(request, timezone) });
+      .values({ userId, method, ...(request ? loginMetadata(request, timezone) : {}) });
   } catch {
     console.warn("登录审计写入失败，请检查数据库迁移");
   }

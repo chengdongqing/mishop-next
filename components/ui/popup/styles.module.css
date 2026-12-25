@@ -76,7 +76,7 @@
   left: 50%;
   transform: translate3d(-50%, -50%, 0);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  background-color: #fff;
+  background-color: var(--color-bg);
   border-radius: 2px;
   width: 750px;
   animation: open1 0.5s forwards;
@@ -85,7 +85,7 @@
 .header {
   height: 60px;
   padding: 0 20px;
-  background-color: #f5f5f5;
+  background-color: var(--color-bg-secondary);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -104,7 +104,7 @@
   .title {
     font-size: 18px;
     font-weight: 400;
-    color: #424242;
+    color: var(--color-text-primary);
   }
 }
 
@@ -129,4 +129,142 @@
   border-top: 1px solid var(--color-border);
   background-color: var(--color-bg-secondary);
   text-align: center;
+}
+
+/* Customer-store modal chrome only. Keep native dialog semantics and the
+   existing admin/account paths; the orange theme follows root tokens. */
+@keyframes shopPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -48%, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+@keyframes shopPanelOut {
+  from {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-50%, -48%, 0) scale(0.985);
+  }
+}
+.shopPopup {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+.shopPopup.closing {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in;
+}
+.shopPopup .container {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 72px rgb(0 0 0 / 22%);
+  animation: shopPanelIn 180ms ease-out forwards;
+}
+.shopPopup.closing .container {
+  animation: shopPanelOut 180ms ease-in forwards;
+}
+.shopPopup .header {
+  height: auto;
+  min-height: 60px;
+  padding: 16px 24px;
+  gap: 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--color-border);
+}
+.shopPopup .header .title {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.shopPopup .header > button {
+  flex: 0 0 auto;
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+}
+.shopPopup .header > button:not(:disabled):hover {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+.shopPopup .header > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.shopPopup .header.headless {
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  inset-inline-end: 12px;
+  inset-inline-start: auto;
+  top: 12px;
+  border: 0;
+}
+.shopPopup .body {
+  padding: 24px;
+  color: var(--color-text-primary);
+  line-height: 1.6;
+}
+.shopPopup .body .message,
+.shopPopup .body .message.confirm {
+  margin: 8px 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.shopPopup.shopHeadless .body {
+  padding: 32px 24px 18px;
+}
+.shopPopup .footer {
+  padding: 16px 24px 20px;
+  background: transparent;
+  text-align: end;
+}
+.shopPopup.shopHeadless .footer {
+  border-top: 0;
+  padding-top: 4px;
+  text-align: center;
+}
+.shopActions {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 10px;
+}
+.shopHeadless .shopActions {
+  justify-content: center;
+}
+.shopActions > button {
+  min-width: 104px;
+  width: auto;
+  max-width: 100%;
+  min-height: 42px;
+  height: auto;
+  padding-block: 10px;
+  padding-inline: 20px;
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shopPopup,
+  .shopPopup.closing {
+    animation: none;
+    opacity: 1;
+  }
+  .shopPopup .container,
+  .shopPopup.closing .container {
+    animation: none;
+    transform: translate3d(-50%, -50%, 0);
+    opacity: 1;
+  }
 }

@@ -1,3 +1,4 @@
+import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { z } from "zod";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
@@ -40,7 +41,7 @@ async function saveDraft(data: z.infer<typeof draft> | Imported): Promise<Result
   const imported = "importSource" in data ? data : null;
   const variants = imported?.variants ?? [];
   try {
-    return await getDatabase().transaction(async (tx) => {
+    const committed = await getDatabase().transaction(async (tx) => {
       const [grant] = await tx
         .select({
           read: adminReaders.canReadCatalog,
@@ -109,6 +110,8 @@ async function saveDraft(data: z.infer<typeof draft> | Imported): Promise<Result
       });
       return Result.ok(row.id);
     });
+    if (committed.ok) await invalidateCatalogSearch();
+    return committed;
   } catch {
     return Result.fail("创建失败，请核对商品名或访问标识是否重复");
   }

@@ -1,10 +1,13 @@
 "use client";
+import { useLocale } from "next-intl";
+import { localizeDefaultLayoutName } from "@/i18n/shop/default-layout";
+import { useShopT } from "@/i18n/shop/client";
 
 import { productQuery } from "@/modules/products/query";
 import Checkbox from "@/components/ui/checkbox";
 
 import { ProductOrderBy } from "@/enums/product";
-import { ProductCategory, ProductLabel } from "@/types/product";
+import type { SearchFacet } from "@/modules/products/read";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Key, use } from "react";
 import FilterBar from "./filter-bar";
@@ -13,10 +16,15 @@ import Sorter from "./sorter";
 export default function FilterGroup({
   filtersPromise,
 }: {
-  filtersPromise: Promise<
-    [ProductCategory[], ProductCategory[], Omit<ProductLabel, "categoryId">[]]
-  >;
+  filtersPromise: Promise<[SearchFacet[], SearchFacet[], SearchFacet[]]>;
 }) {
+  const t = useShopT(),
+    locale = useLocale();
+  const displayCategories = (items: SearchFacet[]) =>
+    items.map((item) => ({
+      ...item,
+      name: localizeDefaultLayoutName("category", item.id, item.name, locale),
+    }));
   const [categories, subCategories, labels] = use(filtersPromise);
 
   const pathname = usePathname();
@@ -25,8 +33,9 @@ export default function FilterGroup({
   const {
     categoryId,
     subCategoryId,
-    request: { labelId, orderBy, onlyAvailable },
+    request: { labelId, orderBy, onlyAvailable, keyword },
   } = productQuery({
+    q: searchParams.get("q") ?? undefined,
     categoryId: searchParams.get("categoryId") ?? undefined,
     subCategoryId: searchParams.get("subCategoryId") ?? undefined,
     labelId: searchParams.get("labelId") ?? undefined,
@@ -54,19 +63,19 @@ export default function FilterGroup({
 
   return (
     <>
-      <div className={"w-primary py-4.5"}>
+      <div className={"w-primary shop-panel my-3 px-5 py-3"}>
         <FilterBar
-          label={"分类"}
-          options={categories}
+          label={t("shop.category")}
+          options={displayCategories(categories)}
           value={categoryId}
           onChange={(id) => handleSearch("categoryId", id)}
         />
         {subCategories.length > 0 && (
           <>
-            <div className={"w-full border-b-1 border-[#ededed]"} />
+            <div className={"w-full border-b-1 border-[var(--color-border)]"} />
             <FilterBar
-              label={"子分类"}
-              options={subCategories}
+              label={t("shop.subcategory")}
+              options={displayCategories(subCategories)}
               value={subCategoryId}
               onChange={(id) => handleSearch("subCategoryId", id)}
             />
@@ -74,9 +83,9 @@ export default function FilterGroup({
         )}
         {labels.length > 0 && (
           <>
-            <div className={"w-full border-b-1 border-[#ededed]"} />
+            <div className={"w-full border-b-1 border-[var(--color-border)]"} />
             <FilterBar
-              label={"标签"}
+              label={t("shop.tag")}
               options={labels}
               value={labelId}
               onChange={(id) => handleSearch("labelId", id)}
@@ -85,18 +94,28 @@ export default function FilterGroup({
         )}
       </div>
       <div className={"bg-primary py-5"}>
-        <div className={"w-primary flex justify-between pt-5 pb-2"}>
+        <div
+          className={
+            "w-primary shop-panel flex flex-wrap items-center justify-between gap-4 px-4 py-3"
+          }
+        >
           <Sorter
+            hasKeyword={!!keyword}
             value={orderBy}
             onChange={(value) =>
-              handleSearch("orderBy", value === ProductOrderBy.NEWEST ? undefined : value)
+              handleSearch(
+                "orderBy",
+                value === (keyword ? ProductOrderBy.RELEVANCE : ProductOrderBy.NEWEST)
+                  ? undefined
+                  : value,
+              )
             }
           />
           <Checkbox
             checked={onlyAvailable}
             onChange={(value) => handleSearch("onlyAvailable", value ? 1 : 0)}
           >
-            仅看有货
+            {t("shop.inStockOnly")}
           </Checkbox>
         </div>
       </div>

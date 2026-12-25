@@ -21,9 +21,15 @@ export function quantityError(quantity: number, sku: { stocks: number; limits: n
 }
 
 export const cartPrice = z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/);
+export const lineKey = z
+  .string()
+  .regex(/^(?:|[a-f0-9]{64})$/)
+  .default("");
 export const checkoutInput = z
   .array(
-    cartInput.pick({ skuId: true, quantity: true }).extend({ id: positiveId, price: cartPrice }),
+    cartInput
+      .pick({ skuId: true, quantity: true })
+      .extend({ id: positiveId, price: cartPrice, lineKey: lineKey.optional() }),
   )
   .min(1);
 export type CheckoutLine = z.infer<typeof checkoutInput>[number];
@@ -36,6 +42,7 @@ export function matchesCheckout(current: CheckoutLine[], expected: CheckoutLine[
       const previous = byId.get(item.id);
       return (
         previous?.skuId === item.skuId &&
+        (previous.lineKey ?? "") === (item.lineKey ?? "") &&
         previous.quantity === item.quantity &&
         new Decimal(item.price).eq(previous.price)
       );
@@ -43,3 +50,10 @@ export function matchesCheckout(current: CheckoutLine[], expected: CheckoutLine[
   );
 }
 export class CartError extends Error {}
+
+/** Sum across rows sharing a SKU, not across personalization identities. */
+export function skuQuantities<T extends { skuId: number; quantity: number }>(lines: T[]) {
+  const counts = new Map<number, number>();
+  for (const line of lines) counts.set(line.skuId, (counts.get(line.skuId) ?? 0) + line.quantity);
+  return counts;
+}

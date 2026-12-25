@@ -33,6 +33,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.local.example
 
 # vercel
 .vercel
@@ -47,3 +48,6 @@ yarn-error.log*
 
 # User-provided local product snapshots
 /.mishop-import-snapshots.json
+
+# Operator-provisioned POD product media (do not commit user assets)
+/public/pod-plugin-assets/

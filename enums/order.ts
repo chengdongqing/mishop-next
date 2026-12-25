@@ -8,6 +8,7 @@ export enum OrderStatus {
   PENDING_DELIVERY = "pending_delivery", // 待收货
   COMPLETED = "completed", // 已完成
   CANCELED = "canceled", // 已取消
+  REFUNDED = "refunded", // 已退款
 }
 
 /**
@@ -26,6 +27,7 @@ export const OrderStatusMap: Record<OrderStatus, string> = {
   [OrderStatus.PENDING_DELIVERY]: "待收货",
   [OrderStatus.COMPLETED]: "已完成",
   [OrderStatus.CANCELED]: "已取消",
+  [OrderStatus.REFUNDED]: "已退款",
 };
 
 export const PaymentMethodMap: Record<PaymentMethod, string> = {

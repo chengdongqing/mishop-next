@@ -4,7 +4,12 @@ import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "@/lib/schema";
 import { getDatabase } from "@/infrastructure/database";
 import { temporaryTables } from "@/tests/temporary-tables";
-import { requestAfterSale, changeAfterSale, adminAfterSales } from "./service";
+import {
+  requestAfterSale,
+  requestAdminAfterSale,
+  changeAfterSale,
+  adminAfterSales,
+} from "./service";
 import { fulfillOrder } from "@/modules/admin/fulfillment";
 const mock = vi.hoisted(() => ({ actor: 3 }));
 vi.mock("@/modules/auth/session", () => ({ currentUserId: async () => mock.actor }));
@@ -97,6 +102,33 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(result.current).toBe(1);
       expect(result.rows[0].request.id).toBe(second.data);
       expect(result.events[second.data]?.length).toBe(4);
+      // A customer or read-only operator cannot create an admin request.
+      mock.actor = 4;
+      expect((await requestAdminAfterSale({ orderId: 3, reason: "无权限" })).ok).toBe(false);
+      mock.actor = 7;
+      expect((await requestAdminAfterSale({ orderId: 3, reason: "无订单查看权限" })).ok).toBe(
+        false,
+      );
+      await client.query("UPDATE admin_readers SET can_read_orders=1 WHERE user_id=7");
+      const adminRequest = await requestAdminAfterSale({ orderId: 3, reason: "示例售后" });
+      expect(adminRequest.ok).toBe(true);
+      if (!adminRequest.ok) throw Error(adminRequest.error);
+      expect((await requestAdminAfterSale({ orderId: 3, reason: "重复申请" })).ok).toBe(false);
+      const scoped = await adminAfterSales(1, { keyword: "", orderId: 3 });
+      expect(scoped.total).toBe(1);
+      expect(scoped.rows[0].request).toMatchObject({
+        userId: 4,
+        amount: "789.00",
+        kind: "return_refund",
+        state: "requested",
+      });
+      expect(scoped.events[adminRequest.data]?.[0]).toMatchObject({
+        actorType: "admin",
+        actorId: 7,
+        next: "requested",
+      });
+      const unchanged = await db.select().from(schema.orders);
+      expect(unchanged.find((x) => x.id === 3)?.status).toBe("completed");
     } finally {
       await client.end();
     }

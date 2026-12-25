@@ -1,3 +1,4 @@
+import { getAdminT } from "@/i18n/admin/server";
 import { readAdministrators } from "@/modules/admin/administrators";
 import type { Query } from "@/lib/query";
 import { parseAdministratorView } from "./query";
@@ -12,6 +13,7 @@ export default async function AdministratorsPage({
 }: {
   searchParams: Promise<Query>;
 }) {
+  const t = await getAdminT();
   const { page, view } = parseAdministratorView(await searchParams);
   const { roles, rows, actorId, events, total, current, size } = await readAdministrators(
     page,
@@ -21,23 +23,21 @@ export default async function AdministratorsPage({
     data
       ? permissions
           .filter((p) => data[p.key])
-          .map((p) => p.label)
-          .join("、") || "无业务权限"
-      : "无后台权限";
+          .map((p) => t(`permission.${p.key}`))
+          .join("、") || t("system.none")
+      : t("system.noAdmin");
   return (
     <div className="space-y-6">
-      <header className="rounded-2xl border border-orange-100 bg-gradient-to-br from-white to-orange-50 p-6">
+      <header className="rounded-2xl border admin-page-hero p-6">
         <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-          系统管理
+          {t("nav.system")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">管理员与权限</h1>
-        <p className="mt-2 text-sm text-neutral-600">
-          按岗位分配后台操作能力，保留授权变更记录；系统所有者受保护。
-        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("system.admins")}</h1>
+        <p className="mt-2 text-sm text-neutral-600">{t("system.intro")}</p>
       </header>
       <AdministratorManager
         roles={roles}
-        rows={rows.map((r) => ({ ...r, name: r.name || "未设置昵称" }))}
+        rows={rows.map((r) => ({ ...r, name: r.name || t("system.unnamed") }))}
         actorId={actorId}
         total={total}
         current={current}
@@ -45,15 +45,15 @@ export default async function AdministratorsPage({
         view={view}
       />
       <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">最近权限变更</h2>
+        <h2 className="text-lg font-semibold">{t("system.recent")}</h2>
         {!events.length ? (
-          <p className="py-5 text-sm text-neutral-500">暂无权限变更记录。</p>
+          <p className="py-5 text-sm text-neutral-500">{t("system.emptyAudit")}</p>
         ) : (
           <div className="divide-y divide-neutral-100">
             {events.map((e) => (
               <div key={e.id} className="py-4 text-sm">
                 <p className="font-medium">
-                  管理员 #{e.actorId} → 账号 #{e.targetId}
+                  {t("system.auditActor", { actor: e.actorId, target: e.targetId })}
                 </p>
                 <p className="mt-1 text-neutral-600">
                   {labels(e.beforeData)} → {labels(e.afterData)}

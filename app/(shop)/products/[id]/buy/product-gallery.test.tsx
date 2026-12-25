@@ -5,6 +5,8 @@ import { expect, it, vi, beforeEach, afterEach } from "vite-plus/test";
 import { containedImage, zoomAt } from "./gallery-zoom";
 import ProductGallery from "./product-gallery";
 
+vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
+
 vi.mock("@/contexts/product-context", () => ({
   useProduct: () => ({ product: { name: "测试手机" } }),
 }));
@@ -98,6 +100,12 @@ it("直连原图，鼠标与留白、离开、触摸、切换规格和破图恢�
 });
 it("键盘切换、方向键平移和退出，多图轮播不残留上一张的放大状态", async () => {
   await render(["/a.jpg", "/b.jpg"]);
+  const next = host.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')!;
+  expect(next.querySelector("svg")).not.toBeNull();
+  expect(next.style.background).toBe("");
+  expect(host.querySelector('button[aria-label="查看图片 1"]')?.getAttribute("aria-pressed")).toBe(
+    "true",
+  );
   const key = (key: string) =>
     act(() => {
       control().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));

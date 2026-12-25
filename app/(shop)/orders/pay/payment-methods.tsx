@@ -1,131 +1,351 @@
 "use client";
 
-import popup from "@/components/ui/popup";
-import { PaymentMethod } from "@/enums/order";
-import Image from "next/image";
+import "@ant-design/v5-patch-for-react-19";
+import { Alert, ConfigProvider, Modal, QRCode, theme } from "antd";
+import zhCN from "antd/locale/zh_CN";
+import zhTW from "antd/locale/zh_TW";
+import enUS from "antd/locale/en_US";
+import arEG from "antd/locale/ar_EG";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { useLocale } from "next-intl";
+import { localeDirection, parseLocale } from "@/i18n/locales";
+import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
+import { useShopT } from "@/i18n/shop/client";
+import {
+  checkOrderPayment,
+  startOrderPayment,
+  simulateLocalOrderPayment,
+} from "@/services/payments";
+import type { PaymentPresentation, PaymentProvider } from "@/modules/payments/protocol";
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useRef } from "react";
-import { io } from "socket.io-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Button from "@/components/ui/button";
 
-export default function PaymentMethods({ id }: { id: string }) {
-  const router = useRouter();
-  const popupCloseFn = useRef<() => void | null>(null);
+const supportedProviders: readonly PaymentProvider[] = ["wechat_pay", "alipay"];
 
+export default function PaymentMethods({
+  id,
+  providers,
+  simulationEnabled = false,
+}: {
+  id: number;
+  providers: PaymentProvider[];
+  simulationEnabled?: boolean;
+}) {
+  const t = useShopT(),
+    router = useRouter();
+  const locale = parseLocale(useLocale());
+  const dark = useResolvedAdminAppearance() === "dark";
+  const [dialogProvider, setDialogProvider] = useState<PaymentProvider | null>(null);
+  const [attemptProvider, setAttemptProvider] = useState<PaymentProvider | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [expiredCode, setExpiredCode] = useState<string | null>(null);
+  const [presentation, setPresentation] = useState<{
+    provider: PaymentProvider;
+    value: PaymentPresentation;
+    expiresAt: string;
+  } | null>(null);
+  const checking = useRef(false),
+    starting = useRef(false);
+  const refresh = useCallback(async () => {
+    if (checking.current) return;
+    checking.current = true;
+    try {
+      const result = await checkOrderPayment(id);
+      if (!result.ok) {
+        setNotice(t("shop.paymentCheckLater"));
+        return;
+      }
+      if (
+        result.data.status === "paid" ||
+        (simulationEnabled && result.data.status === "simulated")
+      ) {
+        setProcessing(false);
+        router.replace("/orders/pay/success/" + id);
+      } else if (result.data.status === "closed") {
+        setProcessing(false);
+        setPresentation(null);
+        router.replace("/orders/" + id);
+      } else if (result.data.status === "review") {
+        setProcessing(false);
+        setPresentation(null);
+        setNotice(t("shop.paymentReview"));
+      } else if (result.data.status === "unavailable") {
+        setProcessing(false);
+        setNotice(t("shop.paymentUnavailable"));
+      } else setNotice(t("shop.paymentWaiting"));
+    } catch {
+      setNotice(t("shop.paymentCheckLater"));
+    } finally {
+      checking.current = false;
+    }
+  }, [id, router, simulationEnabled, t]);
   useEffect(() => {
-    const socket = io("http://localhost:3001");
-    socket.emit("join", id);
+    if (!processing) return;
+    const interval = window.setInterval(() => {
+      void refresh();
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [processing, refresh]);
 
-    socket.on("paid", () => {
-      popupCloseFn.current?.();
-      router.replace("/orders/pay/success/" + id);
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [id, router]);
-
-  function requestPay(option: PaymentOption) {
-    popupCloseFn.current = popup.open({
-      title: `${option.label}支付`,
-      width: 370,
-      footer: null,
-      content: (
-        <div className={"text-center"}>
-          <Image
-            src={
-              "https://i.huodong.mi.com/qrcode/wxget?code=weixin%3A%2F%2Fwxpay%2Fbizpayurl%3Fpr%3D3X3F5Efzz&key=3361d67c9d7664f3a5749925c9ce1c25"
-            }
-            alt={"qrcode"}
-            width={300}
-            height={300}
-            unoptimized
-            className={"mx-auto h-[300] w-[300]"}
-          />
-          <div className={"mt-2.5"}>
-            请使用 <span className={"text-primary"}>{option.label}</span> 扫一扫
-            <br />
-            二维码完成支付
-          </div>
-        </div>
-      ),
-    });
-
-    // 模拟通知回调
-    setTimeout(() => {
-      startTransition(async () => {
-        await fetch(`/api/notify/${option.slug}?out_trade_no=${id}`, {
-          method: "POST",
-        });
+  async function choose(provider: PaymentProvider) {
+    if (starting.current) return;
+    setDialogProvider(provider);
+    if (presentation?.provider === provider || (processing && attemptProvider === provider)) return;
+    if (processing || presentation) {
+      setNotice(t("shop.paymentLocked"));
+      return;
+    }
+    starting.current = true;
+    setAttemptProvider(provider);
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await startOrderPayment({ orderId: id, provider });
+      if (!result.ok) {
+        setNotice(
+          result.error === "payment_channel_locked"
+            ? t("shop.paymentLocked")
+            : result.error === "payment_unavailable" && !providers.includes(provider)
+              ? t("shop.paymentNotConfigured")
+              : t("shop.paymentUnavailable"),
+        );
+        if (
+          result.error === "payment_processing" ||
+          result.error === "payment_creation_unconfirmed" ||
+          result.error === "payment_provider_unavailable"
+        )
+          setProcessing(true);
+        return;
+      }
+      setPresentation({
+        provider,
+        value: result.data.presentation,
+        expiresAt: result.data.expiresAt,
       });
-    }, 3000);
+      setProcessing(true);
+      setNotice(t("shop.paymentWaiting"));
+    } catch {
+      setNotice(t("shop.paymentCheckLater"));
+    } finally {
+      starting.current = false;
+      setBusy(false);
+    }
   }
-
+  useEffect(() => {
+    if (!presentation || presentation.value.kind !== "qr") return;
+    const remainingMs = Math.max(0, Date.parse(presentation.expiresAt) - Date.now());
+    const timer = window.setTimeout(() => setExpiredCode(presentation.expiresAt), remainingMs);
+    return () => window.clearTimeout(timer);
+  }, [presentation]);
+  const dialogPresentation = presentation?.provider === dialogProvider ? presentation : null;
+  const liveQr = dialogPresentation?.value.kind === "qr";
+  // An unavailable code is a decorative, non-payable local QR pattern, never a payment URI.
+  const qrReady = liveQr && !!dialogPresentation && expiredCode !== dialogPresentation.expiresAt;
+  const dialogError = !!notice && notice !== t("shop.paymentWaiting");
+  const close = () => {
+    if (!starting.current) setDialogProvider(null);
+  };
+  async function simulate() {
+    if (!simulationEnabled || !dialogProvider || processing || presentation || starting.current)
+      return;
+    starting.current = true;
+    setBusy(true);
+    try {
+      const result = await simulateLocalOrderPayment({ orderId: id, provider: dialogProvider });
+      if (result.ok && result.data.status === "simulated") {
+        setDialogProvider(null);
+        router.replace("/orders/pay/success/" + id);
+      } else setNotice(t("shop.paymentSimulationFailed"));
+    } catch {
+      setNotice(t("shop.paymentSimulationFailed"));
+    } finally {
+      starting.current = false;
+      setBusy(false);
+    }
+  }
+  const retry = () => {
+    if (!dialogProvider) return;
+    if (processing || dialogPresentation) void refresh();
+    else void choose(dialogProvider);
+  };
   return (
-    <section className={"mt-[30] bg-[var(--color-bg)] p-[30_48]"}>
-      <div className={"text-lg text-[rgb(66,66,66)]"}>选择以下支付方式付款</div>
-      <div className={"border-primary my-[30] border-t-1"} />
-      <ul className={"flex gap-[14]"}>
-        {options.map((option) => (
-          <PaymentItem
-            key={option.label}
-            label={option.label}
-            iconUrl={option.iconUrl}
-            onClick={() => requestPay(option)}
-          />
+    <section className="shop-panel p-5 text-[var(--color-text-primary)] sm:p-8">
+      <h2 className="shop-section-heading">{t("shop.paymentChoose")}</h2>
+      <div className="border-primary my-5 border-t" />
+      <ul className="flex flex-wrap gap-3">
+        {supportedProviders.map((provider) => (
+          <li key={provider}>
+            <Button
+              outlined
+              className="w-auto min-w-[132px] px-6"
+              disabled={busy || ((processing || !!presentation) && attemptProvider !== provider)}
+              onClick={() => void choose(provider)}
+            >
+              {t(`order.payment.${provider}`)}
+            </Button>
+          </li>
         ))}
       </ul>
+      {!dialogProvider && processing && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <p role="status" className="text-sm text-[var(--color-text-secondary)]">
+            {notice}
+          </p>
+          <Button outlined gray size="small" className="w-auto px-4" onClick={() => void refresh()}>
+            {t("shop.paymentRefresh")}
+          </Button>
+        </div>
+      )}
+      <ConfigProvider
+        locale={locale === "zh-TW" ? zhTW : locale === "en" ? enUS : locale === "ar" ? arEG : zhCN}
+        direction={localeDirection(locale)}
+        theme={{
+          algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+          token: {
+            colorPrimary: "#be4900",
+            colorText: dark ? "#f1f1f1" : "#333",
+            colorTextSecondary: dark ? "#d4d4d4" : "#616161",
+            colorBgElevated: dark ? "#141414" : "#fff",
+            colorBorder: dark ? "#494949" : "#e0e0e0",
+            borderRadius: 8,
+            borderRadiusLG: 16,
+          },
+          components: { Modal: { titleFontSize: 18 } },
+        }}
+      >
+        <Modal
+          open={!!dialogProvider}
+          title={
+            dialogProvider
+              ? t(
+                  dialogProvider === "wechat_pay"
+                    ? "shop.wechatPaymentTitle"
+                    : "shop.alipayPaymentTitle",
+                )
+              : t("shop.paymentChoose")
+          }
+          centered
+          width={440}
+          getContainer={() =>
+            document.querySelector<HTMLElement>(".storefront:not([data-admin-layout])") ??
+            document.body
+          }
+          styles={{
+            content: {
+              border: "1px solid var(--color-border)",
+              boxShadow: "0 24px 72px rgb(0 0 0 / 22%)",
+            },
+          }}
+          closable={!busy}
+          keyboard={!busy}
+          maskClosable={!busy}
+          onCancel={close}
+          destroyOnHidden
+          focusTriggerAfterClose
+          footer={
+            <div className="flex justify-end gap-2">
+              {(processing || !!dialogPresentation) && (
+                <Button
+                  outlined
+                  gray
+                  className="w-auto px-4"
+                  disabled={busy}
+                  onClick={() => void refresh()}
+                >
+                  {t("shop.paymentRefresh")}
+                </Button>
+              )}
+              {simulationEnabled && dialogProvider && !processing && !presentation && (
+                <Button className="w-auto px-4" loading={busy} onClick={() => void simulate()}>
+                  {t("shop.paymentSimulateButton")}
+                </Button>
+              )}
+              <Button outlined gray className="w-auto px-4" disabled={busy} onClick={close}>
+                {t("shop.close")}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4 py-2 text-center">
+            {dialogPresentation?.value.kind === "redirect" ? (
+              <a
+                href={dialogPresentation.value.value}
+                className="inline-block rounded-lg bg-[var(--action-bg)] px-5 py-3 font-medium text-[var(--action-on-bg)] transition-colors hover:bg-[var(--action-hover)]"
+                rel="noreferrer"
+              >
+                {t("shop.paymentOpenCashier")}
+              </a>
+            ) : (
+              <div className="mx-auto w-fit max-w-full">
+                <div className="relative inline-block overflow-hidden rounded-lg bg-white p-3">
+                  {qrReady && dialogPresentation ? (
+                    <div role="img" aria-label={t("shop.qrCode")}>
+                      <QRCode
+                        type="svg"
+                        value={dialogPresentation.value.value}
+                        size={240}
+                        color="#111111"
+                        bgColor="#ffffff"
+                        bordered={false}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <div aria-hidden="true" className="opacity-25">
+                        <QRCode
+                          type="svg"
+                          value="MiShop preview - NOT PAYABLE"
+                          size={240}
+                          color="#111111"
+                          bgColor="#ffffff"
+                          bordered={false}
+                        />
+                      </div>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/75 p-4 text-[#333]">
+                        <span className="text-sm font-medium">
+                          {busy ? t("shop.paymentGenerating") : t("shop.paymentCodeUnavailable")}
+                        </span>
+                        <Button loading={busy} className="w-auto px-4" size="small" onClick={retry}>
+                          {!busy && (
+                            <ArrowPathIcon className="me-1.5 inline size-4" aria-hidden="true" />
+                          )}
+                          {t("shop.refreshPaymentCode")}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {qrReady && dialogProvider && (
+                  <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
+                    {t("shop.paymentScan", { method: t(`order.payment.${dialogProvider}`) })}
+                  </p>
+                )}
+              </div>
+            )}
+            {simulationEnabled && !dialogPresentation && !processing && (
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {t("shop.paymentSimulationHint")}
+              </p>
+            )}
+            {notice && (
+              <Alert
+                showIcon
+                type={dialogError ? "error" : "info"}
+                message={notice}
+                className="text-start"
+              />
+            )}
+            {(dialogPresentation || processing) && (
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                {t("shop.paymentVerifiedOnly")}
+              </p>
+            )}
+          </div>
+        </Modal>
+      </ConfigProvider>
     </section>
   );
 }
-
-function PaymentItem({
-  label,
-  iconUrl,
-  onClick,
-}: {
-  label: string;
-  iconUrl: string;
-  onClick: () => void;
-}) {
-  return (
-    <li>
-      <button
-        className={
-          "border-primary cursor-pointer border-1 duration-200 hover:border-[var(--color-primary)]"
-        }
-        onClick={onClick}
-      >
-        <Image src={iconUrl} alt={label} width={180} height={60} unoptimized />
-      </button>
-    </li>
-  );
-}
-
-interface PaymentOption {
-  method: PaymentMethod;
-  label: string;
-  slug: string;
-  iconUrl: string;
-}
-
-const options: PaymentOption[] = [
-  {
-    method: PaymentMethod.ALIPAY,
-    label: "支付宝",
-    slug: "alipay",
-    iconUrl: "https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/031f3af10e3856352b847fe480b2b2e5.png",
-  },
-  {
-    method: PaymentMethod.MI_PAY,
-    label: "小米钱包",
-    slug: "mipay",
-    iconUrl: "https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/60ca2cd19969cfbfa9a5507ab80ab620.png",
-  },
-  {
-    method: PaymentMethod.WECHAT_PAY,
-    label: "微信",
-    slug: "wechat",
-    iconUrl: "https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/4cdfb179cdce8f95c57e8d82c469d20c.png",
-  },
-];

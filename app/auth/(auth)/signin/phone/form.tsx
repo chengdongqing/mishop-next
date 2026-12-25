@@ -1,4 +1,6 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
+import { useAdminT } from "@/i18n/admin/client";
 
 import { loginDestination } from "@/modules/auth/redirect";
 import Button from "@/components/ui/button";
@@ -9,27 +11,29 @@ import popup from "@/components/ui/popup";
 import toast from "@/components/ui/toast";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { signInByCode } from "@/services/auth";
-import { sendSmsVerificationCode } from "@/services/verification-code";
+import { sendEmailVerificationCode } from "@/services/verification-code";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import Agreement from "../../agreement";
 
 export default function SignInForm() {
+  const t = useAdminT();
+  const shopT = useShopT();
   const [{ errors, success, message }, formAction, isPending] = useActionState(signInByCode, {});
-  const phone = useRef("");
+  const email = useRef("");
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
     if (success) {
-      toast.success("登录成功！");
+      toast.success(t("auth.success"));
 
       const callback = searchParams.get("callback");
       router.replace(loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
-  }, [searchParams, message, router, success]);
+  }, [searchParams, message, router, success, t]);
 
   return (
     <form
@@ -43,44 +47,42 @@ export default function SignInForm() {
     >
       <input type="hidden" name="timezone" />
       <Input
-        name={"phone"}
-        placeholder={"手机号"}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel"
+        name={"email"}
+        placeholder={t("auth.email")}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
         required
-        error={!!errors?.phone?.length}
-        aria-describedby="phone-error"
+        error={!!errors?.email?.length}
+        aria-describedby="email-error"
         onChange={(value) => {
-          phone.current = value;
+          email.current = value;
         }}
       />
-      <FormErrorTips id={"phone-error"} errors={errors?.phone} />
+      <FormErrorTips id={"email-error"} errors={errors?.email} />
       <VerificationCodeInput
+        t={shopT}
         name={"verificationCode"}
         required
         error={!!errors?.verificationCode?.length}
         aria-describedby="verification-code-error"
         onSend={async () => {
-          if (phone.current.trim()) {
-            const res = await sendSmsVerificationCode(phone.current, "login");
+          if (email.current.trim()) {
+            const res = await sendEmailVerificationCode(email.current, "login");
             if (!res.success) {
               throw new Error(res.message);
             }
           } else {
-            throw new Error("请输入手机号");
+            throw new Error(t("auth.emailRequired"));
           }
         }}
       />
       <FormErrorTips id={"verification-code-error"} errors={errors?.verificationCode} />
-      <span className={"text-xs text-[var(--color-text-secondary)]"}>
-        未注册的手机号验证后将自动创建小米账号
-      </span>
       <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>
       <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
-        登录
+        {t("auth.login")}
       </Button>
     </form>
   );

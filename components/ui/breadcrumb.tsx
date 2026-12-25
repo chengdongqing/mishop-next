@@ -1,3 +1,5 @@
+"use client";
+import { useShopT } from "@/i18n/shop/client";
 import Space from "@/components/ui/space";
 import clsx from "clsx";
 import { ReactNode, useMemo } from "react";
@@ -10,8 +12,9 @@ interface Props {
 }
 
 export default function Breadcrumb({ value, split = "/" }: Props) {
+  const t = useShopT();
   const items = useMemo(() => {
-    const items1: Item[] = [{ label: "首页", href: "/" }];
+    const items1: Item[] = [{ label: t("shopHome.breadcrumbHome"), href: "/" }];
     if (Array.isArray(value)) {
       items1.push(...value);
     } else if (typeof value === "string") {
@@ -20,7 +23,7 @@ export default function Breadcrumb({ value, split = "/" }: Props) {
       items1.push(value);
     }
     return items1;
-  }, [value]);
+  }, [value, t]);
 
   return (
     <div className={"bg-primary"}>
@@ -30,8 +33,8 @@ export default function Breadcrumb({ value, split = "/" }: Props) {
             <a
               key={item.label}
               href={item.href}
-              className={clsx("text-[#616161]", {
-                "hover:text-primary text-[#757575]": !!item.href,
+              className={clsx("text-[var(--color-text-secondary)]", {
+                "hover:text-primary text-[var(--color-text-muted)]": !!item.href,
               })}
             >
               {item.label}

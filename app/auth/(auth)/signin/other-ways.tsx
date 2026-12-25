@@ -1,35 +1,35 @@
+import { getAdminT } from "@/i18n/admin/server";
+import GoogleLogin from "./google-login";
+import GithubLogin, { OAuthError } from "./github-login";
 import Space from "@/components/ui/space";
-import { AlipayIcon, QQIcon, WeChatIcon, WeiboIcon } from "./icons";
+import ChinaLogin from "./china-login";
+import { chinaLoginConfig } from "@/modules/auth/china-oauth-config";
 
-export default function OtherWays() {
-  const iconClass = "w-[46] opacity-60 cursor-not-allowed";
+export default async function OtherWays() {
+  const t = await getAdminT();
 
   return (
     <div className={"mt-2.5"}>
       <h4 className={"text-center text-base leading-[40px] text-[var(--color-text-secondary)]"}>
-        其他方式登录
+        {t("auth.other")}
       </h4>
       <div className={"mt-2.5 flex justify-center"}>
         <Space size={24}>
-          <button
-            type="button"
-            disabled
-            aria-label="支付宝登录（暂未开放）"
-            title="支付宝登录暂未开放"
-          >
-            <AlipayIcon className={iconClass} />
-          </button>
-          <button type="button" disabled aria-label="微信登录（暂未开放）" title="微信登录暂未开放">
-            <WeChatIcon className={iconClass} />
-          </button>
-          <button type="button" disabled aria-label="QQ登录（暂未开放）" title="QQ登录暂未开放">
-            <QQIcon className={iconClass} />
-          </button>
-          <button type="button" disabled aria-label="微博登录（暂未开放）" title="微博登录暂未开放">
-            <WeiboIcon className={iconClass} />
-          </button>
+          <ChinaLogin provider="alipay" configured={Boolean(chinaLoginConfig("alipay"))} />
+          <ChinaLogin provider="wechat" configured={Boolean(chinaLoginConfig("wechat"))} />
+          <GithubLogin
+            configured={Boolean(
+              process.env.AUTH_GITHUB_ID?.trim() && process.env.AUTH_GITHUB_SECRET?.trim(),
+            )}
+          />
+          <GoogleLogin
+            configured={Boolean(
+              process.env.AUTH_GOOGLE_ID?.trim() && process.env.AUTH_GOOGLE_SECRET?.trim(),
+            )}
+          />
         </Space>
       </div>
+      <OAuthError />
     </div>
   );
 }

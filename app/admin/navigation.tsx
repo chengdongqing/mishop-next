@@ -1,49 +1,103 @@
 "use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Squares2X2Icon,
-  CubeIcon,
-  ChevronDownIcon,
-  ClipboardDocumentListIcon,
-  UserGroupIcon,
-  RectangleGroupIcon,
-  ShieldCheckIcon,
-} from "@heroicons/react/24/outline";
+  AdminNavigation as WorkspaceNavigation,
+  type NavEntry,
+} from "@/components/admin/workspace";
+import { useAdminT } from "@/i18n/admin/client";
+import type { AdminKey } from "@/i18n/admin/messages";
 
 const items = [
-  { href: "/admin", label: "运营总览", Icon: Squares2X2Icon, permission: "overview" },
-  { href: "/admin/products", label: "商品管理", Icon: CubeIcon, permission: "catalog" },
-  { href: "/admin/customers", label: "客户管理", Icon: UserGroupIcon, permission: "customers" },
+  { href: "/admin", exact: true, label: "nav.overview", icon: "overview", permission: "overview" },
+  { href: "/admin/products", label: "nav.products", icon: "product", permission: "catalog" },
+  { href: "/admin/customers", label: "nav.customers", icon: "customer", permission: "customers" },
 ] as const;
 const groups = [
   {
-    label: "订单管理",
-    Icon: ClipboardDocumentListIcon,
+    id: "customization",
+    label: "nav.customization",
+    icon: "customization",
     children: [
-      { href: "/admin/orders", label: "订单列表", permission: "orders" },
-      { href: "/admin/after-sales", label: "售后管理", permission: "fulfillment" },
+      {
+        href: "/admin/customization/customized-products",
+        label: "nav.customizedProducts",
+        permission: "catalog",
+      },
+      { href: "/admin/customization/artworks", label: "nav.artworks", permission: "catalog" },
+      {
+        id: "customization-resources",
+        label: "nav.customizationResources",
+        icon: "resources",
+        children: [
+          {
+            href: "/admin/customization/clipart-categories",
+            label: "nav.clipart",
+            permission: "catalog",
+          },
+          {
+            href: "/admin/customization/font-categories",
+            label: "nav.fontCategories",
+            permission: "catalog",
+          },
+          {
+            href: "/admin/customization/font-upload",
+            label: "nav.fontUpload",
+            permission: "catalog",
+          },
+          {
+            href: "/admin/customization/additional-options",
+            label: "nav.additionalOptions",
+            permission: "catalog",
+          },
+          {
+            href: "/admin/customization/additional-products",
+            label: "nav.additionalProducts",
+            permission: "catalog",
+          },
+          {
+            href: "/admin/customization/color-categories",
+            label: "nav.colors",
+            permission: "catalog",
+          },
+          {
+            href: "/admin/customization/multicolor-categories",
+            label: "nav.multicolor",
+            permission: "catalog",
+          },
+          { href: "/admin/customization/map-styles", label: "nav.maps", permission: "catalog" },
+        ],
+      },
     ],
   },
   {
-    label: "运营配置",
-    Icon: RectangleGroupIcon,
+    id: "orders",
+    label: "nav.orders",
+    icon: "orders",
     children: [
-      { href: "/admin/categories", label: "分类与标签", permission: "catalog" },
-      { href: "/admin/reviews", label: "评价管理", permission: "reviews" },
-      { href: "/admin/home", label: "首页管理", permission: "content" },
-      { href: "/admin/videos", label: "视频管理", permission: "videos" },
+      { href: "/admin/orders", label: "nav.orderList", permission: "orders" },
+      { href: "/admin/after-sales", label: "nav.returns", permission: "fulfillment" },
     ],
   },
   {
-    label: "系统管理",
-    Icon: ShieldCheckIcon,
+    id: "operations",
+    label: "nav.operations",
+    icon: "resources",
     children: [
-      { href: "/admin/system/admins", label: "管理员管理", permission: "system" },
-      { href: "/admin/system/roles", label: "角色管理", permission: "system" },
-      { href: "/admin/system/permissions", label: "权限清单", permission: "system" },
+      { href: "/admin/categories", label: "nav.categories", permission: "catalog" },
+      { href: "/admin/reviews", label: "nav.reviews", permission: "reviews" },
+      { href: "/admin/home", label: "nav.home", permission: "content" },
+      { href: "/admin/videos", label: "nav.videos", permission: "videos" },
+    ],
+  },
+  {
+    id: "system",
+    label: "nav.system",
+    icon: "system",
+    children: [
+      { href: "/admin/system/admins", label: "nav.admins", permission: "system" },
+      { href: "/admin/system/roles", label: "nav.roles", permission: "system" },
+      { href: "/admin/system/permissions", label: "nav.permissions", permission: "system" },
     ],
   },
 ] as const;
@@ -62,99 +116,46 @@ export default function AdminNavigation({
     videos: boolean;
   };
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname(),
+    t = useAdminT();
 
-  const active = (href: string) =>
-    pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
-  const base = "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium ";
-  const tone = (on: boolean) =>
-    on
-      ? "bg-orange-50 text-[#ae4200]"
-      : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900";
   const direct = items
-    .filter((i) => permissions?.[i.permission])
-    .map(({ href, label, Icon }) => (
-      <Link
-        key={href}
-        href={href}
-        aria-current={active(href) ? "page" : undefined}
-        className={base + tone(active(href))}
-      >
-        <Icon className="size-5" aria-hidden />
-        {label}
-      </Link>
-    ));
-  const sections = groups.map(({ label, Icon, children }, index) => {
-    const visible = children.filter((i) => permissions?.[i.permission]);
-    if (!visible.length) return null;
-    const current = visible.some((i) => active(i.href));
-    return (
-      <Group
-        key={label + pathname}
-        id={"admin-nav-" + index}
-        current={current}
-        title={label}
-        icon={<Icon className="size-5" aria-hidden />}
-        classes={base + tone(current)}
-      >
-        {visible.map(({ href, label }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active(href) ? "page" : undefined}
-            className={base + tone(active(href))}
-          >
-            {label}
-          </Link>
-        ))}
-      </Group>
-    );
-  });
-  const customer = direct.find((node) => node.key === "/admin/customers");
+    .filter((item) => permissions?.[item.permission])
+    .map((item) => ({ ...item, label: t(item.label) }));
+  type Permission = keyof NonNullable<typeof permissions>;
+  type LocalEntry =
+    | { href: string; label: AdminKey; permission: Permission }
+    | {
+        id: string;
+        label: AdminKey;
+        icon: import("@/components/admin/workspace").NavigationIcon;
+        children: readonly LocalEntry[];
+      };
+  const translate = (item: LocalEntry): NavEntry[] => {
+    if ("children" in item) {
+      const children = item.children.flatMap(translate);
+      return children.length
+        ? [{ id: item.id, label: t(item.label), icon: item.icon, children }]
+        : [];
+    }
+    return permissions?.[item.permission] ? [{ href: item.href, label: t(item.label) }] : [];
+  };
+  const sections = groups
+    .flatMap((group) => translate(group))
+    .filter((entry): entry is Extract<NavEntry, { children: NavEntry[] }> => "children" in entry);
+  const entries: NavEntry[] = [
+    ...direct.filter((item) => item.href !== "/admin/customers"),
+    ...sections.filter((section) => section.id === "customization" || section.id === "orders"),
+    ...direct.filter((item) => item.href === "/admin/customers"),
+    ...sections.filter((section) => section.id !== "orders" && section.id !== "customization"),
+  ];
   return (
-    <nav aria-label="后台模块" className="space-y-1">
-      {direct.filter((node) => node !== customer)}
-      {sections[0]}
-      {customer}
-      {sections.slice(1)}
-    </nav>
-  );
-}
-function Group({
-  current,
-  title,
-  id,
-  classes,
-  icon,
-  children,
-}: {
-  current: boolean;
-  title: string;
-  id: string;
-  classes: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  const [open, toggle] = useState(current);
-  return (
-    <div>
-      <button
-        type="button"
-        className={classes + " cursor-pointer"}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => toggle(!open)}
-      >
-        {icon}
-        {title}
-        <ChevronDownIcon
-          aria-hidden
-          className={"ml-auto size-4 transition-transform " + (open ? "rotate-180" : "")}
-        />
-      </button>
-      <div hidden={!open} id={id} className="ml-5 mt-1 space-y-1 border-l border-neutral-200 pl-3">
-        {children}
-      </div>
-    </div>
+    <WorkspaceNavigation
+      pathname={pathname}
+      entries={entries}
+      Link={Link}
+      label={t("nav.heading")}
+      heading={t("nav.workspace")}
+    />
   );
 }

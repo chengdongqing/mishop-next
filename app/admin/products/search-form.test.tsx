@@ -12,6 +12,13 @@ vi.mock("next/form", () => ({
 }));
 it("未提交的搜索输入也能一键清空，恢复全部商品", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   try {
@@ -28,3 +35,10 @@ it("未提交的搜索输入也能一键清空，恢复全部商品", async () =
     vi.unstubAllGlobals();
   }
 });
+
+vi.mock("next-intl", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next-intl")>()),
+  useLocale: () => "zh-CN",
+}));
+
+vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "light" }));

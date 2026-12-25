@@ -1,4 +1,5 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 
 import clsx from "clsx";
 import Link from "next/link";
@@ -19,6 +20,7 @@ export default function MainCard({ children }: PropsWithChildren) {
 }
 
 function PanelTab() {
+  const t = useAdminT();
   const pathname = usePathname();
   const isFirst = pathname.includes("signin");
   const searchParams = useSearchParams();
@@ -26,18 +28,11 @@ function PanelTab() {
   return (
     <div className={"relative mb-3.5 flex gap-x-5"}>
       <TabItem active={isFirst} href={`/auth/signin?${searchParams.toString()}`}>
-        登录
+        {t("auth.login")}
       </TabItem>
       <TabItem active={!isFirst} href={`/auth/signup?${searchParams.toString()}`}>
-        注册
+        {t("auth.register")}
       </TabItem>
-
-      <span
-        className={clsx(
-          "absolute bottom-0 h-1 w-[44] rounded-xs bg-[var(--color-primary)] duration-200",
-          isFirst ? "left-0 rtl:right-0" : "left-[64] rtl:right-[64]",
-        )}
-      />
     </div>
   );
 }
@@ -50,7 +45,9 @@ function TabItem({ children, href, active }: PropsWithChildren<{ href: string; a
       href={href}
       className={clsx(
         "pb-1 text-[22px] duration-200",
-        active ? "dark:text-[#ddd]" : "text-[var(--color-text-muted)]",
+        active
+          ? "dark:text-[#ddd] border-b-4 border-primary rounded-sm"
+          : "text-[var(--color-text-muted)] border-b-4 border-transparent",
       )}
       style={{ textShadow: active ? "0 0 .25px #333" : undefined }}
     >

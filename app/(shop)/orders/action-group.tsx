@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button, { ButtonLink } from "@/components/ui/button";
 import popup from "@/components/ui/popup";
@@ -14,36 +15,37 @@ export default function ActionGroup({
   order: Order;
   direction?: "horizontal" | "vertical";
 }) {
+  const t = useShopT();
   return (
     <Space direction={direction} size={10}>
       {direction === "vertical" && (
         <ButtonLink href={`/orders/${order.id}`} outlined size={"small"} gray>
-          订单详情
+          {t("shop.orderDetail")}
         </ButtonLink>
       )}
       {order.status === "pending_payment" && (
         <ButtonLink href={`/orders/pay?id=${order.id}`} outlined size={"small"}>
-          去付款
+          {t("shop.pay")}
         </ButtonLink>
       )}
       {order.status === "completed" && !order.isReviewed && (
         <ButtonLink href={`/orders/reviews/${order.id}`} outlined size={"small"}>
-          评价晒单
+          {t("shop.reviews")}
         </ButtonLink>
       )}
       {order.status === "pending_delivery" && (
         <Button
           size="small"
           onClick={() =>
-            popup.confirm("确认已收到全部商品？", {
+            popup.confirm(t("shop.confirmReceivePrompt"), {
               async onOk() {
-                if (await receiveOrder(order.id)) toast.success("已确认收货");
-                else toast.info("订单状态已变化，请刷新核对");
+                if (await receiveOrder(order.id)) toast.success(t("shop.received"));
+                else toast.info(t("shop.orderChanged"));
               },
             })
           }
         >
-          确认收货
+          {t("shop.confirmReceive")}
         </Button>
       )}
       {order.status === "pending_payment" && (
@@ -52,18 +54,18 @@ export default function ActionGroup({
           gray
           size={"small"}
           onClick={() => {
-            popup.confirm("确定取消订单吗？", {
+            popup.confirm(t("shop.confirmCancel"), {
               async onOk() {
                 if (!(await cancelOrder(order.id))) {
-                  toast.info("订单状态已变更，请刷新查看");
+                  toast.info(t("shop.orderChanged2"));
                   return;
                 }
-                toast.success("订单已取消");
+                toast.success(t("shop.canceled"));
               },
             });
           }}
         >
-          取消订单
+          {t("shop.cancelOrder")}
         </Button>
       )}
     </Space>

@@ -1,6 +1,6 @@
 import type { Result } from "@/lib/result";
 import type { CartProduct } from "@/types/product";
-import { cartSummary, reduceCart, type CartChange } from "./state";
+import { cartSummary, reduceCart, sameCartLine, type CartChange } from "./state";
 import { loadCart, updateGuest, type CartStorage } from "./storage";
 import { CartError, cartInput } from "./rules";
 
@@ -33,7 +33,7 @@ async function persist(
       await api.removeSelected();
       break;
     default: {
-      const id = products.find((item) => item.skuId === change.skuId)?.id;
+      const id = products.find((item) => sameCartLine(item, change))?.id;
       if (!id) throw new CartError("购物车商品已变化，请刷新后重试");
       if (change.type === "remove") await api.removeFromCart(id);
       else {
@@ -135,6 +135,8 @@ export function createCartStore(
   }
 
   function changeCart(change: CartChange) {
+    if (change.type === "add" && (change.product.lineKey || change.product.customization))
+      return Promise.reject(new CartError("个性化商品请通过设计页面加入购物车"));
     if (change.type === "quantity" && !cartInput.shape.quantity.safeParse(change.quantity).success)
       return Promise.reject(new CartError("商品数量无效"));
     pending.push(change);
@@ -160,11 +162,12 @@ export function createCartStore(
   const actions = {
     reloadCart: () => reloadCart(),
     addToCart: (product: CartProduct) => changeCart({ type: "add", product }),
-    removeFromCart: ({ skuId }: CartProduct) => changeCart({ type: "remove", skuId }),
-    modifyCount: ({ skuId }: CartProduct, quantity: number) =>
-      quantity > 0 ? changeCart({ type: "quantity", skuId, quantity }) : Promise.resolve(),
-    setChecked: ({ skuId }: CartProduct, checked: boolean) =>
-      changeCart({ type: "check", skuId, checked }),
+    removeFromCart: ({ skuId, lineKey }: CartProduct) =>
+      changeCart({ type: "remove", skuId, lineKey }),
+    modifyCount: ({ skuId, lineKey }: CartProduct, quantity: number) =>
+      quantity > 0 ? changeCart({ type: "quantity", skuId, lineKey, quantity }) : Promise.resolve(),
+    setChecked: ({ skuId, lineKey }: CartProduct, checked: boolean) =>
+      changeCart({ type: "check", skuId, lineKey, checked }),
     setAllChecked: (checked: boolean) => changeCart({ type: "checkAll", checked }),
     removeSelected: () => changeCart({ type: "removeSelected" }),
   };

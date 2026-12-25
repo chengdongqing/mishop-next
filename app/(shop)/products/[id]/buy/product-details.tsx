@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { useProduct } from "@/contexts/product-context";
 import { ProductDetailItem } from "@/types/product";
@@ -21,14 +22,16 @@ function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
 
   return (
     <>
-      <div className={"flex h-[80] items-center justify-center border-t-1 border-[#ddd]"}>
+      <div
+        className={"w-primary my-6 shop-panel flex flex-wrap items-center justify-center gap-2 p-3"}
+      >
         {tabs.map((tab, index) => (
           <button
             type="button"
             aria-pressed={current === index}
             key={tab.name}
             className={clsx(
-              "border-primary w-[170] cursor-pointer border-r-1 text-center text-lg text-[#757575] last:border-none",
+              "shop-option min-h-11 min-w-28 cursor-pointer px-5 py-2 text-center font-medium text-[var(--color-text-secondary)] hover:bg-[var(--shop-surface-soft)]",
               { "text-primary": index === current },
             )}
             onClick={() => setCurrent(index)}
@@ -65,12 +68,13 @@ function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
 }
 
 function PriceExplanation({ weixin = false }: { weixin?: boolean }) {
+  const t = useShopT();
   return (
     <section className={"bg-primary mt-3 pb-[50]"}>
       <div className={"w-primary"}>
         {weixin && (
           <>
-            <div className={"py-[22] text-[22px]"}>官方微信</div>
+            <div className={"shop-section-heading py-5"}>{t("shop.wechat")}</div>
             <Image
               src={"https://i8.mifile.cn/b2c-mimall-media/1a84b2b629512205bf528aae91361efb.jpg"}
               alt={""}
@@ -80,7 +84,7 @@ function PriceExplanation({ weixin = false }: { weixin?: boolean }) {
             />
           </>
         )}
-        <h3 className={"py-[22] text-[22px]"}>价格说明</h3>
+        <h3 className={"shop-section-heading py-5"}>{t("shop.priceInfo")}</h3>
         <Image
           src={"https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/43e2954feb6d1b108438481f1d5b0bd3.png"}
           alt={""}

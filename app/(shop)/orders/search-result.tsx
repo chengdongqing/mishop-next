@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Pagination from "@/components/ui/pagination";
 import { Empty } from "@/components/ui/user-layout";
@@ -9,6 +10,7 @@ import { use } from "react";
 import OrderList from "./order-list";
 
 export default function SearchResult({ searchPromise }: { searchPromise: Promise<Page<Order>> }) {
+  const t = useShopT();
   const { page, size, total, pages, data: orders } = use(searchPromise);
 
   const searchParams = useSearchParams();
@@ -22,7 +24,7 @@ export default function SearchResult({ searchPromise }: { searchPromise: Promise
   }
 
   if (!orders.length) {
-    return <Empty>暂无数据。</Empty>;
+    return <Empty>{t("shop.noData")}</Empty>;
   }
 
   return (

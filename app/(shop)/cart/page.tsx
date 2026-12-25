@@ -1,21 +1,24 @@
+import { getShopT } from "@/i18n/shop/server";
 import { Metadata } from "next";
 import Cart from "./cart";
 
-export const metadata: Metadata = {
-  title: "购物车-小米商城",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getShopT();
+  return { title: t("shop.cartTitle") + " · " + t("shop.store") };
+}
 
 export default async function CartPage({
   searchParams,
 }: {
   searchParams: Promise<{ checkout?: string }>;
 }) {
+  const t = await getShopT();
   const { checkout } = await searchParams;
   return (
     <>
       {checkout === "changed" && (
         <p role="alert" className="py-3 text-center text-primary">
-          已选商品已变化，请检查库存、限购数量和勾选状态后重新结算。
+          {t("shop.cartChanged")}
         </p>
       )}
       <Cart />

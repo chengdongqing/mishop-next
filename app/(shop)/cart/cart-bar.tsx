@@ -1,3 +1,5 @@
+import { useShopFormats } from "@/i18n/shop/client";
+import { useShopT } from "@/i18n/shop/client";
 import { cartIssue } from "@/modules/cart/state";
 import Button from "@/components/ui/button";
 import toast from "@/components/ui/toast";
@@ -5,13 +7,14 @@ import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
 import { useUserInfo } from "@/contexts/user-info-context";
 import useElementVisible from "@/hooks/useElementVisible";
-import { formatAmount } from "@/lib/utils";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
 export default function CartBar() {
+  const { price, count } = useShopFormats();
+  const t = useShopT();
   const { selectedCount, selectedProducts, selectedAmount, removeSelected, isSaving } = useCart();
 
   const footerRef = useRef<HTMLDivElement>(null);
@@ -23,13 +26,15 @@ export default function CartBar() {
     <div
       ref={footerRef}
       className={clsx(
-        "sticky bottom-0 mt-5 mb-[60] flex h-[50] justify-between",
-        fixed ? "bg-[#fafafa] shadow-[0_-3px_6px_rgba(0,0,0,.1)]" : "bg-[var(--color-bg)]",
+        "shop-panel sticky bottom-0 mt-5 mb-[60] z-10 flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-3",
+        fixed
+          ? "bg-[var(--color-bg-secondary)] shadow-[0_-3px_6px_rgba(0,0,0,.1)]"
+          : "bg-[var(--color-bg)]",
       )}
     >
-      <div className={"flex items-center pl-8 text-[#757575]"}>
+      <div className={"flex items-center ps-4 text-[var(--color-text-muted)]"}>
         <Link href={"/"} className={"hover:text-primary"}>
-          继续购物
+          {t("shop.continueShopping")}
         </Link>
         {!!selectedCount && (
           <>
@@ -38,30 +43,30 @@ export default function CartBar() {
               disabled={isSaving}
               className={"cursor-pointer hover:text-[var(--color-error)] disabled:cursor-wait"}
               onClick={() => {
-                popup.confirm(`确定删除已选的${selectedProducts.length}种商品吗？`, {
+                popup.confirm(t("shop.removeSelectedConfirm", { n: selectedProducts.length }), {
                   onOk: async () => {
                     try {
                       await removeSelected();
                     } catch {
-                      toast.error("删除失败，请刷新购物车后重试");
+                      toast.error(t("shop.removeFailed"));
                     }
                   },
                 });
               }}
             >
-              删除已选
+              {t("shop.removeSelected")}
             </button>
           </>
         )}
         <Sep />
         <div>
-          已选择<span className={"text-primary mx-1"}>{selectedCount}</span>件
+          {t("shop.selected")} <span className={"text-primary mx-1"}>{count(selectedCount)}</span>
         </div>
       </div>
       <div className={"relative flex items-center"}>
         <div className={"text-primary"}>
-          合计：
-          <span className={"text-[30px]"}>{formatAmount(selectedAmount)}</span>元
+          {t("shop.total")}
+          <span className={"shop-price ms-2 text-[28px]"}>{price(selectedAmount)}</span>
         </div>
         <CheckoutButton />
       </div>
@@ -70,6 +75,7 @@ export default function CartBar() {
 }
 
 function CheckoutButton() {
+  const t = useShopT();
   const { selectedCount, isSaving, selectedProducts } = useCart();
   const blocked = selectedProducts.some((p) => !!cartIssue(p));
   const noChecked = !selectedCount;
@@ -81,7 +87,7 @@ function CheckoutButton() {
       <Button
         disabled={noChecked || isSaving || blocked}
         size="large"
-        className="ml-[50px] w-[202px] text-lg"
+        className="ms-5 w-[202px] text-lg"
         onClick={() => {
           if (hasLogin) {
             router.push("/cart/checkout");
@@ -90,16 +96,16 @@ function CheckoutButton() {
           }
         }}
       >
-        去结算
+        {t("shop.checkout")}
       </Button>
 
       {(noChecked || blocked) && (
         <div
           className={
-            "text-primary absolute top-[-58] right-0 z-1 h-[50] w-[202] border-1 border-[var(--color-primary)] bg-[var(--color-bg)] text-center leading-[48px]"
+            "text-primary absolute top-[-58] end-0 z-1 rounded-[var(--control-radius)] h-[50] w-[202] border-1 border-[var(--color-primary)] bg-[var(--color-bg)] text-center leading-[48px]"
           }
         >
-          {blocked ? "请调整或取消勾选异常商品" : "请勾选需要结算的商品"}
+          {blocked ? t("shop.adjustInvalid") : t("shop.selectCheckout")}
           <i
             className={
               "absolute bottom-[-8] left-1/2 -translate-x-1/2 border-x-10 border-t-8 border-[var(--color-primary)] border-x-transparent"
@@ -107,7 +113,7 @@ function CheckoutButton() {
           />
           <i
             className={
-              "absolute bottom-[-7] left-1/2 -translate-x-1/2 border-x-8 border-t-7 border-white border-x-transparent"
+              "absolute bottom-[-7] left-1/2 -translate-x-1/2 border-x-8 border-t-7 border-[var(--color-bg)] border-x-transparent"
             }
           />
         </div>
@@ -117,5 +123,5 @@ function CheckoutButton() {
 }
 
 function Sep() {
-  return <span className={"mx-4 text-[#eee]"}>|</span>;
+  return <span className={"mx-4 text-[var(--color-border)]"}>|</span>;
 }

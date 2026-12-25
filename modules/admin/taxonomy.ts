@@ -1,3 +1,4 @@
+import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { z } from "zod";
 import { getDatabase } from "@/infrastructure/database";
 import {
@@ -89,7 +90,7 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
   if (!result.success) return Result.fail("请核对名称、分类及图片地址");
   const data = result.data;
   try {
-    return await getDatabase().transaction(async (tx) => {
+    const committed = await getDatabase().transaction(async (tx) => {
       const [grant] = await tx
         .select({ allowed: adminReaders.canManageTaxonomy })
         .from(adminReaders)
@@ -175,6 +176,8 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
         .values({ actorId, resource: data.kind, resourceId, beforeData: before, afterData: data });
       return Result.ok<void>();
     });
+    if (committed.ok) await invalidateCatalogSearch();
+    return committed;
   } catch {
     return Result.fail("保存失败，请核对分类或标签名称是否重复");
   }

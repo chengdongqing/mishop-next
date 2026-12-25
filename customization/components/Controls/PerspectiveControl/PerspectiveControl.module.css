@@ -1,0 +1,26 @@
+.perspective_control {
+  position: absolute;
+  user-select: none;
+  z-index: 2;
+}
+
+.points {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+
+  .point_item {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 100%;
+    background-color: #fff;
+    box-shadow:
+      0 0 5px 1px rgba(57, 76, 96, 0.15),
+      0 0 0 1px rgba(53, 71, 90, 0.2);
+    transform: translate(-50%, -50%);
+    cursor: grab;
+  }
+}

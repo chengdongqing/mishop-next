@@ -3,11 +3,14 @@ import { z } from "zod";
 import { getDatabase, type Transaction } from "@/infrastructure/database";
 import { afterSaleEvents, afterSaleRequests, adminReaders, orders } from "@/lib/schema";
 import { currentUserId } from "@/modules/auth/session";
-import { OrderStatus } from "@/enums/order";
 import { Result } from "@/lib/result";
-import { activeStates, type AfterSaleState } from "./states";
+import { activeStates, eligibleAfterSaleKind, type AfterSaleState } from "./states";
 import { requireCatalogReader } from "@/modules/admin/catalog";
 import { forbidden } from "next/navigation";
+import { paymentSchemaPresent } from "@/modules/payments/repository";
+import { paymentAttempts, paymentRefunds } from "@/modules/payments/schema";
+import { mayProcessSimulationReference } from "@/modules/payments/simulation";
+import { availablePaymentProviders } from "@/modules/payments/adapters";
 const id = z.number().int().positive().safe(),
   note = z.string().trim().min(2).max(500);
 const request = z.object({ orderId: id, reason: note });
@@ -45,41 +48,61 @@ export async function activeAfterSale(tx: Transaction, orderId: number) {
   );
 }
 export async function requestAfterSale(raw: unknown) {
+  return createAfterSale(raw, "customer");
+}
+
+export async function requestAdminAfterSale(raw: unknown) {
+  return createAfterSale(raw, "admin");
+}
+
+async function createAfterSale(raw: unknown, actorType: "customer" | "admin") {
   const actor = await currentUserId();
   if (!actor) return Result.fail("请先登录");
   const parsed = request.safeParse(raw);
   if (!parsed.success) return Result.fail("请输入有效的售后原因");
   const { orderId, reason } = parsed.data;
   return getDatabase().transaction(async (tx) => {
+    if (actorType === "admin") {
+      const [grant] = await tx
+        .select({ read: adminReaders.canReadOrders, review: adminReaders.canReviewReturns })
+        .from(adminReaders)
+        .where(eq(adminReaders.userId, actor))
+        .for("share");
+      if (!grant?.read || !grant.review) return Result.fail("没有售后处理权限");
+    }
     const [order] = await tx
       .select({
         userId: orders.userId,
         status: orders.status,
         payment: orders.paymentTime,
+        paymentReference: orders.paymentOrderNumber,
         amount: orders.payableAmount,
       })
       .from(orders)
       .where(eq(orders.id, orderId))
       .for("update");
-    if (
-      !order ||
-      order.userId !== actor ||
-      !order.payment ||
-      [OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELED].includes(order.status)
-    )
+    if (!order || (actorType === "customer" && order.userId !== actor))
       return Result.fail("该订单不支持申请售后");
+    if (!mayProcessSimulationReference(order.paymentReference))
+      return Result.fail("模拟支付订单仅可在本地开发环境处理");
+    const kind = eligibleAfterSaleKind(order.status, Boolean(order.payment));
+    if (!kind) return Result.fail("该订单不支持申请售后");
     if (await activeAfterSale(tx, orderId)) return Result.fail("该订单已有进行中的售后申请");
-    const kind = [OrderStatus.PENDING_PACKING, OrderStatus.PENDING_SHIPPING].includes(order.status)
-      ? "refund"
-      : "return_refund";
     const [created] = await tx
       .insert(afterSaleRequests)
-      .values({ orderId, userId: actor, kind, state: "requested", reason, amount: order.amount })
+      .values({
+        orderId,
+        userId: order.userId,
+        kind,
+        state: "requested",
+        reason,
+        amount: order.amount,
+      })
       .$returningId();
     await tx.insert(afterSaleEvents).values({
       requestId: created.id,
       actorId: actor,
-      actorType: "customer",
+      actorType,
       next: "requested",
       note: reason,
     });
@@ -112,11 +135,13 @@ export async function changeAfterSale(raw: unknown) {
       .from(afterSaleRequests)
       .where(eq(afterSaleRequests.id, data.requestId));
     if (!lookup) return Result.fail("售后申请不存在");
-    await tx
-      .select({ id: orders.id })
+    const [order] = await tx
+      .select({ id: orders.id, paymentReference: orders.paymentOrderNumber })
       .from(orders)
       .where(eq(orders.id, lookup.orderId))
       .for("update");
+    if (!order || !mayProcessSimulationReference(order.paymentReference))
+      return Result.fail("模拟支付订单仅可在本地开发环境处理");
     const [row] = await tx
       .select()
       .from(afterSaleRequests)
@@ -182,7 +207,7 @@ export async function customerAfterSales(orderId: number) {
     .where(and(eq(afterSaleRequests.orderId, orderId), eq(afterSaleRequests.userId, actor)))
     .orderBy(desc(afterSaleRequests.id));
 }
-export type AfterSaleSearch = { keyword: string; state?: AfterSaleState };
+export type AfterSaleSearch = { keyword: string; state?: AfterSaleState; orderId?: number };
 export async function adminAfterSales(page = 1, view: AfterSaleSearch = { keyword: "" }) {
   const reader = await requireCatalogReader("/admin/after-sales");
   if (!reader.canReviewReturns && !reader.canReceiveReturns) forbidden();
@@ -190,6 +215,7 @@ export async function adminAfterSales(page = 1, view: AfterSaleSearch = { keywor
     size = 20,
     keyword = view.keyword.trim().slice(0, 100);
   const conditions = and(
+    view.orderId ? eq(afterSaleRequests.orderId, view.orderId) : undefined,
     view.state ? eq(afterSaleRequests.state, view.state) : undefined,
     keyword
       ? or(
@@ -230,8 +256,53 @@ export async function adminAfterSales(page = 1, view: AfterSaleSearch = { keywor
   const counts = await db
     .select({ state: afterSaleRequests.state, total: count() })
     .from(afterSaleRequests)
+    .where(view.orderId ? eq(afterSaleRequests.orderId, view.orderId) : undefined)
     .groupBy(afterSaleRequests.state);
+  const refundDetails: Record<number, { available: boolean; state: string | null }> = {};
+  const pending = rows.filter((row) => row.request.state === "refund_pending");
+  if (
+    reader.canReadOrders &&
+    reader.canReviewReturns &&
+    pending.length &&
+    (await paymentSchemaPresent(db))
+  ) {
+    const available = availablePaymentProviders();
+    const payments = await db
+      .select({
+        orderId: paymentAttempts.orderId,
+        provider: paymentAttempts.provider,
+        verifiedAt: paymentAttempts.verifiedAt,
+        state: paymentAttempts.state,
+      })
+      .from(paymentAttempts)
+      .where(
+        inArray(
+          paymentAttempts.activeOrderId,
+          pending.map((row) => row.request.orderId),
+        ),
+      );
+    const refunds = await db
+      .select({ afterSaleId: paymentRefunds.afterSaleId, state: paymentRefunds.state })
+      .from(paymentRefunds)
+      .where(
+        inArray(
+          paymentRefunds.afterSaleId,
+          pending.map((row) => row.request.id),
+        ),
+      );
+    for (const row of pending) {
+      const paid = payments.find(
+        (payment) =>
+          payment.orderId === row.request.orderId && payment.state === "paid" && payment.verifiedAt,
+      );
+      refundDetails[row.request.id] = {
+        available: Boolean(paid && available.includes(paid.provider)),
+        state: refunds.find((refund) => refund.afterSaleId === row.request.id)?.state ?? null,
+      };
+    }
+  }
   return {
+    refundDetails,
     canReview: reader.canReviewReturns,
     canReceive: reader.canReceiveReturns,
     rows,

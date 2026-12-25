@@ -1,0 +1,104 @@
+import type { CustomizationSnapshot } from "@/types/customization";
+import { z } from "zod";
+
+export const customizationSnapshot = z
+  .object({
+    version: z.literal(1),
+    campaignId: z.number().int().positive(),
+    podProductId: z.number().int().positive(),
+    designRevision: z.string().min(1).max(256),
+    selections: z.record(z.string().min(1).max(128), z.string().max(2000)),
+    production: z.record(z.string(), z.json()).optional(),
+    display: z
+      .array(z.object({ label: z.string().min(1).max(200), value: z.string().max(2000) }))
+      .max(100),
+  })
+  .strict()
+  .refine((s) => Object.keys(s.selections).length <= 100 && JSON.stringify(s).length <= 1_000_000);
+export const customizationRequest = z
+  .object({
+    productId: z.number().int().positive(),
+    skuId: z.number().int().positive(),
+    revision: z.string().min(1).max(256),
+    selections: z.record(z.string().min(1).max(128), z.string().max(2000)),
+    quantity: z.number().int().positive().max(2147483647),
+  })
+  .strict()
+  .refine((s) => Object.keys(s.selections).length <= 100 && JSON.stringify(s).length <= 100_000);
+/** Native browser sends only bounded JSON selection, never a snapshot/price.
+ * The trusted resolver performs complete published-design validation. */
+function boundedNativeSelection(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const queue: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
+  let nodes = 0,
+    characters = 0;
+  const seen = new Set<object>();
+  while (queue.length) {
+    const item = queue.pop()!;
+    if (++nodes > 10000 || item.depth > 24) return false;
+    if (item.value === null || typeof item.value === "boolean") continue;
+    if (typeof item.value === "number") {
+      if (!Number.isFinite(item.value)) return false;
+      continue;
+    }
+    if (typeof item.value === "string") {
+      characters += item.value.length;
+      if (characters > 100000) return false;
+      continue;
+    }
+    if (typeof item.value !== "object" || seen.has(item.value)) return false;
+    seen.add(item.value);
+    for (const [key, x] of Object.entries(item.value)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") return false;
+      characters += key.length;
+      if (characters > 100000) return false;
+      queue.push({ value: x, depth: item.depth + 1 });
+    }
+  }
+  return true;
+}
+export const nativeCustomizationRequest = z
+  .object({
+    productId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    skuId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    revision: z.string().regex(/^[a-f0-9]{64}$/),
+    selection: z.unknown().refine(boundedNativeSelection),
+    quantity: z.number().int().positive().max(2147483647),
+  })
+  .strict();
+
+export function isNativeCustomization(snapshot: CustomizationSnapshot | null | undefined) {
+  return snapshot?.production?.kind === "mishop.native-checkout";
+}
+export function validCustomization(
+  lineKey: string | null | undefined,
+  snapshot: CustomizationSnapshot | null | undefined,
+) {
+  const key = lineKey ?? "";
+  return key === ""
+    ? snapshot == null
+    : /^[a-f0-9]{64}$/.test(key) && customizationSnapshot.safeParse(snapshot).success;
+}
+/** Canonical JSON independent of native MySQL JSON object key ordering. */
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([key, item]) => [key, canonical(item)]),
+    );
+  return value;
+}
+export function snapshotIdentity(snapshot: CustomizationSnapshot | null | undefined) {
+  return snapshot ? JSON.stringify(canonical(snapshot)) : "";
+}
+
+/** Browser needs label/value and line identity, never full print projection. */
+export function buyerCustomization<T extends { customization?: CustomizationSnapshot | null }>(
+  line: T,
+): T {
+  if (!line.customization) return line;
+  const { production: _production, ...customization } = line.customization;
+  return { ...line, customization };
+}

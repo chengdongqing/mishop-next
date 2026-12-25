@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { useCart } from "@/contexts/cart-context";
 import useElementVisible from "@/hooks/useElementVisible";
@@ -8,7 +9,7 @@ import Link from "next/link";
 
 export default function ToolBar({ onlyToTop }: { onlyToTop?: boolean }) {
   return (
-    <div className={"fixed right-0 bottom-[70] z-99"}>
+    <div className={"fixed end-0 bottom-[70] z-99"}>
       {!onlyToTop && <ToCartButton />}
       <ToTopButton />
     </div>
@@ -16,20 +17,23 @@ export default function ToolBar({ onlyToTop }: { onlyToTop?: boolean }) {
 }
 
 function ToCartButton() {
+  const t = useShopT();
   const { totalCount } = useCart();
 
   return (
     <ToolButton
       href="/cart"
-      label={"购物车"}
+      label={t("shopHome.cart")}
       iconUrl={"https://i8.mifile.cn/b2c-mimall-media/d7db56d1d850113f016c95e289e36efa.png"}
       iconHLUrl={"https://i8.mifile.cn/b2c-mimall-media/692a6c3b0a93a24f74a29c0f9d68ec71.png"}
       badge={totalCount}
+      accessibleLabel={t("shop.cartCount", { n: totalCount })}
     />
   );
 }
 
 function ToTopButton() {
+  const t = useShopT();
   const visible = useElementVisible(null, () => {
     return window.scrollY > 500;
   });
@@ -40,7 +44,7 @@ function ToTopButton() {
 
   return (
     <ToolButton
-      label={"回顶部"}
+      label={t("shopHome.backTop")}
       iconUrl={"https://i1.mifile.cn/f/i/2018/home/totop.png"}
       iconHLUrl={"https://i1.mifile.cn/f/i/2018/home/totop_hover.png"}
       className={"border-t-0"}
@@ -57,11 +61,12 @@ function ToolButton(props: {
   iconHLUrl: string;
   label: string;
   badge?: number;
+  accessibleLabel?: string;
   className?: string;
   onClick?: () => void;
 }) {
   const className = clsx(
-    "group relative flex h-[90] w-[82] cursor-pointer flex-col items-center justify-center border-1 border-[#f5f5f5] bg-[var(--color-bg)]",
+    "group relative flex h-[90] w-[82] cursor-pointer flex-col items-center justify-center border-1 border-[var(--color-border)] bg-[var(--color-bg)]",
     props.className,
   );
   const content = (
@@ -85,7 +90,9 @@ function ToolButton(props: {
         />
       </div>
       <span
-        className={"text-sm text-[#757575] duration-200 group-hover:text-[var(--color-primary)]"}
+        className={
+          "px-1 text-center text-sm leading-tight text-[var(--color-text-muted)] duration-200 group-hover:text-[var(--color-primary)]"
+        }
       >
         {props.label}
       </span>
@@ -93,7 +100,7 @@ function ToolButton(props: {
       {!!props.badge && (
         <div
           className={
-            "absolute top-4.5 right-3.5 rounded-xl border-2 border-white bg-[var(--action-bg)] px-[5] text-[10px] text-white"
+            "absolute top-4.5 end-3.5 rounded-xl border-2 border-white bg-[var(--action-bg)] px-[5] text-[10px] text-white"
           }
         >
           {props.badge}
@@ -102,11 +109,22 @@ function ToolButton(props: {
     </>
   );
   return props.href ? (
-    <Link href={props.href} className={className}>
+    <Link
+      href={props.href}
+      className={className}
+      title={props.label}
+      aria-label={props.accessibleLabel ?? props.label}
+    >
       {content}
     </Link>
   ) : (
-    <button type="button" className={className} onClick={props.onClick}>
+    <button
+      type="button"
+      className={className}
+      onClick={props.onClick}
+      title={props.label}
+      aria-label={props.accessibleLabel ?? props.label}
+    >
       {content}
     </button>
   );

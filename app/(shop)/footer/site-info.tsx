@@ -1,13 +1,15 @@
+import { getShopT } from "@/i18n/shop/server";
 import Image from "next/image";
 import Securities from "./securities";
 
-export default function SiteInfo() {
+export default async function SiteInfo() {
+  const t = await getShopT();
   return (
     <section className={"bg-primary py-[30px]"}>
       <div className={"w-primary flex"}>
         <Image
           src={"/logo.png"}
-          alt="小米"
+          alt={t("shopHome.xiaomi")}
           width={192}
           height={192}
           className={"mr-5 h-[56] w-[56]"}
@@ -23,11 +25,12 @@ export default function SiteInfo() {
   );
 }
 
-function Slogan() {
+async function Slogan() {
+  const t = await getShopT();
   return (
     <div
       role="img"
-      aria-label="小米为发烧而生"
+      aria-label={t("shopHome.slogan")}
       className={
         'mt-[30px] h-[19px] w-full bg-[url("https://cdn.cnbj1.fds.api.mi-img.com/staticsfile/global/slogan2020.png")] bg-center bg-no-repeat'
       }
@@ -35,68 +38,67 @@ function Slogan() {
   );
 }
 
-function Remarks() {
+async function Remarks() {
+  const t = await getShopT();
   return (
     <p className={"text-[var(--color-text-secondary)]"}>
-      © mi.com 京ICP证110507号 京ICP备10046444号 京公网安备11010802020134号 京网文[2023]0169-004号
+      {t("shopHome.legalFirst")}
       <br />
-      （京）网械平台备字（2018）第00005号 药品医疗器械网络信息服务备案
-      (京)网药械信息备字（2024）第00478号 营业执照 医疗器械质量公告
+      {t("shopHome.legalSecond")}
       <br />
-      增值电信业务经营许可证编号：京B2-20180851 网络食品经营备案 京食药网食备202010048
-      食品经营许可证 新出发京批字第直220280号
+      {t("shopHome.legalThird")}
       <br />
-      违法和不良信息举报电话：171-5104-4404 知识产权侵权投诉
-      本网站所列数据，除特殊说明，所有数据均出自我司实验室测试
+      {t("shopHome.legalFourth")}
     </p>
   );
 }
 
-function Navs() {
+async function Navs() {
+  const t = await getShopT();
   return (
     <nav>
       <ul className={"flex flex-wrap items-center"}>
-        <NavItem title={"小米商城"} href={"https://www.mi.com/shop"} />
+        <NavItem title={t("shopHome.homeTitle")} href={"https://www.mi.com/shop"} />
         <Sep />
-        <NavItem title={"小米澎湃OS"} href={"https://hyperos.mi.com/"} />
+        <NavItem title={t("shopHome.hyperOS")} href={"https://hyperos.mi.com/"} />
         <Sep />
-        <NavItem title={"米家"} href={"https://home.mi.com/index.html"} />
+        <NavItem title={t("shopHome.mijia")} href={"https://home.mi.com/index.html"} />
         <Sep />
-        <NavItem title={"多看"} href={"https://www.duokan.com/"} />
+        <NavItem title={t("shopHome.duokan")} href={"https://www.duokan.com/"} />
         <Sep />
-        <NavItem title={"游戏"} href={"https://game.xiaomi.com/"} />
+        <NavItem title={t("shopHome.games")} href={"https://game.xiaomi.com/"} />
         <Sep />
-        <NavItem title={"音乐"} href={"https://www.mi.com/music"} />
+        <NavItem title={t("shopHome.music")} href={"https://www.mi.com/music"} />
         <Sep />
         <NavItem
-          title={"政企服务"}
+          title={t("shopHome.enterprise")}
           href={"https://b.mi.com/?client_id=180100031058&amp;masid=17409.0358"}
         />
         <Sep />
-        <NavItem title={"小米天猫店"} href={"https://xiaomi.tmall.com/"} />
+        <NavItem title={t("shopHome.tmall")} href={"https://xiaomi.tmall.com/"} />
         <Sep />
-        <NavItem title={"小米集团隐私政策"} href={"https://privacy.mi.com/all/zh_CN/"} />
+        <NavItem title={t("shopHome.groupPrivacy")} href={"https://privacy.mi.com/all/zh_CN/"} />
         <Sep />
         <NavItem
-          title={"小米公司儿童信息保护规则"}
+          title={t("shopHome.childPrivacy")}
           href={"https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/f516fe9e2c01.html"}
         />
         <Sep />
         <NavItem
-          title={"小米商城隐私政策"}
+          title={t("shopHome.shopPrivacy")}
           href={"https://m.mi.com/support/module?id=63&amp;headless=1"}
         />
         <Sep />
-        <NavItem title={"小米商城用户协议"} href={"https://www.mi.com/aptitude/list?id=62"} />
+        <NavItem title={t("shopHome.shopTerms")} href={"https://www.mi.com/aptitude/list?id=62"} />
         <Sep />
-        <NavItem title={"问题反馈"} href={"https://static.mi.com/feedback/"} />
+        <NavItem title={t("shopHome.feedback")} href={"https://static.mi.com/feedback/"} />
         <Sep />
-        <NavItem title={"Select Location"} />
-        <NavItem title={"北京互联网法院法律服务工作站"} href={"https://www.mi.com/beihu"} />
+        <NavItem title={t("shopHome.selectLocation")} />
+        <NavItem title={t("shopHome.beijingCourt")} href={"https://www.mi.com/beihu"} />
         <Sep />
-        <NavItem title={"中国消费者协会"} href={"https://www.cca.org.cn/"} />
+        <NavItem title={t("shopHome.consumersAssociation")} href={"https://www.cca.org.cn/"} />
         <Sep />
-        <NavItem title={"北京市消费者协会"} href={"https://www.bj315.org/"} />
+        <NavItem title={t("shopHome.beijingConsumers")} href={"https://www.bj315.org/"} />
       </ul>
     </nav>
   );
@@ -109,7 +111,7 @@ function NavItem({ title, href }: { title: string; href?: string }) {
         rel={"nofollow"}
         target={"_blank"}
         href={href}
-        className={"hover:text-primary cursor-pointer text-[#757575]"}
+        className={"hover:text-primary cursor-pointer text-[var(--color-text-muted)]"}
       >
         {title}
       </a>

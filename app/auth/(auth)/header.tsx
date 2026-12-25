@@ -1,11 +1,11 @@
 import { auth } from "@/auth";
-import LanguagePicker from "@/components/ui/language-picker";
+import LanguagePicker, { AuthLanguagePicker } from "@/components/ui/language-picker";
 import MiLogo from "@/components/ui/mi-logo";
 import Space from "@/components/ui/space";
-import ThemePicker from "@/components/ui/theme-picker";
+import { AuthAppearancePicker } from "@/components/layout/admin-appearance";
 import { signOut } from "@/services/auth";
 import { getTranslations } from "next-intl/server";
-import { HTMLProps } from "react";
+import { HTMLProps, Suspense } from "react";
 
 export default async function Header() {
   const hasLogin = !!(await auth());
@@ -31,9 +31,13 @@ export default async function Header() {
           </Space>
           <span className={"ml-[10] text-[#ddd]"}>|</span>
         </div>
-        <LanguagePicker />
+        <Suspense fallback={<LanguagePicker />}>
+          <AuthLanguagePicker />
+        </Suspense>
         <span className={"ml-[10] text-[#ddd]"}>|</span>
-        <ThemePicker />
+        <Suspense fallback={null}>
+          <AuthAppearancePicker />
+        </Suspense>
         {hasLogin && (
           <button
             className={"text-primary ml-2.5 cursor-pointer font-extralight"}

@@ -1,3 +1,4 @@
+import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { createHash } from "node:crypto";
 import { eq, inArray, and } from "drizzle-orm";
 import { notFound, redirect, forbidden } from "next/navigation";
@@ -180,7 +181,7 @@ export async function saveCatalog(
     detailTemplate,
   } = parsed.data;
   try {
-    return await getDatabase().transaction(async (tx) => {
+    const committed = await getDatabase().transaction(async (tx) => {
       const [grant] = await tx
         .select({ allowed: adminReaders.canEditCatalog })
         .from(adminReaders)
@@ -279,6 +280,8 @@ export async function saveCatalog(
         .values({ productId: id, actorId, beforeData: before, afterData: after });
       return Result.ok(version(after));
     });
+    if (committed.ok) await invalidateCatalogSearch();
+    return committed;
   } catch (e) {
     if (
       e instanceof Error &&

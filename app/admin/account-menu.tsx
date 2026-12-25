@@ -8,6 +8,7 @@ import {
   KeyIcon,
   ArrowRightStartOnRectangleIcon,
 } from "@heroicons/react/24/outline";
+import { useAdminT } from "@/i18n/admin/client";
 import { signOut } from "@/services/auth";
 export default function AccountMenu({
   name,
@@ -18,6 +19,7 @@ export default function AccountMenu({
   avatar: string | null;
   position: string;
 }) {
+  const t = useAdminT();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -41,7 +43,7 @@ export default function AccountMenu({
         aria-expanded={open}
         aria-controls="admin-account"
         onClick={() => setOpen(!open)}
-        className="flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-left text-sm hover:bg-neutral-100 aria-expanded:bg-neutral-100"
+        className="flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-start text-sm hover:bg-neutral-100 aria-expanded:bg-neutral-100"
       >
         <UserAvatar src={avatar} size={32} alt="" className="size-8 rounded-full" />
         <span className="min-w-0 max-w-44">
@@ -54,7 +56,7 @@ export default function AccountMenu({
         </span>
         <ChevronDownIcon
           className={
-            "ml-1 size-3.5 text-neutral-500 transition-transform " + (open ? "rotate-180" : "")
+            "ms-1 size-3.5 text-neutral-500 transition-transform " + (open ? "rotate-180" : "")
           }
           aria-hidden
         />
@@ -62,11 +64,11 @@ export default function AccountMenu({
       <div
         hidden={!open}
         id="admin-account"
-        className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-neutral-200 bg-white p-1.5 text-sm text-neutral-700 shadow-[0_8px_24px_rgba(0,0,0,0.09)]"
+        className="absolute end-0 top-full z-50 mt-2 w-52 rounded-xl border border-neutral-200 bg-white p-1.5 text-sm text-neutral-700 shadow-[0_8px_24px_rgba(0,0,0,0.09)]"
       >
         {[
-          { href: "/account/profile", label: "个人账户", Icon: UserCircleIcon },
-          { href: "/account?action=password", label: "修改密码", Icon: KeyIcon },
+          { href: "/account/profile", label: t("header.account"), Icon: UserCircleIcon },
+          { href: "/account?action=password", label: t("header.password"), Icon: KeyIcon },
         ].map(({ href, label, Icon }) => (
           <a
             className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-neutral-100"
@@ -101,11 +103,11 @@ export default function AccountMenu({
             }
           >
             <ArrowRightStartOnRectangleIcon aria-hidden className="size-4" />
-            {pending ? "正在退出…" : "退出登录"}
+            {pending ? t("header.loggingOut") : t("header.logout")}
           </button>
-          <p className="px-3 pb-2 text-xs leading-5 text-neutral-500">退出后商城也会同步退出</p>
+          <p className="px-3 pb-2 text-xs leading-5 text-neutral-500">{t("header.logoutNote")}</p>
         </div>
-        {error && <p role="alert">退出失败，请重试</p>}
+        {error && <p role="alert">{t("header.logoutError")}</p>}
       </div>
     </div>
   );

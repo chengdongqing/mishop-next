@@ -1,0 +1,395 @@
+import { useAdminT } from "@/i18n/admin/client";
+import {
+  ImportJobsButton,
+  useTeeinblueJobs,
+} from "@pod/features/standalone/imports/teeinblue-jobs";
+import { useAdminSession } from "@pod/contexts/admin-session";
+import { LazyContainer, Scaffold } from "@pod/components";
+import { ParamsType, useTable } from "@pod/hooks/useTable";
+import { fetchArtworkCategoryTree, fetchArtworkPageable } from "@pod/services/artwork";
+import { useArtworkTableStore } from "@pod/stores/artwork/artworkTable";
+import { IArtworkCategory, IBasicArtwork } from "@pod/types/artwork";
+import { adjustImageSize } from "@pod/utils/document";
+import { Page } from "@pod/utils/request";
+import {
+  AppstoreOutlined,
+  ImportOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  PlusOutlined,
+  QuestionCircleOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
+import {
+  useDebounceFn,
+  useLocalStorageState,
+  useMemoizedFn,
+  useRequest,
+  useToggle,
+  useUpdateEffect,
+} from "ahooks";
+import {
+  Button,
+  Empty,
+  Input,
+  Modal,
+  Pagination,
+  type PaginationProps,
+  Skeleton,
+  Space,
+  Tooltip,
+} from "antd";
+import { useMemo, useState } from "react";
+import { useNavigate } from "@pod/routing/navigation";
+import styles from "./styles.module.css";
+import ArtworkCard, { type ArtworkViewMode } from "./artwork-card";
+import CategoryTree from "./category-tree";
+import ImportModal from "./import-modal";
+
+export default function ArtworksPage() {
+  const t = useAdminT();
+  const { tableData, queryParams, categoryTree, setTableData, setQueryParams, setCategoryTree } =
+    useArtworkTableStore();
+
+  const { loading: categoryLoading, refresh: refreshCategoryTree } = useRequest(async () => {
+    const tree = (await fetchArtworkCategoryTree()).data;
+    setCategoryTree(tree || []);
+  });
+
+  const {
+    loading: tableLoading,
+    fetchData,
+    params,
+    setParams,
+    pagination,
+  } = useTable(fetchArtworkPageable, {
+    defaultParams: {
+      status: "all",
+      ...queryParams,
+    },
+    defaultTableData: tableData,
+    onSuccess(data) {
+      setTableData(data);
+    },
+  });
+
+  const completedImportVersion = useTeeinblueJobs((state) => state.completedVersion);
+  useUpdateEffect(() => {
+    fetchData();
+  }, [completedImportVersion]);
+
+  useUpdateEffect(() => {
+    setQueryParams(params);
+  }, [params]);
+
+  const handleCategorySelect = useMemoizedFn((id) => {
+    setParams({
+      category_id: id,
+      page: 1,
+    });
+  });
+
+  const [categoryPanelOpen, setCategoryPanelOpen] = useLocalStorageState<boolean>(
+    "artworks_category_panel_open",
+    {
+      defaultValue: true,
+    },
+  );
+
+  return (
+    <Scaffold
+      title={t("nativeLibrary.designLibrary")}
+      description={t("nativeLibrary.designDescription")}
+      actions={<Header categoryTree={categoryTree} params={params} />}
+    >
+      <div className={styles.library} data-categories-open={categoryPanelOpen === true}>
+        <aside
+          id="artwork-categories"
+          inert={!categoryPanelOpen}
+          aria-hidden={!categoryPanelOpen}
+          className={styles.category_panel}
+          hidden={!categoryPanelOpen}
+          aria-label={t("nativeLibrary.designCategory")}
+          aria-busy={categoryLoading}
+        >
+          {categoryLoading && !categoryTree.length ? (
+            <Skeleton active title={false} paragraph={{ rows: 4 }} />
+          ) : (
+            <CategoryTree
+              categoryTree={categoryTree}
+              selectedId={params.category_id as number}
+              onSelect={handleCategorySelect}
+              onChange={refreshCategoryTree}
+            />
+          )}
+        </aside>
+        <SearchableArtworkGrid
+          tableData={tableData}
+          loading={tableLoading}
+          pagination={pagination}
+          params={params}
+          setParams={setParams}
+          fetchData={fetchData}
+          categoryPanelOpen={categoryPanelOpen}
+          toggleCategoryPanelOpen={() => {
+            setCategoryPanelOpen((open) => !open);
+          }}
+        />
+      </div>
+    </Scaffold>
+  );
+}
+
+function Header({
+  categoryTree,
+  params,
+}: {
+  categoryTree: IArtworkCategory[];
+  params: ParamsType;
+}) {
+  const t = useAdminT();
+  const readOnly = useAdminSession()?.readOnly === true;
+  const designOnly = useAdminSession()?.scope === "design";
+  const [importOpen, { toggle: toggleImport }] = useToggle();
+  const navigate = useNavigate();
+  const categoryId = params.category_id as number | undefined;
+
+  return (
+    <>
+      <Space size={8} className={styles.header_actions}>
+        <Tooltip title={t("nativeLibrary.help")}>
+          <Button
+            aria-label={t("nativeLibrary.help")}
+            type="text"
+            icon={<QuestionCircleOutlined />}
+            href="https://doc.shoppaas.co/web/#/5/187"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+        </Tooltip>
+        {!designOnly && (
+          <Button
+            icon={<ImportOutlined />}
+            aria-label={t("nativeLibrary.importDesign")}
+            onClick={toggleImport}
+          >
+            {t("nativeLibrary.importDesign")}
+          </Button>
+        )}
+        {!readOnly && <ImportJobsButton />}
+        {!readOnly && (
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            aria-label={t("nativeLibrary.createDesign")}
+            onClick={() => navigate(`/artworks/create?categoryId=${categoryId || ""}`)}
+          >
+            {t("nativeLibrary.createDesign")}
+          </Button>
+        )}
+      </Space>
+
+      {!designOnly && (
+        <LazyContainer open={importOpen} destroyOnHidden>
+          <ImportModal
+            categoryTree={categoryTree}
+            categoryId={categoryId}
+            onCancel={toggleImport}
+          />
+        </LazyContainer>
+      )}
+    </>
+  );
+}
+
+function SearchableArtworkGrid({
+  tableData,
+  loading,
+  pagination,
+  params,
+  fetchData,
+  setParams,
+  categoryPanelOpen,
+  toggleCategoryPanelOpen,
+}: {
+  tableData?: Page<IBasicArtwork>;
+  loading: boolean;
+  pagination: PaginationProps;
+  params: ParamsType;
+  fetchData(): void;
+  setParams: (params: ParamsType) => void;
+  categoryPanelOpen?: boolean;
+  toggleCategoryPanelOpen: () => void;
+}) {
+  const t = useAdminT();
+  const [previewItem, setPreviewItem] = useState<IBasicArtwork | null>(null);
+  const [storedViewMode, setViewMode] = useLocalStorageState<ArtworkViewMode>(
+    "artworks_view_mode",
+    { defaultValue: "grid" },
+  );
+  const viewMode: ArtworkViewMode = storedViewMode === "list" ? "list" : "grid";
+
+  const { run: handleSearch } = useDebounceFn(
+    (value: string) => {
+      setParams({
+        name: value,
+        page: 1,
+      });
+    },
+    { wait: 500 },
+  );
+
+  return (
+    <>
+      <section
+        className={styles.workspace}
+        aria-label={t("nativeLibrary.designList")}
+        aria-busy={loading}
+      >
+        <div className={styles.toolbar}>
+          <div className={styles.search_group}>
+            <Button
+              title={
+                categoryPanelOpen
+                  ? t("nativeLibrary.hideCategories")
+                  : t("nativeLibrary.showCategories")
+              }
+              aria-label={
+                categoryPanelOpen
+                  ? t("nativeLibrary.hideCategories")
+                  : t("nativeLibrary.showCategories")
+              }
+              aria-expanded={categoryPanelOpen}
+              aria-controls="artwork-categories"
+              onClick={toggleCategoryPanelOpen}
+            >
+              {categoryPanelOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+            </Button>
+            <Input
+              allowClear
+              className={styles.search}
+              placeholder={t("nativeLibrary.designName")}
+              aria-label={t("nativeLibrary.searchDesign")}
+              prefix={<SearchOutlined />}
+              defaultValue={typeof params.name === "string" ? params.name : undefined}
+              onChange={(e) => {
+                handleSearch(e.target.value);
+              }}
+            />
+          </div>
+          <div className={styles.toolbar_actions}>
+            <div
+              className={styles.view_toggle}
+              role="group"
+              aria-label={t("nativeLibrary.designView")}
+            >
+              <Tooltip title={t("nativeLibrary.gridView")}>
+                <Button
+                  aria-label={t("nativeLibrary.gridView")}
+                  aria-pressed={viewMode === "grid"}
+                  type={viewMode === "grid" ? "primary" : "default"}
+                  icon={<AppstoreOutlined aria-hidden="true" />}
+                  onClick={() => setViewMode("grid")}
+                />
+              </Tooltip>
+              <Tooltip title={t("nativeLibrary.listView")}>
+                <Button
+                  aria-label={t("nativeLibrary.listView")}
+                  aria-pressed={viewMode === "list"}
+                  type={viewMode === "list" ? "primary" : "default"}
+                  icon={<UnorderedListOutlined aria-hidden="true" />}
+                  onClick={() => setViewMode("list")}
+                />
+              </Tooltip>
+            </div>
+            <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+              {t("common.refresh")}
+            </Button>
+          </div>
+        </div>
+        <p className={styles.result_count} role="status">
+          {tableData
+            ? t("nativeLibrary.totalDesigns", { n: tableData.total })
+            : t("nativeLibrary.loadingDesigns")}
+        </p>
+        {loading && !tableData ? (
+          <div className={styles.grid} data-artwork-view={viewMode} aria-hidden="true">
+            {Array.from({ length: 6 }, (_, key) => (
+              <div key={key} className={styles.skeleton_card} data-artwork-card-view={viewMode}>
+                <Skeleton.Image active className={styles.skeleton_image} />
+                <Skeleton active paragraph={{ rows: 1 }} />
+              </div>
+            ))}
+          </div>
+        ) : tableData?.total ? (
+          <div>
+            <div className={styles.grid} data-artwork-view={viewMode}>
+              {tableData.rows.map((artwork) => (
+                <ArtworkCard
+                  key={artwork.id}
+                  artwork={artwork}
+                  viewMode={viewMode}
+                  onRefresh={fetchData}
+                  onPreview={setPreviewItem}
+                />
+              ))}
+            </div>
+            <div className={styles.pagination}>
+              <Pagination {...pagination} pageSizeOptions={[12, 24, 36, 48]} />
+            </div>
+          </div>
+        ) : (
+          <div className={styles.empty}>
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={
+                params.name ? t("nativeLibrary.noMatchingDesign") : t("nativeLibrary.noDesigns")
+              }
+            />
+          </div>
+        )}
+      </section>
+
+      <LazyContainer open={!!previewItem}>
+        <PreviewModal
+          artwork={previewItem}
+          onClose={() => {
+            setPreviewItem(null);
+          }}
+        />
+      </LazyContainer>
+    </>
+  );
+}
+
+function PreviewModal(props: { artwork: IBasicArtwork | null; open?: boolean; onClose(): void }) {
+  const t = useAdminT();
+  const { artwork } = props;
+
+  const { width } = useMemo(() => {
+    return artwork ? adjustImageSize(artwork.width, artwork.high) : { width: undefined };
+  }, [artwork]);
+
+  return (
+    <Modal
+      open={props.open}
+      title={artwork?.name}
+      width={artwork && width ? Math.min(artwork.width, width) : undefined}
+      okText={t("nativeLibrary.previewImage")}
+      onOk={() => {
+        window.open(artwork!.preview_image);
+      }}
+      onCancel={props.onClose}
+    >
+      <div className={styles.modal_preview_surface} data-artwork-preview-surface="">
+        <img
+          alt={artwork?.name}
+          src={artwork?.preview_image}
+          className={"m-auto max-w-full object-scale-down"}
+        />
+      </div>
+    </Modal>
+  );
+}

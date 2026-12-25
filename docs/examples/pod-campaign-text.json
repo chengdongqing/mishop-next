@@ -1,0 +1,215 @@
+{
+  "id": 900001,
+  "name": "POD 文字定制（合成演示，非真实商品）",
+  "createdAt": null,
+  "updatedAt": null,
+  "published": true,
+  "publicationCurrent": true,
+  "artworkNames": ["示例姓名设计"],
+  "primaryProductId": 900002,
+  "settings": {
+    "previewButtonEnabled": true,
+    "openByDrawer": false
+  },
+  "products": [
+    {
+      "productId": 900002,
+      "product": {
+        "id": 900002,
+        "name": "合成演示底版（不销售）",
+        "createdAt": null,
+        "updatedAt": null,
+        "imageUrl": "",
+        "galleryUrls": [],
+        "price": "0.00",
+        "stock": 0,
+        "enabled": true,
+        "description": "仅测试商城插件原生预览。不是可交易的真实 POD 商品。",
+        "variantDimensions": [],
+        "optionGroups": [],
+        "variants": []
+      },
+      "mockups": [],
+      "printAreas": [
+        {
+          "id": 900004,
+          "artworkId": 900003,
+          "artworkName": "示例姓名设计",
+          "name": "正面示例",
+          "width": 500,
+          "height": 300,
+          "artwork": {
+            "id": 900003,
+            "name": "示例姓名设计",
+            "createdAt": null,
+            "updatedAt": null,
+            "categoryId": 1,
+            "width": 500,
+            "height": 300,
+            "style": "PNG-RGB",
+            "type": "image",
+            "status": "active",
+            "published": true,
+            "updateRequired": false,
+            "previewImageUrl": null,
+            "thumbnailUrl": null,
+            "document": {
+              "version": 1,
+              "templates": [
+                {
+                  "id": 1,
+                  "tid": 1,
+                  "name": "默认设计",
+                  "sort": 1,
+                  "layers": [
+                    {
+                      "id": 1,
+                      "layer_id": 1,
+                      "pid": 0,
+                      "type": "color",
+                      "title": "背景",
+                      "visible": true,
+                      "index_layer": 1,
+                      "index_preview": 1,
+                      "tools": {
+                        "left": 0,
+                        "top": 0,
+                        "width": 500,
+                        "height": 300,
+                        "angle": 0,
+                        "originX": "left",
+                        "originY": "top",
+                        "fill": "#f4eee8"
+                      },
+                      "property": { "base_color": { "option": 0 } }
+                    },
+                    {
+                      "id": 2,
+                      "layer_id": 2,
+                      "pid": 0,
+                      "type": "color",
+                      "title": "装饰色块",
+                      "visible": true,
+                      "index_layer": 2,
+                      "index_preview": 2,
+                      "tools": {
+                        "left": 35,
+                        "top": 35,
+                        "width": 430,
+                        "height": 230,
+                        "angle": 0,
+                        "originX": "left",
+                        "originY": "top",
+                        "fill": "#ffffff"
+                      },
+                      "property": { "base_color": { "option": 0 } }
+                    },
+                    {
+                      "id": 3,
+                      "layer_id": 3,
+                      "pid": 0,
+                      "type": "text",
+                      "title": "您的名字",
+                      "visible": true,
+                      "index_layer": 3,
+                      "index_preview": 4,
+                      "tools": {
+                        "left": 250,
+                        "top": 135,
+                        "width": 380,
+                        "height": 56,
+                        "angle": 0,
+                        "originX": "center",
+                        "originY": "center",
+                        "text": "YOUR NAME",
+                        "fontFamily": "Arial",
+                        "fontSize": 38,
+                        "textAlign": "center",
+                        "fill": "#1f2937"
+                      },
+                      "property": {
+                        "base_text": { "option": 1, "text": "YOUR NAME" },
+                        "individuation_text": {
+                          "option": 1,
+                          "inputType": 1,
+                          "requiredOn": true,
+                          "inputLimit": 24,
+                          "title": "您的名字"
+                        }
+                      }
+                    },
+                    {
+                      "id": 4,
+                      "layer_id": 4,
+                      "pid": 0,
+                      "type": "text",
+                      "title": "演示标识",
+                      "visible": true,
+                      "index_layer": 4,
+                      "index_preview": 3,
+                      "tools": {
+                        "left": 250,
+                        "top": 195,
+                        "width": 380,
+                        "height": 18,
+                        "angle": 0,
+                        "originX": "center",
+                        "originY": "center",
+                        "text": "SYNTHETIC PREVIEW · NOT FOR SALE",
+                        "fontFamily": "Arial",
+                        "fontSize": 13,
+                        "textAlign": "center",
+                        "fill": "#64748b"
+                      },
+                      "property": {
+                        "base_text": { "option": 1, "text": "SYNTHETIC PREVIEW · NOT FOR SALE" },
+                        "individuation_text": { "option": 0 }
+                      }
+                    },
+                    {
+                      "id": 5,
+                      "layer_id": 5,
+                      "pid": 0,
+                      "type": "option",
+                      "title": "包装样式",
+                      "visible": true,
+                      "index_layer": 5,
+                      "index_preview": 2,
+                      "tools": {
+                        "left": 0,
+                        "top": 0,
+                        "width": 0,
+                        "height": 0,
+                        "angle": 0,
+                        "originX": "left",
+                        "originY": "top"
+                      },
+                      "property": {
+                        "base_option": {
+                          "text": "包装样式",
+                          "requiredOn": true,
+                          "priceOn": false,
+                          "category": { "value": 900005, "valueDefault": 900006 }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "resources": [
+              {
+                "id": 900005,
+                "name": "包装样式",
+                "list": [
+                  { "id": 900006, "name": "标准包装" },
+                  { "id": 900007, "name": "礼品包装" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

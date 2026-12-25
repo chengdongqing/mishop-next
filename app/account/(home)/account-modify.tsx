@@ -1,3 +1,5 @@
+import { createShopT } from "@/i18n/shop/messages";
+type ShopT = ReturnType<typeof createShopT>;
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
@@ -10,17 +12,26 @@ import Steps from "./steps";
 
 import type { AccountTypes } from "@/modules/auth/schemas";
 
-function AccountModify({ type, onOk }: { type: AccountTypes; onOk(): void }) {
-  const title = type === "phoneNumber" ? "手机号" : "邮箱";
+function AccountModify({ type, onOk, t }: { type: AccountTypes; onOk(): void; t: ShopT }) {
+  const title = type === "phoneNumber" ? t("shopHome.phone") : t("shopHome.email");
   const [step, setStep] = useState(1);
   const [account, setAccount] = useState("");
 
   return (
     <div className={"p-[20_25]"}>
-      <h3 className={"text-center text-lg leading-[40px]"}>绑定安全{title}</h3>
-      <Steps value={step} options={[`输入新${title}`, `验证新${title}`]} />
+      <h3 className={"text-center text-lg leading-[40px]"}>
+        {t(type === "phoneNumber" ? "shopHome.linkSecurityPhone" : "shopHome.linkSecurityEmail")}
+      </h3>
+      <Steps
+        value={step}
+        options={[
+          t(type === "phoneNumber" ? "shopHome.enterNewPhone" : "shopHome.enterNewEmail"),
+          t(type === "phoneNumber" ? "shopHome.verifyNewPhone" : "shopHome.verifyNewEmail"),
+        ]}
+      />
       {step === 1 ? (
         <Step1
+          t={t}
           type={type}
           title={title}
           onNext={(account) => {
@@ -29,7 +40,7 @@ function AccountModify({ type, onOk }: { type: AccountTypes; onOk(): void }) {
           }}
         />
       ) : (
-        <Step2 type={type} account={account} onOk={onOk} />
+        <Step2 t={t} type={type} account={account} onOk={onOk} />
       )}
     </div>
   );
@@ -39,10 +50,12 @@ function Step1({
   type,
   title,
   onNext,
+  t,
 }: {
   type: AccountTypes;
   title: string;
   onNext: (phone: string) => void;
+  t: ShopT;
 }) {
   const [{ message, success }, formAction, isPending] = useActionState(
     checkAccountBeforeModify,
@@ -78,13 +91,23 @@ function Step1({
         loading={isPending}
         className={"mt-[40] !h-[60] !w-full rounded-sm !text-lg"}
       >
-        下一步
+        {t("shopHome.nextStep")}
       </Button>
     </form>
   );
 }
 
-function Step2({ type, account, onOk }: { type: AccountTypes; account: string; onOk: () => void }) {
+function Step2({
+  type,
+  account,
+  onOk,
+  t,
+}: {
+  type: AccountTypes;
+  account: string;
+  onOk: () => void;
+  t: ShopT;
+}) {
   const [{ message, success }, formAction, isPending] = useActionState(modifyAccount, {});
 
   useEffect(() => {
@@ -99,6 +122,7 @@ function Step2({ type, account, onOk }: { type: AccountTypes; account: string; o
       <input type={"hidden"} name={"type"} value={type} />
       <input type={"hidden"} name={"account"} value={account} />
       <VerificationCodeInput
+        t={t}
         name={"verificationCode"}
         required
         error={!!message}
@@ -122,18 +146,23 @@ function Step2({ type, account, onOk }: { type: AccountTypes; account: string; o
         loading={isPending}
         className={"mt-[40] !h-[60] !w-full rounded-sm !text-lg"}
       >
-        确定
+        {t("shopHome.confirm")}
       </Button>
     </form>
   );
 }
 
-export default function openAccountModifyPopup(type: AccountTypes, onOk: () => void) {
+export default function openAccountModifyPopup(
+  type: AccountTypes,
+  onOk: () => void,
+  t: ShopT = createShopT("zh-CN"),
+) {
   const close = popup.open({
     footer: null,
     width: 450,
     content: (
       <AccountModify
+        t={t}
         type={type}
         onOk={() => {
           close();

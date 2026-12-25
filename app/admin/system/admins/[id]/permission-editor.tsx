@@ -1,4 +1,5 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Checkbox from "@/components/ui/checkbox";
@@ -23,6 +24,7 @@ export default function PermissionEditor({
   };
   remove: boolean;
 }) {
+  const t = useAdminT();
   const router = useRouter(),
     [next, setNext] = useState<Permissions>(target.previous ?? { ...emptyPermissions }),
     [reason, setReason] = useState(""),
@@ -52,7 +54,7 @@ export default function PermissionEditor({
         router.replace("/admin/system/admins");
         router.refresh();
       } catch {
-        setError("未能确认保存，请刷新核对");
+        setError(t("system.unconfirmed"));
       }
     });
   }
@@ -71,9 +73,9 @@ export default function PermissionEditor({
       <section className="p-6 border border-neutral-200 rounded-xl bg-white shadow-sm">
         {!remove ? (
           <>
-            <h2 className="text-lg font-semibold">业务权限</h2>
+            <h2 className="text-lg font-semibold">{t("system.business")}</h2>
             <div className="my-4 flex gap-6">
-              {["自定义授权", "按角色授权"].map((label, i) => (
+              {[t("system.custom"), t("system.byRole")].map((label, i) => (
                 <label key={label}>
                   <input
                     className="mr-2"
@@ -103,21 +105,19 @@ export default function PermissionEditor({
                 </div>
                 <p className="mt-4">
                   {!roles.length
-                    ? "请先到角色管理创建角色"
+                    ? t("system.createRoleFirst")
                     : selected.length
-                      ? "生效权限：" +
+                      ? t("system.effective") +
                         permissions
                           .filter((p) => effective[p.key])
-                          .map((p) => p.label)
+                          .map((p) => t(`permission.${p.key}`))
                           .join("、")
-                      : "请选择角色"}
+                      : t("system.chooseRole")}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-sm text-neutral-500 mt-2 mb-4">
-                  自定义授权独立生效，保存后不再跟随角色变更。系统所有者权限不可转授。
-                </p>
+                <p className="text-sm text-neutral-500 mt-2 mb-4">{t("system.customInfo")}</p>
                 <div className="grid md:grid-cols-2 gap-3">
                   {permissions.map((p) => (
                     <div
@@ -130,14 +130,16 @@ export default function PermissionEditor({
                       }
                     >
                       <Checkbox
-                        aria-label={p.label}
+                        aria-label={t(`permission.${p.key}`)}
                         checked={next[p.key]}
                         onChange={(checked) =>
                           setNext((old) => togglePermission(old, p.key, checked))
                         }
                       >
-                        <span className="block font-medium">{p.label}</span>
-                        <span className="block text-xs text-neutral-500">{p.description}</span>
+                        <span className="block font-medium">{t(`permission.${p.key}`)}</span>
+                        <span className="block text-xs text-neutral-500">
+                          {t(`permissionDescription.${p.key}`)}
+                        </span>
                       </Checkbox>
                     </div>
                   ))}
@@ -147,21 +149,19 @@ export default function PermissionEditor({
           </>
         ) : (
           <>
-            <h2 className="text-lg font-semibold">确认撤销后台权限</h2>
-            <p className="mt-3 text-sm text-neutral-600">
-              此操作将移除该账号全部后台权限；商城账号与历史业务记录保留。
-            </p>
+            <h2 className="text-lg font-semibold">{t("system.removeConfirm")}</h2>
+            <p className="mt-3 text-sm text-neutral-600">{t("system.removeInfo")}</p>
           </>
         )}
         <label className="block my-5 text-sm">
-          {remove ? "移除原因（必填）" : "授权备注（选填）"}
+          {remove ? t("system.removeReason") : t("system.grantNote")}
           <textarea
             className="mt-2 block w-full border rounded-lg border-neutral-300 p-3"
             rows={3}
             maxLength={240}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={remove ? "填写撤权原因" : "可选填写授权说明"}
+            placeholder={remove ? t("system.removePlaceholder") : t("system.grantPlaceholder")}
           />
         </label>
         {error && (
@@ -172,7 +172,7 @@ export default function PermissionEditor({
       </section>
       <div className="sticky bottom-0 flex justify-end gap-3 border border-neutral-200 bg-white p-4 rounded-xl">
         <ButtonLink outlined gray className="w-auto px-5" href="/admin/system/admins">
-          取消
+          {t("common.cancel")}
         </ButtonLink>
         <Button
           type="submit"
@@ -184,7 +184,7 @@ export default function PermissionEditor({
           }
           className="w-auto px-5"
         >
-          {remove ? "确认移除" : "保存权限"}
+          {remove ? t("system.confirmRemove") : t("system.savePermission")}
         </Button>
       </div>
     </form>

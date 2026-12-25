@@ -2,27 +2,56 @@
 
 import Dropdown from "@/components/ui/dropdown";
 import Space from "@/components/ui/space";
-import { useTheme } from "@/contexts/theme-context";
-import { setUserTheme } from "@/services/theme";
+import { useThemePreference } from "@/contexts/theme-context";
+
 import { Theme } from "@/types/common";
 import { ComputerDesktopIcon, MoonIcon, SunIcon } from "@heroicons/react/24/outline";
-import { ReactNode, startTransition, useState } from "react";
+import { useAdminT } from "@/i18n/admin/client";
+import type { ReactNode } from "react";
 
 export default function ThemePicker() {
-  const theme = useTheme();
-  const [current, setCurrent] = useState<ThemeOption | undefined>(() => getThemeByKey(theme));
+  const { theme, setTheme } = useThemePreference();
+  const t = useAdminT();
+  const themes: ThemeOption[] = [
+    {
+      key: "light",
+      label: (
+        <Space>
+          <SunIcon className={"w-5"} />
+          {t("header.light")}
+        </Space>
+      ),
+    },
+    {
+      key: "dark",
+      label: (
+        <Space>
+          <MoonIcon className={"w-5"} />
+          {t("header.dark")}
+        </Space>
+      ),
+    },
+    {
+      key: "system",
+      label: (
+        <Space>
+          <ComputerDesktopIcon className={"w-5"} />
+          {t("header.system")}
+        </Space>
+      ),
+    },
+  ];
+
+  const current = themes.find((item) => item.key === theme);
 
   function handleChange(key: Theme) {
-    setCurrent(getThemeByKey(key));
-    startTransition(async () => {
-      await setUserTheme(key);
-    });
+    setTheme(key);
   }
 
   return (
     <div className={"group mx-2.5 text-[var(--color-text-secondary)]"}>
       <Dropdown
-        label="切换主题"
+        label={t("header.theme")}
         menus={themes.filter((item) => item.key !== current?.key)}
         overlayStyle={{ minWidth: 65 }}
         onChange={handleChange}
@@ -40,38 +69,4 @@ export default function ThemePicker() {
 interface ThemeOption {
   key: Theme;
   label: ReactNode;
-}
-
-const themes: ThemeOption[] = [
-  {
-    key: "light",
-    label: (
-      <Space>
-        <SunIcon className={"w-5"} />
-        浅色
-      </Space>
-    ),
-  },
-  {
-    key: "dark",
-    label: (
-      <Space>
-        <MoonIcon className={"w-5"} />
-        深色
-      </Space>
-    ),
-  },
-  {
-    key: "system",
-    label: (
-      <Space>
-        <ComputerDesktopIcon className={"w-5"} />
-        自动
-      </Space>
-    ),
-  },
-];
-
-function getThemeByKey(key: Theme) {
-  return themes.find((item) => item.key === key);
 }

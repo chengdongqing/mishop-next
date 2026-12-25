@@ -1,238 +1,165 @@
-# mishop-next
+<div align="center">
 
-精仿小米商城，基于Next.js 16 + React 19 + Vite+。
+# MiShop Next · 小米商城
 
-👉 项目地址：
+基于 Next.js 的现代全栈商城，内置商品个性化定制（POD）、设计编辑器及运营管理后台。
 
-1. [https://github.com/chengdongqing/mishop-next](https://github.com/chengdongqing/mishop-next)
-2. [https://gitee.com/chengdongqing/mishop-next](https://gitee.com/chengdongqing/mishop-next)
+**Next.js 16 · React 19 · TypeScript · Vite+ · MySQL · Redis**
 
----
+[English](./README.en.md) · [快速开始](#-快速开始) · [功能](#-功能一览) · [开发文档](#-开发文档)
 
-## ✨ 项目亮点
+<img src="readme/home.png" alt="商城首页" width="220" /> <img src="readme/buy.png" alt="商品购买页" width="220" /> <img src="readme/account.png" alt="个人中心" width="220" />
 
-- ✅ 使用 **Next.js App Router** 最新架构，服务端渲染
-- ✅ 使用 **React 19** 新特性（如 `useActionState`, `useOptimistic`, `useTransition`, `use` 等提升开发体验和用户体验）
-- ✅ 部分页面支持 **深色/浅色/自适应主题**
-- ✅ 部分页面支持 **多语言切换+`RTL`**
-- ✅ `WebSocket` 支付成功模拟
-- ✅ `Redis` + `BullMQ` 实现超时订单自动取消
-- ✅ 使用 `Drizzle ORM` 操作 MySQL 数据库
-- ✅ 部分动画使用 `motion`
-- ✅ 样式使用 `tailwindcss`
-- ✅ 前后端异步交互使用Next.js内部`RPC`协议
+</div>
 
----
+## ✨ 功能一览
 
-## 效果预览
+| 模块     | 当前能力                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------ |
+| 商城     | 首页、分类与商品详情、规格选择、购物车、结算、收藏、评价和视频                                                     |
+| 商品搜索 | Redis Search 索引，支持拼音、同义词、简繁转换、纠错和相关度排序；MySQL 为数据权威来源                              |
+| 商品定制 | 内置设计编辑器、素材库、设计导入、Zustand 状态、文字/图片编辑、模板、实时预览、样机透视、效果图及定制订单链路      |
+| 运营后台 | 商品、分类、SKU、客户、订单履约、售后、内容、行为统计、管理员角色与权限                                            |
+| 账号     | 邮箱验证码及密码登录，邮箱绑定、密码恢复、个人资料及地址；GitHub/Google OAuth，微信/支付宝网站授权需审核资格和凭据 |
+| 支付     | 微信 Native、支付宝电脑网站支付的验签、回调、金额校验、幂等账本、整单退款；本地独立模拟流程                        |
+| UI       | Ant Design、统一前后台主题、响应式布局、骨架屏、四语言入口及 RTL                                                   |
+| 自动化   | BullMQ 超时订单处理、Socket.IO 支付状态通知、VP 格式/代码质量检查和回归测试                                        |
 
-<img src="readme/home.png" alt="home page" width="240"></img>
-<img src="readme/search.png" alt="search page" width="240"></img>
-<img src="readme/buy.png" alt="buy page" width="240"></img>
-<img src="readme/spec.png" alt="spec page" width="240"></img>
-<img src="readme/product.png" alt="product page" width="240"></img>
-<img src="readme/cart.png" alt="cart page" width="240"></img>
-<img src="readme/orders.png" alt="orders page" width="240"></img>
-<img src="readme/order.png" alt="order page" width="240"></img>
-<img src="readme/address.png" alt="address page" width="240"></img>
-<img src="readme/profile.png" alt="profile page" width="240"></img>
-<img src="readme/account.png" alt="account page" width="240"></img>
-<img src="readme/auth.png" alt="account page" width="240"></img>
+## 🧱 技术栈
 
-## 🧩 功能一览
-
-### 用户模块
-
-- 用户注册、登录、找回密码
-- 登录方式：密码登录、短信验证码登录
-- 修改个人信息、修改密码
-- 账号安全、收藏商品、地址管理
-
-### 商品模块
-
-- 首页、搜索页
-- 商品详情页
-- 商品参数、评论展示
-- 商品购买页
-
-### 购物与订单
-
-- 购物车、结算页、支付页
-- 订单列表、订单详情、订单评价
-- 超时订单自动取消（Redis + BullMQ）
-- WebSocket 模拟支付成功通知
-
-### 其他功能
-
-- 视频列表页
-- 部分页面国际化支持
-- 部分页面主题切换（亮 / 暗 / 自适应）等
-
----
-
-## 🏗️ 技术栈
-
-| 类别     | 技术栈                   |
-| -------- | ------------------------ |
-| 前端框架 | Next.js 16+ (App Router) |
-| 前端库   | React 19                 |
-| 样式     | Tailwind CSS, Motion     |
-| 数据库   | MySQL + Drizzle ORM      |
-| 消息队列 | Redis + BullMQ           |
-| 实时通信 | WebSocket                |
-| 国际化   | next-intl                |
-| 认证     | next-auth                |
-
----
+| 层             | 技术                                                        |
+| -------------- | ----------------------------------------------------------- |
+| 应用           | Next.js App Router 16、React 19、TypeScript、Server Actions |
+| 界面           | Ant Design、Tailwind CSS 4、Motion、Heroicons               |
+| 设计编辑       | SVG、Canvas、Zustand、dnd-kit、Sharp                        |
+| 数据           | MySQL 8.4+、Drizzle ORM、Redis 8（含 Search/FT 命令）       |
+| 认证与邮件     | Auth.js、OAuth、Nodemailer SMTP                             |
+| 队列与实时通信 | BullMQ、Socket.IO                                           |
+| 工具链         | Node.js 24、pnpm 11.8.0、Vite+（VP / Oxc / Vitest）         |
 
 ## 🚀 快速开始
 
-### 1. 克隆仓库
+以下流程用于**新电脑的全新本地开发库**。无需安装另一套 POD 或 UI 项目，无需申请第三方密钥即可使用本地邮箱密码账号和后台。
 
-```bash
-git clone https://github.com/chengdongqing/mishop-next.git
-cd mishop-next
-```
+### 1. 安装工具与依赖
 
-### 2. 安装依赖
+安装 Node.js 24 和 Vite+。关于 VP 的安装方式，参见 [Vite+ 官方文档](https://viteplus.dev/guide/)。
+
+克隆自己的仓库，进入项目根目录后：
 
 ```bash
 vp install
-# 或
-vp i
+# 或：pnpm install --frozen-lockfile
 ```
 
-#### 注： `vite plus`是vite统一工具链，简称`vite+`，命令为`vp`
+### 2. 启动 MySQL 和 Redis
 
-安装`vp`：
-
-macOS / Linux
+已有本地 MySQL 8.4+ 和 Redis 8（支持 `FT.CREATE` / `FT.SEARCH`）可跳过 Docker。以下是可选的 Docker 开发环境；如端口或容器名已占用，请另选名称及端口，勿覆盖已有实例。
 
 ```bash
-curl -fsSL https://vite.plus | bash
+docker run -d --name mishop-mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=yourpassword -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=mishop -v mishop-mysql-data:/var/lib/mysql mysql:8.4
+docker run -d --name mishop-redis -p 127.0.0.1:6379:6379 -v mishop-redis-data:/data redis:8
 ```
 
-Windows
+如果手动安装 MySQL，请创建一个**空库**，名称可自定义（默认 `mishop`）。本地初始化只会使用 `DATABASE_URL` 指定的数据库。真实生产库应采用独立账号及最小权限。
+
+### 3. 配置 `.env.local`
 
 ```bash
-irm https://vite.plus/ps1 | iex
-```
-
-### 3. 配置环境变量
-
-创建 `.env.local` 文件，并填写如下内容：
-
-```env
-DATABASE_URL=mysql://root:yourpassword@localhost:3306/mishop
-REDIS_URL=redis://localhost:6379
-
-AUTH_SECRET=替换为下方命令生成的独立随机密钥
-AUTH_URL=http://localhost:3000
-
-PAYMENT_TIMEOUT=30
-```
-
-#### 🔐 生成 AUTH_SECRET
-
-```bash
-# macOS / Linux
-openssl rand -base64 32
-
-# Windows、macOS 或 Linux 也可以使用 Node.js
+cp .env.local.example .env.local
+# 生成 AUTH_SECRET，将输出填入 .env.local
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-### 4. 使用 Docker 启动 MySQL 和 Redis（可选）
+Windows PowerShell 可使用 `Copy-Item .env.local.example .env.local`。填写以下变量，其余可选项保留模板默认值。数据库密码包含特殊字符时，请在连接字符串中进行 URL 编码。
 
-```bash
-# MySQL
-docker run --name mysql \
-  -e MYSQL_ROOT_PASSWORD=yourpassword \
-  -p 3306:3306 \
-  -d mysql
-
-# Redis
-docker run --name redis -p 6379:6379 -d redis
+```dotenv
+DATABASE_URL=mysql://root:yourpassword@localhost:3306/mishop
+REDIS_URL=redis://localhost:6379
+AUTH_SECRET=替换为独立随机密钥
+AUTH_URL=http://localhost:3000
+MISHOP_SEED_ADMIN_EMAIL=填写本地管理员邮箱
+MISHOP_SEED_ADMIN_PASSWORD=填写12至20位字母数字组合的独立密码
+PAYMENT_TIMEOUT=30
 ```
 
-### 5. 启动开发服务器
+**不要提交 `.env.local`、真实密钥、备份或上传的素材。**
+
+### 4. 一次性初始化数据库及后台管理员
 
 ```bash
-vp run dev
+vp run db:init
+# 已安装依赖时也可：pnpm run db:init
 ```
 
-#### 启动项目同时启动`bullmq`、`socket.io`服务，可实现模拟支付回调、订单超时未支付自动取消
+等待 MySQL 就绪再执行。初始化器自动执行基础表结构及全部编号 SQL 迁移，建立商品与 SKU、导航与内容示例、所有者及管理员角色，以及定制设计、素材、打印任务、支付账本、OAuth 等相应表结构。它不会创建虚假用户、订单、评价、收货地址或真实支付记录；定制设计可进入后台新建或按授权来源导入。
+
+- 成功后输出 `initialized`；再次运行输出 `already_initialized`，保留所有数据。
+- 非空、旧版、部分失败或不同版本的数据库会被拒绝；不会自动删除、覆盖或重放未知迁移。MySQL DDL 非原子操作，失败后应保留失败库用于排查，并新建空开发库。
+- 初始化账号仅适用于本地开发，邮箱由操作员明确配置（不代表外部邮件服务已验证）。完成后从 `.env.local` 移除 `MISHOP_SEED_ADMIN_PASSWORD`，实际密码由自己保管。
+- 旧 `/seed` GET 不再写入数据。CLI 是首选入口。若确需调用 HTTP，可以仅在开发环境设置长度至少 32 字符的随机 `MISHOP_SEED_TOKEN`，启动 Web 服务后使用 `POST /seed` 和 `Authorization: Bearer <token>`；未配置时关闭。不要将 Token 写入 URL、日志或提交 Git。
+
+### 5. 启动服务
 
 ```bash
 vp run dev:all
+# 仅启动 Web 服务：vp run dev
 ```
 
-### 6. 数据库初始化与认证升级
+| 地址                          | 用途                                     |
+| ----------------------------- | ---------------------------------------- |
+| `http://localhost:3000`       | 商城首页                                 |
+| `http://localhost:3000/admin` | 运营管理后台，使用刚配置的邮箱与密码登录 |
 
-**已有数据库**请先备份，在部署新代码前执行一次 [会话版本迁移](./migrations/001-user-session-version.sql)。迁移不改动密码。升级后旧会话全部失效，需要重新登录。如果曾使用 README 中的示例密钥，请生成并配置自己的密钥。部署时将 AUTH_URL 改为实际站点地址。
+`dev:all` 同时启动 Next.js、BullMQ Worker 和 Socket.IO 服务，以支持超时订单及状态通知。按 `Ctrl+C` 停止。所有服务需共享同一数据库和 Redis 配置；修改环境变量后须重启。
 
-本项目尚未接入短信和邮件服务商。开发环境的验证码显示在服务端终端。生产环境不会打印或模拟发送验证码，依赖验证码的注册、登录、重置密码和换绑功能需接入发送服务后启用。已有账号可使用密码登录。
+## 🔐 可选服务配置
 
-**仅对全新的本地开发库执行下列步骤。** 若已有数据，请勿访问 /seed，该操作会删除并重建表。
+完整字段及说明以 [`.env.local.example`](./.env.local.example) 为准。默认不连接真实支付或邮件，只需基础本地环境即可启动。
 
-1. 手动创建数据库，并命名为`mishop`
+| 服务         | 主要配置                                                                                        | 启用条件                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| SMTP         | `SMTP_HOST/PORT/SECURE/USER/PASSWORD/FROM`                                                      | 授权发信地址，465 为 TLS，587 为 STARTTLS；未配置时邮件验证码功能明确失败 |
+| GitHub OAuth | `AUTH_GITHUB_ID/SECRET`                                                                         | OAuth App 回调 `/api/auth/callback/github`                                |
+| Google OAuth | `AUTH_GOOGLE_ID/SECRET`                                                                         | Web Client 回调 `/api/auth/callback/google`                               |
+| 微信登录     | `AUTH_WECHAT_ID/SECRET/ORIGIN`                                                                  | 获批网站应用、HTTPS 授权域、回调 `/api/auth/callback/wechat`              |
+| 支付宝登录   | `AUTH_ALIPAY_ID/PRIVATE_KEY/PUBLIC_KEY/ORIGIN`                                                  | 获批网站授权能力、HTTPS、回调 `/api/auth/callback/alipay`                 |
+| 字体和地图   | `GOOGLE_FONTS_API_KEY`, `MAPBOX_ACCESS_TOKEN`                                                   | Google 字体服务端密钥；Mapbox 仅使用公开 `pk.` Token                      |
+| 本地模拟支付 | `MISHOP_PAYMENT_SIMULATION_ENABLED=true`                                                        | 仅开发环境、loopback 的 `/mishop` 数据库和本地站点；真实支付开关全部关闭  |
+| 真实支付     | `MISHOP_PAYMENT_ENABLED`、`MISHOP_PAYMENT_SCHEMA_READY`、渠道开关、HTTPS 公网 Origin 及商户密钥 | 默认关闭，独立审核、真实商户资质和受控联调后才可启用                      |
 
-2. 访问 [http://localhost:3000/seed](http://localhost:3000/seed) 初始化数据，调用此接口会直接创建数据库表+填充初始数据，注意此操作会影响已存在的数据。
+GitHub 与 Google 在本地开发通常可使用 `http://localhost:3000` 作为回调前缀；生产使用实际 HTTPS 地址。微信、支付宝网站登录与支付资质及密钥相互独立，不可混用。OAuth 不会按邮箱自动合并账号或授予管理员权限。请参考 [认证配置](./docs/email-auth.md) 和 [支付配置/回调](./docs/payments.md)。
 
----
-
-### 7. 构建生产版本
+## 🛠️ 开发与验证
 
 ```bash
-vp run build
+vp fmt               # 格式化
+vp check             # 格式、Lint 与类型检查
+vp test              # 回归测试
+vp run build         # 生产构建
+vp run start:all     # 启动构建后的 Web、队列和 Socket.IO
 ```
 
-运行生产版本
+Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis 集成测试使用独立的一次性测试实例和 `TEST_DATABASE_URL`、`TEST_REDIS_URL`；不得复用业务数据。检查已覆盖的数据及边界参考 [架构说明](./ARCHITECTURE.md)。
 
-```bash
-vp run start
-# 或
-vp run start:all
-```
+## 📦 版本升级与生产边界
 
-构建后页面响应速度将大幅提升
+- **已有库不要执行初始化。** 先备份数据库与上传资源，停止 Web/Worker，对照已应用版本及实际结构，逐一审阅 [SQL 迁移](./migrations/) 后运行缺失迁移。`000-base-schema.sql` 只用于新库，不是现有库的增量迁移。
+- Redis Search 索引由应用按实际数据更新；旧 Redis 无 Search 模块时只提供有限的降级匹配，不能代替完整搜索。
+- 邮件服务、第三方授权资格和真实商户支付需要操作者提供凭据并验收；全链路的本地模拟不是真实资金交易或生产履约。高级定制能力与上线边界见 [定制验收](./docs/native-production-parity.md)。
 
-## 🐞 已知问题
+## 📚 开发文档
 
-- 🔍 搜索功能未使用全文索引或搜索引擎（如 ElasticSearch）
-- 🌐 页面静态化（SSG）后无法动态响应主题 / 语言切换
-- 💰 支付/发送验证码仅为模拟流程
-- 还有若干问题待优化
+| 文档                                                                                   | 内容                              |
+| -------------------------------------------------------------------------------------- | --------------------------------- |
+| [架构](./ARCHITECTURE.md) / [商城路径地图](./docs/storefront-map.md)                   | 项目结构、数据与业务边界          |
+| [原生定制](./docs/native-customization.md) / [RPC](./docs/native-customization-rpc.md) | POD 内置模块、内部接口            |
+| [定制迁移](./docs/native-customization-migration.md)                                   | 旧设计及资产迁移                  |
+| [认证](./docs/email-auth.md) / [支付](./docs/payments.md)                              | SMTP、OAuth、签名、回调及支付模拟 |
+| [商品搜索](./docs/storefront-product-search.md)                                        | Redis Search、索引及性能          |
 
----
+## 🖼️ 界面预览
 
-## 🤝 欢迎贡献
+<img src="readme/search.png" alt="搜索页" width="190" /> <img src="readme/cart.png" alt="购物车" width="190" /> <img src="readme/orders.png" alt="订单列表" width="190" /> <img src="readme/auth.png" alt="认证页" width="190" />
 
-欢迎大家提Bug或建议（Issue）、补充新功能、增强用户体验等
-
----
-
-## 📬 联系方式
-
-欢迎通过以下方式与我联系交流项目问题或技术经验：
-
-- 📧 邮箱：1912525497@qq.com
-- 🐙 GitHub：[https://github.com/chengdongqing](https://github.com/chengdongqing)
-- 📘 掘金：[@海盐芝士不加糖](https://juejin.cn/user/3459525081568276)
-
-如果你喜欢这个项目，欢迎 Star ⭐、Fork 🍴、提 Issue 🐛，你的支持是我持续优化的动力！
-
----
-
-## 📚 推荐学习资源
-
-- [Next.js 官网](https://nextjs.org)
-- [React 官网](https://react.dev)
-- [TailwindCSS 官网](https://tailwindcss.com)
-- [Drizzle ORM](https://orm.drizzle.team/)
-
----
-
-## 📄 开源协议
-
-[MIT License](LICENSE)
+> 仓库中的历史截图仅作界面参考，新版本实际功能与布局以运行项目为准。

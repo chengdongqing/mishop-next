@@ -1,3 +1,4 @@
+import { createShopT } from "@/i18n/shop/messages";
 import Button from "@/components/ui/button";
 import useSetState from "@/hooks/useSetState";
 import clsx from "clsx";
@@ -14,10 +15,12 @@ export default function CropPanel({
   file,
   onReset,
   onChange,
+  t = createShopT("zh-CN"),
 }: {
   file: File;
   onReset: () => void;
   onChange: (file: File) => void;
+  t?: ReturnType<typeof createShopT>;
 }) {
   const src = useFileSrc(file);
   const maskId = React.useId();
@@ -101,7 +104,7 @@ export default function CropPanel({
         <button
           type="button"
           className={styles.cropHandler}
-          aria-label="头像裁剪区域，方向键移动，加号减号调整大小"
+          aria-label={t("shopHome.avatarCrop")}
           onKeyDown={(event) => {
             const step = event.shiftKey ? 10 : 2;
             const { x, y, w, h } = rect;
@@ -155,7 +158,7 @@ export default function CropPanel({
 
       <div className={"mt-[30] flex gap-x-5"}>
         <Button className={"!h-[50] flex-1 rounded-sm !bg-[#bbb] !text-base"} onClick={onReset}>
-          重新上传
+          {t("shopHome.reupload")}
         </Button>
         <Button
           disabled={!src}
@@ -163,7 +166,7 @@ export default function CropPanel({
           onClick={handleCrop}
           className={"!h-[50] flex-1 rounded-sm !text-base"}
         >
-          确定
+          {t("shopHome.confirm")}
         </Button>
       </div>
     </div>

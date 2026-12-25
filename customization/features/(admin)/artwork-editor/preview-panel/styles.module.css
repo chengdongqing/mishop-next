@@ -1,0 +1,90 @@
+@import "../right-side/styles.module.css";
+
+.smallBtn {
+  font-size: 12px;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.livePreviewBox {
+  top: 0;
+  z-index: 1060;
+  position: sticky;
+  margin-top: 10px;
+  border: 1px solid #ddd;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+  background: url("/pod-assets/transparent.png") repeat 0 0;
+}
+
+.PreviewForm {
+  background: var(--editor-surface);
+  border-radius: 6px;
+  flex: 1;
+  margin-top: 16px;
+  padding: 16px;
+  background-color: var(--editor-surface);
+  --color-primary: var(--color-primary1);
+
+  :global(.ant-form-item) {
+    font-weight: bold;
+  }
+
+  :global(.ant-input)::placeholder {
+    text-transform: none;
+  }
+
+  :global(.ant-form-item .ant-form-item-label > label) {
+    display: flex;
+    max-height: unset;
+    height: unset;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  .labelWrapper {
+    flex: 1;
+  }
+
+  .label {
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .requiredMask {
+    color: red;
+    margin-inline-start: 4px;
+  }
+
+  .editBtn {
+    cursor: pointer;
+    margin-inline-start: 20px;
+  }
+}
+
+.spin {
+  overflow: hidden;
+
+  :global(.ant-spin-container) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+}
+/* A proof is judged against the same neutral surface in every UI theme.
+   This affects only the displayed Blob; never paint a background into it. */
+.effectPreviewSurface {
+  margin-top: 20px;
+  background-color: hsl(0, 0%, 90%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.effectPreviewImage {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  object-fit: scale-down;
+}

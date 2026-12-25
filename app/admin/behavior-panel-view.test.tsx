@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
+vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
 import BehaviorPanelView from "./behavior-panel-view";
 import { refreshBehaviorReport } from "./behavior-actions";
 import type { readBehaviorReport } from "@/modules/admin/behavior-report";
@@ -45,7 +46,7 @@ it("自动刷新无按钮闪动，手动刷新只旋转原图标", async () => {
       root.render(<BehaviorPanelView initialReport={report} initialUpdatedAt="18:00:00" />),
     );
     const button = Array.from(host.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("刷新数据"),
+      b.textContent?.includes("刷新"),
     )!;
     const icon = button.querySelector("svg")!;
     await act(async () => vi.advanceTimersByTime(10000));
@@ -82,7 +83,7 @@ it("客户详情不重复提供手动刷新，整体刷新后的服务器数据�
       ),
     );
     expect(
-      Array.from(host.querySelectorAll("button")).some((b) => b.textContent?.includes("刷新数据")),
+      Array.from(host.querySelectorAll("button")).some((b) => b.textContent?.includes("刷新")),
     ).toBe(false);
     const next = { ...report, summary: { ...report.summary, views: 7 } };
     await act(async () =>

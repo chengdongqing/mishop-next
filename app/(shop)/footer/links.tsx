@@ -1,3 +1,5 @@
+import type { ShopKey } from "@/i18n/shop/messages";
+import { getShopT } from "@/i18n/shop/server";
 import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 
@@ -11,21 +13,22 @@ export default function Links() {
   );
 }
 
-function Left() {
+async function Left() {
+  const t = await getShopT();
   return (
     <nav className={"flex flex-1 justify-center"}>
       {links.map((link) => (
         <dl key={link.title} className={"w-[160px]"}>
-          <dt className={"mb-[26px] text-[#424242]"}>{link.title}</dt>
+          <dt className={"mb-[26px] text-[var(--color-text-primary)]"}>{t(link.title)}</dt>
           {link.children.map((child) => (
             <dd key={child.title} className={"mt-[10px]"}>
               <a
                 rel={"nofollow"}
                 target={"_blank"}
                 href={child.href}
-                className={"hover:text-primary text-xs text-[#757575]"}
+                className={"hover:text-primary text-xs text-[var(--color-text-muted)]"}
               >
-                {child.title}
+                {t(child.title)}
               </a>
             </dd>
           ))}
@@ -35,24 +38,23 @@ function Left() {
   );
 }
 
-function Right() {
+async function Right() {
+  const t = await getShopT();
   return (
     <div className={"flex w-[245px] flex-col items-center"}>
       <div className="mb-6 text-center">
         <p className="text-primary text-[22px]">950816</p>
-        <p className="text-xs">8:00-18:00（仅收市话费）</p>
+        <p className="text-xs">{t("shopHome.serviceHours")}</p>
         <ChatButton />
       </div>
       <div className={"w-[200px] text-center"}>
         <p className="text-primary text-[22px]">950818</p>
         <p className="text-xs">
-          8:00-18:00（仅收市话费）
+          {t("shopHome.serviceHours")}
           <br />
-          <span className={"my-1 inline-block"}>
-            手机适用于：Xiaomi MIX Fold系列、MIX Flip系列、数字12系列及以上
-          </span>
+          <span className={"my-1 inline-block"}>{t("shopHome.phoneApplicable")}</span>
           <br />
-          电视适用于：98寸、100寸电视
+          {t("shopHome.tvApplicable")}
         </p>
         <ChatButton />
       </div>
@@ -60,7 +62,8 @@ function Right() {
   );
 }
 
-function ChatButton() {
+async function ChatButton() {
+  const t = await getShopT();
   return (
     <button
       className={clsx(
@@ -69,160 +72,160 @@ function ChatButton() {
       )}
     >
       <ChatBubbleLeftEllipsisIcon className={"mr-1 inline w-3.5"} />
-      人工客服
+      {t("shopHome.liveSupport")}
     </button>
   );
 }
 
 type LinkType = {
-  title: string;
+  title: ShopKey;
   children: {
-    title: string;
+    title: ShopKey;
     href?: string;
   }[];
 };
 
 const links: LinkType[] = [
   {
-    title: "选购指南",
+    title: "shopHome.shoppingGuide",
     children: [
       {
-        title: "手机",
+        title: "shopHome.phones",
         href: "https://www.mi.com/search?keyword=%E6%89%8B%E6%9C%BA",
       },
       {
-        title: "电视",
+        title: "shopHome.tv",
         href: "https://www.mi.com/search?keyword=%E7%94%B5%E8%A7%86",
       },
       {
-        title: "笔记本",
+        title: "shopHome.laptop",
         href: "https://www.mi.com/search?keyword=%E7%AC%94%E8%AE%B0%E6%9C%AC",
       },
       {
-        title: "平板",
+        title: "shopHome.tablets",
         href: "https://www.mi.com/search?keyword=%E5%B9%B3%E6%9D%BF",
       },
       {
-        title: "穿戴",
+        title: "shopHome.wearables",
         href: "https://www.mi.com/search?keyword=%E6%99%BA%E8%83%BD%E7%A9%BF%E6%88%B4",
       },
       {
-        title: "耳机",
+        title: "shopHome.headphones",
         href: "https://www.mi.com/search?keyword=%E8%80%B3%E6%9C%BA",
       },
       {
-        title: "家电",
+        title: "shopHome.appliances",
         href: "https://www.mi.com/search?keyword=%E5%AE%B6%E7%94%B5",
       },
       {
-        title: "路由器",
+        title: "shopHome.routers",
         href: "https://www.mi.com/search?keyword=%E8%B7%AF%E7%94%B1%E5%99%A8",
       },
       {
-        title: "音箱",
+        title: "shopHome.speakers",
         href: "https://www.mi.com/search?keyword=%E9%9F%B3%E7%AE%B1",
       },
       {
-        title: "配件",
+        title: "shopHome.accessories",
         href: "https://www.mi.com/search?keyword=%E9%85%8D%E4%BB%B6",
       },
     ],
   },
   {
-    title: "服务中心",
+    title: "shopHome.serviceCenter",
     children: [
       {
-        title: "申请售后",
+        title: "shopHome.applyAfterSales",
         href: "https://www.mi.com/service/aftersale/front",
       },
       {
-        title: "售后政策",
+        title: "shopHome.afterSalesPolicy",
         href: "https://www.mi.com/service/exchange#phone",
       },
       {
-        title: "维修服务价格",
+        title: "shopHome.repairPrice",
         href: "https://www.mi.com/service/materialprice",
       },
       {
-        title: "订单查询",
+        title: "shopHome.trackOrder",
         href: "https://www.mi.com/user/orderList",
       },
       {
-        title: "以旧换新",
+        title: "shopHome.tradeIn",
         href: "https://www.mi.com/a/h/16769.html",
       },
       {
-        title: "保障服务",
+        title: "shopHome.protection",
         href: "https://api.jr.mi.com/activity/scene/scenePCsearch.html?from=search",
       },
       {
-        title: "防伪查询",
+        title: "shopHome.authenticity",
         href: "https://www.mi.com/service/imei",
       },
       {
-        title: "F码通道",
+        title: "shopHome.verifyFCode",
         href: "https://www.mi.com/order/fcode",
       },
     ],
   },
   {
-    title: "线下门店",
+    title: "shopHome.retailStores",
     children: [
       {
-        title: "小米之家",
+        title: "shopHome.miHome",
         href: "https://www.mi.com/service/mihome/list",
       },
       {
-        title: "服务网点",
+        title: "shopHome.serviceLocations",
         href: "https://www.mi.com/service/sitelist",
       },
       {
-        title: "授权体验店/专区",
+        title: "shopHome.authorizedStores",
         href: "https://www.mi.com/service/family-location",
       },
     ],
   },
   {
-    title: "关于小米",
+    title: "shopHome.aboutXiaomi",
     children: [
       {
-        title: "了解小米",
+        title: "shopHome.learnXiaomi",
         href: "https://www.mi.com/about/",
       },
       {
-        title: "加入小米",
+        title: "shopHome.joinXiaomi",
         href: "https://hr.xiaomi.com/",
       },
       {
-        title: "投资者关系",
+        title: "shopHome.investorRelations",
         href: "https://ir.mi.com/zh-hans",
       },
       {
-        title: "可持续发展",
+        title: "shopHome.sustainability",
         href: "https://www.mi.com/csr",
       },
       {
-        title: "廉洁举报",
+        title: "shopHome.ethicsReporting",
         href: "https://www.mi.com/integrity",
       },
     ],
   },
   {
-    title: "关注我们",
+    title: "shopHome.followUs",
     children: [
       {
-        title: "新浪微博",
+        title: "shopHome.weibo",
         href: "https://weibo.com/xiaomishangcheng",
       },
       {
-        title: "官方微信",
+        title: "shopHome.wechat",
       },
       {
-        title: "联系我们",
+        title: "shopHome.contactUs",
         href: "https://www.mi.com/about/contact/",
       },
       {
-        title: "公益基金会",
+        title: "shopHome.foundation",
         href: "https://www.mi.com/foundation/index",
       },
     ],

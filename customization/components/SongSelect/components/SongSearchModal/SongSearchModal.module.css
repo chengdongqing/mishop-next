@@ -1,0 +1,239 @@
+.SongSearchModal {
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.SongSearchPanel {
+  background-color: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+  text-align: left;
+
+  .wrapper {
+    width: min(440px, 100vw);
+    height: 680px;
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    box-shadow:
+      0 1px 1px 0 rgba(0, 0, 0, 0.1),
+      0 2px 5px 0 rgba(0, 0, 0, 0.2);
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  &[dir="rtl"] {
+    .PanelHeader {
+      margin-right: 0;
+      margin-left: -24px;
+    }
+
+    .listWrapper {
+      margin-right: 0;
+      margin-left: -24px;
+    }
+
+    .listTitle {
+      text-align: right;
+    }
+
+    .SongItem {
+      text-align: right;
+      margin-right: 0;
+      margin-left: 24px;
+
+      .arrowIcon {
+        transform: rotate(180deg);
+      }
+    }
+  }
+}
+
+.PanelHeader {
+  margin-right: -24px;
+  margin-bottom: 16px;
+
+  .closeBtn {
+    border: 0;
+    background: transparent;
+    width: 56px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+    color: rgb(209, 213, 219);
+    flex-shrink: 0;
+
+    &:hover {
+      color: rgb(156, 163, 175);
+    }
+  }
+}
+
+.listWrapper {
+  flex: 1;
+  margin-right: -24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  .listTitle {
+    margin-top: 24px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+
+    small {
+      display: block;
+      font-size: 12px;
+      font-weight: normal;
+      color: rgb(107, 114, 128);
+    }
+  }
+
+  .scrollable {
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+
+.SongItem {
+  min-height: 80px;
+  border-radius: 6px;
+  padding-inline-end: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  margin-bottom: 12px;
+  margin-right: 24px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: 0.3s;
+
+  &:hover {
+    background-color: rgb(249, 250, 251);
+  }
+
+  .left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    text-align: start;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+
+    .coverImage,
+    .coverPlaceholder {
+      width: 60px;
+      height: 60px;
+      margin: unset;
+      flex-shrink: 0;
+    }
+    .coverPlaceholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: rgb(107, 114, 128);
+      background: rgb(243, 244, 246);
+    }
+
+    .content {
+      margin: 0 12px;
+      overflow: hidden;
+    }
+
+    .title {
+      color: rgb(17, 24, 39);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+    }
+
+    .artist,
+    .version {
+      color: rgb(107, 114, 128);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 18px;
+    }
+  }
+}
+
+.manualButton {
+  align-self: flex-end;
+  border: 0;
+  background: transparent;
+  color: #1350de;
+  cursor: pointer;
+  margin-top: 10px;
+  padding: 5px;
+}
+
+.manualForm {
+  flex: 1;
+  overflow-y: auto;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 12px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+.NoResult {
+  height: 60%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-right: 24px;
+
+  svg {
+    fill: none;
+    stroke: none;
+  }
+
+  .tips {
+    color: rgb(156, 163, 175);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+  }
+}
+
+.LoadingMore {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: rgb(107, 114, 128);
+}
+
+@media screen and (max-width: 768px) {
+  .SongSearchPanel {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+
+    .wrapper {
+      max-height: 100vh;
+      max-height: 100dvh;
+      width: 100%;
+    }
+  }
+}

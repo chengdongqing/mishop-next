@@ -8,7 +8,7 @@ import styles from "./styles.module.css";
 export default function HeroSub() {
   return (
     <section className={"w-primary mb-5 flex gap-[var(--grid-gap)] mt-4 h-[170px]"}>
-      <Suspense fallback={<div className="h-full w-[234px] bg-[#5f5750]" />}>
+      <Suspense fallback={<div className="h-full w-[234px] rounded-xl bg-[#5f5750]" />}>
         <Channels />
       </Suspense>
       <Suspense fallback={<PromotionsSkeleton />}>
@@ -21,7 +21,11 @@ export default function HeroSub() {
 async function Channels() {
   const channels = await findQuickLinks();
   return (
-    <ul className={"grid grid-cols-3 bg-[#5f5750] h-full w-[234px]"}>
+    <ul
+      className={
+        "grid grid-cols-3 overflow-hidden rounded-xl bg-[#5f5750] h-full w-[234px] shrink-0"
+      }
+    >
       {channels.map((channel) => (
         <li key={channel.id} className={styles.channelItem}>
           <a
@@ -57,7 +61,7 @@ async function Promotions() {
         <li
           key={promo.src}
           className={
-            "overflow-hidden cursor-pointer duration-200 ease-linear hover:shadow-[0_15px_30px_rgba(0,0,0,.1)]"
+            "overflow-hidden rounded-xl cursor-pointer duration-200 hover:shadow-[var(--shadow-card)] focus-within:shadow-[var(--shadow-card)]"
           }
         >
           <a href={promo.href} target={promo.target} rel="noopener noreferrer nofollow">
@@ -73,7 +77,7 @@ function PromotionsSkeleton() {
   return (
     <ul className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
       {[...Array(3)].map((_, index) => (
-        <li key={index} className={"h-[170px] w-[317px] animate-pulse bg-gray-200"} />
+        <li key={index} className={"h-[170px] w-[317px] rounded-xl animate-pulse bg-gray-200"} />
       ))}
     </ul>
   );

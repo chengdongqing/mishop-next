@@ -3,6 +3,7 @@ import { LayoutHeroCategoryItemType } from "@/enums/layout";
 import { OrderStatus, PaymentMethod } from "@/enums/order";
 import { GenderType } from "@/enums/user";
 import { ProductDetailItem, SkuAttribute } from "@/types/product";
+import type { CustomizationSnapshot } from "@/types/customization";
 import { CityItem } from "@/types/user";
 import { relations } from "drizzle-orm";
 import {
@@ -17,6 +18,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -35,7 +37,8 @@ const customJson = <T>(name: string) =>
 
 export const products = mysqlTable("products", {
   importSource: varchar("import_source", { length: 256 }).unique(),
-  id: serial("id").primaryKey(),
+  // Product ID must match all existing signed INT product_id references.
+  id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
   slug: varchar("slug", { length: 100 }).unique(),
   pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
@@ -136,6 +139,14 @@ export const productReviewsRelations = relations(productReviews, ({ one }) => ({
   }),
 }));
 
+// Customization is native: every cart/order line uses the same schema.
+function customizationLineColumns() {
+  return {
+    lineKey: varchar("line_key", { length: 64 }).default("").notNull(),
+    customization: customJson<CustomizationSnapshot>("customization"),
+  };
+}
+
 export const cartItems = mysqlTable(
   "cart_items",
   {
@@ -143,12 +154,13 @@ export const cartItems = mysqlTable(
     userId: int("user_id").notNull(),
     productId: int("product_id").notNull(),
     skuId: int("sku_id").notNull(),
+    ...customizationLineColumns(),
     quantity: int("quantity").default(1).notNull(),
     checked: boolean("checked").default(true).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
-  (t) => [unique().on(t.userId, t.skuId)],
+  (t) => [unique().on(t.userId, t.skuId, t.lineKey)],
 );
 
 export const cartItemsRelations = relations(cartItems, ({ one }) => ({
@@ -200,6 +212,7 @@ export const orders = mysqlTable("orders", {
     OrderStatus.PENDING_DELIVERY,
     OrderStatus.COMPLETED,
     OrderStatus.CANCELED,
+    OrderStatus.REFUNDED,
   ])
     .default(OrderStatus.PENDING_PAYMENT)
     .notNull(),
@@ -220,6 +233,7 @@ export const orderItems = mysqlTable(
     productName: varchar("product_name", { length: 100 }).notNull(),
     productSlug: varchar("product_slug", { length: 100 }),
     skuId: int("sku_id").notNull(),
+    ...customizationLineColumns(),
     skuName: varchar("sku_name", { length: 255 }).notNull(),
     pictureUrl: varchar("picture_url", { length: 500 }).notNull(),
     price: decimal("price", { precision: 19, scale: 2 }).notNull(),
@@ -228,7 +242,7 @@ export const orderItems = mysqlTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
-  (t) => [unique().on(t.orderId, t.skuId)],
+  (t) => [unique().on(t.orderId, t.skuId, t.lineKey)],
 );
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
@@ -307,13 +321,29 @@ export const users = mysqlTable("users", {
   name: varchar("name", { length: 255 }),
   avatarUrl: varchar("avatar_url", { length: 255 }),
   gender: mysqlEnum("gender", [GenderType.MALE, GenderType.FEMALE]),
-  phone: varchar("phone", { length: 11 }).notNull().unique(),
-  email: varchar("email", { length: 50 }).unique(),
-  password: varchar("password", { length: 255 }).notNull(),
+  phone: varchar("phone", { length: 11 }).unique(),
+  email: varchar("email", { length: 254 }).unique(),
+  emailVerifiedAt: timestamp("email_verified_at"),
+  password: varchar("password", { length: 255 }),
   sessionVersion: int("session_version").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
+
+export const oauthAccounts = mysqlTable(
+  "oauth_accounts",
+  {
+    provider: varchar("provider", { length: 32 }).notNull(),
+    providerAccountId: varchar("provider_account_id", { length: 128 }).notNull(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    uniqueIndex("oauth_identity").on(t.provider, t.providerAccountId),
+    uniqueIndex("oauth_user_provider").on(t.userId, t.provider),
+  ],
+);
 
 export const shippingAddresses = mysqlTable("shipping_addresses", {
   id: serial("id").primaryKey(),
@@ -584,6 +614,7 @@ export const afterSaleRequests = mysqlTable(
       "refund_pending",
       "rejected",
       "withdrawn",
+      "refunded",
     ]).notNull(),
     reason: varchar("reason", { length: 500 }).notNull(),
     amount: decimal("amount", { precision: 19, scale: 2 }).notNull(),
@@ -664,3 +695,5 @@ export const roleEvents = mysqlTable("admin_role_events", {
   afterData: customJson<unknown>("after_data"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export { paymentAttempts, paymentRefunds, paymentNotifications } from "@/modules/payments/schema";

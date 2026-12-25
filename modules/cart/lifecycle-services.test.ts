@@ -1,0 +1,161 @@
+import { beforeEach, expect, it, vi } from "vite-plus/test";
+import {
+  addCustomizedToCart,
+  addNativeCustomizedToCart,
+  findCartItems,
+  removeFromCart,
+} from "@/services/cart";
+import { nativeCheckoutTestConfig } from "@/modules/customization/checkout-readiness";
+import {
+  resolveNativeCheckoutSnapshot,
+  revalidateNativeCheckoutSnapshot,
+} from "@/modules/customization/native-checkout-selection";
+import { readCart } from "./read";
+import { deleteCartItems, writeCart } from "./write";
+import type { CartProduct } from "@/types/product";
+vi.mock("@/modules/auth/session", () => ({ requireUserId: vi.fn(async () => 7) }));
+vi.mock("@/infrastructure/database", () => ({ getDatabase: vi.fn(() => ({})) }));
+vi.mock("@/modules/analytics/behavior", () => ({ recordCartAddition: vi.fn(async () => {}) }));
+vi.mock("@/modules/customization/public-product", () => ({
+  requiresNativeCustomization: vi.fn(async () => false),
+}));
+vi.mock("@/modules/customization/checkout-readiness", () => ({
+  nativeCheckoutTestConfig: vi.fn(() => null),
+}));
+vi.mock("@/modules/customization/native-checkout-selection", () => ({
+  resolveNativeCheckoutSnapshot: vi.fn(async () => null),
+  revalidateNativeCheckoutSnapshot: vi.fn(async () => false),
+}));
+vi.mock("./read", () => ({
+  readCart: vi.fn(async () => []),
+  readCheckout: vi.fn(async () => null),
+}));
+vi.mock("./write", () => ({
+  writeCart: vi.fn(async () => {}),
+  deleteCartItems: vi.fn(async () => {}),
+  patchCart: vi.fn(),
+  checkCart: vi.fn(),
+}));
+const ordinary: CartProduct = {
+  id: 1,
+  skuId: 3,
+  productId: 2,
+  productName: "Cup",
+  skuName: "Blue",
+  fullName: "Cup Blue",
+  pictureUrl: "/cup.png",
+  quantity: 1,
+  price: "10.00",
+  checked: true,
+};
+const custom: CartProduct = {
+  ...ordinary,
+  id: 2,
+  lineKey: "a".repeat(64),
+  customization: {
+    version: 1,
+    campaignId: 4,
+    podProductId: 5,
+    designRevision: "v1",
+    selections: { name: "Ada" },
+    display: [{ label: "Name", value: "Ada" }],
+  },
+};
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(nativeCheckoutTestConfig).mockReturnValue(null);
+});
+it("纯预览入口不能写入定制购物车", async () => {
+  const result = await addCustomizedToCart({
+    productId: 2,
+    skuId: 3,
+    revision: "v1",
+    selections: { name: "Ada" },
+    quantity: 1,
+  });
+  expect(result.ok).toBe(false);
+  expect(writeCart).not.toHaveBeenCalled();
+});
+it("既有定制购物车行显示阻止结算原因，但普通行不受影响，仍可单行删除", async () => {
+  vi.mocked(readCart).mockResolvedValue([ordinary, custom]);
+  const rows = await findCartItems();
+  expect(rows[0].customizationIssue).toBeUndefined();
+  expect(rows[1].customizationIssue).toContain("暂未开放");
+  expect(rows[1].customization).toEqual(custom.customization);
+  expect(deleteCartItems).not.toHaveBeenCalled();
+  await removeFromCart(custom.id!);
+  expect(deleteCartItems).toHaveBeenCalledWith(expect.anything(), 7, 2);
+});
+it("普通购物车读取不依赖历史定制配置", async () => {
+  vi.mocked(readCart).mockResolvedValue([ordinary]);
+  expect(await findCartItems()).toEqual([ordinary]);
+});
+
+const native = {
+  ...custom,
+  customization: {
+    ...custom.customization!,
+    production: { kind: "mishop.native-checkout", privatePlan: { synthetic: true } },
+  },
+};
+const nativeRequest = {
+  productId: 2,
+  skuId: 3,
+  revision: "a".repeat(64),
+  selection: { designs: [] },
+  quantity: 2,
+};
+it("native checkout default off and invalid/forged request cannot write cart", async () => {
+  expect((await addNativeCustomizedToCart(nativeRequest)).ok).toBe(false);
+  expect(resolveNativeCheckoutSnapshot).not.toHaveBeenCalled();
+  vi.mocked(nativeCheckoutTestConfig).mockReturnValue({
+    profileFile: "fixture",
+    origin: "http://127.0.0.1:1234",
+    renderSecret: "synthetic",
+  });
+  expect(
+    (await addNativeCustomizedToCart({ ...nativeRequest, price: "0.01" } as typeof nativeRequest))
+      .ok,
+  ).toBe(false);
+  expect(resolveNativeCheckoutSnapshot).not.toHaveBeenCalled();
+  expect(writeCart).not.toHaveBeenCalled();
+});
+it("native add trusts only server line and host product/SKU, strips production for buyer", async () => {
+  vi.mocked(nativeCheckoutTestConfig).mockReturnValue({
+    profileFile: "fixture",
+    origin: "http://127.0.0.1:1234",
+    renderSecret: "synthetic",
+  });
+  vi.mocked(resolveNativeCheckoutSnapshot).mockResolvedValue({
+    lineKey: native.lineKey!,
+    snapshot: native.customization,
+  });
+  expect((await addNativeCustomizedToCart(nativeRequest)).ok).toBe(true);
+  expect(resolveNativeCheckoutSnapshot).toHaveBeenCalledWith({
+    productId: 2,
+    skuId: 3,
+    revision: "a".repeat(64),
+    selection: { designs: [] },
+  });
+  expect(writeCart).toHaveBeenCalledWith(
+    expect.anything(),
+    7,
+    [
+      {
+        skuId: 3,
+        quantity: 2,
+        trustedProductId: 2,
+        trustedCustomization: { lineKey: native.lineKey, snapshot: native.customization },
+      },
+    ],
+    "add",
+  );
+  vi.mocked(readCart).mockResolvedValue([ordinary, native]);
+  vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(true);
+  const rows = await findCartItems();
+  expect(rows[1].customizationIssue).toBeUndefined();
+  expect(rows[1].customization?.production).toBeUndefined();
+  expect(native.customization.production.privatePlan.synthetic).toBe(true);
+  vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(false);
+  expect((await findCartItems())[1].customizationIssue).toContain("重新设计");
+});

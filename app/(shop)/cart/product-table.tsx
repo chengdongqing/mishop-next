@@ -1,10 +1,13 @@
-import { cartIssue } from "@/modules/cart/state";
+import { localizeShopError } from "@/i18n/shop/errors";
+import { useShopFormats } from "@/i18n/shop/client";
+import { useShopT } from "@/i18n/shop/client";
+import { cartIssue, cartLineIdentity } from "@/modules/cart/state";
 import Checkbox from "@/components/ui/checkbox";
 import CloseIcon from "@/components/ui/close-icon";
 import NumberInput from "@/components/ui/number-input";
 import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
-import { createProductUrl, formatAmount } from "@/lib/utils";
+import { createProductUrl } from "@/lib/utils";
 import { CartProduct } from "@/types/product";
 import Decimal from "decimal.js";
 import ProductImage from "@/components/ui/product-image";
@@ -15,26 +18,29 @@ export default function ProductTable() {
   const { products } = useCart();
 
   return (
-    <table className={"w-full bg-[var(--color-bg)]"}>
-      <TableHeader />
-      <tbody>
-        {products.map((product, index) => (
-          <ProductRow key={product.skuId} product={product} first={index === 0} />
-        ))}
-      </tbody>
-    </table>
+    <div className="shop-panel overflow-x-auto">
+      <table className="w-full bg-[var(--color-bg)]">
+        <TableHeader />
+        <tbody>
+          {products.map((product, index) => (
+            <ProductRow key={cartLineIdentity(product)} product={product} first={index === 0} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 function TableHeader() {
+  const t = useShopT();
   const { products, selectedProducts, setAllChecked } = useCart();
   const allChecked = products.length > 0 && selectedProducts.length === products.length;
   const [isPending, startTransition] = useTransition();
 
   return (
     <thead>
-      <tr className={"h-[70]"}>
-        <th className={"w-[110] pl-6 font-normal text-[#424242]"}>
+      <tr className={"h-[64] bg-[var(--shop-surface-soft)]"}>
+        <th className={"w-[110] ps-6 font-medium text-[var(--color-text-primary)]"}>
           <Checkbox
             checked={allChecked}
             disabled={isPending}
@@ -45,27 +51,39 @@ function TableHeader() {
                   await setAllChecked(checked);
                 } catch (e) {
                   if (e instanceof Error) {
-                    popup.alert(e.message);
+                    popup.alert(localizeShopError(t, e.message));
                   }
                 }
               });
             }}
           >
-            全选
+            {t("shop.selectAll")}
           </Checkbox>
         </th>
         <th className={"w-[120]"} aria-hidden={true} />
-        <th className={"w-[380] text-left font-normal text-[#424242]"}>商品名称</th>
-        <th className={"w-[140] font-normal text-[#424242]"}>单价</th>
-        <th className={"w-[150] font-normal text-[#424242]"}>数量</th>
-        <th className={"w-[120] font-normal text-[#424242]"}>小计</th>
-        <th className={"w-[80] font-normal text-[#424242]"}>操作</th>
+        <th className={"w-[380] text-start font-medium text-[var(--color-text-primary)]"}>
+          {t("shop.productName")}
+        </th>
+        <th className={"w-[140] font-normal text-[var(--color-text-primary)]"}>
+          {t("shop.unitPrice")}
+        </th>
+        <th className={"w-[150] font-normal text-[var(--color-text-primary)]"}>
+          {t("shop.quantity")}
+        </th>
+        <th className={"w-[120] font-normal text-[var(--color-text-primary)]"}>
+          {t("shop.subtotal")}
+        </th>
+        <th className={"w-[80] font-normal text-[var(--color-text-primary)]"}>
+          {t("shop.actions")}
+        </th>
       </tr>
     </thead>
   );
 }
 
 function ProductRow({ product, first }: { product: CartProduct; first: boolean }) {
+  const { price } = useShopFormats();
+  const t = useShopT();
   const { removeFromCart } = useCart();
 
   const linkUrl = createProductUrl({
@@ -77,7 +95,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
 
   return (
     <tr className={"border-primary h-[116] border-t-1"}>
-      <td className={"w-[110] pl-6"}>
+      <td className={"w-[110] ps-6"}>
         <ProductCheckbox product={product} />
       </td>
       <td className={"w-[120]"}>
@@ -91,16 +109,31 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
           />
         </Link>
       </td>
-      <td className={"w-[380] max-w-[380] text-lg text-ellipsis text-[#424242]"}>
+      <td
+        className={
+          "w-[380] max-w-[380] py-4 text-base font-medium break-words text-[var(--color-text-primary)]"
+        }
+      >
         {product.enabled === false ? (
           product.fullName
         ) : (
           <Link href={linkUrl}>{product.fullName}</Link>
         )}
-        {issue && <p className="mt-1 text-sm text-[var(--color-error)]">{issue}</p>}
+        {product.customization && (
+          <div className="mt-1 text-xs whitespace-normal text-neutral-600">
+            {product.customization.display.map((entry, index) => (
+              <p key={index}>
+                {entry.label}: {entry.value}
+              </p>
+            ))}
+          </div>
+        )}
+        {issue && (
+          <p className="mt-1 text-sm text-[var(--color-error)]">{localizeShopError(t, issue)}</p>
+        )}
       </td>
-      <td className={"w-[140] text-center text-base text-[#424242]"}>
-        {formatAmount(product.price)}元
+      <td className={"w-[140] text-center text-base text-[var(--color-text-primary)]"}>
+        {price(product.price)}
       </td>
       <td className={"w-[150] text-center"}>
         {product.enabled === false || product.stocks === 0 ? (
@@ -109,12 +142,12 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
           <ProductQuantity product={product} />
         )}
       </td>
-      <td className={"text-primary w-[120] text-center text-base"}>{formatAmount(subtotal)}元</td>
+      <td className={"text-primary w-[120] text-center text-base"}>{price(subtotal)}</td>
       <td className={"w-[80] text-center"}>
         <CloseIcon
-          aria-label={`删除${product.fullName}`}
+          aria-label={t("shop.removeProduct", { name: product.fullName })}
           size={24}
-          onClick={() => remove(removeFromCart, product)}
+          onClick={() => remove(removeFromCart, product, t("shop.removeConfirm"))}
         />
       </td>
     </tr>
@@ -122,19 +155,20 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
 }
 
 function ProductCheckbox({ product }: { product: CartProduct }) {
+  const t = useShopT();
   const { setChecked } = useCart();
 
   return (
     <Checkbox
       checked={product.checked}
-      aria-label={`选择${product.fullName}`}
+      aria-label={t("shop.selectProduct", { name: product.fullName })}
       onChange={(checked) => {
         startTransition(async () => {
           try {
             await setChecked(product, checked);
           } catch (e) {
             if (e instanceof Error) {
-              popup.alert(e.message);
+              popup.alert(localizeShopError(t, e.message));
             }
           }
         });
@@ -144,6 +178,7 @@ function ProductCheckbox({ product }: { product: CartProduct }) {
 }
 
 function ProductQuantity({ product }: { product: CartProduct }) {
+  const t = useShopT();
   const { modifyCount, removeFromCart } = useCart();
 
   return (
@@ -157,11 +192,11 @@ function ProductQuantity({ product }: { product: CartProduct }) {
               await modifyCount(product, quantity);
             } catch (e) {
               if (e instanceof Error) {
-                popup.alert(e.message);
+                popup.alert(localizeShopError(t, e.message));
               }
             }
           } else {
-            remove(removeFromCart, product);
+            remove(removeFromCart, product, t("shop.removeConfirm"));
           }
         });
       }}
@@ -169,8 +204,12 @@ function ProductQuantity({ product }: { product: CartProduct }) {
   );
 }
 
-function remove(removeFromCart: (product: CartProduct) => Promise<void>, product: CartProduct) {
-  popup.confirm("确定删除该商品吗？", {
+function remove(
+  removeFromCart: (product: CartProduct) => Promise<void>,
+  product: CartProduct,
+  message: string,
+) {
+  popup.confirm(message, {
     async onOk() {
       try {
         await removeFromCart(product);

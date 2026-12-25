@@ -1,9 +1,10 @@
 "use client";
 
+import { useShopT } from "@/i18n/shop/client";
+import { useLocale } from "next-intl";
 import { OrderStatus } from "@/enums/order";
 import { orderEvents } from "@/lib/schema";
 import clsx from "clsx";
-import dayjs from "dayjs";
 import { useMemo } from "react";
 import styles from "./styles.module.css";
 
@@ -16,6 +17,8 @@ export default function ProgressBar({
   events: OrderEvent;
   status: OrderStatus;
 }) {
+  const t = useShopT(),
+    locale = useLocale();
   const eventOptions = useMemo(() => {
     return OrderProgressOptions.map((item) => ({
       ...item,
@@ -43,9 +46,17 @@ export default function ProgressBar({
               index === currentStep && styles.last,
             )}
           >
-            <div className={styles.step}>{item.label}</div>
+            <div className={styles.step}>{t(item.label)}</div>
             {!!item.datetime && (
-              <div className={styles.datetime}>{dayjs(item.datetime).format(DateTimeFormat)}</div>
+              <div className={styles.datetime}>
+                {new Intl.DateTimeFormat(locale, {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "numeric",
+                  timeZone: "Asia/Shanghai",
+                }).format(new Date(String(item.datetime)))}
+              </div>
             )}
           </div>
         ))}
@@ -56,30 +67,28 @@ export default function ProgressBar({
 
 const OrderProgressOptions = [
   {
-    label: "下单",
+    label: "shop.stepOrder" as const,
     statusCode: "pending_payment",
     timeCode: "createdAt",
   },
   {
-    label: "付款",
+    label: "shop.stepPay" as const,
     statusCode: "pending_packing",
     timeCode: "paymentAt",
   },
   {
-    label: "配货",
+    label: "shop.stepPack" as const,
     statusCode: "pending_shipping",
     timeCode: "packingAt",
   },
   {
-    label: "出库",
+    label: "shop.stepShip" as const,
     statusCode: "pending_delivery",
     timeCode: "shippedAt",
   },
   {
-    label: "交易成功",
+    label: "shop.stepComplete" as const,
     statusCode: "completed",
     timeCode: "completedAt",
   },
 ];
-
-const DateTimeFormat = "MM月DD日 HH:mm";

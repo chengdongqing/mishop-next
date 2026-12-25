@@ -93,9 +93,9 @@ export async function readOrderOverview(period: SalesPeriod = "day") {
     db
       .select({
         total: sql<number>`count(*)`,
-        paidAmount: sql<string>`coalesce(sum(case when ${orders.paymentTime} is not null and ${orders.status} <> ${OrderStatus.CANCELED} then ${orders.payableAmount} else 0 end), 0)`,
-        paidCount: sql<number>`coalesce(sum(case when ${orders.paymentTime} is not null and ${orders.status} <> ${OrderStatus.CANCELED} then 1 else 0 end), 0)`,
-        averagePaid: sql<string>`coalesce(round(avg(case when ${orders.paymentTime} is not null and ${orders.status} <> ${OrderStatus.CANCELED} then ${orders.payableAmount} else null end), 2), 0)`,
+        paidAmount: sql<string>`coalesce(sum(case when ${orders.paymentTime} is not null and ${orders.status} <> ${OrderStatus.CANCELED} and ${orders.status} <> ${OrderStatus.REFUNDED} then ${orders.payableAmount} else 0 end), 0)`,
+        paidCount: sql<number>`coalesce(sum(case when ${orders.paymentTime} is not null and ${orders.status} <> ${OrderStatus.CANCELED} and ${orders.status} <> ${OrderStatus.REFUNDED} then 1 else 0 end), 0)`,
+        averagePaid: sql<string>`coalesce(round(avg(case when ${orders.paymentTime} is not null and ${orders.status} <> ${OrderStatus.CANCELED} and ${orders.status} <> ${OrderStatus.REFUNDED} then ${orders.payableAmount} else null end), 2), 0)`,
         todayKey: sql<string>`date_format(current_date, '%Y-%m-%d')`,
         nowHour: sql<number>`hour(now())`,
       })
@@ -124,7 +124,11 @@ export async function readOrderOverview(period: SalesPeriod = "day") {
     const key = day.toISOString().slice(0, 10);
     return { date: key, count: byDay.get(key) ?? 0 };
   });
-  const paid = and(isNotNull(orders.paymentTime), ne(orders.status, OrderStatus.CANCELED));
+  const paid = and(
+    isNotNull(orders.paymentTime),
+    ne(orders.status, OrderStatus.CANCELED),
+    ne(orders.status, OrderStatus.REFUNDED),
+  );
   const start =
     period === "month"
       ? sql`date_format(current_date,'%Y-%m-01')`

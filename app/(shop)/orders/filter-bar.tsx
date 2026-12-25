@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { OrderStatus, OrderStatusMap } from "@/enums/order";
 import { orderQuery } from "@/modules/orders/query";
@@ -9,7 +10,11 @@ import { Fragment, useState } from "react";
 
 export default function FilterBar() {
   return (
-    <div className={"z-1 mb-3 flex h-[56] items-center justify-between"}>
+    <div
+      className={
+        "z-1 mb-3 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      }
+    >
       <StatusFilter />
       <SearchBar />
     </div>
@@ -17,21 +22,27 @@ export default function FilterBar() {
 }
 
 function StatusFilter() {
+  const t = useShopT();
   return (
-    <div className={"flex items-center"}>
-      <StatusItem label={"全部"} />
-      {Object.entries(OrderStatusMap).map(([value, label]) => (
-        <Fragment key={value}>
-          <Sep />
-          <StatusItem label={label} status={value as OrderStatus} />
-        </Fragment>
-      ))}
+    <div className="min-w-0 flex-1 overflow-x-auto">
+      <div className="flex w-max min-h-[42px] items-center gap-2.5">
+        <StatusItem label={t("shop.all")} />
+        {Object.keys(OrderStatusMap).map((value) => (
+          <Fragment key={value}>
+            <Sep />
+            <StatusItem
+              label={t(`order.status.${value as OrderStatus}`)}
+              status={value as OrderStatus}
+            />
+          </Fragment>
+        ))}
+      </div>
     </div>
   );
 }
 
 function Sep() {
-  return <div className={"border-primary mx-5 h-4 border-r-1"} />;
+  return <div className={"border-primary h-4 shrink-0 border-e-1"} />;
 }
 
 function StatusItem({ label, status }: { label: string; status?: OrderStatus }) {
@@ -56,10 +67,10 @@ function StatusItem({ label, status }: { label: string; status?: OrderStatus }) 
       type="button"
       aria-pressed={status === active}
       className={clsx(
-        "cursor-pointer text-base",
+        "shrink-0 cursor-pointer whitespace-nowrap text-sm",
         status === active
           ? "text-primary"
-          : "text-[rgb(117,117,117)] duration-200 hover:opacity-80",
+          : "text-[var(--color-text-muted)] duration-200 hover:text-primary",
       )}
       onClick={handleFilter}
     >
@@ -69,6 +80,7 @@ function StatusItem({ label, status }: { label: string; status?: OrderStatus }) 
 }
 
 function SearchBar() {
+  const t = useShopT();
   const [focused, setFocused] = useState(false);
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -87,26 +99,30 @@ function SearchBar() {
   }
 
   return (
-    <form action={formAction} className={"group flex"}>
+    <form action={formAction} className="group flex w-full shrink-0 sm:w-[220px]">
       <input
-        aria-label="商品名称或订单号"
+        aria-label={t("shop.productOrOrder")}
         name={"q1"}
         autoComplete={"off"}
         defaultValue={searchParams.get("q1") as string}
-        placeholder={"输入商品名称、订单号"}
+        placeholder={t("shop.enterProductOrder")}
         className={clsx(
-          "h-[42] w-[220] border-1 px-2.5 text-xs duration-300 placeholder:text-[#666]",
-          focused ? "border-[var(--color-primary)]" : "border-primary group-hover:border-[#b0b0b0]",
+          "h-[42px] min-w-0 flex-1 border-1 px-2.5 text-xs duration-300 placeholder:text-[var(--color-text-secondary)]",
+          focused
+            ? "border-[var(--color-primary)]"
+            : "border-primary group-hover:border-[var(--control-border)]",
         )}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
       />
       <button
-        aria-label="搜索订单"
+        aria-label={t("shop.searchOrder")}
         className={clsx(
-          "-ml-[1px] flex h-[42] w-[42] cursor-pointer items-center justify-center border-1 text-[#616161]",
+          "-ms-[1px] flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center border-1 text-[var(--color-text-secondary)]",
           "duration-300 hover:border-[var(--color-primary)] hover:bg-[var(--action-bg)] hover:text-white",
-          focused ? "border-[var(--color-primary)]" : "border-primary group-hover:border-[#b0b0b0]",
+          focused
+            ? "border-[var(--color-primary)]"
+            : "border-primary group-hover:border-[var(--control-border)]",
         )}
       >
         <MagnifyingGlassIcon className={"w-5"} />

@@ -1,9 +1,11 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 
 export default function Agreement() {
+  const t = useAdminT();
   return (
     <span className={"text-[rgba(0,0,0,.6)] dark:text-[hsla(0,0%,100%,.5)]"}>
-      已阅读并同意小米账号
+      {t("auth.agreement")}
       <a
         href={"https://cn.account.xiaomi.com/about/protocol/agreement?_locale=zh_CN"}
         target={"_blank"}
@@ -13,9 +15,9 @@ export default function Agreement() {
         }
         onClick={(e) => e.stopPropagation()}
       >
-        用户协议
+        {t("auth.terms")}
       </a>
-      和
+      {t("auth.and")}
       <a
         href={"https://cn.account.xiaomi.com/about/protocol/privacy?_locale=zh_CN"}
         target={"_blank"}
@@ -25,7 +27,7 @@ export default function Agreement() {
         }
         onClick={(e) => e.stopPropagation()}
       >
-        隐私政策
+        {t("auth.privacy")}
       </a>
     </span>
   );

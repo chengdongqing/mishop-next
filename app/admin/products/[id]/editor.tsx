@@ -1,4 +1,7 @@
 "use client";
+import AdminCategoryCascader from "@/components/admin/admin-category-cascader";
+import { useAdminT } from "@/i18n/admin/client";
+import { catalogError } from "@/i18n/admin/catalog-errors";
 import { useState, useTransition, type FormEvent } from "react";
 import MediaUpload from "@/components/admin/media-upload";
 import PresentationEditor from "./presentation-editor";
@@ -42,6 +45,7 @@ function initialRows(model: Model): Row[] {
   }));
 }
 export default function Editor({ model }: { model: Model }) {
+  const t = useAdminT();
   const { snapshot: item, canEdit, canPublish, categories, labels } = model;
   const importing = "source" in model;
   const editable = canEdit && !item.enabled;
@@ -90,7 +94,7 @@ export default function Editor({ model }: { model: Model }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (event.currentTarget.querySelector("[data-media-uploading=true]")) {
-      setError("请等待媒体上传完成后再保存");
+      setError(t("catalog.waitUpload"));
       return;
     }
     if (pending || !editable || !dirty) return;
@@ -119,7 +123,7 @@ export default function Editor({ model }: { model: Model }) {
     };
     const parsed = validateCatalog(input);
     if (!parsed.ok) {
-      setError(parsed.error);
+      setError(catalogError(t, parsed.error));
       return;
     }
     start(async () => {
@@ -132,7 +136,7 @@ export default function Editor({ model }: { model: Model }) {
             labelIds,
           });
           if (!saved.ok) {
-            setError(saved.error);
+            setError(catalogError(t, saved.error));
             return;
           }
           setDirty(false);
@@ -141,14 +145,14 @@ export default function Editor({ model }: { model: Model }) {
         }
         const result = await updateCatalog(model.snapshot.id, model.version, parsed.data, labelIds);
         if (!result.ok) {
-          setError(result.error);
+          setError(catalogError(t, result.error));
           return;
         }
         setDirty(false);
-        toast.success("资料已保存，商品仍为下架状态");
+        toast.success(t("catalog.savedUnpublished"));
         setSaved(true);
       } catch {
-        setError("未能确认保存结果，请刷新核对后再操作");
+        setError(t("catalog.saveUnconfirmed"));
       }
     });
   }
@@ -156,14 +160,14 @@ export default function Editor({ model }: { model: Model }) {
     <form className={styles.editor} onSubmit={submit} onChange={changed}>
       <div className="mb-7 flex items-center justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-semibold">商品资料与规格</h1>
+          <h1 className="text-2xl font-semibold">{t("catalog.productDetails")}</h1>
           <p className="mt-2 text-neutral-600">
             {importing
-              ? "正在审核导入资料 · 保存为下架草稿，库存为 0，成本留空"
+              ? t("catalog.importReview")
               : item.enabled
-                ? "已上架 · 下架后才能修改资料、价格与库存"
-                : "已下架 · 保存不会自动上架"}
-            {!canEdit && " · 资料只读"}
+                ? t("catalog.publishedNote")
+                : t("catalog.unpublishedNote")}
+            {!canEdit && t("catalog.readonly")}
           </p>
         </div>
         <div className="flex items-center gap-5">
@@ -174,7 +178,7 @@ export default function Editor({ model }: { model: Model }) {
               rel="noopener noreferrer"
               className="underline"
             >
-              查看商城页面
+              {t("catalog.viewStore")}
             </Link>
           )}
           {canPublish && !dirty && (
@@ -192,34 +196,34 @@ export default function Editor({ model }: { model: Model }) {
           <ProductThumbnail src={photo} />
           <div className="grid flex-1 grid-cols-2 gap-4">
             <label>
-              商品名称
+              {t("catalog.productName")}
               <input name="name" required maxLength={100} defaultValue={item.name} />
             </label>
             <label>
-              分类
-              <select value={category} onChange={(e) => setCategory(Number(e.target.value))}>
-                {!category && (
-                  <option value={0} disabled>
-                    请选择本地分类
-                  </option>
-                )}
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? categories.find((p) => p.id === c.parentId)?.name + " / " : ""}
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              {t("catalog.category")}
+              <AdminCategoryCascader
+                categories={categories}
+                className="mt-1.5 w-full"
+                label={t("catalog.category")}
+                value={category}
+                required
+                disabled={!editable || pending}
+                placeholder={t("catalog.chooseLocalCategory")}
+                onChange={(value) => {
+                  setCategory(value ?? 0);
+                  changed();
+                }}
+              />
             </label>
             <div>
               <label>
-                商品主图地址
+                {t("catalog.mainImageAddress")}
                 <input
                   name="pictureUrl"
                   maxLength={200}
                   value={photo}
                   onChange={(e) => setPhoto(e.target.value)}
-                  placeholder="站内路径或 HTTPS 图片链接"
+                  placeholder={t("catalog.imageUrl")}
                 />
               </label>
               <MediaUpload
@@ -231,16 +235,16 @@ export default function Editor({ model }: { model: Model }) {
               />
             </div>
             <label>
-              访问标识（选填）
+              {t("catalog.slug")}
               <input
                 name="slug"
                 maxLength={100}
                 defaultValue={item.slug ?? ""}
-                placeholder="例如 mi-phone-x"
+                placeholder={t("catalog.slugExamplePhone")}
               />
             </label>
             <div className="col-span-2 flex flex-wrap items-center gap-4">
-              标签
+              {t("catalog.tags")}
               {options.map((l) => (
                 <label key={l.id} className="flex gap-2">
                   <input
@@ -252,13 +256,13 @@ export default function Editor({ model }: { model: Model }) {
                   {l.name}
                 </label>
               ))}
-              {!options.length && <span className="text-neutral-500">该分类暂无标签</span>}
+              {!options.length && <span className="text-neutral-500">{t("catalog.noTags")}</span>}
               {category !== item.categoryId && (
-                <span className="text-amber-800">保存后将替换原分类标签，请重新选择。</span>
+                <span className="text-amber-800">{t("catalog.replaceTags")}</span>
               )}
             </div>
             <label className="col-span-2">
-              商品简介
+              {t("catalog.productDescField")}
               <textarea
                 name="description"
                 maxLength={4000}
@@ -269,6 +273,7 @@ export default function Editor({ model }: { model: Model }) {
           </div>
         </section>
         <PresentationEditor
+          disabled={!editable || pending}
           staticOnly={importing}
           {...presentation}
           onChange={(next) => {
@@ -277,19 +282,19 @@ export default function Editor({ model }: { model: Model }) {
           }}
         />
         <section>
-          <h2 className="text-lg font-semibold">销售规格 · {rows.length} 个组合</h2>
+          <h2 className="text-lg font-semibold">
+            {t("catalog.variantsCount", { n: rows.length })}
+          </h2>
           <p className="my-3 text-neutral-600">
-            {importing
-              ? "请核对规格、价格和图片。保存后再维护库存与成本。"
-              : "只录入真实组合。已有组合不能改换属性，停售规格请将可售库存调为 0。新增规格沿用商品主图。"}
+            {importing ? t("catalog.reviewVariants") : t("catalog.variantsNote")}
           </p>
           {!fixed && editable && (
             <div className="mb-5 flex flex-wrap items-end gap-3">
               {axes.map((axis, i) => (
                 <label key={i}>
-                  属性 {i + 1}
+                  {t("catalog.attributeN", { n: i + 1 })}
                   <input
-                    placeholder="例如颜色"
+                    placeholder={t("catalog.colorExample")}
                     maxLength={32}
                     value={axis}
                     required={!!rows.length}
@@ -306,7 +311,7 @@ export default function Editor({ model }: { model: Model }) {
                     setRows(rows.map((r) => ({ ...r, values: [...r.values, ""] })));
                   }}
                 >
-                  ＋ 添加属性
+                  {t("catalog.addAttribute")}
                 </button>
               )}
               {axes.length > 1 && (
@@ -318,7 +323,7 @@ export default function Editor({ model }: { model: Model }) {
                     setRows(rows.map((r) => ({ ...r, values: r.values.slice(0, -1) })));
                   }}
                 >
-                  移除末项
+                  {t("catalog.removeLast")}
                 </button>
               )}
             </div>
@@ -337,10 +342,10 @@ export default function Editor({ model }: { model: Model }) {
               }}
             />
           ))}
-          {!rows.length && <p className="my-5 text-amber-800">尚未配置规格，无法购买。</p>}
+          {!rows.length && <p className="my-5 text-amber-800">{t("catalog.noVariants")}</p>}
           {editable && (
             <Button outlined type="button" onClick={add}>
-              ＋ 添加规格组合
+              {t("catalog.addVariant")}
             </Button>
           )}
         </section>
@@ -353,15 +358,11 @@ export default function Editor({ model }: { model: Model }) {
             </p>
           ) : (
             <p role="status">
-              {dirty
-                ? "修改尚未保存 · 保存后请核对规格再上架"
-                : saved
-                  ? "已保存"
-                  : "商城起价由最低规格售价生成，上架前须有可售库存。"}
+              {dirty ? t("catalog.unsaved") : saved ? t("catalog.saved") : t("catalog.priceNote")}
             </p>
           )}
           <Button type="submit" disabled={!dirty} loading={pending}>
-            {importing ? "确认保存草稿" : "保存商品资料"}
+            {importing ? t("catalog.saveDraft") : t("catalog.saveProduct")}
           </Button>
         </div>
       )}

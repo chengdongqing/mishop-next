@@ -1,3 +1,4 @@
+import { useShopT } from "@/i18n/shop/client";
 import AddBox from "@/app/(shop)/user/addresses/add";
 import AddressBox from "@/app/(shop)/user/addresses/address";
 import Button from "@/components/ui/button";
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export default function CheckoutAddresses({ addresses, value, onChange }: Props) {
+  const t = useShopT();
   const [expanded, onToggle] = useToggle();
   const firstRow = addresses.slice(0, 4);
   if (value && !firstRow.some((item) => item.id === value.id)) firstRow[3] = value;
@@ -27,7 +29,7 @@ export default function CheckoutAddresses({ addresses, value, onChange }: Props)
   return (
     <>
       <section className={"mb-[30]"} ref={containerRef}>
-        <Title>收货地址</Title>
+        <Title>{t("shop.shippingAddress")}</Title>
         <ul id="checkout-addresses" className="grid grid-cols-4 gap-4">
           {visible.map((address) => (
             <AddressBox
@@ -60,17 +62,18 @@ export default function CheckoutAddresses({ addresses, value, onChange }: Props)
 }
 
 function ExpandButton({ expanded, onToggle }: { expanded: boolean; onToggle: () => void }) {
+  const t = useShopT();
   return (
     <button
       className={
-        "mt-5 flex h-[50] w-full cursor-pointer items-center justify-center bg-[#eee] text-[#424242]"
+        "shop-option mt-4 flex h-[44px] w-full cursor-pointer items-center justify-center bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]"
       }
       type="button"
       aria-controls="checkout-addresses"
       aria-expanded={expanded}
       onClick={onToggle}
     >
-      {expanded ? "收起更多地址" : "显示更多地址或添加新地址"}
+      {expanded ? t("shop.lessAddresses") : t("shop.moreAddresses")}
       <ChevronDownIcon
         className={clsx("w-6 duration-200", {
           "rotate-180": expanded,
@@ -81,6 +84,7 @@ function ExpandButton({ expanded, onToggle }: { expanded: boolean; onToggle: () 
 }
 
 function AddressTopBar({ address, onSelect }: { address: ShippingAddress; onSelect: () => void }) {
+  const t = useShopT();
   const visible = useElementVisible(null, () => {
     return window.scrollY > 300;
   });
@@ -103,7 +107,7 @@ function AddressTopBar({ address, onSelect }: { address: ShippingAddress; onSele
             {displayAddress(address.city)} {address.address}
           </span>
         </div>
-        <Button onClick={onSelect}>选择该收货地址</Button>
+        <Button onClick={onSelect}>{t("shop.chooseAddress")}</Button>
       </div>
     </div>
   );

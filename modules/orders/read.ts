@@ -1,4 +1,5 @@
 import { OrderStatus } from "@/enums/order";
+import { assertLineSchema } from "../cart/schema-readiness";
 import { orderItems, orders } from "@/lib/schema";
 import { createPaginationMeta, maskPhone } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
@@ -6,6 +7,7 @@ import { Order } from "@/types/order";
 import { and, countDistinct, inArray, desc, eq, like, or, SQL } from "drizzle-orm";
 import type { Database } from "@/infrastructure/database";
 export async function readOrder(db: Database, userId: number, id: number): Promise<Order | null> {
+  await assertLineSchema(db, "order_items");
   const order = await db.query.orders.findFirst({
     with: {
       items: true,
@@ -36,6 +38,7 @@ export async function readOrders(
   userId: number,
   request: Partial<OrdersRequest> = {},
 ): Promise<Page<Order>> {
+  await assertLineSchema(db, "order_items");
   const conditions = getSearchConditions(request, userId);
 
   // 查询总数量

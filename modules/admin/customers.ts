@@ -19,7 +19,11 @@ export type CustomerView = {
   sort: "registered" | "amount" | "orders";
   direction: "asc" | "desc";
 };
-const paid = and(isNotNull(orders.paymentTime), ne(orders.status, OrderStatus.CANCELED));
+const paid = and(
+  isNotNull(orders.paymentTime),
+  ne(orders.status, OrderStatus.CANCELED),
+  ne(orders.status, OrderStatus.REFUNDED),
+);
 const size = 20;
 async function requireCustomerReader(callback: string) {
   const reader = await requireCatalogReader(callback);

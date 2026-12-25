@@ -1,3 +1,5 @@
+import { createShopT } from "@/i18n/shop/messages";
+type ShopT = ReturnType<typeof createShopT>;
 import Link from "next/link";
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
@@ -6,7 +8,15 @@ import popup from "@/components/ui/popup";
 import { modifyPassword } from "@/services/users";
 import { useActionState, useEffect } from "react";
 
-function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) {
+function PasswordModify({
+  onOk,
+  onCancel,
+  t,
+}: {
+  onOk: () => void;
+  onCancel: () => void;
+  t: ShopT;
+}) {
   const [{ errors, success }, formAction, isPending] = useActionState(modifyPassword, {});
 
   useEffect(() => {
@@ -18,12 +28,12 @@ function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => 
 
   return (
     <div className={"p-[20_25]"}>
-      <h3 className={"text-center text-lg leading-[40px]"}>修改密码</h3>
-      <p className="text-sm text-center">修改后所有设备都需要重新登录。</p>
+      <h3 className={"text-center text-lg leading-[40px]"}>{t("shopHome.changePassword")}</h3>
+      <p className="text-sm text-center">{t("shopHome.passwordSignout")}</p>
       <form action={formAction} className={"mt-5 flex flex-col gap-y-5"}>
         <Input
           name="currentPassword"
-          placeholder="输入当前密码"
+          placeholder={t("shopHome.currentPassword")}
           type="password"
           required
           error={!!errors?.currentPassword?.length}
@@ -31,11 +41,11 @@ function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => 
         />
         <FormErrorTips id="current-password-error" errors={errors?.currentPassword} />
         <Link className="text-primary text-sm" href="/auth/reset-password" onClick={onCancel}>
-          忘记密码或尚未设置密码？
+          {t("shopHome.forgotPassword")}
         </Link>
         <Input
           name={"password"}
-          placeholder={"输入新密码"}
+          placeholder={t("shopHome.enterNewPassword")}
           type={"password"}
           required
           error={!!errors?.password?.length}
@@ -44,7 +54,7 @@ function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => 
         <FormErrorTips id={"password-error"} errors={errors?.password} />
         <Input
           name={"confirmPassword"}
-          placeholder={"确认新密码"}
+          placeholder={t("shopHome.confirmNewPassword")}
           type={"password"}
           required
           error={!!errors?.confirmPassword?.length}
@@ -58,14 +68,14 @@ function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => 
             }
             onClick={onCancel}
           >
-            取消
+            {t("shopHome.cancel")}
           </Button>
           <Button
             type={"submit"}
             loading={isPending}
             className={"!h-[50] flex-1 rounded-sm !text-base"}
           >
-            确定
+            {t("shopHome.confirm")}
           </Button>
         </div>
       </form>
@@ -73,12 +83,13 @@ function PasswordModify({ onOk, onCancel }: { onOk: () => void; onCancel: () => 
   );
 }
 
-export default function openPasswordModifyPopup(onOk: () => void) {
+export default function openPasswordModifyPopup(onOk: () => void, t: ShopT = createShopT("zh-CN")) {
   const close = popup.open({
     footer: null,
     width: 450,
     content: (
       <PasswordModify
+        t={t}
         onOk={() => {
           close();
           onOk();

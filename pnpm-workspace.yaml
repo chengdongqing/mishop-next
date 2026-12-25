@@ -10,7 +10,7 @@ ignoredBuiltDependencies:
   - unrs-resolver
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@latest
-  vite-plus: latest
+  vite-plus: 1.11.1
 overrides:
   vite: "catalog:"
 peerDependencyRules:

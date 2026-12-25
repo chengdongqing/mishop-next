@@ -1,0 +1,43 @@
+.button_radio {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+
+  .color_item {
+    min-width: 60px;
+    height: 40px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
+    margin-right: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+
+    &.active {
+      border-color: var(--color-primary);
+
+      .checkmark {
+        visibility: visible;
+      }
+    }
+  }
+
+  .checkmark {
+    z-index: 1;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    background-color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+  }
+}

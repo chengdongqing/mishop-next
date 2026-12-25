@@ -1,7 +1,10 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
+import { catalogError } from "@/i18n/admin/catalog-errors";
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
-import Popup from "@/components/ui/popup";
+import AdminModal from "@/components/admin/admin-modal";
+import { Button as AntdButton } from "antd";
 import { updateCustomerStatus, forceCustomerLogout } from "./actions";
 export default function StatusButton({
   id,
@@ -14,11 +17,16 @@ export default function StatusButton({
   enabled: boolean;
   forceLogout?: boolean;
 }) {
+  const t = useAdminT();
   const [open, setOpen] = useState(false),
     [reason, setReason] = useState(""),
     [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const label = forceLogout ? "强制下线" : enabled ? "禁用账号" : "启用账号";
+  const label = forceLogout
+    ? t("catalog.forceLogout")
+    : enabled
+      ? t("catalog.disableAccount")
+      : t("catalog.enableAccount");
   return (
     <>
       <Button
@@ -34,7 +42,7 @@ export default function StatusButton({
       >
         {label}
       </Button>
-      <Popup
+      <AdminModal
         title={label}
         open={open}
         width={440}
@@ -43,16 +51,24 @@ export default function StatusButton({
         maskClosable={!pending}
         onCancel={() => setOpen(false)}
         footer={
-          <div className="flex justify-center gap-3">
-            <Button type="button" outlined gray disabled={pending} onClick={() => setOpen(false)}>
-              取消
-            </Button>
-            <Button
-              type="button"
+          <div className="flex justify-end gap-3">
+            <AntdButton
+              aria-label={t("common.cancel")}
+              htmlType="button"
+              disabled={pending}
+              onClick={() => setOpen(false)}
+            >
+              {t("common.cancel")}
+            </AntdButton>
+            <AntdButton
+              aria-label={label}
+              type="primary"
+              danger={enabled || forceLogout}
+              htmlType="button"
               loading={pending}
               onClick={() => {
                 if (reason.trim().length < 2) {
-                  setError("请填写处理原因");
+                  setError(t("catalog.reasonRequired"));
                   return;
                 }
                 startTransition(async () => {
@@ -61,35 +77,34 @@ export default function StatusButton({
                       ? await forceCustomerLogout({ id, reason })
                       : await updateCustomerStatus({ id, expected: enabled, reason });
                     if (result.ok) setOpen(false);
-                    else setError(result.error);
+                    else setError(catalogError(t, result.error));
                   } catch {
-                    setError("操作未能确认，请刷新核对");
+                    setError(t("catalog.operationUnconfirmed"));
                   }
                 });
               }}
             >
               {label}
-            </Button>
+            </AntdButton>
           </div>
         }
       >
         <div className="space-y-3 text-sm">
           <p>
-            客户：{name} · #{id}
+            {t("catalog.customerLabel")}
+            {name} · #{id}
           </p>
           <p className="text-neutral-600">
             {forceLogout
-              ? "此操作将撤销该客户现有全部登录会话，客户可以重新登录。"
+              ? t("catalog.forceNote")
               : enabled
-                ? "禁用后无法登录，原登录会话将失效；历史订单不会删除。"
-                : "启用后客户可重新登录，历史会话不会恢复。"}
+                ? t("catalog.disableNote")
+                : t("catalog.enableNote")}
           </p>
           <label className="block">
-            处理原因
+            {t("catalog.reason")}
             {enabled && !forceLogout && (
-              <span className="ml-2 text-xs text-neutral-500">
-                此原因会向通过身份验证的客户展示
-              </span>
+              <span className="ms-2 text-xs text-neutral-500">{t("catalog.reasonVisible")}</span>
             )}
             <textarea
               value={reason}
@@ -98,7 +113,7 @@ export default function StatusButton({
               rows={3}
               disabled={pending}
               className="mt-1 w-full rounded-lg border border-neutral-300 p-2"
-              placeholder="填写原因，供后续审计"
+              placeholder={t("catalog.reasonPlaceholder")}
             />
           </label>
           {error && (
@@ -107,7 +122,7 @@ export default function StatusButton({
             </p>
           )}
         </div>
-      </Popup>
+      </AdminModal>
     </>
   );
 }

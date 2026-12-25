@@ -1,3 +1,4 @@
+import type { CustomizationSnapshot } from "@/types/customization";
 import { OrderStatus, PaymentMethod } from "@/enums/order";
 
 export interface Order {
@@ -23,6 +24,9 @@ export interface Order {
 }
 
 export interface OrderItem {
+  lineKey?: string;
+  customization?: CustomizationSnapshot | null;
+
   id: number;
   productId: number;
   productName: string;

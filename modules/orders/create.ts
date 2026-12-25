@@ -11,17 +11,38 @@ import {
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import Decimal from "decimal.js";
-import { CartError, matchesCheckout, quantityError, type CheckoutLine } from "../cart/rules";
+import {
+  CartError,
+  matchesCheckout,
+  quantityError,
+  skuQuantities,
+  type CheckoutLine,
+} from "../cart/rules";
+import { assertLineSchema } from "../cart/schema-readiness";
+import { snapshotIdentity, validCustomization } from "../cart/customization";
+import {
+  lockNativePublicationMeta,
+  assertNativePublication,
+} from "../cart/native-publication-guard";
 import { lockCart } from "../cart/write";
 import { calcOrderSummary } from "./summary";
 
-export function placeOrder(
+export async function placeOrder(
   database: Database,
   userId: number,
   addressId: number,
   expected: CheckoutLine[],
+  approvedCustomizations: ReadonlyMap<
+    number,
+    { lineKey: string; snapshotIdentity: string }
+  > = new Map(),
 ) {
+  await Promise.all([
+    assertLineSchema(database, "cart_items"),
+    assertLineSchema(database, "order_items"),
+  ]);
   return database.transaction(async (tx) => {
+    const nativeMetaLocked = await lockNativePublicationMeta(tx);
     await lockCart(tx, userId);
     const [address] = await tx
       .select()
@@ -29,7 +50,14 @@ export function placeOrder(
       .where(and(eq(shippingAddresses.id, addressId), eq(shippingAddresses.userId, userId)));
     if (!address) throw new CartError("收货地址不存在");
     const selected = await tx
-      .select({ id: cartItems.id, skuId: cartItems.skuId, quantity: cartItems.quantity })
+      .select({
+        id: cartItems.id,
+        skuId: cartItems.skuId,
+        productId: cartItems.productId,
+        quantity: cartItems.quantity,
+        lineKey: cartItems.lineKey,
+        customization: cartItems.customization,
+      })
       .from(cartItems)
       .where(and(eq(cartItems.userId, userId), eq(cartItems.checked, true)))
       .orderBy(cartItems.skuId)
@@ -55,10 +83,22 @@ export function placeOrder(
       .orderBy(productSkus.id)
       .for("update");
     const skuMap = new Map(skus.map((s) => [s.id, s]));
+    const totals = skuQuantities(selected);
     const lines = selected.map((item) => {
       const sku = skuMap.get(item.skuId);
-      if (!sku) throw new CartError("商品不存在");
-      const error = quantityError(item.quantity, sku);
+      if (!sku || sku.productId !== item.productId) throw new CartError("商品不存在");
+      if (!validCustomization(item.lineKey, item.customization))
+        throw new CartError("个性化配置无效，请重新设计");
+      if (item.lineKey) {
+        const approved = approvedCustomizations.get(item.id);
+        if (
+          !approved ||
+          approved.lineKey !== item.lineKey ||
+          approved.snapshotIdentity !== snapshotIdentity(item.customization)
+        )
+          throw new CartError("个性化商品未通过当前配置校验，请返回购物车");
+      }
+      const error = quantityError(totals.get(item.skuId) ?? 0, sku);
       if (error) throw new CartError(sku.name + "：" + error);
       return { ...item, sku, price: sku.price };
     });
@@ -82,6 +122,7 @@ export function placeOrder(
       .for("share");
     if (catalog.some((product) => !product.enabled))
       throw new CartError("商品已下架，请返回购物车重新结算");
+    await assertNativePublication(tx, nativeMetaLocked, catalog, lines);
     const productMap = new Map(catalog.map((p) => [p.id, p]));
     const [{ insertId: orderId }] = await tx.insert(orders).values({
       orderNumber: Date.now().toString() + randomInt(10000, 100000),
@@ -92,7 +133,7 @@ export function placeOrder(
       recipientAddress: [address.city.map((c) => c.name).join(" "), address.address].join(" "),
     });
     await tx.insert(orderItems).values(
-      lines.map(({ sku, price, quantity }) => {
+      lines.map(({ sku, price, quantity, lineKey, customization }) => {
         const product = productMap.get(sku.productId);
         if (!product) throw new CartError("商品不存在");
         return {
@@ -101,6 +142,8 @@ export function placeOrder(
           productName: product.name,
           productSlug: product.slug,
           skuId: sku.id,
+          lineKey: lineKey ?? "",
+          customization: customization ?? null,
           skuName: sku.name,
           pictureUrl: sku.pictureUrl,
           price,
@@ -109,7 +152,7 @@ export function placeOrder(
         };
       }),
     );
-    for (const { skuId, quantity } of lines) {
+    for (const [skuId, quantity] of [...totals].sort(([a], [b]) => a - b)) {
       const [result] = await tx
         .update(productSkus)
         .set({ stocks: sql`${productSkus.stocks} - ${quantity}` })

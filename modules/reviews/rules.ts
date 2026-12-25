@@ -16,7 +16,7 @@ export const orderReviewInput = fields.extend({
 
 export function reviewAuthor(
   anonymous: boolean,
-  user: { id: number; name: string | null; avatarUrl: string | null; phone: string } | null,
+  user: { id: number; name: string | null; avatarUrl: string | null; phone: string | null } | null,
 ) {
   if (anonymous || !user) return { id: 0, name: "匿名用户", avatarUrl: "/avatar.webp", phone: "" };
   const phone = maskPhone(user.phone);

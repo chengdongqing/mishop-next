@@ -1,0 +1,9 @@
+.advanced_condition_item_space {
+  width: 100%;
+
+  :global(.ant-space-item):nth-last-child(1) {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+}

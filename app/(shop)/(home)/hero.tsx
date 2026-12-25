@@ -1,3 +1,4 @@
+import { getLocale } from "next-intl/server";
 import { BannerType } from "@/enums/banner";
 import { findBannersByType } from "@/services/banners";
 import { findHeroCategories } from "@/services/layout";
@@ -7,7 +8,7 @@ import CategoryBar from "./hero-category-bar";
 export default async function Hero() {
   const [banners, categories] = await Promise.all([
     findBannersByType(BannerType.HOME_HERO),
-    findHeroCategories(),
+    findHeroCategories(await getLocale()),
   ]);
 
   if (!banners.length || !categories.length) {
@@ -16,7 +17,7 @@ export default async function Hero() {
 
   return (
     <section className={"w-primary relative h-[460px]"}>
-      <div className="h-[460px] overflow-hidden">
+      <div className="h-[460px] overflow-hidden rounded-[var(--shop-card-radius)]">
         <HeroCarousel banners={banners} />
       </div>
       <CategoryBar categories={categories} />

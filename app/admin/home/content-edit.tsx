@@ -1,7 +1,10 @@
 "use client";
+import AdminSelect from "@/components/admin/admin-select";
+import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
-import Popup from "@/components/ui/popup";
+import AdminModal from "@/components/admin/admin-modal";
+import { Button as AntdButton } from "antd";
 import { updateContent } from "./actions";
 import MediaUpload from "@/components/admin/media-upload";
 import ProductThumbnail from "../products/thumbnail";
@@ -22,7 +25,7 @@ export default function ContentEdit({
   kind,
   id,
   fields,
-  label = "编辑",
+  label,
   parentId,
   save = updateContent,
 }: {
@@ -33,6 +36,8 @@ export default function ContentEdit({
   parentId?: number;
   save?: (input: unknown) => Promise<Result<void>>;
 }) {
+  const t = useAdminT();
+  const actionLabel = label ?? t("common.edit");
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, Field["value"]>>({});
   const [error, setError] = useState("");
@@ -56,7 +61,7 @@ export default function ContentEdit({
     for (const field of fields) {
       const value = values[field.name];
       if (field.required && (value === undefined || value === "")) {
-        setError("请填写" + field.label);
+        setError(t("ops.field.required", { field: field.label }));
         return;
       }
       data[field.name] =
@@ -85,7 +90,7 @@ export default function ContentEdit({
         if (result.ok) setOpen(false);
         else setError(result.error);
       } catch {
-        setError("保存未能确认，请刷新后核对");
+        setError(t("ops.save.unconfirmed"));
       }
     });
   }
@@ -98,24 +103,33 @@ export default function ContentEdit({
         className="w-auto rounded-md px-3"
         onClick={openEditor}
       >
-        {label}
+        {actionLabel}
       </Button>
-      <Popup
+      <AdminModal
         open={open}
-        title={label}
+        title={actionLabel}
         width={620}
         confirmLoading={pending}
         closable={!pending}
         maskClosable={!pending}
         onCancel={() => setOpen(false)}
         footer={
-          <div className="flex justify-center gap-3">
-            <Button gray outlined disabled={pending} onClick={() => setOpen(false)}>
-              取消
-            </Button>
-            <Button loading={pending} onClick={submit}>
-              保存
-            </Button>
+          <div className="flex justify-end gap-3">
+            <AntdButton
+              aria-label={t("common.cancel")}
+              disabled={pending}
+              onClick={() => setOpen(false)}
+            >
+              {t("common.cancel")}
+            </AntdButton>
+            <AntdButton
+              aria-label={t("common.save")}
+              type="primary"
+              loading={pending}
+              onClick={submit}
+            >
+              {t("common.save")}
+            </AntdButton>
           </div>
         }
       >
@@ -136,18 +150,14 @@ export default function ContentEdit({
                       disabled={pending}
                     />
                   ) : field.type === "select" ? (
-                    <select
+                    <AdminSelect
+                      className="mt-1 w-full"
+                      label={field.label}
                       value={String(value ?? "")}
-                      onChange={(e) => change(field.name, e.target.value)}
-                      className={inputClass}
+                      onChange={(next) => change(field.name, next)}
                       disabled={pending}
-                    >
-                      {field.options?.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      options={field.options ?? []}
+                    />
                   ) : field.type === "textarea" ? (
                     <textarea
                       value={String(value ?? "")}
@@ -157,30 +167,23 @@ export default function ContentEdit({
                       disabled={pending}
                     />
                   ) : field.type === "items" ? (
-                    <select
+                    <AdminSelect
+                      className="mt-1 w-full"
+                      label={field.label}
                       value=""
-                      onChange={(e) => {
-                        if (
-                          e.target.value &&
-                          !items.includes(e.target.value) &&
-                          items.length < (field.limit ?? 24)
-                        )
-                          change(field.name, [...items, e.target.value]);
+                      onChange={(next) => {
+                        if (next && !items.includes(next) && items.length < (field.limit ?? 24))
+                          change(field.name, [...items, next]);
                       }}
-                      className={inputClass}
                       disabled={pending || items.length >= (field.limit ?? 24)}
-                    >
-                      <option value="">
-                        选择关联内容（{items.length}/{field.limit ?? 24}，按加入顺序展示）
-                      </option>
-                      {field.options
-                        ?.filter((o) => !items.includes(o.value))
-                        .map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                    </select>
+                      placeholder={t("ops.field.related", {
+                        n: items.length,
+                        max: field.limit ?? 24,
+                      })}
+                      showSearch
+                      optionFilterProp="label"
+                      options={field.options?.filter((o) => !items.includes(o.value)) ?? []}
+                    />
                   ) : (
                     <input
                       type={field.type === "number" ? "number" : "text"}
@@ -245,7 +248,7 @@ export default function ContentEdit({
             </p>
           )}
         </div>
-      </Popup>
+      </AdminModal>
     </>
   );
 }

@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #0d268f;
+  --color-primary1: #1350de;
+  font-size: 10px;
+}
+
+:where(.pod-engine),
+:where(#modal-root),
+:where(.ant-modal-root),
+:where(.ant-drawer) {
+  line-height: 1.5;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    Segoe UI,
+    Roboto,
+    Helvetica Neue,
+    Arial,
+    Noto Sans,
+    Liberation Sans,
+    sans-serif,
+    Apple Color Emoji,
+    Segoe UI Emoji,
+    Segoe UI Symbol,
+    Noto Color Emoji;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+
+  *,
+  *::before,
+  *::after {
+    position: relative;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+  }
+
+  svg,
+  img {
+    display: block;
+    vertical-align: middle;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  input {
+    text-transform: unset;
+  }
+
+  /* 文本过长省略 */
+
+  .text-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* 修正定位 */
+
+  .ant-spin-nested-loading > div,
+  .ant-spin-nested-loading .ant-spin-dot-holder,
+  .ant-image-preview * {
+    position: unset;
+  }
+
+  /* 表单项不设置最小高 */
+
+  .ant-form-item-control-input {
+    min-height: unset !important;
+  }
+
+  /* input-number组件右侧加减按钮的样式 */
+
+  .ant-input-number-handler-wrap {
+    z-index: 1;
+  }
+
+  /* 修改下拉框提示语样式 */
+
+  .ant-select-selection-placeholder {
+    font-weight: normal;
+  }
+
+  /* 修改numberInput组件的样式 */
+
+  .ant-input-number-suffix {
+    padding-right: 1rem;
+  }
+}
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #214bcc !important;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -10rem;
+  z-index: 10000;
+  padding: 1rem 1.5rem;
+  background: #fff;
+  color: #0d268f;
+  border: 2px solid #0d268f;
+  border-radius: 0.4rem;
+  font-size: 1.5rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}

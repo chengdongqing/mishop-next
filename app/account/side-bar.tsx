@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { useUserInfo } from "@/contexts/user-info-context";
 import clsx from "clsx";
@@ -17,14 +18,15 @@ export default function SideBar() {
 }
 
 function NavBar() {
+  const t = useShopT();
   return (
     <nav className={"mt-5"}>
       <ul>
-        <NavItem href={"/account"}>登录与安全</NavItem>
-        <NavItem href={"/account/profile"}>个人信息</NavItem>
-        <NavItem href={"/account/privacy"}>隐私中心</NavItem>
+        <NavItem href={"/account"}>{t("shopHome.accountLoginSecurity")}</NavItem>
+        <NavItem href={"/account/profile"}>{t("shopHome.personalInfo")}</NavItem>
+        <NavItem href={"/account/privacy"}>{t("shopHome.accountPrivacy")}</NavItem>
         <NavItem href={"https://account.xiaomi.com/helpcenter"} target={"_blank"}>
-          帮助中心
+          {t("shopHome.helpCenter")}
         </NavItem>
       </ul>
     </nav>
@@ -58,6 +60,7 @@ function NavItem({
 }
 
 function UserInfo() {
+  const t = useShopT();
   const userInfo = useUserInfo()!;
 
   return (
@@ -70,14 +73,14 @@ function UserInfo() {
       <div className={"dark:filter-[invert(1)_hue-rotate(180deg)]"}>
         <UserAvatar
           src={userInfo.avatarUrl}
-          alt="用户头像"
+          alt={t("shopHome.userAvatar")}
           size={80}
           className="mb-1 inline size-20"
         />
         <h4 className={"text-lg leading-[40px]"} dir={"ltr"}>
           {userInfo.name}
           <br />
-          +86 {userInfo.phone}
+          {userInfo.emailVerified ? userInfo.email : userInfo.phone ? `+86 ${userInfo.phone}` : ""}
         </h4>
       </div>
     </div>

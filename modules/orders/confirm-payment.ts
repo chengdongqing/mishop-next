@@ -1,12 +1,28 @@
 import { OrderStatus, PaymentMethod } from "@/enums/order";
-import type { Database } from "@/infrastructure/database";
+import type { Database, Transaction } from "@/infrastructure/database";
 
 import { orders, orderEvents } from "@/lib/schema";
 import { and, eq } from "drizzle-orm";
 /**
  * 处理支付成功
  */
+/** Legacy demo callback deliberately supplies no production hook. */
 export function confirmPayment(database: Database, id: number, paymentMethod: PaymentMethod) {
+  if (process.env.NODE_ENV !== "test")
+    throw new Error("Unverified payment confirmation is test-only");
+  return confirmPaidTransaction(database, id, paymentMethod);
+}
+/** Internal transaction boundary for a future authenticated payment provider.
+ * Callers must verify provider signature, reference and amount BEFORE this
+ * method. The demo HTTP route never imports or uses a production hook.
+ */
+export function confirmPaidTransaction(
+  database: Database,
+  id: number,
+  paymentMethod: PaymentMethod,
+  afterPaid?: (tx: Transaction) => Promise<unknown>,
+) {
+  if (process.env.NODE_ENV !== "test") throw new Error("Synthetic payment transition is test-only");
   return database.transaction(async (tx) => {
     const paymentTime = new Date();
 
@@ -30,6 +46,7 @@ export function confirmPayment(database: Database, id: number, paymentMethod: Pa
       .where(eq(orderEvents.orderId, id));
 
     if (!event.affectedRows) throw new Error("订单事件不存在");
+    if (afterPaid) await afterPaid(tx);
     return true;
   });
 }

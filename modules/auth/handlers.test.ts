@@ -7,7 +7,7 @@ vi.mock("./login-events", () => ({ recordSuccessfulLogin: vi.fn() }));
 vi.mock("./repository", () => ({
   sessionIsCurrent: vi.fn(),
   findPasswordAccount: vi.fn(),
-  findOrCreatePhoneAccount: vi.fn(),
+  findEmailAccount: vi.fn(),
   findDisabledReason: vi.fn(),
 }));
 it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () => {
@@ -32,7 +32,7 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
     });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      for (const provider of ["password", "sms"]) {
+      for (const provider of ["password", "email-code", "legacy-password"]) {
         const invalid = await handlers.POST(
           new NextRequest(root + "callback/" + provider, {
             method: "POST",
@@ -53,7 +53,11 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
       new NextRequest(root + "callback/password", {
         method: "POST",
         headers: { cookie, "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ csrfToken, identifier: "13800000000", password: "test1234" }),
+        body: new URLSearchParams({
+          csrfToken,
+          identifier: "test@example.invalid",
+          password: "test1234",
+        }),
       }),
     );
     const sessionCookie = response.headers

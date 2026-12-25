@@ -1,7 +1,9 @@
+import { getShopT } from "@/i18n/shop/server";
 import clsx from "clsx";
 import { ExchangePolicyIcon, GiftIcon, LocationIcon, ReturnPolicyIcon, ToolIcon } from "./icons";
 
-export default function Services() {
+export default async function Services() {
+  const t = await getShopT();
   return (
     <nav>
       <ul
@@ -11,7 +13,7 @@ export default function Services() {
           const Icon = service.icon;
           return (
             <li
-              key={service.title}
+              key={t(service.title)}
               className={clsx("flex flex-1 justify-center", {
                 "border-r-1 border-r-[var(--color-border)]": index < services.length - 1,
               })}
@@ -21,11 +23,11 @@ export default function Services() {
                 rel={"nofollow"}
                 target={"_blank"}
                 className={
-                  "hover:text-primary flex items-center text-base text-[#616161] duration-200"
+                  "hover:text-primary flex items-center text-base text-[var(--color-text-secondary)] duration-200"
                 }
               >
                 <Icon className={"mr-1 h-8 w-8"} />
-                {service.title}
+                {t(service.title)}
               </a>
             </li>
           );
@@ -37,28 +39,28 @@ export default function Services() {
 
 const services = [
   {
-    title: "预约维修服务",
+    title: "shopHome.repairBooking",
     icon: ToolIcon,
     href: "https://www.mi.com/service/aftersale/front",
   },
   {
-    title: "7天无理由退货",
+    title: "shopHome.returnPolicy",
     icon: ReturnPolicyIcon,
     href: "https://www.mi.com/service/exchange#back",
   },
   {
-    title: "15天免费换货",
+    title: "shopHome.exchangePolicy",
     icon: ExchangePolicyIcon,
     href: "https://www.mi.com/service/exchange#back",
   },
   {
-    title: "满69包邮",
+    title: "shopHome.freeShipping",
     icon: GiftIcon,
     href: "https://www.mi.com/service/buy/Postal%20policy",
   },
   {
-    title: "1100余家售后网点",
+    title: "shopHome.serviceNetwork",
     icon: LocationIcon,
     href: "https://www.mi.com/service/sitelist",
   },
-];
+] as const;

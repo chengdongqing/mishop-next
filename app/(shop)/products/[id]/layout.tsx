@@ -43,11 +43,17 @@ export default async function ProductsLayout({
     <>
       <div
         className={
-          "border-primary sticky top-0 z-10 border-t-1 border-b-1 bg-[var(--color-bg)] shadow-[0_5px_5px_#00000012]"
+          "sticky top-0 z-10 border-y border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shop-surface-shadow)]"
         }
       >
-        <div className={"w-primary flex items-center justify-between h-[65px]"}>
-          <h2 className={"font-medium text-[var(--color-text-primary)] text-lg"}>{product.name}</h2>
+        <div
+          className={
+            "w-primary flex min-h-[65px] flex-wrap items-center justify-between gap-3 py-3"
+          }
+        >
+          <h2 className={"min-w-0 font-semibold text-[var(--color-text-primary)] text-lg"}>
+            {product.name}
+          </h2>
           <Links product={product} />
         </div>
       </div>

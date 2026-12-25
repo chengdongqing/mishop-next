@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import UserLayout from "@/components/ui/user-layout";
 import { countStats, getUserInfo } from "@/services/users";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
@@ -6,13 +7,12 @@ import Image from "next/image";
 import UserAvatar from "@/components/ui/user-avatar";
 import Link from "next/link";
 
-const title = "个人中心";
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getShopT())("shopHome.accountCenter") };
+}
 
-export const metadata: Metadata = {
-  title,
-};
-
-export default function UserCenterPage() {
+export default async function UserCenterPage() {
+  const title = (await getShopT())("shopHome.accountCenter");
   return (
     <UserLayout label={title}>
       <UserInfo />
@@ -22,6 +22,7 @@ export default function UserCenterPage() {
 }
 
 async function UserInfo() {
+  const t = await getShopT();
   const userInfo = (await getUserInfo())!;
 
   return (
@@ -29,29 +30,32 @@ async function UserInfo() {
       <div className={"flex items-center"}>
         <UserAvatar
           src={userInfo.avatarUrl}
-          alt="用户头像"
+          alt={t("shopHome.userAvatar")}
           size={160}
           className="border-primary size-[160px] border p-1"
         />
         <div className={"ms-5"}>
-          <h3 className={"text-2xl text-[#616161]"}>{userInfo.name ?? userInfo.phone}</h3>
-          <div className={"mb-2.5 text-[var(--color-text-secondary)]"}>{currentPeriod()}好～</div>
+          <h3 className={"text-2xl text-[var(--color-text-secondary)]"}>
+            {userInfo.name ?? userInfo.phone}
+          </h3>
+          <div className={"mb-2.5 text-[var(--color-text-secondary)]"}>{t(currentPeriod())}</div>
           <Link target={"_blank"} href={"/account/profile"} className={"text-primary text-xs"}>
-            修改个人信息 {">"}
+            {t("shopHome.editPersonalInfo")}
+            {">"}
           </Link>
         </div>
       </div>
-      <div className={"flex flex-col gap-y-[6] text-[#757575]"}>
+      <div className={"flex flex-col gap-y-[6] text-[var(--color-text-muted)]"}>
         <div>
-          <span>账户安全：</span>
-          <span className={"text-[var(--color-success)]"}>较高</span>
+          <span>{t("shopHome.security")}</span>
+          <span className={"text-[var(--color-success)]"}>{t("shopHome.high")}</span>
         </div>
         <div>
-          <span>绑定手机：</span>
-          <span>{userInfo.phone}</span>
+          <span>{t("shopHome.linkedPhone")}</span>
+          <span>{userInfo.phone || t("shopHome.unbound")}</span>
         </div>
         <div>
-          <span>绑定邮箱：</span>
+          <span>{t("shopHome.linkedEmail")}</span>
           <span>{userInfo.email ?? "--"}</span>
         </div>
       </div>
@@ -60,6 +64,7 @@ async function UserInfo() {
 }
 
 async function CountInfo() {
+  const t = await getShopT();
   const { pendingPaymentCount, pendingDeliveryCount, pendingReviewCount, favoriteCount } =
     await countStats();
 
@@ -67,25 +72,25 @@ async function CountInfo() {
     <div className={"mt-[60] grid grid-cols-2 gap-y-[60]"}>
       <CountItem
         iconUrl={"https://s01.mifile.cn/i/user/portal-icon-1.png"}
-        title={"待支付的订单"}
+        title={t("shopHome.pendingPayment")}
         value={pendingPaymentCount}
         linkUrl={"/orders?status=pending_payment"}
       />
       <CountItem
         iconUrl={"https://s01.mifile.cn/i/user/portal-icon-2.png"}
-        title={"待收货的订单"}
+        title={t("shopHome.pendingDelivery")}
         value={pendingDeliveryCount}
         linkUrl={"/orders?status=pending_delivery"}
       />
       <CountItem
         iconUrl={"https://s01.mifile.cn/i/user/portal-icon-3.png"}
-        title={"待评价的订单"}
+        title={t("shopHome.pendingReview")}
         value={pendingReviewCount}
         linkUrl={"/orders/reviews"}
       />
       <CountItem
         iconUrl={"https://s01.mifile.cn/i/user/portal-icon-4.png"}
-        title={"喜欢的商品"}
+        title={t("shopHome.favorites")}
         value={favoriteCount}
         linkUrl={"/user/favorites"}
       />
@@ -93,7 +98,7 @@ async function CountInfo() {
   );
 }
 
-function CountItem({
+async function CountItem({
   iconUrl,
   title,
   value,
@@ -104,15 +109,16 @@ function CountItem({
   value: number;
   linkUrl: string;
 }) {
+  const t = await getShopT();
   return (
     <div className={"flex items-center gap-x-5"}>
       <Image src={iconUrl} alt={""} width={100} height={100} unoptimized />
-      <div className={"text-[#757575]"}>
+      <div className={"text-[var(--color-text-muted)]"}>
         <h4 className={"mb-1 text-lg"}>
           {title}：<span className={"text-primary"}>{value}</span>
         </h4>
         <Link href={linkUrl} className={"hover:text-primary flex duration-200"}>
-          查看{title}
+          {t("shopHome.viewTitle", { title })}
           <ChevronRightIcon className={"w-5"} />
         </Link>
       </div>
@@ -122,6 +128,11 @@ function CountItem({
 
 function currentPeriod() {
   const hours = new Date().getHours();
-  const periods = ["凌晨", "上午", "下午", "晚上"];
+  const periods = [
+    "shopHome.morningEarly",
+    "shopHome.morning",
+    "shopHome.afternoon",
+    "shopHome.evening",
+  ] as const;
   return periods[Math.floor(hours / 6)];
 }

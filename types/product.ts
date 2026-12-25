@@ -1,3 +1,4 @@
+import type { CustomizationSnapshot } from "@/types/customization";
 export interface Product {
   id: number;
   name: string;
@@ -67,6 +68,10 @@ export interface DetailProduct {
 }
 
 export interface CartProduct {
+  lineKey?: string;
+  customization?: CustomizationSnapshot | null;
+  customizationIssue?: string;
+
   enabled?: boolean;
   stocks?: number;
   id?: number;

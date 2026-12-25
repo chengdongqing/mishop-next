@@ -1,0 +1,105 @@
+.LayerEditor {
+  height: calc(100vh - 45px);
+  overflow-y: auto;
+  background-color: var(--editor-subtle);
+}
+
+.LayerHeader {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 40px;
+  line-height: 40px;
+  background-color: var(--editor-subtle);
+  box-shadow: 0 1px 0 var(--editor-border);
+
+  .backBtn {
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title {
+    text-align: center;
+    font-weight: 700;
+    max-width: 80%;
+    margin: 0 auto;
+  }
+}
+
+.collapse {
+  :global(.ant-collapse-content-box) {
+    background: var(--editor-surface);
+  }
+  :global(.ant-collapse-item > .ant-collapse-header) {
+    color: var(--editor-text);
+    align-items: center;
+    padding: 0 12px;
+    height: 40px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    background-color: var(--editor-subtle);
+    box-shadow: 0 1px 0 var(--editor-border);
+  }
+
+  :global(.ant-collapse-item.ant-collapse-item-active > .ant-collapse-header) {
+    background-color: var(--editor-active);
+    color: var(--editor-action);
+  }
+
+  :global(.ant-form-item) {
+    color: var(--editor-text);
+
+    :global(.ant-form-item-label > label) {
+      font-weight: 600;
+      height: unset !important;
+    }
+  }
+
+  :global(.ant-switch) {
+    transform: scale(0.9);
+  }
+}
+
+.brown_panel {
+  color: var(--editor-text);
+  padding: 8px;
+  border-radius: 6px;
+  background-color: var(--editor-subtle);
+}
+
+.color_list {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+
+  .color_item {
+    width: 40px;
+    height: 40px;
+    border-radius: 3px;
+    margin-inline-end: 8px;
+    margin-bottom: 8px;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+  }
+}
+
+.question_icon {
+  opacity: 0.6;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+:global(.ant-form-item-label > label) {
+  display: flex !important;
+}

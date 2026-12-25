@@ -1,3 +1,4 @@
+import { createShopT } from "@/i18n/shop/messages";
 import Button from "@/components/ui/button";
 import CloseIcon from "@/components/ui/close-icon";
 import clsx from "clsx";
@@ -42,6 +43,14 @@ export interface PopupProps extends PropsWithChildren {
   onCancel?: () => void;
 }
 
+const SHOP_EXIT_MS = 180;
+function isStorefrontPopup() {
+  return (
+    typeof document !== "undefined" &&
+    !!document.querySelector(".storefront:not([data-admin-layout])")
+  );
+}
+
 function Popup({
   open,
   title,
@@ -49,8 +58,8 @@ function Popup({
   footer,
   closable = true,
   maskClosable = true,
-  okText = "确定",
-  cancelText = "取消",
+  okText,
+  cancelText,
   closeOnOk,
   confirmLoading,
   children,
@@ -88,10 +97,17 @@ function Popup({
   function handleClose() {
     if (closing) return;
     setClosing(true);
-    timer.current = setTimeout(() => {
-      onCancel?.();
-      setClosing(false);
-    }, 500);
+    timer.current = setTimeout(
+      () => {
+        onCancel?.();
+        setClosing(false);
+      },
+      isStorefrontPopup()
+        ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : SHOP_EXIT_MS
+        : 500,
+    );
   }
 
   function handleOk() {
@@ -122,20 +138,35 @@ function Popup({
     return null;
   }
 
+  const t = createShopT(document.documentElement.lang || "zh-CN");
+  const shop = isStorefrontPopup();
+  const defaultOk = okText === undefined ? t("shopHome.confirm") : okText;
+  const defaultCancel = cancelText === undefined ? t("shopHome.cancel") : cancelText;
   return createPortal(
     <dialog
       ref={dialog}
       aria-labelledby={title ? titleId : undefined}
-      aria-label={title ? undefined : "提示"}
+      aria-label={title ? undefined : t("shopHome.dialogPrompt")}
       aria-describedby={!title ? titleId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         if (closable && !finalLoading) handleClose();
       }}
-      className={clsx(styles.popup, closing && styles.closing)}
+      className={clsx(
+        styles.popup,
+        closing && styles.closing,
+        shop && [styles.shopPopup, "mishop-store-popup"],
+        shop && !title && styles.shopHeadless,
+      )}
     >
-      <div style={{ width }} className={clsx(styles.container, "dark:!bg-[#181818]")}>
-        <div className={clsx(styles.header, !title && styles.headless)} dir={"ltr"}>
+      <div
+        style={{ width }}
+        className={clsx(styles.container, "dark:!bg-[var(--popup-dark-surface,#181818)]")}
+      >
+        <div
+          className={clsx(styles.header, !title && styles.headless)}
+          dir={document.documentElement.dir || "ltr"}
+        >
           {!!title && (
             <div id={titleId} className={styles.title}>
               {title}
@@ -143,18 +174,23 @@ function Popup({
           )}
           {closable && (
             <CloseIcon
-              aria-label="关闭"
+              aria-label={t("shopHome.close")}
               type="button"
+              hoverable={!shop}
               disabled={finalLoading}
               onClick={handleClose}
             />
           )}
         </div>
-        <div id={title ? undefined : titleId} className={styles.body} dir={"ltr"}>
+        <div
+          id={title ? undefined : titleId}
+          className={styles.body}
+          dir={document.documentElement.dir || "ltr"}
+        >
           {children}
           {failed && (
             <p role="alert" className="text-center text-[var(--color-error)]">
-              操作未能确认，请刷新后核对结果
+              {t("shopHome.actionUnconfirmed")}
             </p>
           )}
         </div>
@@ -162,15 +198,20 @@ function Popup({
           footer
         ) : (
           <div className={styles.footer}>
-            <div className={"inline-flex gap-x-3.5"}>
-              {!!okText && (
-                <Button loading={finalLoading} onClick={handleOk}>
-                  {okText}
+            <div className={shop ? styles.shopActions : "inline-flex gap-x-3.5"}>
+              {shop && !!defaultCancel && (
+                <Button gray outlined disabled={finalLoading} onClick={handleClose}>
+                  {defaultCancel}
                 </Button>
               )}
-              {!!cancelText && (
+              {!!defaultOk && (
+                <Button loading={finalLoading} onClick={handleOk}>
+                  {defaultOk}
+                </Button>
+              )}
+              {!shop && !!defaultCancel && (
                 <Button gray disabled={finalLoading} onClick={handleClose}>
-                  {cancelText}
+                  {defaultCancel}
                 </Button>
               )}
             </div>
@@ -180,7 +221,7 @@ function Popup({
 
       <div
         aria-hidden="true"
-        className={clsx(styles.mask, "dark:!bg-[hsla(0,0%,100%,.5)]")}
+        className={clsx(styles.mask, "dark:!bg-[var(--popup-dark-mask,hsla(0,0%,100%,.5))]")}
         onClick={() => {
           if (maskClosable && !finalLoading) {
             handleClose();

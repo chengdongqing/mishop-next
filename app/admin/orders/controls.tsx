@@ -8,6 +8,7 @@ import Pagination from "@/components/ui/pagination";
 import type { AdminOrderSearch } from "@/modules/admin/orders";
 import { orderUrl } from "./query";
 import CustomerPicker from "./customer-picker";
+import { useAdminT } from "@/i18n/admin/client";
 import type { CustomerOption } from "@/modules/admin/customers";
 
 export function OrderSearch({
@@ -19,6 +20,7 @@ export function OrderSearch({
   canSearchCustomers: boolean;
   selectedCustomer?: CustomerOption;
 }) {
+  const t = useAdminT();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [resetVersion, setResetVersion] = useState(0);
@@ -47,7 +49,7 @@ export function OrderSearch({
       <input type="hidden" name="dir" value={view.direction} />
       <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
         <MagnifyingGlassIcon className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
-        <span className="sr-only">搜索订单号、客户或商品</span>
+        <span className="sr-only">{t("order.search")}</span>
         <input
           ref={input}
           key={view.keyword}
@@ -55,12 +57,12 @@ export function OrderSearch({
           defaultValue={view.keyword}
           maxLength={100}
           autoComplete="off"
-          placeholder="搜索订单号、客户或商品"
+          placeholder={t("order.search")}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
       <Button type="submit" className="w-auto rounded-lg px-5 font-semibold">
-        搜索
+        {t("common.search")}
       </Button>
       <Button
         type="button"
@@ -76,7 +78,7 @@ export function OrderSearch({
           router.push("/admin/orders", { scroll: false });
         }}
       >
-        重置
+        {t("common.reset")}
       </Button>
     </Form>
   );

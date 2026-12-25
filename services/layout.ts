@@ -1,5 +1,6 @@
 "use server";
 
+import { localizeDefaultLayoutName } from "@/i18n/shop/default-layout";
 import { floorDestination, availability } from "@/modules/products/discovery";
 import { BannerType } from "@/enums/banner";
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
@@ -31,7 +32,7 @@ const card = {
   hasMultipleSkus: products.hasMultipleSkus,
 };
 
-export async function findHeaderNavs(): Promise<LayoutHeaderNav[]> {
+export async function findHeaderNavs(locale?: string): Promise<LayoutHeaderNav[]> {
   const db = getDatabase();
   const navs = await db.select().from(layoutHeaderNavs).orderBy(layoutHeaderNavs.id).limit(9);
   const ids = navs.filter((nav) => !nav.href).map((nav) => nav.id);
@@ -46,13 +47,13 @@ export async function findHeaderNavs(): Promise<LayoutHeaderNav[]> {
   const groups = Map.groupBy(rows, (row) => row.parent);
   return navs.map(({ id, name, href }) => ({
     id,
-    name,
+    name: localizeDefaultLayoutName("header", id, name, locale),
     href: href ?? undefined,
     children: (groups.get(id) ?? []).slice(0, 6).map((row) => row.product),
   }));
 }
 
-export async function findHeroCategories(): Promise<LayoutHeroCategory[]> {
+export async function findHeroCategories(locale?: string): Promise<LayoutHeroCategory[]> {
   const categories = await getDatabase()
     .select()
     .from(layoutHeroCategories)
@@ -109,7 +110,7 @@ export async function findHeroCategories(): Promise<LayoutHeroCategory[]> {
   const groups = Map.groupBy(items, (item) => item.parent);
   return categories.map(({ id, name }) => ({
     id,
-    name,
+    name: localizeDefaultLayoutName("hero", id, name, locale),
     children: (groups.get(id) ?? [])
       .flatMap((item) => {
         const label = item.type === LayoutHeroCategoryItemType.LABEL;
@@ -126,7 +127,9 @@ export async function findHeroCategories(): Promise<LayoutHeroCategory[]> {
             id: item.id,
             type: item.type,
             associatedId: item.associatedId,
-            name: title,
+            name: category
+              ? localizeDefaultLayoutName("category", item.associatedId, title, locale)
+              : title,
             pictureUrl,
             categoryId: label ? item.categoryId1 : category ? item.categoryId2 : null,
             parentCategoryId: label ? item.categoryId2 : null,
@@ -137,7 +140,7 @@ export async function findHeroCategories(): Promise<LayoutHeroCategory[]> {
   }));
 }
 
-export async function findBricks(): Promise<LayoutBrick[]> {
+export async function findBricks(locale?: string): Promise<LayoutBrick[]> {
   const db = getDatabase();
   const bricks = await db.select().from(layoutBricks).orderBy(layoutBricks.id).limit(10);
   if (!bricks.length) return [];
@@ -184,13 +187,13 @@ export async function findBricks(): Promise<LayoutBrick[]> {
     const tabs = Map.groupBy(groups.get(id) ?? [], (row) => row.id);
     return {
       id,
-      name,
+      name: localizeDefaultLayoutName("brick", id, name, locale),
       promotions: (ads.get(id) ?? []).slice(0, 2),
       children: Array.from(tabs.values())
         .slice(0, 4)
         .map((items) => ({
           id: items[0].id,
-          name: items[0].name,
+          name: localizeDefaultLayoutName("tab", items[0].id, items[0].name, locale),
           keyword: items[0].keyword ?? name,
           href: floorDestination(
             items.map((row) => ({ id: row.categoryId, parentId: row.parentId })),

@@ -4,12 +4,21 @@ import { CartError, quantityError } from "./rules";
 
 export type CartChange =
   | { type: "add"; product: CartProduct }
-  | { type: "remove"; skuId: number }
-  | { type: "quantity"; skuId: number; quantity: number }
-  | { type: "check"; skuId: number; checked: boolean }
+  | { type: "remove"; skuId: number; lineKey?: string }
+  | { type: "quantity"; skuId: number; lineKey?: string; quantity: number }
+  | { type: "check"; skuId: number; lineKey?: string; checked: boolean }
   | { type: "checkAll"; checked: boolean }
   | { type: "removeSelected" };
 
+export function sameCartLine(
+  a: { skuId: number; lineKey?: string | null },
+  b: { skuId: number; lineKey?: string | null },
+) {
+  return a.skuId === b.skuId && (a.lineKey ?? "") === (b.lineKey ?? "");
+}
+export function cartLineIdentity(line: { skuId: number; lineKey?: string | null }) {
+  return line.skuId + ":" + (line.lineKey ?? "");
+}
 // 无库存快照时只校验数量和限购。登录用户的实时限制以服务端为准。
 function guestQuantity(product: CartProduct, quantity: number) {
   const error = quantityError(quantity, {
@@ -23,7 +32,7 @@ function guestQuantity(product: CartProduct, quantity: number) {
 export function reduceCart(products: CartProduct[], change: CartChange): CartProduct[] {
   switch (change.type) {
     case "add": {
-      const existing = products.find((p) => p.skuId === change.product.skuId);
+      const existing = products.find((p) => sameCartLine(p, change.product));
       if (!existing)
         return [...products, { ...change.product, quantity: guestQuantity(change.product, 1) }];
       return products.map((p) =>
@@ -39,18 +48,16 @@ export function reduceCart(products: CartProduct[], change: CartChange): CartPro
     }
     case "quantity":
       return products.map((p) =>
-        p.skuId === change.skuId ? { ...p, quantity: change.quantity } : p,
+        sameCartLine(p, change) ? { ...p, quantity: change.quantity } : p,
       );
     case "check":
-      return products.map((p) =>
-        p.skuId === change.skuId ? { ...p, checked: change.checked } : p,
-      );
+      return products.map((p) => (sameCartLine(p, change) ? { ...p, checked: change.checked } : p));
     case "checkAll":
       return products.map((p) =>
         p.checked === change.checked ? p : { ...p, checked: change.checked },
       );
     case "remove":
-      return products.filter((p) => p.skuId !== change.skuId);
+      return products.filter((p) => !sameCartLine(p, change));
     case "removeSelected":
       return products.filter((p) => !p.checked);
   }
@@ -58,13 +65,14 @@ export function reduceCart(products: CartProduct[], change: CartChange): CartPro
 
 export function applyGuestChange(products: CartProduct[], change: CartChange) {
   if (change.type === "quantity") {
-    const item = products.find((p) => p.skuId === change.skuId);
+    const item = products.find((p) => sameCartLine(p, change));
     if (item) guestQuantity(item, change.quantity);
   }
   return reduceCart(products, change);
 }
 
 export function cartIssue(product: CartProduct) {
+  if (product.customizationIssue) return product.customizationIssue;
   if (product.enabled === false) return "商品已下架";
   if (product.stocks === 0) return "该规格暂时缺货";
   return quantityError(product.quantity, {

@@ -1,7 +1,7 @@
 "use server";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
-import { cancelOrderTransaction } from "@/modules/orders/cancel";
+import { cancelOrderSafely } from "@/modules/payments/service";
 import { Result } from "@/lib/result";
 import { fulfillOrder } from "@/modules/admin/fulfillment";
 import { searchCustomerOptions } from "@/modules/admin/customers";
@@ -27,7 +27,7 @@ export async function closeUnpaidOrder(id: number) {
   const actorId = await currentUserId();
   if (!actorId) return Result.fail("请重新登录");
   if (!Number.isSafeInteger(id) || id < 1) return Result.fail("订单编号错误");
-  const changed = await cancelOrderTransaction(getDatabase(), id, { adminId: actorId });
+  const changed = await cancelOrderSafely(getDatabase(), id, { adminId: actorId });
   if (!changed) return Result.fail("仅有履约权限的管理员可以关闭待支付订单");
   revalidatePath("/admin");
   revalidatePath("/admin/orders");

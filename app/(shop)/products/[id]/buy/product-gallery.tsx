@@ -1,13 +1,16 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Carousel, { type CarouselInstance } from "@/components/ui/carousel";
 import { useProduct } from "@/contexts/product-context";
 import clsx from "clsx";
+import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { useRef, useState, type PointerEvent } from "react";
 import { containedImage, gallerySize, zoomAt, type ImageArea } from "./gallery-zoom";
 
 export default function ProductGallery({ pictures }: { pictures: string[] }) {
+  const t = useShopT();
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -19,7 +22,7 @@ export default function ProductGallery({ pictures }: { pictures: string[] }) {
   ));
   return (
     <div
-      className="relative mx-auto size-[560px]"
+      className="relative mx-auto size-[560px] overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white"
       onFocusCapture={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
       onBlurCapture={() => setKeyboardFocus(false)}
     >
@@ -30,11 +33,11 @@ export default function ProductGallery({ pictures }: { pictures: string[] }) {
           </Carousel>
           <button
             type="button"
-            aria-label={paused ? "继续商品图片轮播" : "暂停商品图片轮播"}
-            className="absolute right-2 bottom-10 z-2 rounded bg-white/90 px-2 py-1 text-xs text-neutral-600 hover:text-primary cursor-pointer"
+            aria-label={paused ? t("shop.resumeCarousel") : t("shop.pauseCarousel")}
+            className="absolute end-3 bottom-12 z-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-xs text-[var(--color-text-secondary)] hover:text-primary cursor-pointer"
             onClick={() => setPaused(!paused)}
           >
-            {paused ? "继续轮播" : "暂停轮播"}
+            {paused ? t("shop.resumeCarousel") : t("shop.pauseCarousel")}
           </button>
           <Pagination
             pictures={urls}
@@ -52,13 +55,14 @@ export default function ProductGallery({ pictures }: { pictures: string[] }) {
 }
 
 function MissingPhoto({ name }: { name: string }) {
+  const t = useShopT();
   return (
     <div
       role="img"
-      aria-label={name + "，图片暂不可用"}
+      aria-label={name + " · " + t("shop.imageUnavailable")}
       className="grid size-full place-items-center rounded-lg bg-neutral-50 text-sm text-neutral-500"
     >
-      商品图片暂不可用
+      {t("shop.imageUnavailable")}
     </div>
   );
 }
@@ -67,7 +71,7 @@ function GalleryPhoto({ url, name, active }: { url: string; name: string; active
   const [area, setArea] = useState<ImageArea | null>(null);
   const [failed, setFailed] = useState(false);
   return (
-    <div className="relative aspect-square w-full overflow-hidden">
+    <div className="relative aspect-square w-full overflow-hidden" data-shop-media-surface="">
       {failed ? (
         <MissingPhoto name={name} />
       ) : (
@@ -98,6 +102,7 @@ const offsets: Record<string, [number, number]> = {
   ArrowDown: [0, 28],
 };
 function Magnifier({ area, url }: { area: ImageArea; url: string }) {
+  const t = useShopT();
   const [view, setView] = useState<ReturnType<typeof zoomAt> | null>(null);
   function follow(event: PointerEvent<HTMLButtonElement>) {
     if (event.pointerType !== "mouse") return;
@@ -120,7 +125,7 @@ function Magnifier({ area, url }: { area: ImageArea; url: string }) {
         type="button"
         style={area}
         className="absolute aria-pressed:cursor-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-        aria-label="放大商品图片，按回车切换，方向键移动，Esc 退出"
+        aria-label={t("shop.zoomImage")}
         aria-pressed={!!view}
         onPointerEnter={follow}
         onPointerMove={follow}
@@ -154,22 +159,23 @@ function Magnifier({ area, url }: { area: ImageArea; url: string }) {
 }
 
 function SwitchButton({ position, onClick }: { position: "left" | "right"; onClick: () => void }) {
+  const t = useShopT();
   return (
     <button
       type="button"
-      aria-label={position === "left" ? "上一页" : "下一页"}
+      aria-label={position === "left" ? t("shop.previous") : t("shop.next")}
       className={clsx(
-        "absolute top-1/2 z-1 h-[69] w-[41] -translate-y-1/2 cursor-pointer",
-        position === "left" ? "left-0 hover:!bg-left" : "right-0 hover:!bg-[-42px]",
+        "absolute top-1/2 z-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-neutral-200 bg-white/95 text-[#333] shadow-sm hover:bg-white hover:text-primary",
+        position === "left" ? "start-3" : "end-3",
       )}
-      style={{
-        background:
-          position === "left"
-            ? "url(https://i1.mifile.cn/f/i/2014/cn/icon/icon-slides.png) no-repeat -84px 50%"
-            : "url(https://i1.mifile.cn/f/i/2014/cn/icon/icon-slides.png) no-repeat -125px 50%",
-      }}
       onClick={onClick}
-    />
+    >
+      {position === "left" ? (
+        <ChevronLeftIcon className="size-5 rtl:rotate-180" />
+      ) : (
+        <ChevronRightIcon className="size-5 rtl:rotate-180" />
+      )}
+    </button>
   );
 }
 
@@ -182,20 +188,26 @@ function Pagination({
   current: number;
   onChange: (index: number) => void;
 }) {
+  const t = useShopT();
   return (
-    <ul className={"absolute bottom-5 z-1 flex w-full justify-center gap-x-1"}>
+    <ul className={"absolute bottom-2 z-1 flex w-full justify-center gap-x-1"}>
       {pictures.map((url, index) => (
         <li key={url}>
           <button
             type="button"
             aria-pressed={index === current}
-            aria-label={`显示第 ${index + 1} 张商品图片`}
-            className={clsx(
-              "h-[3px] w-[50px] cursor-pointer",
-              index === current ? "bg-[#a3a3a3]" : "bg-[#ccc]",
-            )}
+            aria-label={t("shop.viewImage", { n: index + 1 })}
+            className="grid h-9 w-12 cursor-pointer place-items-center rounded-lg"
             onClick={() => onChange(index)}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className={clsx(
+                "h-1 w-9 rounded-full",
+                index === current ? "bg-[#ff6700]" : "bg-[#c6c6c6]",
+              )}
+            />
+          </button>
         </li>
       ))}
     </ul>

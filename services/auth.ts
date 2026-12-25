@@ -2,24 +2,32 @@
 
 import * as authService from "@/auth";
 import { getDatabase } from "@/infrastructure/database";
-import { EMAIL_REGEX, PASSWORD_REGEX, PHONE_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
+import { PASSWORD_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
 import { users } from "@/lib/schema";
 import { consumeCode } from "@/modules/auth/verification-code";
-import { passwordLogin, smsLogin } from "@/modules/auth/schemas";
+import {
+  passwordLogin,
+  emailLogin,
+  legacyPasswordLogin,
+  email,
+  phone,
+} from "@/modules/auth/schemas";
 import { DisabledAccountError } from "@/modules/auth/disabled-account";
 import { CredentialsSignin } from "next-auth";
 import { ActionState } from "@/types/common";
 import bcrypt from "bcryptjs";
-import { eq, or, sql } from "drizzle-orm";
-import { createInsertSchema } from "drizzle-zod";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { loginDestination } from "@/modules/auth/redirect";
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { chinaLoginConfig, type ChinaProvider } from "@/modules/auth/china-oauth-config";
+import { reserveChinaState, secureStateCookie } from "@/modules/auth/china-oauth-state";
 
-const createUserSchema = createInsertSchema(users, {
-  phone: z.string().regex(PHONE_REGEX, "请输入正确的手机号"),
-  password: z.string().regex(PASSWORD_REGEX, "密码必须是 6-20 位字母和数字组合"),
-})
-  .pick({ phone: true, password: true })
-  .extend({
+const createUserSchema = z
+  .object({
+    email,
+    password: z.string().regex(PASSWORD_REGEX, "密码必须是 6-20 位字母和数字组合"),
     verificationCode: z.string().regex(VERIFICATION_CODE_REGEX, "验证码错误"),
     confirmPassword: z.string(),
   })
@@ -29,7 +37,7 @@ const createUserSchema = createInsertSchema(users, {
   });
 
 type SignupState = ActionState<{
-  phone?: string[];
+  email?: string[];
   verificationCode?: string[];
   password?: string[];
   confirmPassword?: string[];
@@ -41,7 +49,7 @@ type SignupState = ActionState<{
 export async function signup(_: SignupState, formData: FormData): Promise<SignupState> {
   // 校验数据格式
   const validatedFields = createUserSchema.safeParse({
-    phone: formData.get("phone"),
+    email: formData.get("email"),
     verificationCode: formData.get("verificationCode"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
@@ -52,10 +60,10 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
     };
   }
 
-  const { phone, password, verificationCode } = validatedFields.data;
+  const { email, password, verificationCode } = validatedFields.data;
 
   // 校验验证码是否正确
-  const verified = await consumeCode(phone, "signup", verificationCode);
+  const verified = await consumeCode(email, "signup", verificationCode);
   if (!verified) {
     return {
       errors: {
@@ -65,11 +73,11 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
   }
 
   // 是否存在账号
-  const existing = await accountExists(phone);
+  const existing = await accountExists(email);
   if (existing) {
     return {
       errors: {
-        phone: ["该手机号已被注册"],
+        email: ["无法注册，请登录或找回密码"],
       },
     };
   }
@@ -80,14 +88,14 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
   try {
     // 保存用户信息
     await getDatabase().insert(users).values({
-      phone,
+      email,
+      emailVerifiedAt: new Date(),
       password: hashedPassword,
     });
-  } catch (e) {
-    console.error(e);
+  } catch {
     return {
       success: false,
-      message: "系统错误: 注册失败",
+      message: "无法注册，请登录或稍后重试",
     };
   }
 
@@ -102,7 +110,7 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
 async function accountExists(identifier: string) {
   const existing = await getDatabase().query.users.findFirst({
     columns: { id: true },
-    where: or(eq(users.phone, identifier), eq(users.email, identifier)),
+    where: eq(users.email, identifier),
   });
 
   return !!existing;
@@ -114,11 +122,20 @@ type AuthenticateState = ActionState<{
 }>;
 
 /**
- * 根据手机号/邮箱+密码认证
+ * 邮箱+密码认证（旧账号另走受限升级入口）
  */
 export async function signIn(_: AuthenticateState, formData: FormData): Promise<AuthenticateState> {
+  return passwordSignIn(formData, false);
+}
+export async function signInLegacy(
+  _: AuthenticateState,
+  formData: FormData,
+): Promise<AuthenticateState> {
+  return passwordSignIn(formData, true);
+}
+async function passwordSignIn(formData: FormData, legacy: boolean): Promise<AuthenticateState> {
   // 校验数据格式
-  const validatedFields = passwordLogin.safeParse({
+  const validatedFields = (legacy ? legacyPasswordLogin : passwordLogin).safeParse({
     identifier: formData.get("identifier"),
     password: formData.get("password"),
   });
@@ -129,7 +146,7 @@ export async function signIn(_: AuthenticateState, formData: FormData): Promise<
   }
 
   try {
-    await authService.signIn("password", {
+    await authService.signIn(legacy ? "legacy-password" : "password", {
       ...validatedFields.data,
       timezone: formData.get("timezone"),
       redirect: false,
@@ -145,20 +162,20 @@ export async function signIn(_: AuthenticateState, formData: FormData): Promise<
 }
 
 type AuthenticateByCodeState = ActionState<{
-  phone?: string[];
+  email?: string[];
   verificationCode?: string[];
 }>;
 
 /**
- * 根据手机号+验证码认证
+ * 邮箱+验证码认证
  */
 export async function signInByCode(
   _: AuthenticateByCodeState,
   formData: FormData,
 ): Promise<AuthenticateByCodeState> {
   // 校验数据格式
-  const validatedFields = smsLogin.safeParse({
-    phone: formData.get("phone"),
+  const validatedFields = emailLogin.safeParse({
+    email: formData.get("email"),
     verificationCode: formData.get("verificationCode"),
   });
   if (validatedFields.error) {
@@ -168,7 +185,7 @@ export async function signInByCode(
   }
 
   try {
-    await authService.signIn("sms", {
+    await authService.signIn("email-code", {
       ...validatedFields.data,
       timezone: formData.get("timezone"),
       redirect: false,
@@ -184,34 +201,16 @@ export async function signInByCode(
   }
 }
 
+const resetFields = {
+  verificationCode: z.string().regex(VERIFICATION_CODE_REGEX, "验证码错误"),
+  password: z.string().regex(PASSWORD_REGEX, "密码必须是 6-20 位字母和数字组合"),
+  confirmPassword: z.string(),
+};
 const resetPasswordSchema = z
-  .object({
-    type: z.enum(["phone", "email"], {
-      error: "请选择类型",
-    }),
-    identifier: z.string(),
-    verificationCode: z.string().regex(VERIFICATION_CODE_REGEX, "验证码错误"),
-    password: z.string().regex(PASSWORD_REGEX, "密码必须是 6-20 位字母和数字组合"),
-    confirmPassword: z.string(),
-  })
-  .refine(
-    (data) => {
-      return data.type === "phone" ? PHONE_REGEX.test(data.identifier) : true;
-    },
-    {
-      path: ["identifier"],
-      message: "手机号格式错误",
-    },
-  )
-  .refine(
-    (data) => {
-      return data.type === "email" ? EMAIL_REGEX.test(data.identifier) : true;
-    },
-    {
-      path: ["identifier"],
-      message: "邮箱格式错误",
-    },
-  )
+  .discriminatedUnion("type", [
+    z.object({ type: z.literal("phone"), identifier: phone, ...resetFields }),
+    z.object({ type: z.literal("email"), identifier: email, ...resetFields }),
+  ])
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],
     message: "两次输入的密码不一致",
@@ -244,7 +243,7 @@ export async function resetPassword(
     };
   }
 
-  const { identifier, verificationCode, password } = validatedFields.data;
+  const { type, identifier, verificationCode, password } = validatedFields.data;
 
   // 验证码是否正确
   const res = await consumeCode(identifier, "reset", verificationCode);
@@ -256,25 +255,21 @@ export async function resetPassword(
     };
   }
 
-  // 账号是否存在
-  const exists = await accountExists(identifier);
-  if (!exists) {
-    return {
-      errors: {
-        identifier: ["该账号不存在"],
-      },
-    };
-  }
+  const condition =
+    type === "email"
+      ? and(eq(users.email, identifier), isNotNull(users.emailVerifiedAt), eq(users.enabled, true))
+      : and(eq(users.phone, identifier), eq(users.enabled, true));
 
   // 重置密码
   try {
-    await getDatabase()
+    const [result] = await getDatabase()
       .update(users)
       .set({
         password: await bcrypt.hash(password, 10),
         sessionVersion: sql`${users.sessionVersion}+1`,
       })
-      .where(or(eq(users.phone, identifier), eq(users.email, identifier)));
+      .where(condition);
+    if (!result.affectedRows) return { errors: { verificationCode: ["验证码错误或已过期"] } };
   } catch (e) {
     console.error(e);
     return {
@@ -294,4 +289,45 @@ export async function signOut(redirect = false) {
     redirect,
     redirectTo: redirect ? "/" : undefined,
   });
+}
+
+export async function signInWithGithub(formData: FormData) {
+  if (!process.env.AUTH_GITHUB_ID?.trim() || !process.env.AUTH_GITHUB_SECRET?.trim())
+    redirect("/auth/signin?error=GitHubNotConfigured");
+  const callback = formData.get("callback");
+  await authService.signIn("github", {
+    redirectTo: loginDestination(typeof callback === "string" ? callback : null),
+  });
+}
+
+export async function signInWithGoogle(formData: FormData) {
+  if (!process.env.AUTH_GOOGLE_ID?.trim() || !process.env.AUTH_GOOGLE_SECRET?.trim())
+    redirect("/auth/signin?error=GoogleNotConfigured");
+  const callback = formData.get("callback");
+  await authService.signIn("google", {
+    redirectTo: loginDestination(typeof callback === "string" ? callback : null),
+  });
+}
+
+async function signInWithChina(provider: ChinaProvider, formData: FormData) {
+  const config = chinaLoginConfig(provider);
+  if (!config) redirect("/auth/signin?error=ProviderNotConfigured");
+  const callback = formData.get("callback");
+  let target: string;
+  try {
+    const url: string = await authService.signIn(provider, {
+      redirect: false,
+      redirectTo: loginDestination(typeof callback === "string" ? callback : null),
+    });
+    target = await reserveChinaState(config, url, (await cookies()).get(secureStateCookie)?.value);
+  } catch {
+    redirect("/auth/signin?error=OAuthSignin");
+  }
+  redirect(target);
+}
+export async function signInWithWechat(formData: FormData) {
+  await signInWithChina("wechat", formData);
+}
+export async function signInWithAlipay(formData: FormData) {
+  await signInWithChina("alipay", formData);
 }

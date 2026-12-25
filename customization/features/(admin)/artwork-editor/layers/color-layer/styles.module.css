@@ -1,0 +1,24 @@
+@import "../styles.module.css";
+
+.panel {
+  margin-top: 10px;
+}
+
+.description {
+  color: var(--pod-admin-warning);
+  padding: 10px 0;
+}
+
+.default_value_checked {
+  margin-bottom: 8px;
+
+  .color {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.default_value_panel {
+  margin-inline-start: -8px;
+  margin-top: -8px;
+}

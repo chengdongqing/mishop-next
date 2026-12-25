@@ -4,16 +4,21 @@ import { and, eq } from "drizzle-orm";
 import Decimal from "decimal.js";
 import type { CartCheckout } from "@/types/cart";
 import type { CartProduct } from "@/types/product";
-import { quantityError } from "./rules";
+import { assertLineSchema } from "./schema-readiness";
+import { validCustomization } from "./customization";
+import { quantityError, skuQuantities } from "./rules";
 import { calcOrderSummary } from "../orders/summary";
 
 // 保留缺失的关联行，以免结算时静默漏掉已勾选商品。
 async function rows(db: Database, userId: number, selected: boolean) {
+  await assertLineSchema(db, "cart_items");
   return db
     .select({
       id: cartItems.id,
       quantity: cartItems.quantity,
       checked: cartItems.checked,
+      lineKey: cartItems.lineKey,
+      customization: cartItems.customization,
       product: {
         id: products.id,
         name: products.name,
@@ -41,9 +46,13 @@ function toProduct(
   checkout: boolean,
 ): CartProduct | null {
   if (!product || !sku || product.id !== sku.productId) return null;
-  if (checkout && (!product.enabled || quantityError(line.quantity, sku))) return null;
+  const valid = validCustomization(line.lineKey, line.customization);
+  if (checkout && (!valid || !product.enabled || quantityError(line.quantity, sku))) return null;
   return {
     ...line,
+    ...(!valid
+      ? { customization: null, customizationIssue: "个性化配置已损坏，请删除后重新设计" }
+      : {}),
     productId: product.id,
     productName: product.name,
     productSlug: product.slug,
@@ -70,5 +79,7 @@ export async function readCheckout(db: Database, userId: number): Promise<CartCh
     if (!product) return null;
     products.push(product);
   }
+  const totals = skuQuantities(products);
+  if (items.some(({ sku }) => !sku || quantityError(totals.get(sku.id) ?? 0, sku))) return null;
   return { products, summary: calcOrderSummary(products) };
 }

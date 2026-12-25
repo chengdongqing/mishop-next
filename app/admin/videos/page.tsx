@@ -1,3 +1,4 @@
+import { getAdminT } from "@/i18n/admin/server";
 import Link from "next/link";
 import { readAdminVideos } from "@/modules/admin/content";
 import type { videos } from "@/lib/schema";
@@ -5,38 +6,50 @@ import ContentEdit, { type Field } from "../home/content-edit";
 import ProductThumbnail from "../products/thumbnail";
 export const metadata = { title: "视频管理 · 商城管理", robots: { index: false, follow: false } };
 type Video = typeof videos.$inferSelect;
-const fields = (video?: Video): Field[] => [
-  { name: "title", label: "视频标题", value: video?.title, required: true },
-  {
-    name: "coverUrl",
-    media: "image",
-    label: "封面图片地址",
-    value: video?.coverUrl,
-    required: true,
-  },
-  {
-    name: "videoUrl",
-    media: "video",
-    label: "视频播放地址",
-    value: video?.videoUrl,
-    required: true,
-  },
-  { name: "description", label: "视频说明", type: "textarea", value: video?.description ?? "" },
-  { name: "sortNo", label: "排序（数字越小越靠前）", type: "number", value: video?.sortNo ?? 0 },
-  { name: "enabled", label: "前台展示", type: "check", value: video?.enabled ?? true },
-];
 export default async function VideosManager() {
+  const t = await getAdminT();
+  const fields = (video?: Video): Field[] => [
+    { name: "title", label: t("ops.video.title"), value: video?.title, required: true },
+    {
+      name: "coverUrl",
+      media: "image",
+      label: t("ops.video.cover"),
+      value: video?.coverUrl,
+      required: true,
+    },
+    {
+      name: "videoUrl",
+      media: "video",
+      label: t("ops.video.url"),
+      value: video?.videoUrl,
+      required: true,
+    },
+    {
+      name: "description",
+      label: t("ops.video.description"),
+      type: "textarea",
+      value: video?.description ?? "",
+    },
+    { name: "sortNo", label: t("ops.sort.lower"), type: "number", value: video?.sortNo ?? 0 },
+    {
+      name: "enabled",
+      label: t("ops.visible.store"),
+      type: "check",
+      value: video?.enabled ?? true,
+    },
+  ];
+
   const rows = await readAdminVideos();
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-orange-100 bg-gradient-to-br from-white to-orange-50 p-6">
+      <header className="rounded-2xl border admin-page-hero p-6">
         <div className="flex items-center justify-between">
           <div>
             <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-              内容运营 / 视频管理
+              {t("ops.video.crumb")}
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight">视频管理</h1>
-            <p className="mt-2 text-sm text-neutral-600">编辑封面、标题、视频地址与展示顺序。</p>
+            <h1 className="text-3xl font-semibold tracking-tight">{t("nav.videos")}</h1>
+            <p className="mt-2 text-sm text-neutral-600">{t("ops.video.info")}</p>
           </div>
           <Link
             href="/videos"
@@ -44,15 +57,15 @@ export default async function VideosManager() {
             rel="noopener noreferrer"
             className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
           >
-            预览视频页 ↗
+            {t("ops.video.preview")}
           </Link>
         </div>
       </header>
       <div className="grid grid-cols-3 gap-3">
         {[
-          ["全部视频", rows.length],
-          ["已启用", rows.filter((v) => v.enabled).length],
-          ["已停用", rows.filter((v) => !v.enabled).length],
+          [t("ops.video.all"), rows.length],
+          [t("ops.enabled"), rows.filter((v) => v.enabled).length],
+          [t("ops.disabled"), rows.filter((v) => !v.enabled).length],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <p className="text-xs text-neutral-500">{label}</p>
@@ -62,29 +75,29 @@ export default async function VideosManager() {
       </div>
       <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-neutral-200 p-5">
-          <h2 className="font-semibold">视频资源</h2>
-          <ContentEdit label="新增视频" kind="video" fields={fields()} />
+          <h2 className="font-semibold">{t("ops.video.resources")}</h2>
+          <ContentEdit label={t("ops.video.add")} kind="video" fields={fields()} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-center text-sm">
             <thead className="bg-neutral-50 text-xs text-neutral-600">
               <tr>
-                <th className="p-4 text-left">视频信息</th>
-                <th>排序</th>
-                <th>状态</th>
-                <th>操作</th>
+                <th className="p-4 text-start">{t("ops.video.details")}</th>
+                <th>{t("ops.sort")}</th>
+                <th>{t("common.status")}</th>
+                <th>{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((video) => (
                 <tr key={video.id} className="border-t border-neutral-100 hover:bg-neutral-50">
-                  <td className="max-w-72 p-4 text-left">
+                  <td className="max-w-72 p-4 text-start">
                     <div className="flex items-center gap-3">
                       <ProductThumbnail src={video.coverUrl} />
                       <div className="min-w-0">
                         <p className="font-medium">{video.title}</p>
                         <p className="mt-1 text-xs text-neutral-500 line-clamp-2">
-                          {video.description || "暂无说明"}
+                          {video.description || t("ops.description.empty")}
                         </p>
                       </div>
                     </div>
@@ -99,7 +112,7 @@ export default async function VideosManager() {
                           : "bg-neutral-100 text-neutral-500")
                       }
                     >
-                      {video.enabled ? "已启用" : "已停用"}
+                      {video.enabled ? t("ops.enabled") : t("ops.disabled")}
                     </span>
                   </td>
                   <td>
@@ -110,11 +123,11 @@ export default async function VideosManager() {
             </tbody>
           </table>
         </div>
-        {!rows.length && <p className="p-12 text-center text-sm text-neutral-500">暂无视频</p>}
+        {!rows.length && (
+          <p className="p-12 text-center text-sm text-neutral-500">{t("ops.video.empty")}</p>
+        )}
       </section>
-      <p className="text-xs text-neutral-500">
-        首页展示启用且排序最前的四个视频；视频页只展示已启用的资源。
-      </p>
+      <p className="text-xs text-neutral-500">{t("ops.video.rule")}</p>
     </section>
   );
 }

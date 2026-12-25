@@ -7,7 +7,9 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { getTableConfig } from "drizzle-orm/mysql-core";
 import * as schema from "@/lib/schema";
 import { placeOrder } from "./create";
-import { writeCart } from "../cart/write";
+import { writeCart, patchCart } from "../cart/write";
+import { snapshotIdentity } from "../cart/customization";
+import type { CustomizationSnapshot } from "@/types/customization";
 
 // 多连接竞争需要共享表，仅在 CI 专用的空库中创建，随 MySQL 服务销毁。
 it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
@@ -32,9 +34,12 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
         const definitions = columns.map((c) =>
           c.name === "id"
             ? "id INT PRIMARY KEY AUTO_INCREMENT"
-            : `\`${c.name}\` ${c.getSQLType()} NULL`,
+            : c.name === "line_key"
+              ? "line_key VARCHAR(64) NOT NULL DEFAULT ''"
+              : `\`${c.name}\` ${c.getSQLType()} NULL`,
         );
-        if (name === "cart_items") definitions.push("UNIQUE(user_id,sku_id)");
+        if (name === "cart_items") definitions.push("UNIQUE(user_id,sku_id,line_key)");
+        if (name === "order_items") definitions.push("UNIQUE(order_id,sku_id,line_key)");
         await pool.query(`CREATE TABLE ${name} (${definitions.join(",")}) ENGINE=InnoDB`);
       }
       await pool.query("INSERT INTO users(id) VALUES (1),(2)");
@@ -94,6 +99,89 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
       expect((await pool.query("SELECT stocks FROM product_skus WHERE id=1"))[0]).toEqual([
         { stocks: canceled ? 2 : 0 },
       ]);
+      {
+        // Mixed ordinary + two distinct personalized rows at the same SKU;
+        // each host price/quantity checked, snapshot survives cancellation.
+        await pool.query("INSERT INTO users(id) VALUES(3)");
+        await pool.query(
+          "INSERT INTO shipping_addresses(id,user_id,recipient_name,recipient_phone,city,address) VALUES(3,3,'C','3','[]','c')",
+        );
+        await pool.query("UPDATE product_skus SET stocks=6,limits=5 WHERE id=1");
+        const make = (name: string): CustomizationSnapshot => ({
+          version: 1,
+          campaignId: 8,
+          podProductId: 9,
+          designRevision: "test",
+          selections: { name },
+          display: [{ label: "Name", value: name }],
+          production: { layers: [{ text: name }] },
+        });
+        const a = { lineKey: "a".repeat(64), snapshot: make("A") },
+          b = { lineKey: "b".repeat(64), snapshot: make("B") };
+        const custom = (trustedCustomization: typeof a, quantity = 1) => ({
+          skuId: 1,
+          quantity,
+          trustedProductId: 1,
+          trustedCustomization,
+        });
+        await writeCart(db, 3, [{ skuId: 1, quantity: 1 }, custom(a), custom(b)], "add");
+        await writeCart(db, 3, [custom(a)], "add");
+        await expect(writeCart(db, 3, [custom(b, 2)], "add")).rejects.toThrow("限购");
+        await pool.query("UPDATE cart_items SET checked=1 WHERE user_id=3");
+        const rows = (await db.select().from(schema.cartItems)).filter((r) => r.userId === 3);
+        expect(rows).toHaveLength(3);
+        expect(rows.find((r) => r.lineKey === a.lineKey)?.quantity).toBe(2);
+        const aRow = rows.find((r) => r.lineKey === a.lineKey)!;
+        expect((await patchCart(db, 3, { id: aRow.id, quantity: 5 })).ok).toBe(false);
+        expect((await patchCart(db, 2, { id: aRow.id, quantity: 1 })).ok).toBe(false);
+        const expected = rows.map((r) => ({
+          id: r.id,
+          skuId: r.skuId,
+          quantity: r.quantity,
+          price: "10.00",
+          lineKey: r.lineKey,
+        }));
+        const approved = new Map(
+          rows
+            .filter((r) => r.lineKey)
+            .map((r) => [
+              r.id,
+              { lineKey: r.lineKey, snapshotIdentity: snapshotIdentity(r.customization) },
+            ]),
+        );
+        await expect(placeOrder(db, 3, 3, expected)).rejects.toThrow("未通过");
+        await expect(
+          placeOrder(
+            db,
+            3,
+            3,
+            expected.map((r) => ({ ...r, price: "0.01" })),
+            approved,
+          ),
+        ).rejects.toThrow("价格");
+        const mixed = await placeOrder(db, 3, 3, expected, approved);
+        const saved = (await db.select().from(schema.orderItems)).filter(
+          (r) => r.orderId === mixed,
+        );
+        expect(saved).toHaveLength(3);
+        expect(saved.find((r) => r.lineKey === a.lineKey)?.customization).toEqual(a.snapshot);
+        expect(saved.find((r) => r.lineKey === b.lineKey)?.customization).toEqual(b.snapshot);
+        expect((await pool.query("SELECT stocks FROM product_skus WHERE id=1"))[0]).toEqual([
+          { stocks: 2 },
+        ]);
+        await pool.query("UPDATE orders SET status=? WHERE id=?", [
+          OrderStatus.PENDING_PAYMENT,
+          mixed,
+        ]);
+        expect(await cancelOrderTransaction(db, mixed, { userId: 3 })).toBe(true);
+        expect(await cancelOrderTransaction(db, mixed, { userId: 3 })).toBe(false);
+        expect((await pool.query("SELECT stocks FROM product_skus WHERE id=1"))[0]).toEqual([
+          { stocks: 6 },
+        ]);
+        expect(
+          (await db.select().from(schema.orderItems)).filter((r) => r.orderId === mixed),
+        ).toEqual(saved);
+      }
     } finally {
       await pool.end();
     }

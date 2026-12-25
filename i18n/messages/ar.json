@@ -1,0 +1,12 @@
+{
+  "LayoutHeader": {
+    "title": "حساب شاومي",
+    "userAgreement": "اتفاقية المستخدم",
+    "privacyPolicy": "سياسة الخصوصية",
+    "helpCenter": "هل تحتاج إلى مساعدة؟",
+    "logout": "تسجيل الخروج"
+  },
+  "ResetPassword": {
+    "title": "إعادة تعيين كلمة المرور"
+  }
+}

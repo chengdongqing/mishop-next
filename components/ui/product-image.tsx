@@ -32,6 +32,7 @@ function Thumbnail({ src, alt, width, height, className, loading }: Props) {
     );
   return (
     <Image
+      data-shop-media-surface=""
       src={src}
       alt={alt}
       width={width}

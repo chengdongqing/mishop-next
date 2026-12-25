@@ -1,9 +1,16 @@
+import { getLocale } from "next-intl/server";
+import { shopPrice } from "@/i18n/shop/messages";
+import { getShopT } from "@/i18n/shop/server";
 import { ButtonLink } from "@/components/ui/button";
 import RecommendProducts from "@/components/ui/recommend-products";
 import { OrderStatus } from "@/enums/order";
-import { formatAmount } from "@/lib/utils";
 import { findOrder } from "@/services/orders";
+import { currentUserId } from "@/modules/auth/session";
+import { getDatabase } from "@/infrastructure/database";
+import { paymentSchemaPresent, paymentStatusForOwner } from "@/modules/payments/repository";
+import { localPaymentSimulationEnabled } from "@/modules/payments/simulation";
 import { Order } from "@/types/order";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import { Metadata } from "next";
 import Image from "next/image";
@@ -11,104 +18,127 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Fragment, PropsWithChildren } from "react";
 
-export const metadata: Metadata = {
-  title: "支付成功-小米商城",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getShopT();
+  return { title: t("shop.paymentSuccessTitle") + " · " + t("shop.store") };
+}
 
 export default async function PaySuccessPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getShopT();
   const { id } = await params;
   const order = await findOrder(Number(id));
 
-  if (order.status !== OrderStatus.PENDING_PACKING) {
+  if (!(await paymentSchemaPresent(getDatabase()))) redirect("/orders/" + order.id);
+  const userId = await currentUserId();
+  if (!userId) redirect("/orders");
+  const verified = await paymentStatusForOwner(getDatabase(), userId, order.id);
+  const simulated = verified.attempt?.state === "simulated" && localPaymentSimulationEnabled();
+  if (
+    (verified.attempt?.state !== "paid" && !simulated) ||
+    !verified.order.paymentTime ||
+    order.status !== OrderStatus.PENDING_PACKING
+  ) {
     redirect("/orders");
   }
 
   return (
     <div className={"bg-primary"}>
       <div className={"w-primary py-[38]"}>
-        <SuccessContent order={order} />
-        <RecommendProducts title={"为你推荐"} />
+        <SuccessContent order={order} simulated={simulated} />
+        <RecommendProducts title={t("shop.recommend")} />
       </div>
     </div>
   );
 }
 
-function SuccessContent({ order }: { order: Order }) {
+function SuccessContent({ order, simulated }: { order: Order; simulated: boolean }) {
   return (
-    <div className={"mb-[100] flex min-h-[400]"}>
-      <SuccessPanel order={order} />
+    <div className={"mb-10 grid gap-4 md:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.2fr)]"}>
+      <SuccessPanel order={order} simulated={simulated} />
       <DetailsPanel order={order} />
     </div>
   );
 }
 
-function SuccessPanel({ order }: { order: Order }) {
+async function SuccessPanel({ order, simulated }: { order: Order; simulated: boolean }) {
+  const t = await getShopT(),
+    locale = await getLocale();
   return (
-    <div className={"flex w-[500] flex-col justify-center bg-[var(--color-success)] text-center"}>
-      <h1 className={"mb-[1] text-[48px] text-white"}>支付成功</h1>
-      <div className={"m-[20_0_30] text-[#ff0]"}>
-        <span className={"text-2xl"}>{formatAmount(order.payableAmount)}</span>元
+    <div
+      className={
+        "shop-panel flex flex-col items-center justify-center gap-3 p-6 text-center sm:p-9"
+      }
+    >
+      <CheckCircleIcon aria-hidden="true" className="size-16 text-[var(--color-success)]" />
+      <h1 className="shop-heading text-[var(--color-success)]">
+        {t(simulated ? "shop.paymentSimulatedTitle" : "shop.paymentSuccessTitle")}
+      </h1>
+      <div className={"my-2 font-semibold tabular-nums text-[var(--color-text-primary)]"}>
+        <span className={"text-2xl"}>{shopPrice(locale, order.payableAmount)}</span>
       </div>
-      <ButtonLink
-        href={`/orders/${order.id}`}
-        className={"mx-auto mb-[30] !border-[#fff] !bg-transparent !text-white hover:opacity-80"}
-        outlined
-      >
-        查看订单详情
+      <ButtonLink href={`/orders/${order.id}`} className={"mx-auto mb-2"}>
+        {t("shop.viewOrderDetails")}
       </ButtonLink>
-      <p className={"text-xs"}>
-        小米公司不会以任何理由要求您提供银行卡信息或支付额外费用
-        <br />
-        请谨防钓鱼链接或诈骗电话。
-        <a
-          href={"https://www.mi.com/service/help_center/fraud/"}
-          target={"_blank"}
-          rel={"noreferrer nofollow"}
-          className={"inline-flex text-[#ff0] duration-200 hover:opacity-80"}
-        >
-          了解详情
-          <ChevronRightIcon className={"w-5"} />
-        </a>
-      </p>
+      {simulated ? (
+        <p className="shop-soft-panel px-3 py-2 text-sm text-[var(--color-text-secondary)]">
+          {t("shop.paymentSimulationHint")}
+        </p>
+      ) : (
+        <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
+          {t("shop.fraudCard")}
+          <br />
+          {t("shop.fraudCall")}
+          <a
+            href={"https://www.mi.com/service/help_center/fraud/"}
+            target={"_blank"}
+            rel={"noreferrer nofollow"}
+            className={"inline-flex text-[var(--action-text)] duration-200 hover:underline"}
+          >
+            {t("shop.learnMore")}
+            <ChevronRightIcon className={"w-5 rtl:rotate-180"} />
+          </a>
+        </p>
+      )}
     </div>
   );
 }
 
-function DetailsPanel({ order }: { order: Order }) {
+async function DetailsPanel({ order }: { order: Order }) {
+  const t = await getShopT();
   return (
-    <div className={"relative flex-1 bg-[var(--color-bg)] p-[50_60]"}>
+    <div className={"shop-panel flex min-w-0 flex-col justify-between gap-4 p-6 sm:p-9"}>
       <ul>
-        <DetailItem label={"订单编号"}>{order.orderNumber}</DetailItem>
-        <DetailItem label={"收货信息"}>
+        <DetailItem label={t("shop.orderIdLabel")}>{order.orderNumber}</DetailItem>
+        <DetailItem label={t("shop.shippingInfo")}>
           {order.recipientName} {order.recipientPhone}
           <br />
           {order.recipientAddress}
           <br />
-          <span className={"text-primary"}>* 在“订单详情页”你可以确认收货地址或者更改收货地址</span>
+          <span className={"text-primary"}>{t("shop.addressHint")}</span>
         </DetailItem>
-        <DetailItem label={"商品名称"}>
+        <DetailItem label={t("shop.productName")}>
           {order.items.map((item) => (
             <Fragment key={item.id}>
               {item.productName} {item.skuName}
-              <span className={"ml-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
+              <span className={"ms-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
               <br />
             </Fragment>
           ))}
         </DetailItem>
       </ul>
-      <div className={"absolute right-[40] bottom-[25] text-center text-xs"}>
+      <div className={"self-end text-center text-xs text-[var(--color-text-muted)]"}>
         <Image
           src={"https://c1.mifile.cn/f/i/15/pay/app-code.png"}
           alt={"qrcode"}
           width={86}
           height={86}
           unoptimized
-          className={"mx-auto mb-2.5 h-[86] w-[86]"}
+          className={"mx-auto mb-2.5 size-[86px] rounded-md bg-white"}
         />
         <span>
-          通过小米商城app
+          {t("shop.trackApp")}
           <br />
-          随时跟踪订单
+          {t("shop.trackOrder")}
         </span>
       </div>
     </div>
@@ -119,7 +149,7 @@ function DetailItem({ label, children }: PropsWithChildren<{ label: string }>) {
   return (
     <li className={"mb-2 flex leading-[24px]"}>
       <span className={"text-[var(--color-text-secondary)]"}>{label}：</span>
-      <span className={"text-[#757575]"}>{children}</span>
+      <span className={"text-[var(--color-text-muted)]"}>{children}</span>
     </li>
   );
 }

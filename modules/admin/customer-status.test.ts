@@ -5,11 +5,7 @@ import * as schema from "@/lib/schema";
 import { temporaryTables } from "@/tests/temporary-tables";
 import { getDatabase } from "@/infrastructure/database";
 import { changeCustomerStatus, revokeCustomerSessions } from "./customer-status";
-import {
-  findPasswordAccount,
-  findOrCreatePhoneAccount,
-  sessionIsCurrent,
-} from "@/modules/auth/repository";
+import { findPasswordAccount, sessionIsCurrent } from "@/modules/auth/repository";
 import { loginMetadata } from "@/modules/auth/login-events";
 
 vi.mock("@/modules/auth/session", () => ({ currentUserId: async () => 42 }));
@@ -34,7 +30,7 @@ it("登录元数据校验与缺失值", () => {
   ).toBeNull();
 });
 it.skipIf(!process.env.TEST_DATABASE_URL)(
-  "封禁撤销会话、拒绝密码短信登录、保护后台账号、记录原因",
+  "封禁撤销会话、拒绝封禁账号登录、保护后台账号、记录原因",
   async () => {
     const client = await mysql.createConnection(process.env.TEST_DATABASE_URL!);
     try {
@@ -59,8 +55,8 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       );
       expect(await sessionIsCurrent(1, 1)).toBe(false);
       expect(await sessionIsCurrent(1, 2)).toBe(false);
-      expect((await findPasswordAccount("13800000001"))?.enabled).toBe(false);
-      expect((await findOrCreatePhoneAccount("13800000001"))?.enabled).toBe(false);
+      expect(await findPasswordAccount("13800000001")).toBeUndefined();
+      expect((await findPasswordAccount("13800000001", true))?.enabled).toBe(false);
       expect((await changeCustomerStatus({ id: 1, expected: true, reason: "重复" })).ok).toBe(
         false,
       );
@@ -69,7 +65,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       );
       expect(await sessionIsCurrent(1, 1)).toBe(false);
       expect(await sessionIsCurrent(1, 3)).toBe(true);
-      expect(await findPasswordAccount("13800000001")).toBeDefined();
+      expect(await findPasswordAccount("13800000001", true)).toBeDefined();
       expect(
         (await db.select().from(schema.customerStatusEvents)).map((row) => row.enabled),
       ).toEqual([false, true]);
@@ -80,7 +76,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await revokeCustomerSessions({ id: 1, reason: "异常登录" })).ok).toBe(true);
       expect(await sessionIsCurrent(1, 3)).toBe(false);
       expect(await sessionIsCurrent(1, 4)).toBe(true);
-      expect(await findPasswordAccount("13800000001")).toBeDefined();
+      expect(await findPasswordAccount("13800000001", true)).toBeDefined();
       expect(
         (await db.select().from(schema.customerStatusEvents)).map((row) => row.action),
       ).toEqual(["status_change", "status_change", "force_logout"]);

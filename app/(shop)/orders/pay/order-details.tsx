@@ -1,9 +1,10 @@
 "use client";
+import { useShopT, useShopFormats } from "@/i18n/shop/client";
 
 import popup from "@/components/ui/popup";
 import useCountdown from "@/hooks/useCountdown";
 import useToggle from "@/hooks/useToggle";
-import { formatAmount } from "@/lib/utils";
+import { useLocale } from "next-intl";
 import { Order } from "@/types/order";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
@@ -20,9 +21,11 @@ export default function OrderDetails({ order, timeout }: { order: Order; timeout
   const [expanded, toggleExpanded] = useToggle();
 
   return (
-    <section className={"flex items-start bg-[var(--color-bg)] p-[30_48]"}>
-      <CheckCircleIcon className={"mt-4 w-[100] text-[var(--color-success)]"} />
-      <div className={"ml-[38] flex-1 text-[rgb(97,97,97)]"}>
+    <section className={"shop-panel flex items-start gap-4 p-5 sm:gap-6 sm:p-8"}>
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-success)_12%,transparent)]">
+        <CheckCircleIcon className="size-9 text-[var(--color-success)]" aria-hidden="true" />
+      </span>
+      <div className={"min-w-0 flex-1 text-[var(--color-text-secondary)]"}>
         <PaymentInfo
           order={order}
           timeout={timeout}
@@ -34,7 +37,7 @@ export default function OrderDetails({ order, timeout }: { order: Order; timeout
           animate={{ height: expanded ? "auto" : 0 }}
           className={"overflow-hidden"}
         >
-          <div className={"border-primary my-[30] border-t-1"} />
+          <div className={"border-primary my-5 border-t"} />
           <OrderInfo order={order} />
         </motion.div>
       </div>
@@ -53,6 +56,9 @@ function PaymentInfo({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const t = useShopT(),
+    locale = useLocale(),
+    { price } = useShopFormats();
   const router = useRouter();
 
   // 剩余时间（秒）
@@ -64,41 +70,45 @@ function PaymentInfo({
   }, [order, timeout]);
   // 倒计时
   const [remaining] = useCountdown(seconds, false, () => {
-    popup.alert("支付时间已到，请查看订单状态", () => {
+    popup.alert(t("shop.paymentExpired"), () => {
       router.replace("/orders");
     });
   });
 
-  const formattedDuration = remaining === null ? "" : formatDuration(remaining);
+  const formattedDuration = remaining === null ? "" : formatDuration(remaining, locale);
 
   return (
-    <div className={"flex justify-between pt-5"}>
+    <div className={"flex flex-wrap justify-between gap-x-5 gap-y-3"}>
       <div>
-        <h3 className={"mb-2.5 text-2xl text-[rgb(66,66,66)]"}>订单提交成功！去付款咯～</h3>
-        <div className={"leading-[2]"}>
-          请在
-          <span className={"text-primary mx-1"}>{formattedDuration}</span>
-          内完成支付，超时后将取消订单
+        <h3 className={"shop-heading mb-2"}>{t("shop.paymentSuccess")}</h3>
+        <div className={"text-sm leading-relaxed"}>
+          {t("shop.paymentWithin")}
+          <span className={"mx-1 font-semibold tabular-nums text-[var(--action-text)]"}>
+            {formattedDuration}
+          </span>
+          {t("shop.paymentTimeHint")}
         </div>
-        <div hidden={expanded}>
-          收货信息：
+        <div hidden={expanded} className="mt-2 break-words text-sm leading-relaxed">
+          {t("shop.shippingInfoColon")}
           {[order.recipientName, order.recipientPhone, order.recipientAddress].join(" ")}
         </div>
       </div>
-      <div className={"text-right"}>
+      <div className="min-w-fit text-end">
         <div>
-          应付金额：
-          <span className={"text-primary"}>
-            <span className={"text-2xl"}>{formatAmount(order.payableAmount)}</span>元
+          {t("shop.payableColon")}
+          <span className="font-semibold tabular-nums text-[var(--action-text)]">
+            <span className="text-2xl">{price(order.payableAmount)}</span>
           </span>
         </div>
         <button
           className={
-            "hover:text-primary mt-2.5 inline-flex cursor-pointer leading-[2] duration-200"
+            "mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-field)] hover:text-[var(--action-text)]"
           }
+          type="button"
+          aria-expanded={expanded}
           onClick={onToggle}
         >
-          订单详情
+          {t("shop.orderDetail")}
           <ChevronDownIcon
             className={clsx("w-5 duration-200", {
               "rotate-180": expanded,
@@ -111,19 +121,26 @@ function PaymentInfo({
 }
 
 function OrderInfo({ order }: { order: Order }) {
+  const t = useShopT();
   return (
     <div className={"flex"}>
-      <div className={"grid grid-cols-[auto_auto] gap-[8_20]"}>
-        <span>订单号：</span>
-        <span className={"text-primary"}>{order.orderNumber}</span>
-        <span>收货信息：</span>
-        <span>{[order.recipientName, order.recipientPhone, order.recipientAddress].join(" ")}</span>
-        <span>商品名称：</span>
+      <div
+        className={
+          "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-sm leading-relaxed"
+        }
+      >
+        <span>{t("shop.orderNumber")}</span>
+        <span className="break-all text-[var(--action-text)]">{order.orderNumber}</span>
+        <span>{t("shop.shippingInfoColon")}</span>
+        <span className="min-w-0 break-words">
+          {[order.recipientName, order.recipientPhone, order.recipientAddress].join(" ")}
+        </span>
+        <span>{t("shop.productNameColon")}</span>
         <span>
           {order.items.map((item) => (
             <span key={item.id}>
               {item.productName} {item.skuName}
-              <span className={"ml-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
+              <span className={"ms-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
               <br />
             </span>
           ))}
@@ -133,7 +150,7 @@ function OrderInfo({ order }: { order: Order }) {
   );
 }
 
-function formatDuration(totalSeconds: number) {
+function formatDuration(totalSeconds: number, locale: string) {
   const d = dayjs.duration(totalSeconds, "seconds");
   // 提取时、分、秒
   const hours = Math.floor(d.asHours());
@@ -144,13 +161,25 @@ function formatDuration(totalSeconds: number) {
   const parts: string[] = [];
 
   if (hours > 0) {
-    parts.push(`${hours}时`);
+    parts.push(
+      new Intl.NumberFormat(locale, { style: "unit", unit: "hour", unitDisplay: "short" }).format(
+        hours,
+      ),
+    );
   }
   if (minutes > 0) {
-    parts.push(`${minutes}分`);
+    parts.push(
+      new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "short" }).format(
+        minutes,
+      ),
+    );
   }
   if (seconds > 0) {
-    parts.push(`${seconds}秒`);
+    parts.push(
+      new Intl.NumberFormat(locale, { style: "unit", unit: "second", unitDisplay: "short" }).format(
+        seconds,
+      ),
+    );
   }
 
   return parts.join("");

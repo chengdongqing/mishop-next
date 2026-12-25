@@ -1,4 +1,6 @@
 "use client";
+import CategoryFilter, { type CategoryFilterHandle } from "./category-filter";
+import { useAdminT } from "@/i18n/admin/client";
 
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -23,15 +25,16 @@ export default function CatalogSearchForm({
   sort?: CatalogSort;
   direction?: CatalogDirection;
 }) {
+  const t = useAdminT();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const select = useRef<HTMLSelectElement>(null);
+  const categoryFilter = useRef<CategoryFilterHandle>(null);
   function reset() {
     if (input.current) {
       input.current.value = "";
       input.current.focus();
     }
-    if (select.current) select.current.value = "";
+    categoryFilter.current?.clear();
     router.push("/admin/products", { scroll: false });
   }
   return (
@@ -43,38 +46,29 @@ export default function CatalogSearchForm({
           <input type="hidden" name="dir" value={direction} />
         </>
       )}
-      <label className="shrink-0">
-        <span className="sr-only">商品分类</span>
-        <select
-          ref={select}
-          key={category ?? 0}
-          name="category"
-          defaultValue={category ?? ""}
-          onChange={(event) =>
-            router.push(
-              catalogUrl(1, {
-                filter,
-                query: input.current?.value.trim() ?? query,
-                category: Number(event.target.value) || undefined,
-                sort,
-                direction,
-              }),
-              { scroll: false },
-            )
-          }
-          className="h-10 max-w-44 cursor-pointer rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-700"
-        >
-          <option value="">全部分类</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.parentId ? "　" + c.name : c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CategoryFilter
+        ref={categoryFilter}
+        key={category ?? 0}
+        categories={categories}
+        category={category}
+        label={t("catalog.productCategory")}
+        placeholder={t("catalog.allCategories")}
+        onChange={(value) =>
+          router.push(
+            catalogUrl(1, {
+              filter,
+              query: input.current?.value.trim() ?? query,
+              category: value,
+              sort,
+              direction,
+            }),
+            { scroll: false },
+          )
+        }
+      />
       <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
         <MagnifyingGlassIcon className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
-        <span className="sr-only">搜索商品名称、编号或访问标识</span>
+        <span className="sr-only">{t("catalog.searchProduct")}</span>
         <input
           ref={input}
           key={query}
@@ -82,15 +76,15 @@ export default function CatalogSearchForm({
           defaultValue={query}
           maxLength={100}
           autoComplete="off"
-          placeholder="搜索商品名称、编号或访问标识"
+          placeholder={t("catalog.searchProduct")}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
       <Button type="submit" className="w-auto rounded-lg px-5 font-semibold">
-        搜索
+        {t("common.search")}
       </Button>
       <Button type="button" outlined gray className="w-auto rounded-lg px-4" onClick={reset}>
-        重置
+        {t("common.reset")}
       </Button>
     </Form>
   );

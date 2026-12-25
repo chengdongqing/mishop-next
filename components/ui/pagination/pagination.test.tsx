@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import Pagination from "./index";
+vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
 
 it("展示真实总数、切换页码与空状态", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

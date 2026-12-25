@@ -1,4 +1,5 @@
 "use client";
+import { createShopT } from "@/i18n/shop/messages";
 
 import Input, { type InputProps } from "@/components/ui/input";
 import toast from "@/components/ui/toast";
@@ -8,13 +9,15 @@ import styles from "./styles.module.css";
 
 interface VerificationCodeInputProps extends Omit<InputProps, "type"> {
   interval?: number;
+  t?: ReturnType<typeof createShopT>;
   onSend(): Promise<void>;
 }
 
 export default function VerificationCodeInput({
   interval = 60,
   onSend,
-  placeholder = "验证码",
+  t = createShopT("zh-CN"),
+  placeholder = t("shopHome.verificationCode"),
   ...rest
 }: VerificationCodeInputProps) {
   const [status, setStatus] = useState<"idle" | "sending" | "waiting" | "sent">("idle");
@@ -24,15 +27,15 @@ export default function VerificationCodeInput({
   async function send() {
     if (disabled) return;
     setStatus("sending");
-    const close = toast.loading("发送中...");
+    const close = toast.loading(t("shopHome.sending"));
     try {
       await onSend();
       start();
       setStatus("waiting");
-      toast.success("发送成功，请注意查收");
+      toast.success(t("shopHome.codeSent"));
     } catch (error) {
       setStatus(status);
-      toast.warning(error instanceof Error ? error.message : "发送失败，请稍后重试");
+      toast.warning(error instanceof Error ? error.message : t("shopHome.sendFailed"));
     } finally {
       close();
     }
@@ -54,7 +57,11 @@ export default function VerificationCodeInput({
           aria-busy={busy || undefined}
           onClick={send}
         >
-          {busy ? "发送中…" : status === "idle" ? "获取验证码" : "重新发送"}
+          {busy
+            ? t("shopHome.sending")
+            : status === "idle"
+              ? t("shopHome.getCode")
+              : t("shopHome.resend")}
           {status === "waiting" && seconds ? ` ${seconds}s` : ""}
         </button>
       }

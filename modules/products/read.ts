@@ -11,11 +11,11 @@ import {
 import { createPaginationMeta } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
 import { DetailProduct, SearchProduct } from "@/types/product";
-import { and, asc, countDistinct, desc, eq, gt, inArray, like, SQL, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, gt, inArray, or, SQL, sql } from "drizzle-orm";
 
 import { cache } from "react";
 
-interface SearchRequest extends PageRequest {
+export interface SearchRequest extends PageRequest {
   keyword: string;
   categoryId: number;
   labelId: number;
@@ -23,28 +23,50 @@ interface SearchRequest extends PageRequest {
   onlyAvailable: boolean;
 }
 
-export async function searchProducts(
-  request: Partial<SearchRequest> = {},
-): Promise<Page<SearchProduct>> {
-  // 构建查询条件
-  const conditions = getSearchConditions(request);
-
-  // 查询总数量
-  const [{ total }] = await getDatabase()
+/** Rank only matched product IDs. One bound JSON_TABLE parameter avoids
+ * thousands of SQL placeholders or client-side pagination. */
+type Ranking = { ids: number[] | null; degraded: boolean };
+export type SearchPage = Page<SearchProduct> & { searchDegraded: boolean };
+const searchRanking = cache(async (keyword: string): Promise<Ranking> => {
+  if (!keyword.trim()) return { ids: null, degraded: false };
+  try {
+    const { rankCatalogSearch } = await import("./search-catalog");
+    const ids = (await rankCatalogSearch(keyword)).map((row) => row.id);
+    return { ids, degraded: false };
+  } catch {
+    // Explicit labeled literal fallback; never instantiate old local index or
+    // accept truncated Redis results, never expose connection details.
+    console.warn("Redis catalog search unavailable; using literal product lookup.");
+    return { ids: null, degraded: true };
+  }
+});
+function rankingTable(ids: readonly number[]) {
+  return sql`JSON_TABLE(${JSON.stringify(ids)}, '$[*]' COLUMNS (product_id INT PATH '$', rank_no FOR ORDINALITY)) AS search_rank`;
+}
+const rankingJoin = sql`search_rank.product_id = ${products.id}`;
+export async function searchProducts(request: Partial<SearchRequest> = {}): Promise<SearchPage> {
+  const keyword = (request.keyword ?? "").trim().slice(0, 100);
+  const { ids: ranked, degraded } = await searchRanking(keyword);
+  const conditions = getSearchConditions(request, degraded ? keyword : undefined);
+  const countQuery = getDatabase()
     .select({ total: countDistinct(products.id) })
     .from(products)
     .leftJoin(productSkus, eq(products.id, productSkus.productId))
     .leftJoin(productLabelRelations, eq(products.id, productLabelRelations.productId))
-    .where(conditions);
-
-  // 计算分页参数
+    .$dynamic();
+  if (ranked !== null && !ranked.length) {
+    const { page, size, pages } = createPaginationMeta(request, 0);
+    return { total: 0, page, size, pages, data: [], searchDegraded: degraded };
+  }
+  if (ranked !== null) countQuery.innerJoin(rankingTable(ranked), rankingJoin);
+  const [{ total }] = await countQuery.where(conditions);
   const { page, size, offset, pages } = createPaginationMeta(request, total);
-
-  // 获取排序方式
-  const orderBy = getOrderBy(request.orderBy);
-
-  // 查询商品数据
-  const list = await getDatabase()
+  const explicit = request.orderBy;
+  const orderBy =
+    ranked !== null && (!explicit || explicit === ProductOrderBy.RELEVANCE)
+      ? sql`MIN(search_rank.rank_no)`
+      : getOrderBy(explicit);
+  const listQuery = getDatabase()
     .select({
       id: products.id,
       name: products.name,
@@ -58,12 +80,14 @@ export async function searchProducts(
     .from(products)
     .leftJoin(productSkus, eq(products.id, productSkus.productId))
     .leftJoin(productLabelRelations, eq(products.id, productLabelRelations.productId))
+    .$dynamic();
+  if (ranked !== null) listQuery.innerJoin(rankingTable(ranked), rankingJoin);
+  const list = await listQuery
     .where(conditions)
     .groupBy(products.id)
     .orderBy(orderBy, desc(products.id))
     .limit(size)
     .offset(offset);
-
   const thumbnails = list.length
     ? await getDatabase()
         .select({
@@ -94,6 +118,7 @@ export async function searchProducts(
     page,
     size,
     pages,
+    searchDegraded: degraded,
     data: list.map(({ maxStock, ...product }) => ({
       availability: availability(maxStock),
       ...product,
@@ -102,10 +127,17 @@ export async function searchProducts(
   };
 }
 
-function getSearchConditions(request: Partial<SearchRequest>) {
+function getSearchConditions(request: Partial<SearchRequest>, literal?: string) {
   const filters: SQL[] = [];
 
   filters.push(eq(products.enabled, true));
+  if (literal)
+    filters.push(
+      or(
+        sql`locate(${literal},${products.name}) > 0`,
+        sql`locate(${literal},${products.slug}) > 0`,
+      )!,
+    );
   if (request.categoryId) {
     filters.push(sql`
         ${products.categoryId} in (
@@ -117,9 +149,6 @@ function getSearchConditions(request: Partial<SearchRequest>) {
   }
   if (request.labelId) {
     filters.push(eq(productLabelRelations.labelId, request.labelId));
-  }
-  if (request.keyword) {
-    filters.push(like(products.name, `%${request.keyword}%`));
   }
   if (request.onlyAvailable) {
     filters.push(gt(productSkus.stocks, 0));
@@ -142,6 +171,86 @@ function getOrderBy(orderBy?: ProductOrderBy) {
     default:
       return desc(products.createdAt);
   }
+}
+
+export interface SearchFacet {
+  id: number;
+  name: string;
+  count: number;
+}
+export async function findSearchFacets(
+  request: Partial<SearchRequest>,
+  rootId?: number,
+): Promise<[SearchFacet[], SearchFacet[], SearchFacet[]]> {
+  const keyword = (request.keyword ?? "").trim().slice(0, 100);
+  const { ids: ranked, degraded } = await searchRanking(keyword);
+  const literal = degraded ? keyword : undefined;
+  const db = getDatabase();
+  const categories = await db
+    .select({
+      id: productCategories.id,
+      name: productCategories.name,
+      parentId: productCategories.parentId,
+    })
+    .from(productCategories)
+    .orderBy(productCategories.sortNo, productCategories.id);
+  const counts = new Map<number, number>();
+  const common = { onlyAvailable: request.onlyAvailable };
+  if (ranked === null || ranked.length) {
+    const query = db
+      .select({ categoryId: products.categoryId, total: countDistinct(products.id) })
+      .from(products)
+      .leftJoin(productSkus, eq(products.id, productSkus.productId))
+      .$dynamic();
+    if (ranked !== null) query.innerJoin(rankingTable(ranked), rankingJoin);
+    for (const row of await query
+      .where(getSearchConditions(common, literal))
+      .groupBy(products.categoryId))
+      counts.set(row.categoryId, row.total);
+  }
+  const rootCounts = new Map<number, number>();
+  for (const category of categories)
+    if (category.parentId)
+      rootCounts.set(
+        category.parentId,
+        (rootCounts.get(category.parentId) ?? 0) + (counts.get(category.id) ?? 0),
+      );
+  const roots = categories
+    .filter((c) => c.parentId === 0)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      count: (counts.get(c.id) ?? 0) + (rootCounts.get(c.id) ?? 0),
+    }));
+  const children = rootId
+    ? categories
+        .filter((c) => c.parentId === rootId)
+        .map((c) => ({ id: c.id, name: c.name, count: counts.get(c.id) ?? 0 }))
+    : [];
+  let labels: SearchFacet[] = [];
+  if (request.categoryId) {
+    const all = await db
+      .select({ id: productLabels.id, name: productLabels.name })
+      .from(productLabels)
+      .where(eq(productLabels.categoryId, request.categoryId))
+      .orderBy(productLabels.id);
+    const labelCounts = new Map<number, number>();
+    if (ranked === null || ranked.length) {
+      const query = db
+        .select({ labelId: productLabelRelations.labelId, total: countDistinct(products.id) })
+        .from(products)
+        .innerJoin(productLabelRelations, eq(products.id, productLabelRelations.productId))
+        .leftJoin(productSkus, eq(products.id, productSkus.productId))
+        .$dynamic();
+      if (ranked !== null) query.innerJoin(rankingTable(ranked), rankingJoin);
+      for (const row of await query
+        .where(getSearchConditions({ ...common, categoryId: request.categoryId }, literal))
+        .groupBy(productLabelRelations.labelId))
+        labelCounts.set(row.labelId, row.total);
+    }
+    labels = all.map((label) => ({ ...label, count: labelCounts.get(label.id) ?? 0 }));
+  }
+  return [roots, children, labels];
 }
 
 export async function findProductCategories(parentId: number = 0) {

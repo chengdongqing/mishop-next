@@ -1,5 +1,5 @@
 import { BannerType } from "@/enums/banner";
-import { getDatabase } from "@/infrastructure/database";
+import type { Transaction } from "@/infrastructure/database";
 import {
   bannersData,
   brickPromotionsData,
@@ -8,28 +8,7 @@ import {
 } from "@/lib/placeholder-data";
 import { banners } from "@/lib/schema";
 
-export async function seedBanners() {
-  // 删除表
-  await getDatabase().execute("drop table if exists mishop.banners;");
-
-  // 创建表
-  await getDatabase().execute(`
-      create table mishop.banners
-      (
-          id            int auto_increment primary key,
-          type          varchar(16) default 'hero'            not null comment '类型',
-          src           varchar(200)                          not null comment '广告图地址',
-          href          text                                  not null comment '链接地址',
-          target        varchar(8)  default '_blank'          not null comment '打开方式',
-          associated_id int                                   null comment '关联的id',
-          sort_no       int         default 0                 not null,
-          enabled       tinyint(1)  default 1                 not null,
-          created_at    timestamp   default CURRENT_TIMESTAMP not null,
-          updated_at    timestamp   default (now())           null on update CURRENT_TIMESTAMP
-      ) comment '广告图表';
-  `);
-
-  // 插入数据
+export async function seedBanners(db: Transaction) {
   const values: (typeof banners.$inferInsert)[] = [];
   carouselsData.forEach((banner, index) => {
     values.push({
@@ -60,5 +39,5 @@ export async function seedBanners() {
       sortNo: index + 1,
     });
   });
-  await getDatabase().insert(banners).values(values);
+  await db.insert(banners).values(values);
 }

@@ -1,3 +1,4 @@
+import { getAdminT } from "@/i18n/admin/server";
 import Link from "next/link";
 import { readTaxonomy } from "@/modules/admin/taxonomy";
 import { first, type Query } from "@/lib/query";
@@ -7,19 +8,20 @@ import ProductThumbnail from "../products/thumbnail";
 import type { productCategories, productLabels } from "@/lib/schema";
 export const metadata = { title: "分类与标签 · 商城管理", robots: { index: false, follow: false } };
 export default async function CategoryPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const t = await getAdminT();
   const query = await searchParams,
     view = first(query.view) === "labels" ? "labels" : "categories";
   const { categories, labels, canEdit } = await readTaxonomy();
   const roots = categories.filter((c) => c.parentId === 0);
   const categoryFields = (row?: typeof productCategories.$inferSelect): Field[] => [
-    { name: "name", label: "分类名称", required: true, value: row?.name },
+    { name: "name", label: t("ops.category.name"), required: true, value: row?.name },
     {
       name: "parentId",
-      label: "上级分类",
+      label: t("ops.category.parent"),
       type: "select",
       value: String(row?.parentId ?? 0),
       options: [
-        { value: "0", label: "一级分类" },
+        { value: "0", label: t("ops.category.root") },
         ...roots
           .filter((c) => c.id !== row?.id)
           .map((c) => ({ value: String(c.id), label: c.name })),
@@ -28,16 +30,16 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
     {
       name: "pictureUrl",
       media: "image",
-      label: "分类图片地址（选填）",
+      label: t("ops.category.image"),
       value: row?.pictureUrl ?? "",
     },
-    { name: "sortNo", label: "排序（数值越小越靠前）", type: "number", value: row?.sortNo ?? 0 },
+    { name: "sortNo", label: t("ops.sort.number"), type: "number", value: row?.sortNo ?? 0 },
   ];
   const labelFields = (row?: typeof productLabels.$inferSelect): Field[] => [
-    { name: "name", label: "标签名称", required: true, value: row?.name },
+    { name: "name", label: t("ops.tag.name"), required: true, value: row?.name },
     {
       name: "categoryId",
-      label: "所属分类",
+      label: t("ops.category.belongs"),
       type: "select",
       value: String(row?.categoryId ?? categories[0]?.id ?? ""),
       options: categories.map((c) => ({
@@ -48,7 +50,7 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
     {
       name: "pictureUrl",
       media: "image",
-      label: "标签图片地址（选填）",
+      label: t("ops.tag.image"),
       value: row?.pictureUrl ?? "",
     },
   ];
@@ -59,20 +61,18 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
   const orphans = categories.filter((c) => !sorted.some((row) => row.id === c.id));
   return (
     <section className="space-y-5 min-w-0">
-      <header className="rounded-2xl border border-orange-100 bg-gradient-to-br from-white via-white to-orange-50 p-6">
+      <header className="rounded-2xl border admin-page-hero admin-page-hero-soft p-6">
         <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-          商品中心 / 分类与标签
+          {t("ops.category.crumb")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">分类与标签</h1>
-        <p className="mt-2 text-sm text-neutral-600">
-          维护商城两级分类和商品标签，变更同步到商城检索和商品资料。
-        </p>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("nav.categories")}</h1>
+        <p className="mt-2 text-sm text-neutral-600">{t("ops.category.info")}</p>
       </header>
       <div className="grid grid-cols-3 gap-3">
         {[
-          ["一级分类", roots.length],
-          ["二级分类", categories.length - roots.length],
-          ["商品标签", labels.length],
+          [t("ops.category.root"), roots.length],
+          [t("ops.category.child"), categories.length - roots.length],
+          [t("ops.tag.products"), labels.length],
         ].map(([name, value]) => (
           <div key={name} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <p className="text-xs text-neutral-500">{name}</p>
@@ -82,10 +82,10 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
       </div>
       <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="flex justify-between items-center border-b border-neutral-200 p-5">
-          <nav className="flex gap-2" aria-label="分类管理模块">
+          <nav className="flex gap-2" aria-label={t("ops.category.module")}>
             {[
-              ["categories", "分类管理"],
-              ["labels", "标签管理"],
+              ["categories", t("ops.category.manage")],
+              ["labels", t("ops.tag.manage")],
             ].map(([key, name]) => (
               <Link
                 key={key}
@@ -107,14 +107,14 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
             (view === "categories" ? (
               <ContentEdit
                 kind="category"
-                label="新增分类"
+                label={t("ops.category.add")}
                 fields={categoryFields()}
                 save={updateTaxonomy}
               />
             ) : (
               <ContentEdit
                 kind="label"
-                label="新增标签"
+                label={t("ops.tag.add")}
                 fields={labelFields()}
                 save={updateTaxonomy}
               />
@@ -124,13 +124,13 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
           <table className="w-full min-w-[720px] text-center text-sm">
             <thead className="bg-neutral-50 text-xs text-neutral-600">
               <tr>
-                <th scope="col" className="p-4 text-left">
-                  {view === "categories" ? "分类名称" : "标签名称"}
+                <th scope="col" className="p-4 text-start">
+                  {view === "categories" ? t("ops.category.name") : t("ops.tag.name")}
                 </th>
-                <th scope="col">所属分类</th>
-                <th scope="col">关联商品</th>
-                {view === "categories" && <th scope="col">排序</th>}
-                <th scope="col">操作</th>
+                <th scope="col">{t("ops.category.belongs")}</th>
+                <th scope="col">{t("ops.category.related")}</th>
+                {view === "categories" && <th scope="col">{t("ops.sort")}</th>}
+                <th scope="col">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -139,14 +139,15 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
                     <tr key={row.id} className="border-t border-neutral-100 hover:bg-neutral-50">
                       <th
                         scope="row"
-                        className={"p-4 text-left font-normal " + (row.parentId ? "pl-12" : "")}
+                        className={"p-4 text-start font-normal " + (row.parentId ? "pl-12" : "")}
                       >
                         <div className="flex items-center gap-3">
                           <ProductThumbnail src={row.pictureUrl} />
                           <div>
                             <p className="font-semibold">{row.name}</p>
                             <p className="text-xs text-neutral-500">
-                              #{row.id} · {row.parentId ? "二级分类" : "一级分类"}
+                              #{row.id} ·{" "}
+                              {row.parentId ? t("ops.category.child") : t("ops.category.root")}
                             </p>
                           </div>
                         </div>
@@ -154,7 +155,8 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
                       <td>
                         {row.parentId === 0
                           ? "—"
-                          : (roots.find((c) => c.id === row.parentId)?.name ?? "父分类缺失")}
+                          : (roots.find((c) => c.id === row.parentId)?.name ??
+                            t("ops.category.missingParent"))}
                       </td>
                       <td>
                         <Link
@@ -174,14 +176,14 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
                             save={updateTaxonomy}
                           />
                         ) : (
-                          "只读"
+                          t("ops.readonly")
                         )}
                       </td>
                     </tr>
                   ))
                 : labels.map((row) => (
                     <tr key={row.id} className="border-t border-neutral-100 hover:bg-neutral-50">
-                      <th scope="row" className="p-4 text-left font-normal">
+                      <th scope="row" className="p-4 text-start font-normal">
                         <div className="flex items-center gap-3">
                           <ProductThumbnail src={row.pictureUrl} />
                           <div>
@@ -190,7 +192,10 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
                           </div>
                         </div>
                       </th>
-                      <td>{categories.find((c) => c.id === row.categoryId)?.name ?? "分类缺失"}</td>
+                      <td>
+                        {categories.find((c) => c.id === row.categoryId)?.name ??
+                          t("ops.category.missing")}
+                      </td>
                       <td>{row.products} 件</td>
                       <td>
                         {canEdit ? (
@@ -201,7 +206,7 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
                             save={updateTaxonomy}
                           />
                         ) : (
-                          "只读"
+                          t("ops.readonly")
                         )}
                       </td>
                     </tr>
@@ -210,10 +215,10 @@ export default async function CategoryPage({ searchParams }: { searchParams: Pro
           </table>
         </div>
         {view === "categories" && !categories.length && (
-          <p className="py-10 text-center text-sm text-neutral-500">暂无分类</p>
+          <p className="py-10 text-center text-sm text-neutral-500">{t("ops.category.empty")}</p>
         )}
         {view === "labels" && !labels.length && (
-          <p className="py-10 text-center text-sm text-neutral-500">暂无标签</p>
+          <p className="py-10 text-center text-sm text-neutral-500">{t("ops.tag.empty")}</p>
         )}
       </section>
     </section>

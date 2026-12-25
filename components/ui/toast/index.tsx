@@ -1,4 +1,5 @@
 "use client";
+import { createShopT } from "@/i18n/shop/messages";
 
 import { LoadingIcon } from "@/components/icons";
 import { CheckCircleIcon, InformationCircleIcon } from "@heroicons/react/16/solid";
@@ -43,7 +44,13 @@ function Toast({ type, content, style, className }: ToastProps) {
     <div
       role={type === "error" ? "alert" : "status"}
       style={style}
-      className={clsx(styles.container, className)}
+      className={clsx(
+        styles.container,
+        className,
+        typeof document !== "undefined" &&
+          document.querySelector(".storefront:not([data-admin-layout])") &&
+          styles.shopToast,
+      )}
     >
       <span className={styles.icon} style={{ color: types[type].color }}>
         {types[type].icon}
@@ -116,7 +123,10 @@ export default {
       ...props,
     });
   },
-  loading(content = "加载中...", props?: ToastType) {
+  loading(
+    content = createShopT(document.documentElement.lang || "zh-CN")("shopHome.loadingToast"),
+    props?: ToastType,
+  ) {
     return open({
       type: "loading",
       content,

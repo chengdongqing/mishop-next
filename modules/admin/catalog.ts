@@ -1,4 +1,5 @@
 import { permissionFields } from "./permission-fields";
+import { categoryDescendantIds } from "@/lib/category-tree";
 import { OrderStatus } from "@/enums/order";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
@@ -95,7 +96,13 @@ export async function readCatalog(
     })
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
-    .where(and(isNotNull(orders.paymentTime), ne(orders.status, OrderStatus.CANCELED)))
+    .where(
+      and(
+        isNotNull(orders.paymentTime),
+        ne(orders.status, OrderStatus.CANCELED),
+        ne(orders.status, OrderStatus.REFUNDED),
+      ),
+    )
     .groupBy(orderItems.productId)
     .as("paid_sales");
   const statusPredicate =
@@ -113,8 +120,20 @@ export async function readCatalog(
             : filter === "available"
               ? and(eq(products.enabled, true), sql`${inventory.stock} > 0`)
               : undefined;
+  const categories = await db
+    .select({
+      id: productCategories.id,
+      name: productCategories.name,
+      parentId: productCategories.parentId,
+    })
+    .from(productCategories)
+    .orderBy(productCategories.parentId, productCategories.sortNo, productCategories.id);
+  // A parent filter includes all its descendants, not only one direct
+  // child level. The same category snapshot drives the selector and query.
+  // Current taxonomy writes still enforce two levels; historical/imported
+  // deeper data is handled without changing storefront or schema semantics.
   const categoryPredicate = search.category
-    ? or(eq(products.categoryId, search.category), eq(productCategories.parentId, search.category))
+    ? inArray(products.categoryId, categoryDescendantIds(categories, search.category))
     : undefined;
   const keywordPredicate = q
     ? or(
@@ -188,14 +207,6 @@ export async function readCatalog(
     .leftJoin(productCategories, eq(products.categoryId, productCategories.id))
     .leftJoin(inventory, eq(products.id, inventory.productId))
     .where(filterPredicate);
-  const categories = await db
-    .select({
-      id: productCategories.id,
-      name: productCategories.name,
-      parentId: productCategories.parentId,
-    })
-    .from(productCategories)
-    .orderBy(productCategories.parentId, productCategories.sortNo, productCategories.id);
   const groups = Map.groupBy(placements, (row) => row.productId);
   return {
     total: Number(totalRow.total),

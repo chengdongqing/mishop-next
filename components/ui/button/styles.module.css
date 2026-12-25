@@ -61,3 +61,38 @@
     font-size: 18px;
   }
 }
+
+@layer components {
+  :global(.storefront:not([data-admin-layout])) .btn {
+    border-radius: var(--control-radius);
+    font-weight: 500;
+    padding-inline: 12px;
+    min-width: 0;
+    flex-shrink: 0;
+    text-align: center;
+  }
+}
+
+@layer components {
+  :global(.mishop-store-popup) .btn {
+    border-radius: 8px;
+    font-weight: 500;
+    text-align: center;
+  }
+  :global(.storefront:not([data-admin-layout])) .btn.gray:not(:disabled),
+  :global(.mishop-store-popup) .btn.gray:not(:disabled) {
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+    background-color: var(--color-bg-secondary);
+  }
+  :global(.storefront:not([data-admin-layout])) .btn.gray.outlined:not(:disabled),
+  :global(.mishop-store-popup) .btn.gray.outlined:not(:disabled) {
+    background-color: transparent;
+  }
+  :global(.storefront:not([data-admin-layout])) .btn.gray:not(:disabled):hover,
+  :global(.mishop-store-popup) .btn.gray:not(:disabled):hover {
+    background-color: var(--color-field);
+    color: var(--color-text-primary);
+    border-color: var(--control-border);
+  }
+}

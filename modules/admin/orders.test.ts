@@ -29,7 +29,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("后台订单筛选、排序、分页�
     );
     await client.query("INSERT INTO users(id,name) VALUES (1,'演示用户')");
     await client.query(
-      "INSERT INTO orders(id,order_number,user_id,products_count,payable_amount,status,recipient_phone,created_at) VALUES (1,'DEMO-A',1,2,20,'completed','13800000001',current_date),(2,'DEMO-B',1,1,10,'pending_payment','13800000001',current_date),(3,'DEMO-C',1,4,40,'completed','13800000001',current_date)",
+      "INSERT INTO orders(id,order_number,user_id,products_count,payable_amount,status,recipient_phone,recipient_name,recipient_address,created_at) VALUES (1,'DEMO-A',1,2,20,'completed','13800000001','示例收件人','示例地址',current_date),(2,'DEMO-B',1,1,10,'pending_payment','13800000001','示例收件人','示例地址',current_date),(3,'DEMO-C',1,4,40,'completed','13800000001','示例收件人','示例地址',current_date)",
     );
     await client.query(
       "INSERT INTO order_items(order_id,product_id,product_name,sku_name,quantity,subtotal) VALUES (1,9,'手机','黑色',1,10),(1,10,'手机','白色',1,10),(2,9,'耳机','蓝色',1,10),(3,9,'手机','黑色',4,40)",
@@ -49,6 +49,17 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("后台订单筛选、排序、分页�
     const detail = await readAdminOrder(1);
     expect(detail?.recipientPhone).toBe("138****0001");
     expect(detail?.items).toHaveLength(2);
+    expect(detail?.recipient).toBeNull();
+    expect(JSON.stringify(detail)).not.toContain("示例收件人");
+    expect(JSON.stringify(detail)).not.toContain("示例地址");
+    expect(JSON.stringify(detail)).not.toContain("13800000001");
+    await client.query("UPDATE admin_readers SET can_ship_orders=1 WHERE user_id=42");
+    expect((await readAdminOrder(1))?.recipient).toEqual({
+      name: "示例收件人",
+      phone: "13800000001",
+      address: "示例地址",
+      complete: true,
+    });
     expect(await readAdminOrder(99)).toBeNull();
     await client.query("DELETE FROM admin_readers");
     await expect(

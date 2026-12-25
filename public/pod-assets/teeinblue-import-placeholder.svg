@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <rect width="600" height="600" fill="#f8fafc"/>
+  <rect x="24" y="24" width="552" height="552" rx="10" fill="none" stroke="#a7b1c2" stroke-width="2" stroke-dasharray="12 10"/>
+  <text x="300" y="570" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#64748b">IMPORT PLACEHOLDER · REPLACE MOCKUP</text>
+</svg>

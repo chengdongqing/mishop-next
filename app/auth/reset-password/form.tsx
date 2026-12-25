@@ -1,10 +1,12 @@
 "use client";
+import styles from "./reset-form.module.css";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
 import popup from "@/components/ui/popup";
-import Select from "@/components/ui/select";
+import Select from "@/components/admin/admin-select";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { resetPassword, ResetPasswordState } from "@/services/auth";
 import { sendEmailVerificationCode, sendSmsVerificationCode } from "@/services/verification-code";
@@ -13,46 +15,49 @@ import { useActionState, useEffect, useRef, useState } from "react";
 
 const types = [
   {
-    key: "phone",
-    label: "手机号",
+    key: "email",
+    label: "shopHome.email",
   },
   {
-    key: "email",
-    label: "邮箱",
+    key: "phone",
+    label: "shopHome.phone",
   },
-];
+] as const;
 
 type ResetTypes = "phone" | "email";
 
 export default function ResetForm() {
+  const t = useShopT();
   const [{ errors, success, message }, formAction, isPending] = useActionState(resetPassword, {});
-  const [type, setType] = useState<ResetTypes>("phone");
+  const [type, setType] = useState<ResetTypes>("email");
   const router = useRouter();
 
   useEffect(() => {
     if (success) {
-      popup.alert("密码重置成功！", () => {
+      popup.alert(t("shopHome.resetSuccess"), () => {
         router.replace("/auth/signin");
       });
     } else if (message) {
       popup.alert(message);
     }
-  }, [message, router, success]);
+  }, [message, router, success, t]);
 
   return (
     <form action={formAction} className={"flex flex-col gap-y-5"}>
       <Select
-        label="选择密码找回方式"
+        label={t("shopHome.resetMethod")}
         name={"type"}
         value={type}
-        options={types}
+        className={`w-full ${styles.method}`}
+        size="large"
+        options={types.map((item) => ({ value: item.key, label: t(item.label) }))}
         required
         onChange={(value) => setType(value as ResetTypes)}
       />
       {type === "phone" ? <PhoneGroup errors={errors} /> : <EmailGroup errors={errors} />}
       <Input
         name={"password"}
-        placeholder={"新密码"}
+        placeholder={t("shopHome.newPassword")}
         type="password"
         autoComplete="new-password"
         required
@@ -62,7 +67,7 @@ export default function ResetForm() {
       <FormErrorTips id={"password-error"} errors={errors?.password} />
       <Input
         name={"confirmPassword"}
-        placeholder={"确认新密码"}
+        placeholder={t("shopHome.confirmNewPassword")}
         type="password"
         autoComplete="new-password"
         required
@@ -71,20 +76,21 @@ export default function ResetForm() {
       />
       <FormErrorTips id={"confirmPassword-error"} errors={errors?.confirmPassword} />
       <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
-        重置密码
+        {t("shopHome.resetPassword")}
       </Button>
     </form>
   );
 }
 
 function PhoneGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
+  const t = useShopT();
   const phone = useRef("");
 
   return (
     <>
       <Input
         name={"identifier"}
-        placeholder={"手机号"}
+        placeholder={t("shopHome.phone")}
         type="tel"
         autoComplete="tel"
         inputMode="numeric"
@@ -97,13 +103,14 @@ function PhoneGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
       />
       <FormErrorTips id={"phone-error"} errors={errors?.identifier} />
       <VerificationCodeInput
+        t={t}
         name={"verificationCode"}
         required
         error={!!errors?.verificationCode?.length}
         aria-describedby="verification-code-error"
         onSend={async () => {
           if (!phone.current.trim()) {
-            throw new Error("请输入手机号");
+            throw new Error(t("shopHome.enterPhone"));
           } else {
             const res = await sendSmsVerificationCode(phone.current, "reset");
             if (!res.success) {
@@ -118,13 +125,14 @@ function PhoneGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
 }
 
 function EmailGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
+  const t = useShopT();
   const email = useRef("");
 
   return (
     <>
       <Input
         name={"identifier"}
-        placeholder={"邮箱"}
+        placeholder={t("shopHome.email")}
         type={"email"}
         autoComplete="email"
         required
@@ -136,13 +144,14 @@ function EmailGroup({ errors }: { errors?: ResetPasswordState["errors"] }) {
       />
       <FormErrorTips id={"email-error"} errors={errors?.identifier} />
       <VerificationCodeInput
+        t={t}
         name={"verificationCode"}
         required
         error={!!errors?.verificationCode?.length}
         aria-describedby="verification-code-error"
         onSend={async () => {
           if (!email.current.trim()) {
-            throw new Error("请输入邮箱");
+            throw new Error(t("shopHome.enterEmail"));
           } else {
             const res = await sendEmailVerificationCode(email.current, "reset");
             if (!res.success) {

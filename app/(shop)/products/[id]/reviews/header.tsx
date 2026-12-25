@@ -1,5 +1,6 @@
 "use client";
 
+import { useShopT } from "@/i18n/shop/client";
 import Checkbox from "@/components/ui/checkbox";
 import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function Header({ ratingsMap, all }: Props) {
+  const t = useShopT();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -30,12 +32,12 @@ export default function Header({ ratingsMap, all }: Props) {
   return (
     <>
       <div className={"bg-[var(--color-bg)] p-[40]"}>
-        <h2 className={"text-lg text-[#757575]"}>大家认为</h2>
+        <h2 className={"text-lg text-[var(--color-text-muted)]"}>{t("shop.whatPeopleThink")}</h2>
         <ul className={"mt-3.5 flex gap-x-6"}>
           {categories.map((category) => (
             <CategoryItem
               key={category.label}
-              label={category.label}
+              label={t(category.label)}
               value={category.value ? (ratingsMap[category.value] ?? 0) : all}
               isActive={category.value === currentCategory}
               onClick={() => handleSearch("rating", category.value)}
@@ -45,12 +47,14 @@ export default function Header({ ratingsMap, all }: Props) {
       </div>
 
       <div className={"mt-[30] flex w-[792] items-center justify-between"}>
-        <h2 className={"text-[22px] text-[#616161]"}>热门评价</h2>
+        <h2 className={"text-[22px] text-[var(--color-text-secondary)]"}>
+          {t("shop.popularReviews")}
+        </h2>
         <Checkbox
           checked={onlyWithPhotos ? Boolean(Number(onlyWithPhotos)) : false}
           onChange={(value) => handleSearch("onlyWithPhotos", value ? 1 : 0)}
         >
-          <span className={"text-[var(--color-text-secondary)]"}>只显示带图评价</span>
+          <span className={"text-[var(--color-text-secondary)]"}>{t("shop.photosOnly")}</span>
         </Checkbox>
       </div>
     </>
@@ -77,7 +81,7 @@ function CategoryItem({
           "h-[44] w-[170] cursor-pointer border-1 text-center leading-[44px] duration-200",
           isActive
             ? "border-[var(--action-bg)] bg-[var(--action-bg)] text-white"
-            : "bg-primary border-primary text-[var(--color-text-secondary)] hover:bg-[#eee]",
+            : "bg-primary border-primary text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]",
         )}
         onClick={onClick}
       >
@@ -89,27 +93,27 @@ function CategoryItem({
 
 const categories = [
   {
-    label: "全部",
+    label: "shop.all" as const,
     value: undefined,
   },
   {
-    label: "非常满意",
+    label: "shop.verySatisfied" as const,
     value: 5,
   },
   {
-    label: "比较满意",
+    label: "shop.quiteSatisfied" as const,
     value: 4,
   },
   {
-    label: "满意",
+    label: "shop.rating3" as const,
     value: 3,
   },
   {
-    label: "失望",
+    label: "shop.rating1" as const,
     value: 2,
   },
   {
-    label: "非常失望",
+    label: "shop.veryDisappointed" as const,
     value: 1,
   },
 ];

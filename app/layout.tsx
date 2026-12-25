@@ -2,9 +2,12 @@ import { ThemeProvider } from "@/contexts/theme-context";
 import { getUserTheme } from "@/services/theme";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "../styles/admin-appearance.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, Suspense } from "react";
+import { ADMIN_APPEARANCE_BOOTSTRAP } from "@/modules/admin/appearance/model";
+import { AdminAppearanceController } from "@/components/layout/admin-appearance";
 import { getLangDir } from "rtl-detect";
 
 export const metadata: Metadata = {
@@ -23,10 +26,16 @@ export default async function RootLayout({ children }: PropsWithChildren) {
   const dir = getLangDir(locale);
 
   return (
-    <html dir={dir} lang={locale} data-theme={theme}>
+    <html dir={dir} lang={locale} data-theme={theme} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: ADMIN_APPEARANCE_BOOTSTRAP }} />
         <NextIntlClientProvider>
-          <ThemeProvider theme={theme}>{children}</ThemeProvider>
+          <ThemeProvider theme={theme}>
+            <Suspense fallback={null}>
+              <AdminAppearanceController />
+            </Suspense>
+            {children}
+          </ThemeProvider>
         </NextIntlClientProvider>
         <div id="popup" />
         <div id="toast" />

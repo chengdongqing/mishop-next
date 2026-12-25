@@ -1,6 +1,7 @@
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { it, expect, vi } from "vite-plus/test";
 import CheckoutAddresses from "./addresses";
+vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
 vi.mock("@/services/shipping-address", () => ({}));
 vi.mock("@/app/(shop)/user/addresses/form", () => ({ default: vi.fn() }));
 const addresses = Array.from({ length: 5 }, (_, i) => ({

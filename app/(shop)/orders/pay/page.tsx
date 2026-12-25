@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import MiniHeader from "@/components/layout/mini-header";
 import { OrderStatus } from "@/enums/order";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
@@ -5,6 +6,8 @@ import { findOrder } from "@/services/orders";
 import { notFound, redirect } from "next/navigation";
 import OrderDetails from "./order-details";
 import PaymentMethods from "./payment-methods";
+import { availablePaymentProviders } from "@/modules/payments/adapters";
+import { localPaymentSimulationEnabled } from "@/modules/payments/simulation";
 
 export default async function OrderPayPage({
   searchParams,
@@ -12,7 +15,7 @@ export default async function OrderPayPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   const { id } = await searchParams;
-  if (!id) {
+  if (!id || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
     notFound();
   }
 
@@ -24,13 +27,18 @@ export default async function OrderPayPage({
     redirect("/orders");
   }
 
+  const t = await getShopT();
   return (
     <>
-      <MiniHeader title={"支付订单"} />
-      <div className={"bg-primary py-[38]"}>
-        <div className={"w-primary"}>
+      <MiniHeader title={t("shop.payOrder")} />
+      <div className={"bg-[var(--color-bg-secondary)] py-8 sm:py-10"}>
+        <div className="w-primary space-y-5">
           <OrderDetails order={order} timeout={paymentTimeoutMinutes()} />
-          <PaymentMethods id={id} />
+          <PaymentMethods
+            id={Number(id)}
+            providers={availablePaymentProviders()}
+            simulationEnabled={localPaymentSimulationEnabled()}
+          />
         </div>
       </div>
     </>

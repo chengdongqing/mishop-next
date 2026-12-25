@@ -1,0 +1,75 @@
+.TemplateRow {
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  .TemplateItem {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    flex-shrink: 0;
+    padding: 8px;
+    box-shadow: inset -1px 0 var(--editor-border);
+    cursor: pointer;
+    opacity: 0.85;
+
+    &.active {
+      opacity: 1;
+      background-color: var(--editor-active);
+      color: var(--editor-action);
+    }
+
+    .name {
+      margin-inline-start: 8px;
+    }
+  }
+}
+
+.TemplateList {
+  max-height: calc(100vh - 350px);
+  overflow-y: auto;
+
+  .TemplateItem {
+    color: var(--editor-text);
+    font-size: 16px;
+    padding: 4px 16px;
+  }
+}
+
+.ActionGroup {
+  display: flex;
+  align-items: center;
+  min-width: 80px;
+  box-shadow: inset 1px 0 var(--editor-border);
+
+  .actionItem {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+}
+
+.ActiveTemplate {
+  height: 37px;
+  background-color: var(--editor-subtle);
+
+  .name {
+    font-size: 13px;
+    margin-inline-end: 18px;
+  }
+
+  .actionItem {
+    width: 16px;
+    line-height: 30px;
+    font-size: 12px;
+    text-align: center;
+    cursor: pointer;
+  }
+}

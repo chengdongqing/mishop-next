@@ -7,6 +7,7 @@ export interface User {
   avatarUrl: string;
   gender?: GenderType | null;
   phone: string;
+  emailVerified?: boolean;
   email?: string | null;
   password?: string | null;
 }

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { expect, it } from "vite-plus/test";
 import { parseMiProductResponse } from "./mi-product-response";
 import { parseStaticImport } from "./static-import";
@@ -58,9 +57,34 @@ it("通过规格 ID 映射真实属性，排除不同 SPU 的套装和赠品", (
   expect(parseMiProductResponse({ ...fixture, code: 406 }).ok).toBe(false);
 });
 
-it.runIf(process.env.MISHOP_SNAPSHOT_TEST === "1")("用户提供的本地快照共17个真实手机规格", () => {
-  const entry = JSON.parse(readFileSync(".mishop-import-snapshots.json", "utf8"))[0];
-  const response = parseMiProductResponse(entry.response);
+it("17 个模拟规格的价格、图片和库存可完整导入", () => {
+  const prices = ["6999", "7999", "8999", "9999", "10999"];
+  const fixture = {
+    code: 200,
+    data: {
+      product_info: { product_id: 25526, name: "测试商品" },
+      buy_option: [
+        {
+          name: "规格",
+          prop_cfg_id: 1,
+          list: Array.from({ length: 17 }, (_, i) => ({
+            prop_value_id: i + 1,
+            name: "规格 " + (i + 1),
+          })),
+        },
+      ],
+      goods_list: Array.from({ length: 17 }, (_, i) => ({
+        goods_info: {
+          product_id: 25526,
+          price: prices[i % prices.length],
+          img_url: "//cdn.cnbj1.fds.api.mi-img.com/test.png",
+          imgs: ["//cdn.cnbj1.fds.api.mi-img.com/test.png"],
+          prop_list: [{ prop_cfg_id: 1, prop_value_id: i + 1 }],
+        },
+      })),
+    },
+  };
+  const response = parseMiProductResponse(fixture);
   expect(response.ok).toBe(true);
   if (!response.ok) return;
   const draft = parseStaticImport(response.data, true);

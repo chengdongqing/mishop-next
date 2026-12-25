@@ -1,13 +1,15 @@
-export default function Safety() {
+import { getShopT } from "@/i18n/shop/server";
+export default async function Safety() {
+  const t = await getShopT();
   return (
     <>
-      请谨防钓鱼链接或诈骗电话，
+      {t("shop.fraudWarning")}
       <a
         href={"https://www.mi.com/service/buy/Avoid%20Fraud"}
         target={"_blank"}
         className={"cursor-pointer"}
       >
-        了解更多{">"}
+        {t("shop.learnMore")}
       </a>
     </>
   );

@@ -1,0 +1,87 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.mockup,
+.form {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.variant,
+.actions {
+  margin-block: 12px;
+}
+.productImage {
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  align-self: center;
+  background: white;
+  border-radius: 8px;
+}
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.thumbnails button {
+  width: 68px;
+  height: 68px;
+  border: 1px solid var(--admin-border, #ddd);
+  padding: 3px;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.thumbnails button[aria-pressed="true"] {
+  border: 2px solid #be4900;
+}
+.thumbnails img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cartSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block: 16px;
+}
+.cartSummary dl {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+}
+.cartSummary dl div {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+.cartSummary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.generated {
+  margin-block: 16px;
+}
+.generated img {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+  object-fit: contain;
+  margin-inline: auto;
+  background: white;
+}
+.generated figcaption {
+  margin-block: 8px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

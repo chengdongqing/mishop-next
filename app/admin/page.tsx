@@ -1,3 +1,7 @@
+import { getLocale } from "next-intl/server";
+import { formatQuantity } from "@/i18n/admin/quantity";
+import { getAdminT } from "@/i18n/admin/server";
+import type { createAdminT } from "@/i18n/admin/messages";
 import Link from "next/link";
 import { redirect, forbidden } from "next/navigation";
 import {
@@ -20,6 +24,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ view?: string | string[]; period?: string | string[] }>;
 }) {
+  const [t, _unusedLocale] = await Promise.all([getAdminT(), getLocale()]);
   const { view, period: rawPeriod } = await searchParams;
   const showBehavior = view === "behavior";
   const showOrders = view !== "products" && !showBehavior;
@@ -36,19 +41,19 @@ export default async function AdminPage({
   const period: SalesPeriod = rawPeriod === "month" || rawPeriod === "year" ? rawPeriod : "day";
   return (
     <section aria-labelledby="overview-title" className="space-y-5">
-      <div className="relative flex items-end justify-between overflow-hidden rounded-2xl border border-orange-100 bg-gradient-to-br from-white via-white to-orange-50 px-6 py-6">
+      <div className="relative flex items-end justify-between overflow-hidden rounded-2xl border admin-page-hero admin-page-hero-soft px-6 py-6">
         <div>
           <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-            商城运营 / 工作台
+            {t("overview.crumb")}
           </p>
           <h1 id="overview-title" className="text-3xl font-semibold tracking-tight">
-            运营总览
+            {t("nav.overview")}
           </h1>
-          <p className="mt-2 text-neutral-600">商品与交易概览，按模块切换查看真实业务数据。</p>
+          <p className="mt-2 text-neutral-600">{t("overview.intro")}</p>
         </div>
       </div>
       <nav
-        aria-label="统计面板"
+        aria-label={t("overview.panel")}
         className="flex gap-2 rounded-xl border border-neutral-200 bg-white p-2"
       >
         <Link
@@ -60,7 +65,7 @@ export default async function AdminPage({
             (showOrders ? "bg-orange-50 text-[#ae4200]" : "text-neutral-600 hover:bg-neutral-100")
           }
         >
-          订单统计
+          {t("overview.orders")}
         </Link>
         <Link
           href="/admin?view=products"
@@ -73,7 +78,7 @@ export default async function AdminPage({
               : "text-neutral-600 hover:bg-neutral-100")
           }
         >
-          商品统计
+          {t("overview.products")}
         </Link>
         {reader.canReadBehavior && (
           <Link
@@ -87,7 +92,7 @@ export default async function AdminPage({
                 : "text-neutral-600 hover:bg-neutral-100")
             }
           >
-            行为分析
+            {t("overview.behavior")}
           </Link>
         )}
       </nav>
@@ -101,40 +106,41 @@ export default async function AdminPage({
     </section>
   );
 }
-function ProductOverview({ stats }: { stats: Overview }) {
+async function ProductOverview({ stats }: { stats: Overview }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   const metrics = [
     {
-      label: "全部商品",
+      label: t("overview.allProducts"),
       value: stats.total,
-      note: "含已上架与已下架",
+      note: t("overview.allNote"),
       Icon: CubeIcon,
       color: "bg-neutral-100 text-neutral-700",
     },
     {
-      label: "已上架",
+      label: t("overview.published"),
       value: stats.published,
-      note: "当前商城可展示",
+      note: t("overview.publishedNote"),
       Icon: CheckCircleIcon,
       color: "bg-emerald-50 text-emerald-700",
     },
     {
-      label: "当前可售商品",
+      label: t("overview.sellable"),
       value: Math.max(0, stats.published - stats.missing - stats.outOfStock),
-      note: "已上架且至少一个规格有货",
+      note: t("overview.sellableNote"),
       Icon: CubeIcon,
       color: "bg-green-50 text-green-700",
     },
     {
-      label: "已上架缺货",
+      label: t("overview.stockOut"),
       value: stats.outOfStock,
-      note: "已有规格但总库存为零",
+      note: t("overview.stockNote"),
       Icon: ArchiveBoxXMarkIcon,
       color: "bg-amber-50 text-amber-800",
     },
   ];
   const ratio = stats.total ? Math.round((stats.published * 100) / stats.total) : 0;
   return (
-    <section aria-label="商品统计" className="space-y-6">
+    <section aria-label={t("overview.products")} className="space-y-6">
       <div className="grid grid-cols-4 gap-4">
         {metrics.map(({ label, value, note, Icon, color }) => (
           <article
@@ -158,20 +164,21 @@ function ProductOverview({ stats }: { stats: Overview }) {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <HorizontalBarChart
-          title="商品规格数量排行"
-          subtitle="每款 SPU 所包含的 SKU 数量 · Top 5"
+          locale={locale}
+          title={t("overview.ranking")}
+          subtitle={t("overview.rankingNote")}
           data={stats.skuRanking.map((row) => ({
             key: row.id,
             label: row.name,
             value: row.quantity,
             color: "#6366f1",
-            detail: row.quantity + " 个 SKU",
+            detail: formatQuantity(locale, row.quantity, "sku"),
           }))}
         />
         <DistributionChart
           id="price-distribution"
-          title="可售商品价格带"
-          subtitle="仅统计上架且有货商品，按最低有货 SKU 价格"
+          title={t("overview.priceBands")}
+          subtitle={t("overview.priceNote")}
           labels={["¥0–99", "¥100–499", "¥500–1,999", "¥2,000+"]}
           values={stats.priceBands}
           palette={["#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899"]}
@@ -179,30 +186,30 @@ function ProductOverview({ stats }: { stats: Overview }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
         <section className="rounded-xl border border-neutral-200 bg-white p-6">
-          <h2 className="text-lg font-semibold">待处理事项</h2>
-          <p className="mt-1 text-sm text-neutral-500">来自当前商品与库存数据</p>
+          <h2 className="text-lg font-semibold">{t("overview.pending")}</h2>
+          <p className="mt-1 text-sm text-neutral-500">{t("overview.pendingNote")}</p>
           <div className="mt-5 divide-y divide-neutral-200">
             <div className="flex items-center justify-between gap-4 py-4">
               <div>
-                <h3 className="font-medium">核对缺货商品</h3>
-                <p className="mt-1 text-xs text-neutral-500">已上架并已有规格的零库存商品</p>
+                <h3 className="font-medium">{t("overview.checkStock")}</h3>
+                <p className="mt-1 text-xs text-neutral-500">{t("overview.checkNote")}</p>
               </div>
               <Link
                 href="/admin/products?filter=out-of-stock"
                 className="whitespace-nowrap font-medium text-[var(--action-text)] hover:underline"
               >
-                {stats.outOfStock} 件 →
+                {formatQuantity(locale, stats.outOfStock, "item")} →
               </Link>
             </div>
           </div>
         </section>
         <section className="rounded-xl border border-neutral-200 bg-white p-6">
-          <h2 className="text-lg font-semibold">商品发布状态</h2>
-          <p className="mt-1 text-sm text-neutral-500">上架商品占全部商品比例</p>
+          <h2 className="text-lg font-semibold">{t("overview.publication")}</h2>
+          <p className="mt-1 text-sm text-neutral-500">{t("overview.publicationNote")}</p>
           <p className="mt-5 text-3xl font-semibold tabular-nums">{ratio}%</p>
           <div
             role="progressbar"
-            aria-label="已上架比例"
+            aria-label={t("overview.publishedRatio")}
             aria-valuenow={ratio}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -211,12 +218,12 @@ function ProductOverview({ stats }: { stats: Overview }) {
             <div className="h-full rounded-full bg-[#ff6700]" style={{ width: ratio + "%" }} />
           </div>
           <div className="mt-4 flex justify-between text-sm text-neutral-600">
-            <span>已上架 {stats.published}</span>
-            <span>已下架 {stats.total - stats.published}</span>
+            <span>{t("overview.publishedCount", { n: stats.published })}</span>
+            <span>{t("overview.unpublishedCount", { n: stats.total - stats.published })}</span>
           </div>
           <div className="mt-5 border-t border-neutral-100 pt-4">
             <div className="flex justify-between text-sm">
-              <span>上架商品规格覆盖率</span>
+              <span>{t("overview.skuCoverage")}</span>
               <span className="font-semibold tabular-nums">
                 {stats.published
                   ? Math.round(((stats.published - stats.missing) / stats.published) * 100)
@@ -237,18 +244,18 @@ function ProductOverview({ stats }: { stats: Overview }) {
             </div>
           </div>
           <p className="mt-4 text-xs text-neutral-500">
-            {stats.canPublish ? "当前账号具有上下架权限。" : "当前账号仅可查看商品发布状态。"}
+            {stats.canPublish ? t("overview.publishPerm") : t("overview.readPerm")}
           </p>
         </section>
       </div>
       <section className="rounded-xl border border-neutral-200 bg-white p-6">
-        <h2 className="text-lg font-semibold">快捷入口</h2>
+        <h2 className="text-lg font-semibold">{t("overview.quick")}</h2>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/admin/products"
             className="rounded-lg border border-neutral-200 px-4 py-3 font-medium hover:bg-neutral-50"
           >
-            商品管理 →
+            {t("overview.productsLink")}
           </Link>
           <Link
             href="/"
@@ -256,7 +263,7 @@ function ProductOverview({ stats }: { stats: Overview }) {
             rel="noopener noreferrer"
             className="rounded-lg border border-neutral-200 px-4 py-3 font-medium hover:bg-neutral-50"
           >
-            查看前台商城 →
+            {t("overview.storeLink")}
           </Link>
         </div>
       </section>
@@ -267,22 +274,29 @@ function ProductOverview({ stats }: { stats: Overview }) {
 type Overview = Awaited<ReturnType<typeof readOverview>>;
 type OrdersOverview = Awaited<ReturnType<typeof readOrderOverview>>;
 
-function AvailabilityChart({ stats }: { stats: Overview }) {
+async function AvailabilityChart({ stats }: { stats: Overview }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   const ready = Math.max(0, stats.published - stats.missing - stats.outOfStock);
   return (
     <DonutChart
-      title="商品可售结构"
-      subtitle="按规格、库存与发布状态划分"
-      centerLabel="可售比例"
+      locale={locale}
+      title={t("overview.availability")}
+      subtitle={t("overview.availabilityNote")}
+      centerLabel={t("overview.availabilityRatio")}
       centerValue={(stats.total ? Math.round((ready / stats.total) * 100) : 0) + "%"}
-      footer="可售商品需同时满足已上架、具备 SKU 且总库存大于零。"
+      footer={t("overview.availabilityRule")}
       data={[
-        { key: "ready", label: "可售商品", value: ready, color: "#10b981" },
-        { key: "missing", label: "待补规格", value: stats.missing, color: "#ff6700" },
-        { key: "stock", label: "零库存", value: stats.outOfStock, color: "#fbbf24" },
+        { key: "ready", label: t("overview.availableProducts"), value: ready, color: "#10b981" },
+        {
+          key: "missing",
+          label: t("overview.missingVariants"),
+          value: stats.missing,
+          color: "#ff6700",
+        },
+        { key: "stock", label: t("overview.zeroStock"), value: stats.outOfStock, color: "#fbbf24" },
         {
           key: "unpublished",
-          label: "未上架",
+          label: t("overview.unpublished"),
           value: stats.total - stats.published,
           color: "#d4d4d4",
         },
@@ -290,24 +304,28 @@ function AvailabilityChart({ stats }: { stats: Overview }) {
     />
   );
 }
-function CategoryChart({ categories }: { categories: Overview["categories"] }) {
+async function CategoryChart({ categories }: { categories: Overview["categories"] }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   return (
     <HorizontalBarChart
-      title="商品分类分布"
-      subtitle="商品数量最多的 8 个分类"
-      portionLabel="橙色 · 已上架"
+      locale={locale}
+      title={t("overview.categoryDistribution")}
+      subtitle={t("overview.categoryNote")}
+      portionLabel={t("overview.categoryPortion")}
       data={categories.map((category) => ({
         key: category.id ?? "unknown",
         label: category.name,
         value: category.total,
         portion: category.published,
         color: "#ff6700",
-        detail: "已上架 " + category.published + " 件",
+        detail: t("overview.publishedCount", {
+          n: formatQuantity(locale, category.published, "item"),
+        }),
       }))}
     />
   );
 }
-function DistributionChart({
+async function DistributionChart({
   title,
   subtitle,
   labels,
@@ -321,59 +339,80 @@ function DistributionChart({
   values: number[];
   palette: string[];
 }) {
+  const locale = await getLocale();
   return (
     <ColumnChart
+      locale={locale}
       title={title}
       subtitle={subtitle}
       data={labels.map((label, i) => ({ key: label, label, value: values[i], color: palette[i] }))}
     />
   );
 }
-const periodLabels: Record<SalesPeriod, string> = { day: "今日", month: "本月", year: "今年" };
-function comparison(value: number | string, previous: number | string, hasHistory: boolean) {
-  if (!hasHistory) return "去年同期暂无数据";
+const getPeriodLabels = (t: ReturnType<typeof createAdminT>): Record<SalesPeriod, string> => ({
+  day: t("overview.today"),
+  month: t("overview.month"),
+  year: t("overview.year"),
+});
+function comparison(
+  t: ReturnType<typeof createAdminT>,
+  value: number | string,
+  previous: number | string,
+  hasHistory: boolean,
+) {
+  if (!hasHistory) return t("overview.noHistory");
   const base = new Decimal(previous);
-  if (base.isZero()) return "去年同期无可比基数";
+  if (base.isZero()) return t("overview.noBase");
   const delta = new Decimal(value).minus(base).div(base).times(100);
-  return "同比 " + (delta.gt(0) ? "+" : "") + delta.toFixed(1) + "%";
+  return t("overview.yoy") + (delta.gt(0) ? "+" : "") + delta.toFixed(1) + "%";
 }
-function SalesSummary({ stats }: { stats: OrdersOverview }) {
+async function SalesSummary({ stats }: { stats: OrdersOverview }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
+  const periodLabels = getPeriodLabels(t);
   const label = periodLabels[stats.period];
   const kpis = [
     {
-      label: "成交额",
+      label: t("overview.amount"),
       value: "¥" + new Decimal(stats.today.amount).toFixed(2),
-      note: "今日有效付款订单应付金额",
+      note: t("overview.amountNote"),
     },
-    { label: "成交订单", value: stats.today.orders + " 笔", note: "今日已付款且未取消" },
-    { label: "商品销量", value: stats.today.units + " 件", note: "今日有效付款商品件数" },
+    {
+      label: t("overview.paidOrders"),
+      value: formatQuantity(locale, stats.today.orders, "order"),
+      note: t("overview.paidNote"),
+    },
+    {
+      label: t("overview.sold"),
+      value: formatQuantity(locale, stats.today.units, "item"),
+      note: t("overview.soldNote"),
+    },
   ];
   const compare = [
     {
-      label: label + "成交额",
+      label: label + t("overview.amount"),
       value: "¥" + new Decimal(stats.current.amount).toFixed(2),
       previous: "¥" + new Decimal(stats.previous.amount).toFixed(2),
-      change: comparison(stats.current.amount, stats.previous.amount, stats.previous.orders > 0),
+      change: comparison(t, stats.current.amount, stats.previous.amount, stats.previous.orders > 0),
     },
     {
-      label: label + "成交订单",
-      value: stats.current.orders + " 笔",
-      previous: stats.previous.orders + " 笔",
-      change: comparison(stats.current.orders, stats.previous.orders, stats.previous.orders > 0),
+      label: label + t("overview.paidOrders"),
+      value: formatQuantity(locale, stats.current.orders, "order"),
+      previous: formatQuantity(locale, stats.previous.orders, "order"),
+      change: comparison(t, stats.current.orders, stats.previous.orders, stats.previous.orders > 0),
     },
     {
-      label: label + "商品销量",
-      value: stats.current.units + " 件",
-      previous: stats.previous.units + " 件",
-      change: comparison(stats.current.units, stats.previous.units, stats.previous.orders > 0),
+      label: label + t("overview.sold"),
+      value: formatQuantity(locale, stats.current.units, "item"),
+      previous: formatQuantity(locale, stats.previous.units, "item"),
+      change: comparison(t, stats.current.units, stats.previous.units, stats.previous.orders > 0),
     },
   ];
   return (
-    <section aria-label="核心销售指标" className="space-y-4">
+    <section aria-label={t("overview.kpis")} className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">今日核心指标</h2>
+        <h2 className="text-xl font-semibold">{t("overview.todayKpis")}</h2>
         <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-medium text-orange-800">
-          实时汇总
+          {t("overview.live")}
         </span>
       </div>
       <div className="grid grid-cols-3 gap-4">
@@ -382,9 +421,7 @@ function SalesSummary({ stats }: { stats: OrdersOverview }) {
             key={item.label}
             className={
               "rounded-2xl border p-5 shadow-sm " +
-              (index === 0
-                ? "border-orange-200 bg-gradient-to-br from-orange-50 to-white"
-                : "border-neutral-200 bg-white")
+              (index === 0 ? "admin-metric-highlight" : "border-neutral-200 bg-white")
             }
           >
             <h3 className="text-sm font-semibold text-neutral-700">{item.label}</h3>
@@ -401,8 +438,8 @@ function SalesSummary({ stats }: { stats: OrdersOverview }) {
         ))}
       </div>
       <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white p-3">
-        <h3 className="px-2 font-semibold">销售表现与同比</h3>
-        <nav aria-label="销售统计时间范围" className="flex gap-1 rounded-lg bg-neutral-100 p-1">
+        <h3 className="px-2 font-semibold">{t("overview.performance")}</h3>
+        <nav aria-label={t("overview.period")} className="flex gap-1 rounded-lg bg-neutral-100 p-1">
           {(Object.keys(periodLabels) as SalesPeriod[]).map((period) => (
             <Link
               key={period}
@@ -431,18 +468,20 @@ function SalesSummary({ stats }: { stats: OrdersOverview }) {
             <p className="mt-2 text-xl font-semibold tabular-nums">{item.value}</p>
             <p className="mt-2 text-xs font-medium text-neutral-600">{item.change}</p>
             {stats.previous.orders > 0 && (
-              <p className="mt-1 text-[11px] text-neutral-500">去年同期 {item.previous}</p>
+              <p className="mt-1 text-[11px] text-neutral-500">
+                {t("overview.lastYear", { n: item.previous })}
+              </p>
             )}
           </article>
         ))}
       </div>
-      <p className="text-xs text-neutral-500">
-        按付款时间及数据库日期统计，已取消订单排除；同比采用去年相同起止时间。
-      </p>
+      <p className="text-xs text-neutral-500">{t("overview.yoyRule")}</p>
     </section>
   );
 }
-function OrderOverview({ stats }: { stats: OrdersOverview }) {
+async function OrderOverview({ stats }: { stats: OrdersOverview }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
+  const periodLabels = getPeriodLabels(t);
   const statusColors = ["#f59e0b", "#f97316", "#6366f1", "#06b6d4", "#10b981", "#a3a3a3"];
   const completed = stats.status.find((item) => item.status === "completed")?.count ?? 0;
   const pending = stats.status
@@ -452,10 +491,30 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
     .reduce((sum, item) => sum + item.count, 0);
   const payment = stats.status.find((item) => item.status === "pending_payment")?.count ?? 0;
   const m = [
-    { label: "累计订单", value: stats.total, note: "包含所有订单状态", color: "text-neutral-900" },
-    { label: "待付款", value: payment, note: "尚未完成付款", color: "text-amber-700" },
-    { label: "履约中", value: pending, note: "配货、出库及收货", color: "text-indigo-700" },
-    { label: "已完成", value: completed, note: "订单状态已完成", color: "text-emerald-700" },
+    {
+      label: t("overview.totalOrders"),
+      value: stats.total,
+      note: t("overview.totalNote"),
+      color: "text-neutral-900",
+    },
+    {
+      label: t("overview.unpaid"),
+      value: payment,
+      note: t("overview.unpaidNote"),
+      color: "text-amber-700",
+    },
+    {
+      label: t("overview.fulfillment"),
+      value: pending,
+      note: t("overview.fulfillNote"),
+      color: "text-indigo-700",
+    },
+    {
+      label: t("overview.complete"),
+      value: completed,
+      note: t("overview.completeNote"),
+      color: "text-emerald-700",
+    },
   ];
   const latest = stats.trend[stats.trend.length - 1]?.count ?? 0;
   return (
@@ -463,26 +522,31 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
       <SalesSummary stats={stats} />
       <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-4">
         <LineChart
-          title={periodLabels[stats.period] + "成交金额趋势"}
+          locale={locale}
+          title={periodLabels[stats.period] + t("overview.trend")}
           subtitle={
             stats.period === "day"
-              ? "按小时统计有效付款订单"
+              ? t("overview.hourly")
               : stats.period === "month"
-                ? "按日统计有效付款订单"
-                : "按月统计有效付款订单"
+                ? t("overview.daily")
+                : t("overview.monthly")
           }
-          unit="元"
+          unit="cny"
           data={stats.salesTrend.map((item) => ({
             key: item.key,
             label: item.label,
             value: Number(item.amount),
             detail:
-              "成交 " +
-              item.orders +
-              " 笔 · 销量 " +
-              item.units +
-              " 件" +
-              (stats.previous.orders > 0 ? " · 去年同期 ¥" + item.previousAmount : ""),
+              t("chart.salesDetail", {
+                orders: formatQuantity(locale, item.orders, "order"),
+                items: formatQuantity(locale, item.units, "item"),
+              }) +
+              (stats.previous.orders > 0
+                ? " · " +
+                  t("chart.previousAmount", {
+                    amount: formatQuantity(locale, Number(item.previousAmount), "cny"),
+                  })
+                : ""),
           }))}
           comparison={
             stats.previous.orders > 0
@@ -491,25 +555,28 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
           }
         />
         <Ranking
-          title={periodLabels[stats.period] + "热销商品 TOP 5"}
-          subtitle="按有效付款订单购买件数排名"
+          title={periodLabels[stats.period] + t("overview.topProducts")}
+          subtitle={t("overview.paidRanking")}
           rows={stats.bestSellers.map((item) => ({
             key: item.id,
             label: item.name,
             value: item.quantity,
-            detail: "商品金额 ¥" + item.amount,
+            detail: t("overview.productAmount") + item.amount,
           }))}
         />
       </div>
       <div className="flex items-end justify-between">
         <div>
           <h2 id="order-overview-title" className="text-2xl font-semibold">
-            订单运营
+            {t("overview.operations")}
           </h2>
-          <p className="mt-1 text-sm text-neutral-500">订单状态及近 7 日新增订单</p>
+          <p className="mt-1 text-sm text-neutral-500">{t("overview.weekNote")}</p>
         </div>
         <span className="text-xs text-neutral-500">
-          今日新增 <strong className="text-neutral-900 tabular-nums">{latest}</strong> 件
+          {t("overview.newToday")}{" "}
+          <strong className="text-neutral-900 tabular-nums">
+            {formatQuantity(locale, latest, "order")}
+          </strong>
         </span>
       </div>
       <div className="grid grid-cols-4 gap-4">
@@ -526,8 +593,10 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
         <LineChart
-          title="近 7 日订单趋势"
-          subtitle="按数据库日期统计新建订单，含后续取消"
+          locale={locale}
+          title={t("overview.weekTrend")}
+          subtitle={t("overview.weekChartNote")}
+          unit="order"
           data={stats.trend.map((item) => ({
             key: item.date,
             label: item.date,
@@ -536,17 +605,19 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
           }))}
         />
         <StackedChart
-          title="订单状态分布"
-          subtitle="各订单状态实时汇总"
+          locale={locale}
+          title={t("overview.statusBreakdown")}
+          subtitle={t("overview.statusNote")}
+          unit="order"
           data={stats.status.map((item, i) => ({
             key: item.status,
-            label: item.label,
+            label: t(`order.status.${item.status}`),
             value: item.count,
             color: statusColors[i],
           }))}
           footer={
             <div className="mt-5 border-t border-neutral-100 pt-4">
-              <p className="text-xs text-neutral-500">未取消且有付款记录的订单应付金额</p>
+              <p className="text-xs text-neutral-500">{t("overview.paidAmountNote")}</p>
               <p className="mt-2 text-2xl font-semibold tabular-nums">¥{stats.paidAmount}</p>
             </div>
           }
@@ -554,21 +625,36 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
       </div>
       <div className="grid grid-cols-2 items-start gap-4">
         <Ranking
-          title={periodLabels[stats.period] + "购买用户 TOP 5"}
-          subtitle="按有效付款订单购买件数排名"
+          title={periodLabels[stats.period] + t("overview.topBuyers")}
+          subtitle={t("overview.paidRanking")}
           rows={stats.customers.map((item) => ({
             key: item.id,
             label: item.name + "（#" + item.id + "）",
             value: item.quantity,
-            detail: item.orders + " 笔 / ¥" + item.amount,
+            detail:
+              formatQuantity(locale, item.orders, "order") +
+              " / " +
+              formatQuantity(locale, Number(item.amount), "cny"),
           }))}
         />
         <div className="grid grid-cols-2 gap-4">
           {[
-            ["有效付款订单", stats.paidCount + " 件", "有付款记录且未取消"],
-            ["平均订单金额", "¥" + stats.averagePaid, "有效付款订单的平均应付"],
-            ["购买用户", stats.buyers + " 人", "至少有一笔有效付款订单"],
-            ["复购用户", stats.repeatBuyers + " 人", "至少两笔有效付款订单"],
+            [
+              t("overview.validOrders"),
+              formatQuantity(locale, stats.paidCount, "order"),
+              t("overview.validNote"),
+            ],
+            [t("overview.avg"), "¥" + stats.averagePaid, t("overview.avgNote")],
+            [
+              t("overview.buyers"),
+              formatQuantity(locale, stats.buyers, "person"),
+              t("overview.buyersNote"),
+            ],
+            [
+              t("overview.repeat"),
+              formatQuantity(locale, stats.repeatBuyers, "person"),
+              t("overview.repeatNote"),
+            ],
           ].map(([label, value, note]) => (
             <article
               key={label}
@@ -584,7 +670,7 @@ function OrderOverview({ stats }: { stats: OrdersOverview }) {
     </section>
   );
 }
-function Ranking({
+async function Ranking({
   title,
   subtitle,
   rows,
@@ -593,12 +679,14 @@ function Ranking({
   subtitle: string;
   rows: { key: number; label: string; value: number; detail: string }[];
 }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   return (
     <HorizontalBarChart
+      locale={locale}
       title={title}
       subtitle={subtitle}
       ranked
-      emptyMessage="暂无有效付款订单数据"
+      emptyMessage={t("overview.noPaid")}
       data={rows}
     />
   );

@@ -1,4 +1,5 @@
-import { cancelOrderTransaction } from "@/modules/orders/cancel";
+import { reconcilePendingRefunds } from "@/modules/payments/refunds";
+import { cancelOrderSafely } from "@/modules/payments/service";
 import { OrderStatus } from "@/enums/order";
 import { getDatabase, closeDatabase } from "@/infrastructure/database";
 import { paymentTimeoutMinutes, redisUrl } from "@/infrastructure/config";
@@ -19,7 +20,7 @@ export function startOrderWorker() {
     orderQueueName,
     async (job) => {
       if (job.name === "cancelOrder") {
-        await cancelOrderTransaction(db, job.data.orderId, { timeout: true });
+        await cancelOrderSafely(db, job.data.orderId, { timeout: true });
       }
     },
     {
@@ -42,6 +43,7 @@ export function startOrderWorker() {
   // 即使延迟任务入队失败，已提交的订单也能被补查。
   async function reconcileExpiredOrders() {
     try {
+      await reconcilePendingRefunds(db);
       const cutoff = new Date(Date.now() - minutes * 60000);
       const expired = await db
         .select({ id: orders.id })
@@ -51,7 +53,7 @@ export function startOrderWorker() {
         .limit(100);
       for (const { id } of expired) {
         try {
-          await cancelOrderTransaction(db, id, { timeout: true });
+          await cancelOrderSafely(db, id, { timeout: true });
         } catch (error) {
           console.error("订单补查失败", id, error);
         }

@@ -1,12 +1,14 @@
+import { getShopT } from "@/i18n/shop/server";
 import UserLayout from "@/components/ui/user-layout";
-import { OrderStatusMap, PaymentMethodMap } from "@/enums/order";
-import { createProductUrl, formatAmount } from "@/lib/utils";
+import { getLocale } from "next-intl/server";
+import { shopPrice } from "@/i18n/shop/messages";
+import { createProductUrl } from "@/lib/utils";
 import { findOrder, findOrderEvents } from "@/services/orders";
 import { Order, OrderItem } from "@/types/order";
 import clsx from "clsx";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
 import { PropsWithChildren, ReactNode } from "react";
 import ActionGroup from "../action-group";
@@ -15,20 +17,20 @@ import AfterSales from "./after-sales";
 import ExpressTimeline from "./express-timeline";
 import ProgressBar from "./progress-bar";
 
-const title = "订单详情";
-
-export const metadata: Metadata = {
-  title,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getShopT();
+  return { title: t("shop.orderDetail") };
+}
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getShopT();
   const { id: rawId } = await params;
   const id = Number(rawId);
   if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(id)) notFound();
   const [order, events] = await Promise.all([findOrder(id), findOrderEvents(id)]);
 
   return (
-    <UserLayout label={title} title={title} extra={<Safety />}>
+    <UserLayout label={t("shop.orderDetail")} title={t("shop.orderDetail")} extra={<Safety />}>
       <Header order={order} />
       <StatusLabel order={order} />
       {!!events && <ProgressBar events={events} status={order.status} />}
@@ -42,16 +44,21 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   );
 }
 
-function Header({ order }: { order: Order }) {
+async function Header({ order }: { order: Order }) {
+  const t = await getShopT();
   return (
     <div className={"border-primary flex h-[58] items-center justify-between border-b-1"}>
-      <div className={"text-lg"}>订单号：{order.orderNumber}</div>
+      <div className={"text-lg"}>
+        {t("shop.orderNumber")}
+        {order.orderNumber}
+      </div>
       <ActionGroup order={order} />
     </div>
   );
 }
 
-function StatusLabel({ order }: { order: Order }) {
+async function StatusLabel({ order }: { order: Order }) {
+  const t = await getShopT();
   return (
     <div
       className={clsx(
@@ -61,12 +68,13 @@ function StatusLabel({ order }: { order: Order }) {
           : "text-[var(--color-text-secondary)]",
       )}
     >
-      {OrderStatusMap[order.status]}
+      {t(`order.status.${order.status}`)}
     </div>
   );
 }
 
-function ProductList({ products }: { products: OrderItem[] }) {
+async function ProductList({ products }: { products: OrderItem[] }) {
+  const locale = await getLocale();
   return (
     <ul className={"mb-[25]"}>
       {products.map((product) => (
@@ -79,20 +87,28 @@ function ProductList({ products }: { products: OrderItem[] }) {
             target={"_blank"}
             className={"flex items-center"}
           >
-            <Image
+            <ProductImage
               src={product.pictureUrl}
-              unoptimized
-              alt={"product picture"}
+              alt={product.productName + " " + product.skuName}
               width={80}
               height={80}
-              className={"mr-5 h-[80] w-[80] object-scale-down"}
+              className={"me-5 size-[80px] shrink-0 object-contain"}
             />
             <span className={"hover:text-primary w-[350] duration-200"}>
               {product.productName} {product.skuName}
+              {product.customization && (
+                <div className="mt-1 text-xs text-neutral-600">
+                  {product.customization.display.map((entry, index) => (
+                    <p key={index}>
+                      {entry.label}: {entry.value}
+                    </p>
+                  ))}
+                </div>
+              )}
             </span>
           </Link>
           <span>
-            {formatAmount(product.price)}元 x {product.quantity}
+            {shopPrice(locale, product.price)} x {product.quantity}
           </span>
         </li>
       ))}
@@ -100,32 +116,28 @@ function ProductList({ products }: { products: OrderItem[] }) {
   );
 }
 
-function ShippingInfo({ order }: { order: Order }) {
+async function ShippingInfo({ order }: { order: Order }) {
+  const t = await getShopT();
   return (
-    <Section title={"收货信息"}>
-      <KvItem
-        label={
-          <>
-            姓 <span className={"inline-block w-5"} /> 名
-          </>
-        }
-      >
-        {order.recipientName}
-      </KvItem>
-      <KvItem label={"联系电话"}>{order.recipientPhone}</KvItem>
-      <KvItem label={"收货地址"}>{order.recipientAddress}</KvItem>
+    <Section title={t("shop.shippingInfo")}>
+      <KvItem label={<>{t("shop.recipient")}</>}>{order.recipientName}</KvItem>
+      <KvItem label={t("shop.phone")}>{order.recipientPhone}</KvItem>
+      <KvItem label={t("shop.shippingAddress")}>{order.recipientAddress}</KvItem>
     </Section>
   );
 }
 
-function PaymentInfo({ order }: { order: Order }) {
+async function PaymentInfo({ order }: { order: Order }) {
+  const t = await getShopT();
   if (!order.paymentMethod) {
     return null;
   }
 
   return (
-    <Section title={"支付信息"}>
-      <KvItem label={"支付方式"}>在线支付（{PaymentMethodMap[order.paymentMethod]}）</KvItem>
+    <Section title={t("shop.paymentInfo")}>
+      <KvItem label={t("shop.paymentMethod")}>
+        {t("shop.onlinePayment", { method: t(`order.payment.${order.paymentMethod}`) })}
+      </KvItem>
     </Section>
   );
 }
@@ -134,7 +146,7 @@ function Section({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
     <section className={"border-primary mb-[30] border-b-1 pb-[30]"}>
       <h3 className={"mb-[15] text-lg"}>{title}</h3>
-      <div className={"text-[#757575]"}>{children}</div>
+      <div className={"text-[var(--color-text-muted)]"}>{children}</div>
     </section>
   );
 }
@@ -148,18 +160,25 @@ function KvItem({ label, children }: PropsWithChildren<{ label: ReactNode }>) {
   );
 }
 
-function SummaryInfo({ order }: { order: Order }) {
+async function SummaryInfo({ order }: { order: Order }) {
+  const t = await getShopT(),
+    locale = await getLocale();
   return (
     <section className={"flex justify-end"}>
       <div className={"grid grid-cols-2 items-end gap-2 text-right"}>
-        <SummaryItem label={"商品总价"}>{formatAmount(order.productsAmount)}元</SummaryItem>
-        <SummaryItem label={"优惠金额"}>-{formatAmount(order.discountAmount)}元</SummaryItem>
-        <SummaryItem label={"运费"}>{formatAmount(order.shippingFee)}元</SummaryItem>
-        <SummaryItem label={<span className={"leading-[35px]"}>实付金额</span>}>
+        <SummaryItem label={t("shop.productsTotal")}>
+          {shopPrice(locale, order.productsAmount)}
+        </SummaryItem>
+        <SummaryItem label={t("shop.discount")}>
+          -{shopPrice(locale, order.discountAmount)}
+        </SummaryItem>
+        <SummaryItem label={t("shop.shippingFee")}>
+          {shopPrice(locale, order.shippingFee)}
+        </SummaryItem>
+        <SummaryItem label={<span className={"leading-[35px]"}>{t("shop.paidAmountLabel")}</span>}>
           <span className={"mr-1 text-[30px] font-extralight"}>
-            {formatAmount(order.payableAmount)}
+            {shopPrice(locale, order.payableAmount)}
           </span>
-          元
         </SummaryItem>
       </div>
     </section>
@@ -169,7 +188,7 @@ function SummaryInfo({ order }: { order: Order }) {
 function SummaryItem({ label, children }: PropsWithChildren<{ label: ReactNode }>) {
   return (
     <>
-      <span className={"text-[#757575]"}>{label}：</span>
+      <span className={"text-[var(--color-text-muted)]"}>{label}：</span>
       <span className={"text-primary"}>{children}</span>
     </>
   );

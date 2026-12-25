@@ -1,9 +1,10 @@
+import { getShopT } from "@/i18n/shop/server";
 import { Metadata } from "next";
 import SignUpForm from "./form";
 
-export const metadata: Metadata = {
-  title: "小米账号 - 注册",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getShopT())("shopHome.signupTitle") };
+}
 
 export default function SignUpPage() {
   return <SignUpForm />;

@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import Footer from "@/app/auth/(auth)/footer";
 import Header from "@/app/auth/(auth)/header";
 import { UserInfoProvider } from "@/contexts/user-info-context";
@@ -6,13 +7,14 @@ import { PropsWithChildren } from "react";
 import SideBar from "./side-bar";
 
 export default async function AccountLayout({ children }: PropsWithChildren) {
+  const t = await getShopT();
   const userInfo = await getUserInfo();
 
   return (
     <UserInfoProvider userInfo={userInfo}>
       <div className={"flex min-h-screen flex-col"}>
         <a href="#account-main" className="skip-link">
-          跳到主要内容
+          {t("shopHome.skipMain")}
         </a>
         <Header />
         <div

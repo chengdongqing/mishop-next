@@ -1,4 +1,6 @@
 "use client";
+import type { ShopKey } from "@/i18n/shop/messages";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
@@ -7,7 +9,7 @@ import Textarea from "@/components/ui/textarea";
 import toast from "@/components/ui/toast";
 import { Result } from "@/lib/result";
 import { createProductReview } from "@/services/product-reviews";
-import Image from "next/image";
+import ProductImage from "@/components/ui/product-image";
 import { useActionState, useEffect } from "react";
 
 interface Props {
@@ -24,6 +26,7 @@ interface Props {
 }
 
 export default function ProductReviewForm({ orderId, item }: Props) {
+  const t = useShopT();
   const disabled = !!item.rating;
 
   function handleSubmit(_: Result<void> | undefined, formData: FormData) {
@@ -48,9 +51,9 @@ export default function ProductReviewForm({ orderId, item }: Props) {
       <form action={formAction} className={"ml-[30] flex-1"}>
         <div className={"mb-2.5"}>
           <Rate
-            prefix={"评分"}
+            prefix={t("shop.rate")}
             suffix={(value) => {
-              return <span className={"text-base text-[#feb94f]"}>{options[value]}</span>;
+              return <span className={"text-base text-[#feb94f]"}>{t(options[value])}</span>;
             }}
             disabled={disabled}
             name={"rating"}
@@ -63,10 +66,7 @@ export default function ProductReviewForm({ orderId, item }: Props) {
             name={"content"}
             disabled={disabled}
             value={item?.content ?? undefined}
-            placeholder={
-              "外形如何？品质如何？写写你的感受分享给网友吧！\n" +
-              "为保障您的个人隐私，请将带有个人信息的数据打码上传，否则可能会影响您的评价展示呦~"
-            }
+            placeholder={t("shop.reviewPlaceholder") + "\n" + t("shop.privacyReview")}
             className={"!text-sm"}
           />
           <div className={"mt-3.5 flex justify-end gap-x-[30]"}>
@@ -76,7 +76,7 @@ export default function ProductReviewForm({ orderId, item }: Props) {
               disabled={disabled}
               checked={item?.isAnonymous}
             >
-              匿名评价
+              {t("shop.anonymousReview")}
             </Checkbox>
             <Button
               outlined
@@ -85,10 +85,10 @@ export default function ProductReviewForm({ orderId, item }: Props) {
               loading={isPending}
               disabled={disabled}
               className={
-                "!w-[100] !border-[var(--color-border)] !text-[#757575] hover:!border-[var(--color-primary)] hover:!text-[#fff]"
+                "!w-[100] !border-[var(--color-border)] !text-[var(--color-text-muted)] hover:!border-[var(--color-primary)] hover:!text-[#fff]"
               }
             >
-              发表评价
+              {t("shop.submitReview")}
             </Button>
           </div>
         </div>
@@ -100,22 +100,22 @@ export default function ProductReviewForm({ orderId, item }: Props) {
 function ProductInfo({ item }: Pick<Props, "item">) {
   return (
     <div>
-      <Image
+      <ProductImage
         src={item.pictureUrl}
-        alt={""}
+        alt={item.name}
         width={120}
         height={120}
-        className={"border-primary h-[120] w-[120] border-1 object-scale-down"}
+        className={"border-primary size-[120px] border-1 object-contain"}
       />
       <h4 className={"mt-2.5 w-[120] text-center"}>{item.name}</h4>
     </div>
   );
 }
 
-const options: Record<number, string> = {
-  1: "失望",
-  2: "一般",
-  3: "满意",
-  4: "喜欢",
-  5: "超爱",
+const options: Record<number, ShopKey> = {
+  1: "shop.rating1" as const,
+  2: "shop.rating2" as const,
+  3: "shop.rating3" as const,
+  4: "shop.rating4" as const,
+  5: "shop.rating5" as const,
 };

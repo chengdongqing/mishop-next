@@ -1,5 +1,9 @@
 "use client";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import AdminSelect from "@/components/admin/admin-select";
+import AdminModal from "@/components/admin/admin-modal";
+import { Button as AntdButton } from "antd";
+import { useAdminT } from "@/i18n/admin/client";
+import { useState, useTransition } from "react";
 import Button, { ButtonLink } from "@/components/ui/button";
 import { UserPlusIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
@@ -10,6 +14,7 @@ export default function CreateAdminForm({
 }: {
   roles: { id: number; name: string; grants: Record<string, boolean> }[];
 }) {
+  const t = useAdminT();
   const router = useRouter(),
     [open, setOpen] = useState(false),
     [mode, setMode] = useState<"choice" | "create" | "existing">("choice"),
@@ -23,17 +28,6 @@ export default function CreateAdminForm({
     [reason, setReason] = useState(""),
     [error, setError] = useState(""),
     [pending, start] = useTransition();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    if (!open || !dialog.current) return;
-    const node = dialog.current;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    node.showModal();
-    return () => {
-      if (node.open) node.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, [open]);
   function close() {
     setOpen(false);
     setMode("choice");
@@ -54,7 +48,7 @@ export default function CreateAdminForm({
         setResults(await findAdminCandidates(query));
         setSearched(true);
       } catch {
-        setError("搜索失败，请稍后重试");
+        setError(t("system.createAdmin.searchFailed"));
       }
     });
   }
@@ -78,7 +72,7 @@ export default function CreateAdminForm({
         close();
         router.refresh();
       } catch {
-        setError("新增结果未确认，请刷新核对");
+        setError(t("system.createAdmin.createUnknown"));
       }
     });
   }
@@ -86,242 +80,230 @@ export default function CreateAdminForm({
   return (
     <div>
       <Button type="button" className="w-auto px-4" onClick={() => setOpen(true)}>
-        ＋ 新增管理员
+        ＋ {t("system.createAdmin.title")}
       </Button>
-      {open && (
-        <dialog
-          ref={dialog}
-          aria-label="新增管理员"
-          onCancel={(event) => {
-            event.preventDefault();
-            if (!pending) close();
-          }}
-          className="fixed inset-0 m-auto w-[500px] max-h-[85vh] overflow-auto rounded-xl bg-white p-6 shadow-xl backdrop:bg-black/40"
-        >
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold">
-              {mode === "choice"
-                ? "新增管理员"
-                : mode === "create"
-                  ? "创建新管理员账号"
-                  : "从已有用户授权"}
-            </h2>
+      <AdminModal
+        open={open}
+        title={
+          mode === "choice"
+            ? t("system.createAdmin.title")
+            : mode === "create"
+              ? t("system.createAdmin.newAccount")
+              : t("system.createAdmin.existing")
+        }
+        footer={null}
+        width={500}
+        confirmLoading={pending}
+        maskClosable={false}
+        onCancel={close}
+      >
+        {mode === "choice" ? (
+          <div className="space-y-3 mt-5">
             <button
               type="button"
-              className="cursor-pointer text-neutral-500"
-              disabled={pending}
-              onClick={close}
+              onClick={() => {
+                setMode("create");
+                setError("");
+              }}
+              className="cursor-pointer flex w-full gap-4 items-center rounded-xl border border-neutral-200 p-4 text-left hover:border-orange-400 hover:bg-orange-50/30"
             >
-              关闭
+              <UserPlusIcon className="size-7 text-orange-600 shrink-0" />
+              <span>
+                <span className="font-semibold block">{t("system.createAdmin.create")}</span>
+                <span className="text-sm text-neutral-500 block mt-1">
+                  {t("system.createAdmin.createNote")}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("existing");
+                setError("");
+              }}
+              className="cursor-pointer flex w-full gap-4 items-center rounded-xl border border-neutral-200 p-4 text-left hover:border-orange-400 hover:bg-orange-50/30"
+            >
+              <UsersIcon className="size-7 text-orange-600 shrink-0" />
+              <span>
+                <span className="font-semibold block">{t("system.createAdmin.existing")}</span>
+                <span className="text-sm text-neutral-500 block mt-1">
+                  {t("system.createAdmin.existingNote")}
+                </span>
+              </span>
             </button>
           </div>
-          {mode === "choice" ? (
-            <div className="space-y-3 mt-5">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("create");
-                  setError("");
-                }}
-                className="cursor-pointer flex w-full gap-4 items-center rounded-xl border border-neutral-200 p-4 text-left hover:border-orange-400 hover:bg-orange-50/30"
+        ) : mode === "existing" ? (
+          <div className="space-y-4 mt-4">
+            <p className="text-sm text-neutral-500">{t("system.createAdmin.searchNote")}</p>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search();
+              }}
+            >
+              <input
+                className="flex-1 min-w-0 rounded-lg border border-neutral-300 p-2.5"
+                aria-label={t("system.createAdmin.searchExisting")}
+                placeholder={t("system.createAdmin.searchPlaceholder")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <AntdButton
+                htmlType="submit"
+                type="primary"
+                loading={pending}
+                disabled={!query.trim()}
+                className="w-auto px-4"
               >
-                <UserPlusIcon className="size-7 text-orange-600 shrink-0" />
-                <span>
-                  <span className="font-semibold block">创建新账号</span>
-                  <span className="text-sm text-neutral-500 block mt-1">
-                    设置手机号、初始密码和岗位，直接创建管理员。
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("existing");
-                  setError("");
-                }}
-                className="cursor-pointer flex w-full gap-4 items-center rounded-xl border border-neutral-200 p-4 text-left hover:border-orange-400 hover:bg-orange-50/30"
-              >
-                <UsersIcon className="size-7 text-orange-600 shrink-0" />
-                <span>
-                  <span className="font-semibold block">从已有用户授权</span>
-                  <span className="text-sm text-neutral-500 block mt-1">
-                    搜索已注册账号，选择并配置后台权限。
-                  </span>
-                </span>
-              </button>
-            </div>
-          ) : mode === "existing" ? (
-            <div className="space-y-4 mt-4">
-              <p className="text-sm text-neutral-500">
-                搜索启用的商城普通账号，选择后进入权限配置。
-              </p>
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  search();
-                }}
-              >
-                <input
-                  className="flex-1 min-w-0 rounded-lg border border-neutral-300 p-2.5"
-                  aria-label="搜索已有用户"
-                  placeholder="客户昵称或手机号"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <Button
-                  type="submit"
-                  loading={pending}
-                  disabled={!query.trim()}
-                  className="w-auto px-4"
-                >
-                  搜索
-                </Button>
-              </form>
-              {searched && (
-                <div className="divide-y divide-neutral-100 border rounded-lg border-neutral-200">
-                  {!results.length && (
-                    <p className="text-sm text-neutral-500 p-3">没有符合条件的普通账号。</p>
-                  )}
-                  {results.map((r) => (
-                    <div className="flex justify-between items-center gap-3 p-3" key={r.id}>
-                      <div>
-                        <p className="font-medium">{r.name}</p>
-                        <p className="text-xs text-neutral-500">
-                          {r.phone} · #{r.id}
-                        </p>
-                      </div>
-                      <ButtonLink
-                        href={`/admin/system/admins/${r.id}`}
-                        outlined
-                        size="small"
-                        className="w-auto px-3"
-                      >
-                        设置权限
-                      </ButtonLink>
+                {t("common.search")}
+              </AntdButton>
+            </form>
+            {searched && (
+              <div className="divide-y divide-neutral-100 border rounded-lg border-neutral-200">
+                {!results.length && (
+                  <p className="text-sm text-neutral-500 p-3">
+                    {t("system.createAdmin.noAccounts")}
+                  </p>
+                )}
+                {results.map((r) => (
+                  <div className="flex justify-between items-center gap-3 p-3" key={r.id}>
+                    <div>
+                      <p className="font-medium">{r.name}</p>
+                      <p className="text-xs text-neutral-500">
+                        {r.phone} · #{r.id}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <ButtonLink
+                      href={`/admin/system/admins/${r.id}`}
+                      outlined
+                      size="small"
+                      className="w-auto px-3"
+                    >
+                      {t("system.createAdmin.setPermission")}
+                    </ButtonLink>
+                  </div>
+                ))}
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-red-700">
+                {error}
+              </p>
+            )}
+            <AntdButton
+              htmlType="button"
+              className="w-auto px-4"
+              disabled={pending}
+              onClick={() => {
+                setMode("choice");
+                setError("");
+              }}
+            >
+              {t("system.createAdmin.backChoice")}
+            </AntdButton>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-neutral-500 my-3">{t("system.createAdmin.loginNote")}</p>
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                save();
+              }}
+            >
+              <label className="block text-sm">
+                {t("system.createAdmin.name")}
+                <input
+                  className={input}
+                  value={name}
+                  required
+                  maxLength={80}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <label className="block text-sm">
+                {t("system.createAdmin.phone")}
+                <input
+                  className={input}
+                  value={phone}
+                  required
+                  inputMode="numeric"
+                  maxLength={11}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+              <label className="block text-sm">
+                {t("system.createAdmin.password")}
+                <input
+                  className={input}
+                  type="password"
+                  value={password}
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  maxLength={20}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+              <label className="block text-sm">
+                {t("system.createAdmin.role")}
+                <AdminSelect
+                  className="mt-1 w-full"
+                  label={t("system.createAdmin.role")}
+                  value={role}
+                  required
+                  disabled={pending}
+                  onChange={setRole}
+                  placeholder={
+                    roles.length
+                      ? t("system.createAdmin.chooseRole")
+                      : t("system.createAdmin.createRoleFirst")
+                  }
+                  options={roles.map((p) => ({ value: String(p.id), label: p.name }))}
+                />
+              </label>
+              <label className="block text-sm">
+                {t("system.createAdmin.note")}
+                <textarea
+                  className={input}
+                  value={reason}
+                  maxLength={240}
+                  rows={2}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
               {error && (
                 <p role="alert" className="text-sm text-red-700">
                   {error}
                 </p>
               )}
-              <Button
-                type="button"
-                outlined
-                gray
-                className="w-auto px-4"
-                disabled={pending}
-                onClick={() => {
-                  setMode("choice");
-                  setError("");
-                }}
-              >
-                返回选择
-              </Button>
-            </div>
-          ) : (
-            <>
-              <p className="text-sm text-neutral-500 my-3">
-                新账号使用手机号和密码登录，再根据岗位进入相应后台模块。后续可调整权限。
-              </p>
-              <form
-                className="space-y-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  save();
-                }}
-              >
-                <label className="block text-sm">
-                  管理员名称
-                  <input
-                    className={input}
-                    value={name}
-                    required
-                    maxLength={80}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </label>
-                <label className="block text-sm">
-                  登录手机号
-                  <input
-                    className={input}
-                    value={phone}
-                    required
-                    inputMode="numeric"
-                    maxLength={11}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </label>
-                <label className="block text-sm">
-                  初始密码
-                  <input
-                    className={input}
-                    type="password"
-                    value={password}
-                    autoComplete="new-password"
-                    required
-                    minLength={6}
-                    maxLength={20}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </label>
-                <label className="block text-sm">
-                  初始角色
-                  <select
-                    className={input}
-                    value={role}
-                    required
-                    onChange={(e) => setRole(e.target.value)}
-                  >
-                    <option value="">{roles.length ? "选择角色" : "请先到角色管理创建角色"}</option>
-                    {roles.map((p) => (
-                      <option value={p.id} key={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm">
-                  授权备注（选填）
-                  <textarea
-                    className={input}
-                    value={reason}
-                    maxLength={240}
-                    rows={2}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                </label>
-                {error && (
-                  <p role="alert" className="text-sm text-red-700">
-                    {error}
-                  </p>
-                )}
-                <div className="flex justify-end gap-3 mt-4">
-                  <Button
-                    type="button"
-                    outlined
-                    gray
-                    className="w-auto px-5"
-                    disabled={pending}
-                    onClick={() => {
-                      setMode("choice");
-                      setError("");
-                    }}
-                  >
-                    返回选择
-                  </Button>
-                  <Button type="submit" className="w-auto px-5" loading={pending}>
-                    确认新增
-                  </Button>
-                </div>
-              </form>
-            </>
-          )}
-        </dialog>
-      )}
+              <div className="flex justify-end gap-3 mt-4">
+                <AntdButton
+                  htmlType="button"
+                  className="w-auto px-5"
+                  disabled={pending}
+                  onClick={() => {
+                    setMode("choice");
+                    setError("");
+                  }}
+                >
+                  {t("system.createAdmin.backChoice")}
+                </AntdButton>
+                <AntdButton
+                  htmlType="submit"
+                  type="primary"
+                  className="w-auto px-5"
+                  loading={pending}
+                >
+                  {t("system.createAdmin.confirmCreate")}
+                </AntdButton>
+              </div>
+            </form>
+          </>
+        )}
+      </AdminModal>
     </div>
   );
 }

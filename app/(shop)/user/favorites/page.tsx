@@ -1,77 +1,81 @@
+import { shopPrice } from "@/i18n/shop/messages";
+import { getLocale } from "next-intl/server";
+import { getShopT } from "@/i18n/shop/server";
 import Button, { ButtonLink } from "@/components/ui/button";
 import UserLayout, { Empty } from "@/components/ui/user-layout";
 import { favoriteProducts } from "@/lib/schema";
-import { createProductUrl, formatAmount } from "@/lib/utils";
+import { createProductUrl } from "@/lib/utils";
 import { deleteFavoriteProduct, findFavoriteProducts } from "@/services/favorite-products";
 
 import { Metadata } from "next";
 import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
 
-const title = "喜欢的商品";
-
-export const metadata: Metadata = {
-  title,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getShopT())("shopHome.favorites") };
+}
 
 export default async function FavoriteProductsPage() {
+  const title = (await getShopT())("shopHome.favorites");
+  const t = await getShopT();
   const products = await findFavoriteProducts();
 
   return (
     <UserLayout label={title} title={title}>
       {products.length ? (
-        <div className={"grid grid-cols-3"}>
+        <div className={"grid grid-cols-3 gap-3"}>
           {products.map((product) => (
             <ProductItem key={product.id} product={product} />
           ))}
         </div>
       ) : (
-        <Empty>您暂未收藏任何商品。</Empty>
+        <Empty>{t("shopHome.emptyFavorites")}</Empty>
       )}
     </UserLayout>
   );
 }
 
-function ProductItem({ product }: { product: typeof favoriteProducts.$inferSelect }) {
+async function ProductItem({ product }: { product: typeof favoriteProducts.$inferSelect }) {
+  const t = await getShopT();
   const productUrl = createProductUrl({
     id: product.productId,
     slug: product.productSlug,
   });
 
   return (
-    <div className={"border-primary group border-b-1 pt-[40] pb-5 text-center"}>
+    <div className={"shop-card group min-w-0 p-4 text-start"}>
       <Link className={"cursor-pointer"} href={productUrl} target={"_blank"}>
         <ProductImage
           src={product.pictureUrl}
           alt={product.productName}
           width={200}
           height={200}
-          className={"inline-block h-[200] w-[200] object-scale-down"}
+          className={
+            "mx-auto block aspect-square w-full max-w-[200px] rounded-lg bg-white object-contain"
+          }
         />
-        <h4 className={"hover:text-primary mt-2.5 text-ellipsis"}>
+        <h4 className={"hover:text-primary mt-3 line-clamp-2 font-medium"}>
           {product.productName} {product.skuName}
         </h4>
       </Link>
-      <span className={"text-primary mt-1"}>{formatAmount(product.price)}元</span>
-      <div
-        className={
-          "mt-[36] flex justify-center gap-x-[14] opacity-0 duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
-        }
-      >
+      <span className={"text-primary shop-price mt-1"}>
+        {shopPrice(await getLocale(), product.price)}
+      </span>
+      <div className={"mt-5 flex flex-wrap gap-2"}>
         <Button
           outlined
           gray
           size="small"
-          className="w-[110px]"
+          className="min-w-24 flex-1"
           onClick={async () => {
             "use server";
             await deleteFavoriteProduct(product.productId);
           }}
         >
-          删除
+          {t("shopHome.delete")}
         </Button>
-        <ButtonLink href={productUrl} target={"_blank"} size="small" className="w-[110px]">
-          查看详情
+        <ButtonLink href={productUrl} target={"_blank"} size="small" className="min-w-24 flex-1">
+          {t("shopHome.viewDetails")}
         </ButtonLink>
       </div>
     </div>

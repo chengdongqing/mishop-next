@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import { useUserInfo } from "@/contexts/user-info-context";
 import useAuthCallback from "@/hooks/useAuthCallback";
@@ -7,6 +8,7 @@ import { XMarkIcon } from "@heroicons/react/16/solid";
 import Link from "next/link";
 
 export default function SigninTips() {
+  const t = useShopT();
   const [visible, toggleVisible] = useToggle(true);
 
   const callback = useAuthCallback();
@@ -17,11 +19,15 @@ export default function SigninTips() {
 
   return (
     <div className={"bg-primary flex h-[50] items-center justify-center"}>
-      <span>为方便您购买，请提前登录</span>
+      <span>{t("shop.signinHint")}</span>
       <Link href={`/auth/signin${callback}`} className={"text-primary ml-[25]"}>
-        立即登录
+        {t("shop.signinNow")}
       </Link>
-      <button aria-label="关闭登录提示" className={"ml-2.5 cursor-pointer"} onClick={toggleVisible}>
+      <button
+        aria-label={t("shop.closeSignin")}
+        className={"ml-2.5 cursor-pointer"}
+        onClick={toggleVisible}
+      >
         <XMarkIcon className={"w-4.5 text-[#b5b5b5]"} />
       </button>
     </div>

@@ -1,0 +1,136 @@
+import { useImageSize } from "@pod/hooks/useImageSize";
+import { ICampaignLayer, ICampaignProductImage } from "@pod/types/campaign";
+import { Size } from "@pod/types/common";
+import { createPerspectiveMatrix3D } from "@pod/utils/geometry";
+import { memo, useMemo } from "react";
+import styles from "./CampaignMockup.module.css";
+
+interface CampaignMockupProps {
+  image: ICampaignProductImage;
+  defaultArtworkId: number;
+  containerSize: Size;
+  idSuffix?: string;
+}
+
+export default function CampaignMockup({
+  image,
+  defaultArtworkId,
+  containerSize,
+  idSuffix,
+}: CampaignMockupProps) {
+  const productImageSize = useImageSize(image?.image_url);
+
+  // 当前缩放比例
+  const zoom = productImageSize
+    ? Math.min(
+        containerSize.width / productImageSize.width,
+        containerSize.height / productImageSize.height,
+      )
+    : 1;
+
+  // 图片小于容器大小时，计算偏移值
+  const offsetX =
+    zoom >= 1 && productImageSize?.width && productImageSize.width > containerSize.width
+      ? (containerSize?.width - productImageSize?.width) / 2
+      : 0;
+  const offsetY =
+    zoom >= 1 && productImageSize?.height && productImageSize.width > containerSize.width
+      ? (containerSize?.height - productImageSize?.height) / 2
+      : 0;
+
+  return image?.layers?.map((layer, index, arr) => (
+    <CampaignLayer
+      key={layer.id}
+      layer={layer}
+      zIndex={arr.length - index}
+      zoom={zoom}
+      offsetX={offsetX}
+      offsetY={offsetY}
+      defaultArtworkId={defaultArtworkId}
+      idSuffix={idSuffix}
+    />
+  ));
+}
+
+interface CampaignLayerProps {
+  layer: ICampaignLayer;
+  zIndex: number;
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+  defaultArtworkId?: number;
+  idSuffix?: string;
+}
+
+const CampaignLayer = memo(
+  ({ layer, zIndex, zoom, offsetX, offsetY, defaultArtworkId, idSuffix }: CampaignLayerProps) => {
+    const { rect } = layer;
+
+    // 遮罩位置
+    const maskPosition =
+      layer.mask_enabled &&
+      layer.mask_position?.left !== undefined &&
+      layer.mask_position?.top !== undefined
+        ? `${layer.mask_position.left * zoom}px ${layer.mask_position.top * zoom}px`
+        : undefined;
+    // 遮罩大小
+    const maskSize =
+      layer.mask_enabled &&
+      layer.mask_position?.width !== undefined &&
+      layer.mask_position?.height !== undefined
+        ? `${layer.mask_position.width * zoom}px ${layer.mask_position.height * zoom}px`
+        : undefined;
+
+    // 透视3D矩阵
+    const matrix3d = useMemo(() => {
+      if (!layer.perspective_enabled || !layer.perspective_transform) {
+        return "";
+      }
+      return createPerspectiveMatrix3D(
+        rect.width * zoom,
+        rect.height * zoom,
+        layer.perspective_transform,
+        zoom,
+      );
+    }, [layer.perspective_enabled, layer.perspective_transform, rect.width, rect.height, zoom]);
+
+    const width = rect.width * zoom,
+      height = rect.height * zoom;
+
+    return (
+      <div
+        className={styles.CampaignLayer}
+        style={{
+          width,
+          height,
+          left: rect.left * zoom + offsetX,
+          top: rect.top * zoom + offsetY,
+          transform: `rotate(${rect.angle}deg) ${matrix3d}`,
+          opacity: layer.opacity,
+          maskPosition,
+          maskSize,
+          zIndex,
+        }}
+      >
+        {layer.type === "print" ? (
+          /* 打印区域 */
+          <svg width={width} height={height}>
+            <use
+              // 1.大多旧数据没有artwork_id字段，默认就用传入的artworkId
+              // 2.一般有后缀的是用于图片重新定位，只需要主artwork加后缀就行了
+              href={`#artwork_${layer.artwork_id || defaultArtworkId}${!layer.artwork_id || layer.artwork_id === defaultArtworkId ? idSuffix || "" : ""}`}
+            />
+          </svg>
+        ) : (
+          /* 普通图片 */
+          <img
+            src={layer.url}
+            alt={layer.title}
+            style={{ width: "100%", height: "100%", backgroundColor: "unset" }}
+          />
+        )}
+      </div>
+    );
+  },
+);
+CampaignLayer.displayName = "CampaignLayer";

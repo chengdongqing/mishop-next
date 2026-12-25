@@ -1,4 +1,5 @@
 "use client";
+import { useAdminT } from "@/i18n/admin/client";
 import { ButtonLink } from "@/components/ui/button";
 import CreateAdminForm from "./create-admin";
 import { AdministratorFilters, AdministratorPagination } from "./controls";
@@ -26,41 +27,43 @@ export default function AdministratorManager({
   size: number;
   view: AdministratorSearch;
 }) {
+  const t = useAdminT();
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="border-b border-neutral-200 p-5 space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold">后台管理员 · {total}</h2>
+            <h2 className="text-lg font-semibold">{t("system.adminCount", { n: total })}</h2>
             <CreateAdminForm roles={roles} />
           </div>
           <AdministratorFilters view={view} />
         </div>
         {!rows.length && (
-          <p className="py-10 text-center text-neutral-500 text-sm">没有符合条件的管理员</p>
+          <p className="py-10 text-center text-neutral-500 text-sm">{t("system.emptyAdmins")}</p>
         )}
         {rows.map((row) => (
           <div key={row.id} className="border-b border-neutral-100 p-5 last:border-0">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="font-medium">
-                  {row.name || "未设置昵称"}
+                  {row.name || t("system.unnamed")}
                   {!row.canManageAdministrators && (
                     <span className="ml-2 text-xs font-normal text-neutral-500">
-                      {row.roleNames.join(" · ") || "自定义岗位"}
+                      {row.roleNames.join(" · ") || t("header.customRole")}
                     </span>
                   )}{" "}
                   {actorId === row.id && (
-                    <span className="text-xs text-neutral-500">（当前账号）</span>
+                    <span className="text-xs text-neutral-500">{t("system.current")}</span>
                   )}
                 </p>
                 <p className="text-xs text-neutral-500">
-                  {row.phone} · #{row.id} · {row.enabled ? "已启用" : "已禁用"}
+                  {row.phone} · #{row.id} ·{" "}
+                  {row.enabled ? t("system.enabled") : t("system.disabled")}
                 </p>
               </div>
               {row.canManageAdministrators ? (
                 <span className="rounded bg-orange-50 px-3 py-1 text-xs font-medium text-orange-800">
-                  系统所有者 · 受保护
+                  {t("system.owner")}
                 </span>
               ) : (
                 <div className="flex gap-2">
@@ -70,7 +73,7 @@ export default function AdministratorManager({
                     className="w-auto px-3"
                     href={`/admin/system/admins/${row.id}`}
                   >
-                    编辑权限
+                    {t("system.editPermission")}
                   </ButtonLink>
                   <ButtonLink
                     outlined
@@ -79,7 +82,7 @@ export default function AdministratorManager({
                     className="w-auto px-3"
                     href={`/admin/system/admins/${row.id}?mode=remove`}
                   >
-                    移除管理员
+                    {t("system.removeAdmin")}
                   </ButtonLink>
                 </div>
               )}
@@ -90,19 +93,19 @@ export default function AdministratorManager({
                 .map((p) => (
                   <span
                     key={p.key}
-                    aria-label={p.label}
+                    aria-label={t(`permission.${p.key}`)}
                     className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-700"
                   >
-                    {p.label}
+                    {t(`permission.${p.key}`)}
                   </span>
                 ))}
               {row.canManageAdministrators && (
                 <span className="rounded bg-orange-50 px-2 py-1 text-xs text-orange-800">
-                  管理员权限管理
+                  {t("system.managePermission")}
                 </span>
               )}
               {!row.canManageAdministrators && !permissions.some((p) => row[p.key]) && (
-                <span className="text-xs text-neutral-500">未配置业务权限</span>
+                <span className="text-xs text-neutral-500">{t("system.noneConfigured")}</span>
               )}
             </div>
           </div>

@@ -18,7 +18,11 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("购物车读写隔离、访客同步�
       "CREATE TEMPORARY TABLE product_skus(id INT PRIMARY KEY, product_id INT, name VARCHAR(50), picture_url VARCHAR(50), price DECIMAL(10,2), stocks INT, limits INT)",
     );
     await pool.query(
-      "CREATE TEMPORARY TABLE cart_items(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, product_id INT, sku_id INT, quantity INT, checked BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id,sku_id)) ENGINE=InnoDB",
+      "CREATE TEMPORARY TABLE cart_items(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, product_id INT, sku_id INT, " +
+        "line_key VARCHAR(64) NOT NULL DEFAULT '', customization JSON NULL, " +
+        "quantity INT, checked BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id,sku_id" +
+        ",line_key" +
+        ")) ENGINE=InnoDB",
     );
     await pool.query("INSERT INTO users VALUES (1),(2)");
     await pool.query("INSERT INTO products VALUES (1,'手机','phone',1),(2,'耳机',NULL,1)");

@@ -1,3 +1,4 @@
+import { getShopT } from "@/i18n/shop/server";
 import RecommendProducts from "@/components/ui/recommend-products";
 import Space from "@/components/ui/space";
 import Image from "next/image";
@@ -9,6 +10,7 @@ export default async function AddToCartSuccessPage({
 }: {
   params: Promise<{ name: string }>;
 }) {
+  const t = await getShopT();
   const { name } = await params;
 
   return (
@@ -27,7 +29,7 @@ export default async function AddToCartSuccessPage({
               height={64}
             />
             <div className={"ml-4"}>
-              <div className={"text-[24px] text-[rgb(66,66,66)]"}>已成功加入购物车！</div>
+              <div className={"text-[24px] text-[rgb(66,66,66)]"}>{t("shop.addSuccess")}</div>
               <div className={"text-sm text-[rgba(117,117,117)]"}>
                 {decodeCartProductName(name)}
               </div>
@@ -36,7 +38,7 @@ export default async function AddToCartSuccessPage({
           <Actions />
         </div>
 
-        <RecommendProducts title={"买购物车中商品的人还买了"} type={"grid"} />
+        <RecommendProducts title={t("shop.alsoBought")} type={"grid"} />
       </div>
     </div>
   );

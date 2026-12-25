@@ -1,3 +1,4 @@
+import { assertLineSchema } from "@/modules/cart/schema-readiness";
 import { OrderStatus } from "@/enums/order";
 import { getDatabase } from "@/infrastructure/database";
 import { orders, orderItems, orderEvents, orderFulfillmentEvents, users } from "@/lib/schema";
@@ -5,6 +6,11 @@ import { and, asc, count, desc, eq, exists, inArray, or, sql } from "drizzle-orm
 import { forbidden } from "next/navigation";
 import { requireCatalogReader } from "./catalog";
 import { maskPhone } from "@/lib/utils";
+import { localPaymentSimulationEnabled } from "@/modules/payments/simulation";
+import { paymentSchemaPresent } from "@/modules/payments/repository";
+import { paymentAttempts, paymentRefunds } from "@/modules/payments/schema";
+import { fromMinor } from "@/modules/payments/protocol";
+import { orderRecipient } from "./order-recipient";
 
 export function mayProcessOrder(
   grant: { canPack: boolean; canShip: boolean; canClose: boolean },
@@ -38,6 +44,7 @@ export async function readAdminOrders(
   const reader = await requireCatalogReader(callback);
   if (!reader.canReadOrders) forbidden();
   const db = getDatabase();
+  await assertLineSchema(db, "order_items");
   const keyword = search.keyword.trim().slice(0, 100);
   const match = keyword
     ? or(
@@ -88,6 +95,7 @@ export async function readAdminOrders(
       status: orders.status,
       paymentMethod: orders.paymentMethod,
       paymentTime: orders.paymentTime,
+      simulatedPayment: sql<boolean>`COALESCE(${orders.paymentOrderNumber} LIKE 'SIMULATED-%', FALSE)`,
       createdAt: orders.createdAt,
     })
     .from(orders)
@@ -132,6 +140,7 @@ export async function readAdminOrders(
       : undefined;
   return {
     total,
+    simulationAllowed: localPaymentSimulationEnabled(),
     operations: {
       canPack: reader.canFulfillOrders,
       canShip: reader.canShipOrders,
@@ -143,7 +152,7 @@ export async function readAdminOrders(
       ? {
           id: selected.id,
           name: selected.name || "未设置昵称",
-          phone: selected.phone?.length >= 7 ? maskPhone(selected.phone) : "—",
+          phone: selected.phone && selected.phone.length >= 7 ? maskPhone(selected.phone) : "—",
         }
       : undefined,
     current,
@@ -157,6 +166,7 @@ export async function readAdminOrder(id: number) {
   const reader = await requireCatalogReader("/admin/orders/" + id);
   if (!reader.canReadOrders) forbidden();
   const db = getDatabase();
+  await assertLineSchema(db, "order_items");
   const [row] = await db
     .select({
       id: orders.id,
@@ -171,10 +181,13 @@ export async function readAdminOrder(id: number) {
       status: orders.status,
       paymentMethod: orders.paymentMethod,
       paymentTime: orders.paymentTime,
+      simulatedPayment: sql<boolean>`COALESCE(${orders.paymentOrderNumber} LIKE 'SIMULATED-%', FALSE)`,
       createdAt: orders.createdAt,
       expressCompany: orders.expressCompany,
       expressNumber: orders.expressNumber,
+      recipientName: orders.recipientName,
       recipientPhone: orders.recipientPhone,
+      recipientAddress: orders.recipientAddress,
     })
     .from(orders)
     .leftJoin(users, eq(users.id, orders.userId))
@@ -192,16 +205,61 @@ export async function readAdminOrder(id: number) {
     .from(orderFulfillmentEvents)
     .where(eq(orderFulfillmentEvents.orderId, id))
     .orderBy(desc(orderFulfillmentEvents.id));
+  const entitledPayment = reader.canReviewReturns;
+  let paymentLedger: {
+    state: string;
+    provider: string;
+    merchantTradeNo: string;
+    providerTransactionId: string | null;
+    amount: string;
+    currency: string;
+    paidAt: Date | null;
+    refundState: string | null;
+    refundReference: string | null;
+  } | null = null;
+  if (entitledPayment && (await paymentSchemaPresent(db))) {
+    const [attempt] = await db
+      .select({
+        state: paymentAttempts.state,
+        provider: paymentAttempts.provider,
+        merchantTradeNo: paymentAttempts.merchantTradeNo,
+        providerTransactionId: paymentAttempts.providerTransactionId,
+        amountMinor: paymentAttempts.amountMinor,
+        currency: paymentAttempts.currency,
+        paidAt: paymentAttempts.paidAt,
+      })
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.orderId, id))
+      .orderBy(desc(paymentAttempts.id))
+      .limit(1);
+    const [refund] = await db
+      .select({ state: paymentRefunds.state, reference: paymentRefunds.merchantRefundNo })
+      .from(paymentRefunds)
+      .where(eq(paymentRefunds.orderId, id))
+      .limit(1);
+    if (attempt)
+      paymentLedger = {
+        ...attempt,
+        amount: fromMinor(attempt.amountMinor),
+        refundState: refund?.state ?? null,
+        refundReference: refund?.reference ?? null,
+      };
+  }
+  const { recipientName, recipientPhone, recipientAddress, ...detail } = row;
   return {
-    ...row,
+    ...detail,
+    simulationAllowed: localPaymentSimulationEnabled(),
+    entitledPayment,
+    paymentLedger,
+    ...orderRecipient({ recipientName, recipientPhone, recipientAddress }, reader),
     operations: {
       canPack: reader.canFulfillOrders,
       canShip: reader.canShipOrders,
       canClose: reader.canCloseOrders,
     },
     canAccessReturns: reader.canReviewReturns || reader.canReceiveReturns,
+    canReviewReturns: reader.canReviewReturns,
     audit,
-    recipientPhone: row.recipientPhone?.length >= 7 ? maskPhone(row.recipientPhone) : "—",
     items,
     events,
   };

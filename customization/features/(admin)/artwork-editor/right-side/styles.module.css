@@ -1,0 +1,62 @@
+.RightBar {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 25vw;
+  height: 100%;
+  background-color: var(--editor-subtle);
+  color: var(--editor-text);
+  box-shadow: -1px 0 0 var(--editor-border);
+  transition: 0.2s;
+  z-index: 901;
+
+  .wrapper {
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+}
+
+.stickyBar {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  height: 35px;
+  line-height: 35px;
+  padding: 0 10px;
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+  transform-origin: left bottom;
+  transform: rotate(-90deg);
+  background-color: var(--editor-surface);
+  color: var(--editor-action);
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.remark {
+  color: var(--editor-muted);
+  font-size: 12px;
+  font-style: italic;
+  margin: 16px 0;
+}
+
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:global([dir="rtl"]) .RightBar {
+  box-shadow: 1px 0 0 var(--editor-border);
+}
+:global([dir="rtl"]) .stickyBar {
+  transform-origin: right bottom;
+  transform: rotate(90deg);
+}

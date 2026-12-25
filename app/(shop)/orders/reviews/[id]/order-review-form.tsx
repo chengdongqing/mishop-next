@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export default function OrderReviewForm({ id, orderReview }: Props) {
+  const t = useShopT();
   const disabled = !!orderReview;
 
   function handleSubmit(_: Result<void> | undefined, formData: FormData) {
@@ -47,7 +49,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
       <div>
         <FormItem>
           <Rate
-            prefix={"物流包装"}
+            prefix={t("shop.packaging")}
             disabled={disabled}
             name={"packagingRating"}
             value={orderReview?.packagingRating}
@@ -55,7 +57,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
         </FormItem>
         <FormItem>
           <Rate
-            prefix={"物流速度"}
+            prefix={t("shop.speed")}
             disabled={disabled}
             name={"speedRating"}
             value={orderReview?.speedRating}
@@ -63,7 +65,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
         </FormItem>
         <FormItem>
           <Rate
-            prefix={"客服服务"}
+            prefix={t("shop.customerService")}
             disabled={disabled}
             name={"serviceRating"}
             value={orderReview?.serviceRating}
@@ -76,7 +78,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
           name={"content"}
           disabled={disabled}
           value={orderReview?.content ?? undefined}
-          placeholder={"还有想说的吗？您的意见对我们非常重要"}
+          placeholder={t("shop.commentPlaceholder")}
         />
         <div className={"mt-[28] flex justify-end gap-x-[30]"}>
           <Checkbox
@@ -85,7 +87,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
             disabled={disabled}
             checked={orderReview?.isAnonymous}
           >
-            匿名评价
+            {t("shop.anonymousReview")}
           </Checkbox>
           <Button
             outlined
@@ -94,10 +96,10 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
             loading={isPending}
             disabled={disabled}
             className={
-              "!w-[100] !border-[var(--color-border)] !text-[#757575] hover:!border-[var(--color-primary)] hover:!text-[#fff]"
+              "!w-[100] !border-[var(--color-border)] !text-[var(--color-text-muted)] hover:!border-[var(--color-primary)] hover:!text-[#fff]"
             }
           >
-            发表评价
+            {t("shop.submitReview")}
           </Button>
         </div>
       </div>

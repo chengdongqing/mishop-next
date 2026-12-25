@@ -6,6 +6,8 @@ import { adminReaders, orders, orderEvents, orderFulfillmentEvents } from "@/lib
 import { eq } from "drizzle-orm";
 import { activeAfterSale } from "@/modules/after-sales/service";
 import { Result } from "@/lib/result";
+import { mayProcessSimulationReference } from "@/modules/payments/simulation";
+import { hasCompleteRecipient } from "./order-recipient";
 
 const id = z.number().int().positive().safe();
 const operation = z.discriminatedUnion("action", [
@@ -43,12 +45,22 @@ export async function fulfillOrder(input: unknown): Promise<Result<void>> {
       .for("share");
     if (!grant?.allowed) return Result.fail("没有订单履约权限");
     const [order] = await tx
-      .select({ status: orders.status, paymentTime: orders.paymentTime })
+      .select({
+        status: orders.status,
+        paymentTime: orders.paymentTime,
+        paymentReference: orders.paymentOrderNumber,
+        recipientName: orders.recipientName,
+        recipientPhone: orders.recipientPhone,
+        recipientAddress: orders.recipientAddress,
+      })
       .from(orders)
       .where(eq(orders.id, data.id))
       .for("update");
     if (!order || order.status !== previous) return Result.fail("订单状态已变化，请刷新后重试");
-    if (!order.paymentTime) return Result.fail("未确认付款的订单不能履约");
+    if (!order.paymentTime || !mayProcessSimulationReference(order.paymentReference))
+      return Result.fail("未确认付款的订单不能履约");
+    if (data.action === "ship" && !hasCompleteRecipient(order))
+      return Result.fail("订单收货信息不完整，不能确认发货");
     if (await activeAfterSale(tx, data.id)) return Result.fail("订单售后处理中，暂不能履约");
     const [event] = await tx
       .select({ packingAt: orderEvents.packingAt, shippedAt: orderEvents.shippedAt })

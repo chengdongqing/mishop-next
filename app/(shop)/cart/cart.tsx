@@ -1,4 +1,5 @@
 "use client";
+import { useShopT } from "@/i18n/shop/client";
 
 import Loading from "@/components/ui/loading";
 import MiniHeader from "@/components/layout/mini-header";
@@ -9,15 +10,13 @@ import EmptyCart from "./empty";
 import ProductTable from "./product-table";
 
 export default function Cart() {
+  const t = useShopT();
   const { products, isLoading } = useCart();
   const isEmpty = !products.length;
 
   return (
     <>
-      <MiniHeader
-        title={"我的购物车"}
-        extra={!isEmpty && "温馨提示：产品是否购买成功，以最终下单为准哦，请尽快结算"}
-      />
+      <MiniHeader title={t("shop.cartTitle")} extra={!isEmpty && t("shop.cartHint")} />
       <div className={"bg-primary py-[38]"}>
         <div className={"w-primary"}>
           {isLoading ? <Loading className={"h-[50vh]"} /> : <CartContent isEmpty={isEmpty} />}
@@ -28,6 +27,7 @@ export default function Cart() {
 }
 
 function CartContent({ isEmpty }: { isEmpty: boolean }) {
+  const t = useShopT();
   return (
     <>
       {isEmpty ? (
@@ -42,7 +42,7 @@ function CartContent({ isEmpty }: { isEmpty: boolean }) {
       <RecommendProducts
         type={"grid"}
         size={isEmpty ? 20 : 10}
-        title={isEmpty ? "为您推荐" : "买购物车中商品的人还买了"}
+        title={isEmpty ? t("shop.recommend") : t("shop.alsoBought")}
       />
     </>
   );

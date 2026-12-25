@@ -1,0 +1,13 @@
+.FormItemLabel {
+  flex: 1;
+
+  .label {
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .requiredMask {
+    color: red;
+    margin-left: 4px;
+  }
+}
