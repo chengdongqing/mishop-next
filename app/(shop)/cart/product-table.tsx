@@ -1,3 +1,6 @@
+import { CartFlashClock, CartFlashCountdown } from "./flash-clock";
+import { flashT } from "@/i18n/flash-sale/messages";
+import { useLocale } from "next-intl";
 import { localizeShopError } from "@/i18n/shop/errors";
 import { useShopFormats } from "@/i18n/shop/client";
 import { useShopT } from "@/i18n/shop/client";
@@ -11,28 +14,32 @@ import { createProductUrl } from "@/lib/utils";
 import { CartProduct } from "@/types/product";
 import Decimal from "decimal.js";
 import ProductImage from "@/components/ui/product-image";
+import CustomizationSummary from "@/components/ui/customization-summary";
 import Link from "next/link";
 import { startTransition, useTransition } from "react";
 
 export default function ProductTable() {
-  const { products } = useCart();
+  const { products, refreshQuotes } = useCart();
 
   return (
-    <div className="shop-panel overflow-x-auto">
-      <table className="w-full bg-[var(--color-bg)]">
-        <TableHeader />
-        <tbody>
-          {products.map((product, index) => (
-            <ProductRow key={cartLineIdentity(product)} product={product} first={index === 0} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <CartFlashClock products={products} refresh={refreshQuotes}>
+      <div className="shop-panel overflow-x-auto">
+        <table className="w-full bg-[var(--color-bg)]">
+          <TableHeader />
+          <tbody>
+            {products.map((product, index) => (
+              <ProductRow key={cartLineIdentity(product)} product={product} first={index === 0} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </CartFlashClock>
   );
 }
 
 function TableHeader() {
   const t = useShopT();
+  const locale = useLocale();
   const { products, selectedProducts, setAllChecked } = useCart();
   const allChecked = products.length > 0 && selectedProducts.length === products.length;
   const [isPending, startTransition] = useTransition();
@@ -51,7 +58,7 @@ function TableHeader() {
                   await setAllChecked(checked);
                 } catch (e) {
                   if (e instanceof Error) {
-                    popup.alert(localizeShopError(t, e.message));
+                    popup.alert(localizeShopError(t, e.message, locale));
                   }
                 }
               });
@@ -84,7 +91,9 @@ function TableHeader() {
 function ProductRow({ product, first }: { product: CartProduct; first: boolean }) {
   const { price } = useShopFormats();
   const t = useShopT();
-  const { removeFromCart } = useCart();
+  const locale = useLocale();
+  const { removeFromCart, acceptPrice, isSaving } = useCart();
+  const f = flashT(locale);
 
   const linkUrl = createProductUrl({
     id: product.productId,
@@ -120,23 +129,64 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
           <Link href={linkUrl}>{product.fullName}</Link>
         )}
         {product.customization && (
-          <div className="mt-1 text-xs whitespace-normal text-neutral-600">
-            {product.customization.display.map((entry, index) => (
-              <p key={index}>
-                {entry.label}: {entry.value}
-              </p>
-            ))}
+          <CustomizationSummary
+            display={product.customization.display}
+            feePerUnit={product.customizationFee}
+            quantity={product.quantity}
+            locale={locale}
+            printTestOnly={product.printTestOnly}
+            printTestReason={product.printTestReason}
+          />
+        )}
+        {product.flashReprice && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" role="status">
+            <span className="text-[var(--color-error)]">
+              {f(
+                product.flashReprice.flashItemId == null ? "cartOfferExpired" : "cartOfferChanged",
+              )}
+            </span>
+            <button
+              type="button"
+              disabled={
+                isSaving ||
+                product.enabled === false ||
+                !!product.attributeIssue ||
+                !!product.launchIssue
+              }
+              className="cursor-pointer font-medium text-[var(--action-text)] underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() =>
+                startTransition(async () => {
+                  try {
+                    await acceptPrice(product);
+                  } catch (e) {
+                    if (e instanceof Error) popup.alert(localizeShopError(t, e.message, locale));
+                  }
+                })
+              }
+            >
+              {f("cartAcceptPrice")} · {price(product.flashReprice.price)}
+            </button>
           </div>
         )}
-        {issue && (
-          <p className="mt-1 text-sm text-[var(--color-error)]">{localizeShopError(t, issue)}</p>
+        {issue && !product.flashReprice && (
+          <p className="mt-1 text-sm text-[var(--color-error)]">
+            {localizeShopError(t, issue, locale)}
+          </p>
         )}
       </td>
       <td className={"w-[140] text-center text-base text-[var(--color-text-primary)]"}>
         {price(product.price)}
+        {product.ordinaryPrice &&
+          product.flashItemId &&
+          new Decimal(product.ordinaryPrice).gt(product.price) && (
+            <del className="block text-xs text-[var(--color-text-muted)]">
+              {price(product.ordinaryPrice)}
+            </del>
+          )}
+        <CartFlashCountdown product={product} />
       </td>
       <td className={"w-[150] text-center"}>
-        {product.enabled === false || product.stocks === 0 ? (
+        {product.enabled === false || product.stocks === 0 || product.flashReprice ? (
           product.quantity
         ) : (
           <ProductQuantity product={product} />
@@ -156,6 +206,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
 
 function ProductCheckbox({ product }: { product: CartProduct }) {
   const t = useShopT();
+  const locale = useLocale();
   const { setChecked } = useCart();
 
   return (
@@ -168,7 +219,7 @@ function ProductCheckbox({ product }: { product: CartProduct }) {
             await setChecked(product, checked);
           } catch (e) {
             if (e instanceof Error) {
-              popup.alert(localizeShopError(t, e.message));
+              popup.alert(localizeShopError(t, e.message, locale));
             }
           }
         });
@@ -179,6 +230,7 @@ function ProductCheckbox({ product }: { product: CartProduct }) {
 
 function ProductQuantity({ product }: { product: CartProduct }) {
   const t = useShopT();
+  const locale = useLocale();
   const { modifyCount, removeFromCart } = useCart();
 
   return (
@@ -192,7 +244,7 @@ function ProductQuantity({ product }: { product: CartProduct }) {
               await modifyCount(product, quantity);
             } catch (e) {
               if (e instanceof Error) {
-                popup.alert(localizeShopError(t, e.message));
+                popup.alert(localizeShopError(t, e.message, locale));
               }
             }
           } else {

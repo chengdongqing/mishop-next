@@ -1,7 +1,7 @@
 import "server-only";
 import { getDatabase } from "@/infrastructure/database";
 import type { RowDataPacket } from "mysql2/promise";
-import { readPublishedNativeRecord } from "./public-product";
+import { readPublishedNativeRecord, readPublishedNativeSku } from "./public-product";
 import { verifyRichNativePreview, restrictRichNativePreview } from "./native-preview-rich";
 export function previewId(value: string) {
   if (!/^\d{1,16}$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) <= 0)
@@ -14,7 +14,11 @@ export async function loadVerifiedRichNativePreview(
   skuId?: number,
 ) {
   const record = await readPublishedNativeRecord(productId);
-  if (!record?.current || record.publishedRevision !== revision || record.revision !== revision)
+  if (
+    !record?.current ||
+    record.publishedRevision !== revision ||
+    (skuId !== undefined && !(await readPublishedNativeSku(record, skuId)))
+  )
     throw Error("preview stale or disabled");
   const snapshot = verifyRichNativePreview(record.preview);
   if (

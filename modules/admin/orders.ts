@@ -1,3 +1,4 @@
+import { hasNativeLocalTest } from "@/modules/customization/native-local-test";
 import { assertLineSchema } from "@/modules/cart/schema-readiness";
 import { OrderStatus } from "@/enums/order";
 import { getDatabase } from "@/infrastructure/database";
@@ -112,6 +113,7 @@ export async function readAdminOrders(
           name: orderItems.productName,
           picture: orderItems.pictureUrl,
           quantity: orderItems.quantity,
+          localCustomizationTest: sql<number>`COALESCE(JSON_CONTAINS_PATH(${orderItems.customization}, 'one', '$.production.localTest'), 0)`,
         })
         .from(orderItems)
         .where(
@@ -120,8 +122,11 @@ export async function readAdminOrders(
             rows.map((row) => row.id),
           ),
         )
-        .orderBy(orderItems.id)
     : [];
+  // MySQL may include the large underlying customization JSON in its filesort
+  // even though only JSON_CONTAINS_PATH is projected. Sort the small result set
+  // for this bounded page in memory to avoid exhausting the server sort buffer.
+  items.sort((a, b) => a.id - b.id);
   const counts = await db
     .select({ status: orders.status, total: count() })
     .from(orders)
@@ -158,7 +163,13 @@ export async function readAdminOrders(
     current,
     pageSize: orderPageSize,
     counts,
-    rows: rows.map((row) => ({ ...row, items: grouped[row.id] ?? [] })),
+    rows: rows.map((row) => ({
+      ...row,
+      items: grouped[row.id] ?? [],
+      localCustomizationTest: (grouped[row.id] ?? []).some(
+        (item) => Number(item.localCustomizationTest) > 0,
+      ),
+    })),
   };
 }
 
@@ -194,11 +205,10 @@ export async function readAdminOrder(id: number) {
     .where(eq(orders.id, id))
     .limit(1);
   if (!row) return null;
-  const items = await db
-    .select()
-    .from(orderItems)
-    .where(eq(orderItems.orderId, id))
-    .orderBy(orderItems.id);
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id));
+  // Large native customization JSON does not fit MySQL’s common filesort
+  // buffer; this query is still scoped to the one authorized order.
+  items.sort((a, b) => a.id - b.id);
   const [events] = await db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).limit(1);
   const audit = await db
     .select()
@@ -260,6 +270,7 @@ export async function readAdminOrder(id: number) {
     canAccessReturns: reader.canReviewReturns || reader.canReceiveReturns,
     canReviewReturns: reader.canReviewReturns,
     audit,
+    localCustomizationTest: items.some((item) => hasNativeLocalTest(item.customization)),
     items,
     events,
   };

@@ -68,13 +68,9 @@ try {
   // AntD SSR interactive controls need hydration; polling provider is mounted.
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(400);
-  const choose = page.getByRole("combobox", { name: "选择设计（最多 50 个）" });
-  await choose.click();
-  await page
-    .locator(".ant-select-dropdown:visible")
-    .getByText("合成原生多模板设计 #910003", { exact: true })
-    .click();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "关联设计", exact: true }).click();
+  const designs = page.getByRole("dialog", { name: "选择设计", exact: true });
+  await designs.getByRole("button", { name: "合成原生多模板设计", exact: true }).click();
   await page.getByRole("button", { name: "保存定制草稿", exact: true }).click();
   await page.getByText("草稿已保存", { exact: true }).waitFor();
   const dog = page.getByPlaceholder("Dog name", { exact: true });
@@ -82,31 +78,45 @@ try {
   console.log("actual draft form ready");
   await dog.fill("Draft Luna");
   await page.locator("svg.podSvg").first().getByText("Draft Luna", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "编辑样机", exact: true }).click();
+  await page
+    .getByRole("region", { name: "个性化表单" })
+    .getByRole("button", { name: "预览", exact: true })
+    .click();
+  const designDialog = page.getByRole("dialog", { name: "设计预览", exact: true });
+  const designImage = designDialog.locator('img[src^="blob:"]').first();
+  await designImage.waitFor();
+  assert.equal(
+    await designImage.evaluate(
+      async (e: HTMLImageElement) => (await (await fetch(e.src)).blob()).type,
+    ),
+    "image/png",
+  );
+  await designDialog.locator("button.ant-modal-close").click();
   const png = await sharp({
     create: { width: 600, height: 450, channels: 3, background: "#28aad4" },
   })
     .png()
     .toBuffer();
-  const upload = page.waitForResponse(
-    (r: { request(): { headers(): Record<string, string>; method(): string }; status(): number }) =>
-      r.status() === 200 &&
-      r.request().method() === "POST" &&
-      Boolean(r.request().headers()["next-action"]),
-  );
   await page
-    .locator('input[type="file"][accept="image/png,image/jpeg,image/webp"]')
-    .setInputFiles({ name: "draft-synthetic.png", mimeType: "image/png", buffer: png });
-  await upload;
-  await page.getByRole("textbox", { name: "样机名称", exact: true }).fill("Draft mockup");
-  await page.getByRole("combobox", { name: "添加设计图层", exact: true }).click();
-  await page
-    .locator(".ant-select-dropdown:visible")
-    .getByText("合成原生多模板设计", { exact: true })
+    .getByRole("region", { name: "实时商品效果" })
+    .getByRole("button", { name: "添加图片", exact: true })
     .click();
-  await page.getByRole("button", { name: "应用样机设置", exact: true }).click();
+  const library = page.getByRole("dialog").last();
+  await library
+    .locator("input[type=file]")
+    .setInputFiles({ name: "draft-synthetic.png", mimeType: "image/png", buffer: png });
+  await library
+    .getByRole("group")
+    .filter({ hasText: "draft-synthetic.png" })
+    .locator("img")
+    .click();
+  await library.getByRole("button", { name: /选\s*择/ }).click();
+  const editor = page.getByRole("dialog", { name: "模型编辑器", exact: true });
+  await editor.getByRole("button", { name: /添加打印区域/ }).click();
+  await page.getByRole("menuitem", { name: /合成原生多模板设计/ }).click();
+  await editor.getByRole("button", { name: /保\s*存/ }).click();
   console.log("draft saved, mockup applied");
-  const figure = page.getByRole("figure", { name: "Draft mockup", exact: true });
+  const figure = page.locator('[data-native-mockup][data-mockup-readiness="ready"]');
   await figure.waitFor();
   // Wait for SVG use source and actual asset decode before rasterizing.
   await figure.locator('use[href="#artwork_910003"]').first().waitFor();
@@ -114,13 +124,13 @@ try {
   page.on("request", (r: { method(): string; url(): string }) => {
     if (!["GET", "HEAD", "OPTIONS"].includes(r.method())) writes.push(r.url());
   });
-  for (const [button, mime] of [
-    ["生成效果图", "image/webp"],
-    ["生成设计预览图", "image/png"],
-  ]) {
-    await page.getByRole("button", { name: button, exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "生成的预览图片", exact: true });
-    const image = dialog.locator('img[src^="blob:"]');
+  for (const [button, mime] of [["预览", "image/webp"]]) {
+    await page
+      .getByRole("region", { name: "个性化表单" })
+      .getByRole("button", { name: button, exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "效果预览", exact: true });
+    const image = dialog.locator('img[src^="blob:"]').first();
     await image.waitFor();
     const output = await image.evaluate(async (e: HTMLImageElement) => {
       await e.decode();
@@ -132,14 +142,11 @@ try {
     assert.equal(await dialog.getByRole("link", { name: "下载图片", exact: true }).count(), 1);
     await dialog.locator("button.ant-modal-close").click();
   }
-  await dog.fill("Simulation Luna");
-  await page.locator("svg.podSvg").first().getByText("Simulation Luna", { exact: true }).waitFor();
-  await page.getByRole("spinbutton", { name: "模拟数量", exact: true }).fill("2");
-  await page.getByRole("button", { name: "模拟加入购物车", exact: true }).click();
-  const cart = page.getByRole("dialog", { name: "购物车效果（模拟）", exact: true });
-  await cart.getByText("Simulation Luna", { exact: true }).waitFor();
-  await cart.getByText("基础金额（不含定制附加费）: 19.80", { exact: true }).waitFor();
-  await cart.locator('img[src^="blob:"]').waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "加入购物车", exact: true }).isDisabled(),
+    true,
+  );
+  assert.equal(await page.getByText("当前定制结算尚未开放。", { exact: true }).count(), 1);
   assert.deepEqual(await commerce(), before);
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
@@ -151,7 +158,7 @@ try {
       mockup: true,
       webp: true,
       png: true,
-      cartSimulation: true,
+      checkoutDisabled: true,
       commerceUnchanged: true,
       errors,
     }),

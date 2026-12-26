@@ -1,6 +1,6 @@
 import { getShopT } from "@/i18n/shop/server";
 import Breadcrumb from "@/components/ui/breadcrumb";
-import Loading from "@/components/ui/loading";
+import ShopSkeleton from "@/components/ui/shop-skeleton";
 import RecommendProducts from "@/components/ui/recommend-products";
 
 import type { Query } from "@/lib/query";
@@ -26,15 +26,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Breadcrumb value={t("shop.allResults")} split={">"} />
-      <Suspense>
+      <Suspense fallback={<ShopSkeleton variant="filters" />}>
         <FilterGroup filtersPromise={filtersPromise} />
       </Suspense>
       <section className={"bg-primary pb-[30]"}>
         <div className={"w-primary"}>
-          <Suspense key={searchKey} fallback={<Loading className={"bg-primary h-[20vh]"} />}>
+          <Suspense
+            key={searchKey}
+            fallback={<ShopSkeleton variant="search-results" contentOnly />}
+          >
             <SearchResult searchPromise={searchPromise} />
             <div className={"h-20"} />
-            <RecommendProducts type="grid" />
+            <RecommendProducts type="carousel" categoryId={request.categoryId || undefined} />
           </Suspense>
         </div>
       </section>

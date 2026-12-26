@@ -3,7 +3,8 @@ import { Scaffold } from "@pod/components";
 import { useTable } from "@pod/hooks/useTable";
 import { fetchMapStyles } from "@pod/services/mapStyles";
 import { PlusOutlined, QuestionCircleOutlined } from "@ant-design/icons";
-import { Button, Flex, Space, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
+import ResourceWorkspace from "@pod/components/ResourceWorkspace";
 import { useState } from "react";
 import BasicInformation from "./basic-information";
 import CategoryChildren from "./category-children";
@@ -47,7 +48,7 @@ export default function MapStylesPage() {
         </Space>
       }
     >
-      <Flex gap={"30px"} style={{ height: "calc(100vh - 220px)" }}>
+      <ResourceWorkspace>
         <CategoryList
           categories={tableData?.rows || []}
           selectedId={selectedId}
@@ -78,8 +79,8 @@ export default function MapStylesPage() {
             }}
           />
         ) : (
-          <div className={"flex h-[300px] flex-2 justify-center align-middle"}>
-            <Space>
+          <div data-resource-pane="empty">
+            <Space wrap>
               <Typography.Text type={"secondary"}>
                 {t("nativeLibrary.createCategoryHelp")}
               </Typography.Text>
@@ -95,7 +96,7 @@ export default function MapStylesPage() {
             </Space>
           </div>
         )}
-      </Flex>
+      </ResourceWorkspace>
     </Scaffold>
   );
 }
@@ -103,8 +104,10 @@ export default function MapStylesPage() {
 function CategoryEditor({ id, onChange }: { id: number | null; onChange(id: number): void }) {
   return (
     <>
-      <BasicInformation id={id} onChange={onChange} />
-      <div className="flex-1 overflow-hidden">
+      <div data-resource-pane="details">
+        <BasicInformation id={id} onChange={onChange} />
+      </div>
+      <div data-resource-pane="assets">
         <CategoryChildren categoryId={id} />
       </div>
     </>

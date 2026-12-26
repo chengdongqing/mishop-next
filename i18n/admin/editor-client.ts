@@ -9,7 +9,7 @@ export type EditorPhrase = keyof typeof allEditorMessages;
 export function useEditorT() {
   const locale = parseLocale(useLocale());
   return useMemo(() => {
-    const index = { "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3, ug: 0 }[locale];
+    const index = { "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3 }[locale];
     return (key: EditorPhrase): string => allEditorMessages[key][index];
   }, [locale]);
 }

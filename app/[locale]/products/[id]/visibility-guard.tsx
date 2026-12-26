@@ -1,0 +1,22 @@
+"use client";
+import { useHomeCommerce } from "@/contexts/home-commerce-context";
+import { useShopT } from "@/i18n/shop/client";
+import { PublicLink } from "@/contexts/public-route-locale";
+import type { PropsWithChildren } from "react";
+export default function VisibilityGuard({
+  productId,
+  children,
+}: PropsWithChildren<{ productId: number }>) {
+  const commerce = useHomeCommerce();
+  const t = useShopT();
+  if (commerce?.status === "ready" && !commerce.rows.has(productId))
+    return (
+      <section className="w-primary py-12 text-center">
+        <p role="status">{t("shop.productRemoved")}</p>
+        <PublicLink className="text-primary block mt-4" href="/search?onlyAvailable=1">
+          {t("shop.availableProducts")}
+        </PublicLink>
+      </section>
+    );
+  return children;
+}

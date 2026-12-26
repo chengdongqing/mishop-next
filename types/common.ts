@@ -22,4 +22,4 @@ export interface ActionState<
 }
 
 export type Theme = "dark" | "light" | "system";
-export type Locale = "en" | "zh-CN" | "zh-TW" | "ar" | "ug";
+export type Locale = "en" | "zh-CN" | "zh-TW" | "ar";

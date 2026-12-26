@@ -15,7 +15,10 @@ import { IFormGroup } from "@pod/types/preview";
 import normalizeProductImages from "@pod/utils/campaign/normalizeProductImages";
 import { useEventEmitter, useReactive, useRequest } from "ahooks";
 import { Form, Spin } from "antd";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
+import NativePersonalizationSkeleton from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
+import { AdminCampaignPreviewContext } from "@pod/features/native-product-preview/AdminCampaignPreviewContext";
 import PodDrawer from "./drawer";
 import PodForm from "./pod-form";
 import { PreviewButtonInstance } from "./preview-button";
@@ -54,7 +57,9 @@ export default function PodFront({
     return null;
   }, [campaign, productId]);
 
-  const [artworks, artworksLoading] = useArtworks(campaign, product, !isPreview);
+  const adminCampaign = useContext(AdminCampaignPreviewContext);
+  const inlinePurchase = useContext(InlineNativePurchaseContext);
+  const [artworks, artworksLoading] = useArtworks(campaign, product, !isPreview, adminCampaign);
 
   const [currentArtworkId, setCurrentArtworkId] = useState<number | null>(null);
   const [currentTemplateId, setCurrentTemplateId] = useState<number | null>(null);
@@ -237,6 +242,7 @@ export default function PodFront({
   }, [templates.length, showPreviewBtn, filteredArtworks, openByDrawer]);
 
   const loading = artworksLoading;
+  if (inlinePurchase && loading) return <NativePersonalizationSkeleton />;
 
   return (
     <div

@@ -5,6 +5,7 @@ import {
   useEditor,
   useEditorActions,
 } from "@pod/contexts/artwork/ArtworkEditorContext";
+import type { IBasicArtwork } from "@pod/types/artwork";
 import { useArtwork } from "@pod/hooks/artwork";
 import { Col, Row } from "antd";
 import AdminSkeleton from "@/components/admin/admin-skeleton";
@@ -18,7 +19,13 @@ import LeftSide from "./left-side";
 import RightSide from "./right-side";
 import ToolBar from "./toolbar";
 
-export default function ArtworkEditorPage({ children }: { children?: ReactNode }) {
+export default function ArtworkEditorPage({
+  children,
+  onSaved,
+}: {
+  children?: ReactNode;
+  onSaved?: (artwork: IBasicArtwork) => void;
+}) {
   const editorT = useEditorT();
 
   const { artworkId, layerId } = useParams();
@@ -35,7 +42,7 @@ export default function ArtworkEditorPage({ children }: { children?: ReactNode }
         <AdminSkeleton variant="editor" />
       ) : (
         <ArtworkEditorContext artwork={artwork} layerId={layerId}>
-          <EditorLayout>{children}</EditorLayout>
+          <EditorLayout onSaved={onSaved}>{children}</EditorLayout>
         </ArtworkEditorContext>
       )}
 
@@ -58,11 +65,17 @@ export default function ArtworkEditorPage({ children }: { children?: ReactNode }
   );
 }
 
-function EditorLayout({ children }: { children?: ReactNode }) {
+function EditorLayout({
+  children,
+  onSaved,
+}: {
+  children?: ReactNode;
+  onSaved?: (artwork: IBasicArtwork) => void;
+}) {
   const showPreview = useEditor((state) => state.settings.showPreview);
   return (
     <>
-      <Header />
+      <Header onSaved={onSaved} />
       <Row
         wrap={false}
         className={

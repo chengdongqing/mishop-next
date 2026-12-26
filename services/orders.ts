@@ -5,6 +5,8 @@ import { requireUserId } from "@/modules/auth/session";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
 import { scheduleCancellation } from "@/jobs/queues/schedule";
 import { getDatabase } from "@/infrastructure/database";
+import { getRedis } from "@/infrastructure/redis";
+import { admitFlash } from "@/modules/flash-sale/admission";
 
 import { Result } from "@/lib/result";
 import { orderEvents } from "@/lib/schema";
@@ -13,7 +15,13 @@ import { confirmReceipt } from "@/modules/orders/receive";
 import { cancelOrderSafely } from "@/modules/payments/service";
 import { and, eq } from "drizzle-orm";
 import { buyerCustomization } from "@/modules/cart/customization";
-import { readCheckout } from "@/modules/cart/read";
+import { readCart, readCheckout } from "@/modules/cart/read";
+import { checkoutFailureMessage, checkoutPromotionFailure } from "@/modules/cart/checkout-feedback";
+import { headers } from "next/headers";
+import {
+  nativeCheckoutConfig,
+  nativeCheckoutRequestAllowed,
+} from "@/modules/customization/checkout-readiness";
 import { approveCartCustomization } from "@/modules/cart/checkout-policy";
 import { placeOrder } from "@/modules/orders/create";
 import { CartError, checkoutInput, positiveId } from "@/modules/cart/rules";
@@ -29,8 +37,27 @@ export async function createOrder(addressId: number, expected: unknown) {
     const delay = paymentTimeoutMinutes() * 60000;
     const database = getDatabase();
     const checkout = await readCheckout(database, userId);
-    if (!checkout) throw new CartError("购物车已变化，请重新结算");
-    const approved = await approveCartCustomization(checkout.products);
+    if (!checkout) {
+      const reason = parsed.data.some((line) => line.flashItemId)
+        ? checkoutPromotionFailure(await readCart(database, userId), parsed.data)
+        : undefined;
+      throw new CartError(reason ?? "购物车已变化，请重新结算");
+    }
+    if (
+      checkout.products.some((line) => !!line.flashItemId) &&
+      !(await admitFlash(getRedis(), userId))
+    )
+      throw new CartError("抢购请求较多，请稍后重试");
+    if (checkout.products.some((line) => !!line.lineKey)) {
+      const config = nativeCheckoutConfig();
+      if (
+        !config ||
+        (config.mode === "local_development" &&
+          !nativeCheckoutRequestAllowed(config, await headers()))
+      )
+        throw new CartError("个性化结算暂未开放");
+    }
+    const approved = await approveCartCustomization(checkout.products, userId);
     const orderId = await placeOrder(database, userId, addressId, parsed.data, approved);
     // 加入队列，超时未支付自动取消订单
     try {
@@ -42,7 +69,7 @@ export async function createOrder(addressId: number, expected: unknown) {
 
     return Result.ok(orderId);
   } catch (err) {
-    if (err instanceof CartError) return Result.fail(err.message);
+    if (err instanceof CartError) return Result.fail(checkoutFailureMessage(err.message));
     console.error("创建订单失败", err);
     return Result.fail("下单失败，请稍后重试");
   }

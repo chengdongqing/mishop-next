@@ -125,3 +125,11 @@ it("访客购物车不能把旧规格和新规格静默合并", () => {
     applyGuestChange([old], { type: "add", product: { ...old, attributeRevision: 2 } }),
   ).toThrow("规格已变化");
 });
+
+it("buyer-facing local marker and fee summary never include frozen production or opaque selection IDs",()=>{
+  const native={...snapshot,production:{kind:"mishop.native-checkout",localTest:{v:1,printStatus:"blocked",reason:"clipart_dimensions"},pricing:{v:1,currency:"CNY",feePerUnit:"2.50",fees:[{kind:"template",artworkId:1,templateId:2,label:"Test",perUnit:"2.50",total:"2.50"}]}}};
+  const projected=buyerCustomization({customization:native});
+  expect(projected).toMatchObject({printTestOnly:true,printTestReason:"clipart_dimensions",customizationFee:"2.50",customization:{selections:{},display:native.display}});
+  expect(projected.customization).not.toHaveProperty("production");
+  expect(native.selections).not.toEqual({});
+});

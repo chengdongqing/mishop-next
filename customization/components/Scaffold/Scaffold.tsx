@@ -10,7 +10,7 @@ interface ScaffoldProps extends PropsWithChildren {
   actions?: ReactNode;
   loading?: boolean;
   initialLoading?: boolean;
-  initialSkeleton?: Extract<AdminSkeletonVariant, "table" | "resources" | "grid">;
+  initialSkeleton?: Extract<AdminSkeletonVariant, "table" | "resources" | "grid" | "fonts">;
   cardWrap?: boolean;
 }
 

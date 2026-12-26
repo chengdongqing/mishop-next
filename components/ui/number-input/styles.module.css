@@ -46,14 +46,17 @@
   }
 }
 
-:global(.storefront:not([data-admin-layout])) .container {
+:global(.storefront:not([data-admin-layout])) .container,
+.container.storefrontControl {
   border-radius: var(--control-radius);
 }
-:global(.storefront:not([data-admin-layout])) .container button:first-child {
+:global(.storefront:not([data-admin-layout])) .container button:first-child,
+.container.storefrontControl button:first-child {
   border-start-start-radius: calc(var(--control-radius) - 1px);
   border-end-start-radius: calc(var(--control-radius) - 1px);
 }
-:global(.storefront:not([data-admin-layout])) .container button:last-child {
+:global(.storefront:not([data-admin-layout])) .container button:last-child,
+.container.storefrontControl button:last-child {
   border-start-end-radius: calc(var(--control-radius) - 1px);
   border-end-end-radius: calc(var(--control-radius) - 1px);
 }

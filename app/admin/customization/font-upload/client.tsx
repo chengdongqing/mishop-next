@@ -3,7 +3,7 @@ import AdminSkeleton from "@/components/admin/admin-skeleton";
 import dynamic from "next/dynamic";
 const Feature = dynamic(() => import("@pod/features/(admin)/(main)/font-upload"), {
   ssr: false,
-  loading: () => <AdminSkeleton variant="table" />,
+  loading: () => <AdminSkeleton variant="fonts" />,
 });
 export default function FeaturePage() {
   return <Feature />;

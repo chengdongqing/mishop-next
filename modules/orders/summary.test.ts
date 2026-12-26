@@ -23,3 +23,18 @@ it("金额超过安全整数时仍保留分位", () => {
     "9007199254740993.01",
   );
 });
+
+it("accounts for actual promotional discounts without applying them twice", () => {
+  expect(
+    calcOrderSummary([
+      { price: "49.00", ordinaryPrice: "100.00", quantity: 2 },
+      { price: "21.50", quantity: 1 },
+    ]),
+  ).toMatchObject({
+    productsCount: 3,
+    productsAmount: "221.5",
+    discountAmount: "102",
+    shippingFee: "0",
+    payableAmount: "119.5",
+  });
+});

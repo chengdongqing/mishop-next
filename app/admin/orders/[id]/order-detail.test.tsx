@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/infrastructure/database", () => ({
   getDatabase: () => ({
     select: () => ({ from: () => ({ where: () => ({ orderBy: async () => mocks.sales }) }) }),
+    execute: async () => [[]],
   }),
 }));
 vi.mock("../fulfillment-button", () => ({ default: () => <button>SHIP_ACTION</button> }));
@@ -122,4 +123,17 @@ it("renders localized detail and derives return/refund for a completed order", a
   expect(html).toContain("Completed");
   expect(html).toContain("AFTER_SALE_return_refund");
   expect(html).not.toContain("SHIP_ACTION");
+});
+
+it("marks local customization simulation and hides shipping action without changing recipient permission", async () => {
+  mocks.locale = "en";
+  mocks.sales = [];
+  mocks.read.mockResolvedValue({
+    ...order({ canFulfillOrders: true, canShipOrders: true }),
+    localCustomizationTest: true,
+  });
+  const html = await render();
+  expect(html).toContain("Local customization simulation");
+  expect(html).not.toContain("SHIP_ACTION");
+  expect(html).toContain(snapshot.recipientAddress);
 });

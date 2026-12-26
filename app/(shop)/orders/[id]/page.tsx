@@ -1,22 +1,21 @@
-import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
+import { readFlashOrderInfo } from "@/modules/flash-sale/read";
+import { getDatabase } from "@/infrastructure/database";
 import { getShopT } from "@/i18n/shop/server";
 import UserLayout from "@/components/ui/user-layout";
 import { getLocale } from "next-intl/server";
 import { shopPrice } from "@/i18n/shop/messages";
-import { createProductUrl } from "@/lib/utils";
 import { findOrder, findOrderEvents } from "@/services/orders";
-import { Order, OrderItem } from "@/types/order";
+import { Order } from "@/types/order";
 import clsx from "clsx";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import ProductImage from "@/components/ui/product-image";
-import Link from "next/link";
 import { PropsWithChildren, ReactNode } from "react";
 import ActionGroup from "../action-group";
 import Safety from "../safety";
 import AfterSales from "./after-sales";
 import ExpressTimeline from "./express-timeline";
 import ProgressBar from "./progress-bar";
+import ProductList from "./product-list";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getShopT();
@@ -29,14 +28,28 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const id = Number(rawId);
   if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(id)) notFound();
   const [order, events] = await Promise.all([findOrder(id), findOrderEvents(id)]);
+  const [flash, locale] = await Promise.all([
+    readFlashOrderInfo(getDatabase(), order.id),
+    getLocale(),
+  ]);
 
   return (
     <UserLayout label={t("shop.orderDetail")} title={t("shop.orderDetail")} extra={<Safety />}>
       <Header order={order} />
+      {flash.map((promotion) => (
+        <p key={promotion.skuId} className="my-3 flex flex-wrap items-center gap-2 text-primary">
+          <span>{promotion.title}</span>
+          <strong>{shopPrice(locale, promotion.price)}</strong>
+          <del className="text-[var(--color-text-muted)]">
+            {shopPrice(locale, promotion.ordinaryPrice)}
+          </del>
+          <span>×{promotion.quantity}</span>
+        </p>
+      ))}
       <StatusLabel order={order} />
       {!!events && <ProgressBar events={events} status={order.status} />}
       <ExpressTimeline order={order} events={events} />
-      <ProductList products={order.items} />
+      <ProductList products={order.items} locale={locale} />
       <AfterSales order={order} />
       <ShippingInfo order={order} />
       <PaymentInfo order={order} />
@@ -71,54 +84,6 @@ async function StatusLabel({ order }: { order: Order }) {
     >
       {t(`order.status.${order.status}`)}
     </div>
-  );
-}
-
-async function ProductList({ products }: { products: OrderItem[] }) {
-  const locale = await getLocale();
-  return (
-    <ul className={"mb-[25]"}>
-      {products.map((product) => (
-        <li key={product.id} className={"border-primary flex items-center border-b-1 pt-2.5"}>
-          <Link
-            href={createProductUrl({
-              id: product.productId,
-              slug: product.productSlug,
-            })}
-            target={"_blank"}
-            className={"flex items-center"}
-          >
-            <ProductImage
-              src={product.pictureUrl}
-              alt={product.productName + " " + product.skuName}
-              width={80}
-              height={80}
-              className={"me-5 size-[80px] shrink-0 object-contain"}
-            />
-            <span className={"hover:text-primary w-[350] duration-200"}>
-              {product.productName} {product.skuName}
-              {orderSkuAttributes(product.skuAttributes) && (
-                <span className="block mt-1 text-xs text-[var(--color-text-muted)]">
-                  {orderSkuAttributes(product.skuAttributes)}
-                </span>
-              )}
-              {product.customization && (
-                <div className="mt-1 text-xs text-neutral-600">
-                  {product.customization.display.map((entry, index) => (
-                    <p key={index}>
-                      {entry.label}: {entry.value}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </span>
-          </Link>
-          <span>
-            {shopPrice(locale, product.price)} x {product.quantity}
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 

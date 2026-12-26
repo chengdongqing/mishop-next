@@ -1,3 +1,4 @@
+import { logoutState } from "@/modules/auth/logout-state";
 import { auth, handlers } from "@/auth";
 import { NextRequest } from "next/server";
 import { chinaLoginConfig, isChinaProvider } from "@/modules/auth/china-oauth-config";
@@ -113,6 +114,19 @@ export async function POST(request: NextRequest) {
   // PC website login providers use GET callbacks. Initiation must go through
   // the server action that reserves the short state; never accept raw bypasses.
   if (chinaRoute(request) || socialRoute(request)) return fail();
+  if (request.nextUrl.pathname.replace(/\/+$/, "") === "/api/auth/signout") {
+    const state = { failed: false };
+    const response = await logoutState.run(state, () => handlers.POST(request));
+    if (state.failed)
+      return new Response(
+        JSON.stringify({ error: "Session revocation unavailable; retry sign out" }),
+        {
+          status: 503,
+          headers: { "Cache-Control": "no-store", "Content-Type": "application/json" },
+        },
+      );
+    return response;
+  }
   return deviceContext.run(classifyDevice(request.headers.get("user-agent")), () =>
     handlers.POST(request),
   );

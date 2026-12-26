@@ -4,9 +4,9 @@
 
 ## 数据与入口
 
-- `/admin/customization/customized-products`：关联当前商城商品和一个或多个设计，调整设计顺序并保存草稿；明确发布后，商品选购页面自动出现「开始定制」。撤回后回到草稿。已发布设计陈旧时，前台禁止继续购买，避免绕开必选定制。
+- `/admin/customization/customized-products`：关联当前商城商品和一个或多个设计，调整设计顺序并保存草稿；明确发布后，商品选购页面根据已发布设置直接展示定制字段，或从购买页面打开定制弹窗。撤回后回到草稿。已发布设计陈旧时，前台禁止继续购买，避免绕开必选定制。
 - `/admin/customization/artworks`：设计库、全屏原生设计编辑器。其他原生素材管理页面由同组导航进入，使用 MiShop 当前语言、外观和权限。
-- `/products/<productId>/customize?sku=<skuId>`：同域原生买家预览；服务端重新验证配置、设计修订及已批准资源。未支持的字段、资源、设计特效不会被伪装成完整可交付印刷设计。
+- `/products/<productId>/buy?sku=<skuId>`：同域原生买家表单与实时样机；旧独立定制页面已删除；服务端重新验证配置、设计修订及已批准资源。未支持的字段、资源、设计特效不会被伪装成完整可交付印刷设计。
 - `migrations/027-customization-store.sql`：设计资源及二进制媒体表。
 - `migrations/028-product-customization-drafts.sql`：以 MiShop `products.id` 的规范有符号 `INT` 外键关联，事务锁定、草稿/已发布修订分离。
 - `migrations/030-native-product-presentation.sql`：版本化规格映射、真实毫米尺寸及 DPI、样机图片和原生设计图层定位、锚点、角度、透明度和矩形裁剪，已批准图片摘要随发布存储，普通商品目录仍为唯一商品与 SKU 来源。
@@ -33,3 +33,9 @@
 2026-12-25：本机开发库 029/030 已在独立真实 MySQL/Chromium 通过后追加应用，事前私有备份并验证原 47 张表、3,478 行不变。唯一示例配置为已存在的零库存测试商品 #154 / SKU #103，关联已导入马克杯设计 #4（原设计 500×400 像素），**草稿**明确用测试物理尺寸约 42.333×33.867 mm @300 DPI，无样机、未发布、未产生订单或修改商品价格库存。实际商品印刷尺寸应由真实供货方确认。
 
 See [native production parity and verified candidate](native-production-parity.md) for the experimental static renderer scope, measured raster/mockup evidence and unresolved design-specific requirements.
+
+## Local development simulated checkout
+
+`MISHOP_NATIVE_CHECKOUT_LOCAL=1` explicitly enables local checkout only when the development database is loopback `/mishop` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, with all real payment provider enable switches off. This never enables external payment or the real production print worker. Cross-site mutation requests are rejected. The existing disposable `/mishop_test` fixture is unchanged.
+
+For a product, select the designs and SKU-specific mappings, configure physical print-region width and height in millimetres and 300–600 DPI for every selected design, save and publish the current revision. The local mode requires verified current publication, complete physical print regions and validated selection/assets; it cannot fall back to a temporary fixture profile. A logged-in buyer can then customize, add to cart, place an order using current trusted prices/stock, and use the explicitly simulated payment action. If Next does not reload environment changes automatically, restart the development server. Keep this option disabled for deployments.

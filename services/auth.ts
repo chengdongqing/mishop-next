@@ -1,5 +1,7 @@
 "use server";
 
+import { authMutation } from "@/modules/auth/session-cache";
+import { revokeBrowserSessionBeforeLogout } from "@/modules/auth/logout-token";
 import * as authService from "@/auth";
 import { getDatabase } from "@/infrastructure/database";
 import { PASSWORD_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
@@ -265,13 +267,21 @@ export async function resetPassword(
 
   // 重置密码
   try {
-    const [result] = await getDatabase()
-      .update(users)
-      .set({
-        password: await bcrypt.hash(password, 10),
-        sessionVersion: sql`${users.sessionVersion}+1`,
-      })
-      .where(condition);
+    const hash = await bcrypt.hash(password, 10);
+    const result = await authMutation(getDatabase(), async (tx, fence) => {
+      const [account] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(condition)
+        .for("update");
+      if (!account) return { affectedRows: 0 };
+      await fence(account.id);
+      const [updated] = await tx
+        .update(users)
+        .set({ password: hash, sessionVersion: sql`${users.sessionVersion}+1` })
+        .where(and(eq(users.id, account.id), condition));
+      return updated;
+    });
     if (!result.affectedRows) return { errors: { verificationCode: ["验证码错误或已过期"] } };
   } catch (e) {
     console.error(e);
@@ -288,6 +298,7 @@ export async function resetPassword(
  * 退出登录
  */
 export async function signOut(redirect = false) {
+  await revokeBrowserSessionBeforeLogout();
   await authService.signOut({
     redirect,
     redirectTo: redirect ? "/" : undefined,

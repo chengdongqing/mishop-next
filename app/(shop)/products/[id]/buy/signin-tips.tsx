@@ -1,7 +1,7 @@
 "use client";
 import { useShopT } from "@/i18n/shop/client";
 
-import { useUserInfo } from "@/contexts/user-info-context";
+import { useUserInfoStatus, useUserInfo } from "@/contexts/user-info-context";
 import useAuthCallback from "@/hooks/useAuthCallback";
 import useToggle from "@/hooks/useToggle";
 import { XMarkIcon } from "@heroicons/react/16/solid";
@@ -13,7 +13,8 @@ export default function SigninTips() {
 
   const callback = useAuthCallback();
   const user = useUserInfo();
-  if (!visible || user) {
+  const identity = useUserInfoStatus();
+  if (!visible || user || identity === "pending") {
     return null;
   }
 

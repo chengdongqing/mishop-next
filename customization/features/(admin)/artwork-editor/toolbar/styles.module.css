@@ -1,20 +1,3 @@
-.ToolBar {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  height: 40px;
-  flex: 0 0 40px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-  white-space: nowrap;
-  padding: 0 8px;
-  background-color: var(--editor-subtle);
-  color: var(--editor-text);
-  box-shadow: 0 1px 0 var(--editor-border);
-  z-index: 2;
-}
-
 .btn {
   color: var(--editor-text);
   padding: 0 2px;
@@ -57,10 +40,46 @@
   }
 }
 
+/* Each alignment option must fit its own grid cell in every language. */
+.alignOptionCell {
+  padding: 2px;
+  min-width: 0;
+}
+
+.alignOptionCell .alignOption {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 4px;
+  gap: 4px;
+  justify-content: flex-start;
+}
+
+.alignOptionCell .alignIcon {
+  margin-inline-end: 0;
+}
+
+.alignOptionLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .alignIcon {
+  display: inline-block;
+  flex: 0 0 24px;
   width: 24px;
   height: 24px;
   margin-inline-end: 4px;
+  /* Monochrome external SVGs do not inherit button text color as <img>. */
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  forced-color-adjust: none;
 }
 
 .caretDownIcon {

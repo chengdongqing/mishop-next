@@ -17,7 +17,21 @@ it("localizes the native design and resources library with four nonempty locale 
     expect(progress).toContain("30");
     expect(progress).toContain("11");
   }
-  expect(createAdminT("en")("nativeLibrary.designLibrary")).toBe("Design library");
+  expect(createAdminT("en")("nativeLibrary.designLibrary")).toBe("Artworks");
+  expect(createAdminT("en")("nav.artworks")).toBe("Artworks");
+  expect(createAdminT("en")("binding.library")).toBe("Go to Artworks");
+  expect(createAdminT("en")("nativeLibrary.createDesign")).toBe("Create design");
+  expect(createAdminT("zh-CN")("nav.artworks")).toBe("设计库");
+  expect(createAdminT("en")("nav.customizedProducts")).toBe("Campaigns");
+  expect(createAdminT("en")("binding.back")).toBe("← Campaigns");
+  expect(createAdminT("en")("binding.addProduct")).toBe("Create campaign");
+  expect(createAdminT("en")("binding.meta")).toBe("Campaigns · Customization");
+  expect(createAdminT("zh-CN")("nav.customizedProducts")).toBe("定制商品");
+  expect(createAdminT("en")("binding.editMockup")).toBe("Edit Mockup");
+  expect(createAdminT("en")("binding.mockupEditor")).toBe("Mockup Editor");
+  expect(createAdminT("en")("binding.removeMockup")).toBe("Remove Mockup");
+  expect(createAdminT("en")("binding.configurePrintAreaFirst")).toContain("Edit the mockup");
+  expect(createAdminT("zh-CN")("binding.editMockup")).toBe("编辑模型");
   expect(createAdminT("zh-TW")("nativeLibrary.fontCategories")).toBe("字型類別");
   expect(createAdminT("ar")("nativeLibrary.designLibrary")).toBe("مكتبة التصاميم");
 });

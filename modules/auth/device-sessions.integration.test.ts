@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import { eq } from "drizzle-orm";
 import { getDatabase, closeDatabase } from "@/infrastructure/database";
+import { authMutation, closeAuthCache } from "./session-cache";
 import { users, authSessions } from "@/lib/schema";
 import {
   createTrackedSession,
@@ -16,6 +17,9 @@ it.skipIf(process.env.MISHOP_AUTH_FIXTURE !== "1")(
     const url = new URL(process.env.TEST_DATABASE_URL!);
     if (url.hostname !== "127.0.0.1" || url.port === "3306" || url.pathname !== "/mishop_test")
       throw Error("only isolated test");
+    const redis = new URL(process.env.TEST_REDIS_URL!);
+    if (redis.hostname !== "127.0.0.1" || redis.port === "6379") throw Error("only isolated Redis");
+    vi.stubEnv("REDIS_URL", redis.toString());
     vi.stubEnv("DATABASE_URL", url.toString());
     try {
       const db = getDatabase();
@@ -38,7 +42,13 @@ it.skipIf(process.env.MISHOP_AUTH_FIXTURE !== "1")(
         [first, second].sort(),
       );
       const old = new Date(Date.now() - 600000);
-      await db.update(authSessions).set({ lastActivityAt: old }).where(eq(authSessions.id, first!));
+      await authMutation(db, async (tx, fence) => {
+        await fence(a.id);
+        await tx
+          .update(authSessions)
+          .set({ lastActivityAt: old })
+          .where(eq(authSessions.id, first!));
+      });
       expect(await validateTrackedSession(a.id, 1, first!)).toBe(true);
       const [touched] = await db.select().from(authSessions).where(eq(authSessions.id, first!));
       expect(touched.lastActivityAt.getTime()).toBeGreaterThan(old.getTime());
@@ -51,24 +61,34 @@ it.skipIf(process.env.MISHOP_AUTH_FIXTURE !== "1")(
       ]);
       expect(revokes).toEqual(expect.arrayContaining([false, true]));
       expect(await validateTrackedSession(a.id, 1, second!)).toBe(false);
-      await db.update(users).set({ sessionVersion: 2 }).where(eq(users.id, a.id));
+      await authMutation(db, async (tx, fence) => {
+        await fence(a.id);
+        await tx.update(users).set({ sessionVersion: 2 }).where(eq(users.id, a.id));
+      });
       expect(await validateTrackedSession(a.id, 1, first!)).toBe(false);
       expect(await rotateTrackedSession(b.id, first!, 1, 2)).toBe(false);
       expect(await rotateTrackedSession(a.id, first!, 1, 2)).toBe(true);
       expect(await validateTrackedSession(a.id, 2, first!)).toBe(true);
       expect(await validateTrackedSession(a.id, 1, first!)).toBe(false);
-      await db
-        .update(authSessions)
-        .set({ expiresAt: new Date(Date.now() - 1000) })
-        .where(eq(authSessions.id, first!));
+      await authMutation(db, async (tx, fence) => {
+        await fence(a.id);
+        await tx
+          .update(authSessions)
+          .set({ expiresAt: new Date(Date.now() - 1000) })
+          .where(eq(authSessions.id, first!));
+      });
       expect(await validateTrackedSession(a.id, 2, first!)).toBe(false);
       expect((await listTrackedSessions(a.id, 2)).rows).toEqual([]);
       await purgeExpiredDeviceSessions();
       expect(await db.select().from(authSessions).where(eq(authSessions.id, first!))).toEqual([]);
       expect(await validateTrackedSession(b.id, 1, foreign!)).toBe(true);
-      await db.update(users).set({ enabled: false }).where(eq(users.id, b.id));
+      await authMutation(db, async (tx, fence) => {
+        await fence(b.id);
+        await tx.update(users).set({ enabled: false }).where(eq(users.id, b.id));
+      });
       expect(await validateTrackedSession(b.id, 1, foreign!)).toBe(false);
     } finally {
+      await closeAuthCache();
       await closeDatabase();
       vi.unstubAllEnvs();
     }

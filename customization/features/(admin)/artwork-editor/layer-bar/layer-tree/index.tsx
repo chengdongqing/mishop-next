@@ -9,7 +9,6 @@ import { reorderLayers } from "@pod/utils/artwork/normalizeArtwork";
 import {
   closestCenter,
   defaultDropAnimation,
-  DndContext,
   DragEndEvent,
   DragMoveEvent,
   DragOverEvent,
@@ -19,7 +18,8 @@ import {
   MeasuringStrategy,
   Modifier,
 } from "@dnd-kit/core";
-import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { arrayMove } from "@dnd-kit/sortable";
+import { EditorSortableList } from "@pod/components/EditorWorkspace/EditorSortableList";
 import { CSS } from "@dnd-kit/utilities";
 import { useMemoizedFn } from "ahooks";
 import { App } from "antd";
@@ -138,7 +138,8 @@ export default function LayerTree() {
 
   return (
     <>
-      <DndContext
+      <EditorSortableList
+        items={sortedIds}
         measuring={measuring}
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
@@ -147,43 +148,41 @@ export default function LayerTree() {
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <SortableContext items={sortedIds} strategy={verticalListSortingStrategy}>
-          {flattenedItems.map(({ id, layer, ...item }) => (
-            <SortableLayer
-              key={id}
-              layer={layer}
-              depth={id === activeId && projected ? projected.depth : item.depth}
-              indentationWidth={indentationWidth}
-              selectable={layer.selectable}
-              visible={layer.visible}
-              pid={layer.pid}
-              childCount={item.isGroup ? getChildCount(items, id) : 0}
-              collapsed={layer.collapsed}
-              isGroup={!!item.isGroup}
-              actions={rowActions}
-            />
-          ))}
-          {createPortal(
-            <DragOverlay
-              zIndex={950}
-              dropAnimation={dropAnimationConfig}
-              modifiers={[adjustTranslate]}
-            >
-              {activeId && activeItem ? (
-                <LayerDragPreview
-                  layer={activeItem.layer}
-                  depth={activeItem.depth}
-                  visible={activeItem.layer.visible}
-                  selectable={activeItem.layer.selectable}
-                  childCount={getChildCount(items, activeId)}
-                  indentationWidth={indentationWidth}
-                />
-              ) : null}
-            </DragOverlay>,
-            document.body,
-          )}
-        </SortableContext>
-      </DndContext>
+        {flattenedItems.map(({ id, layer, ...item }) => (
+          <SortableLayer
+            key={id}
+            layer={layer}
+            depth={id === activeId && projected ? projected.depth : item.depth}
+            indentationWidth={indentationWidth}
+            selectable={layer.selectable}
+            visible={layer.visible}
+            pid={layer.pid}
+            childCount={item.isGroup ? getChildCount(items, id) : 0}
+            collapsed={layer.collapsed}
+            isGroup={!!item.isGroup}
+            actions={rowActions}
+          />
+        ))}
+        {createPortal(
+          <DragOverlay
+            zIndex={950}
+            dropAnimation={dropAnimationConfig}
+            modifiers={[adjustTranslate]}
+          >
+            {activeId && activeItem ? (
+              <LayerDragPreview
+                layer={activeItem.layer}
+                depth={activeItem.depth}
+                visible={activeItem.layer.visible}
+                selectable={activeItem.layer.selectable}
+                childCount={getChildCount(items, activeId)}
+                indentationWidth={indentationWidth}
+              />
+            ) : null}
+          </DragOverlay>,
+          document.body,
+        )}
+      </EditorSortableList>
 
       <LazyContainer open={!!activeImageLayer}>
         <ImagePicker

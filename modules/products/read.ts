@@ -1,3 +1,4 @@
+import { PUBLIC_TAGS, publicData } from "@/modules/storefront/public-cache";
 import { availability, searchThumbnails } from "./discovery";
 import { ProductOrderBy } from "@/enums/product";
 import { getDatabase } from "@/infrastructure/database";
@@ -274,15 +275,48 @@ export async function findProductLabels(categoryId: number) {
     .where(eq(productLabels.categoryId, categoryId));
 }
 
+/** Public search suggestions: one bounded candidate cache across all layouts/locales.
+ * Stable ordering uses the hot-sales ordering index, not RAND() over the catalog.
+ */
 export async function findHotProductNames(limits = 10) {
-  const res = await getDatabase()
-    .select({ name: products.name })
-    .from(products)
-    .where(eq(products.enabled, true))
-    .orderBy(desc(products.sales), sql`rand()`)
-    .limit(limits);
+  const limit = Number.isSafeInteger(limits) ? Math.min(Math.max(limits, 0), 100) : 10;
+  if (!limit) return [];
+  const names = await publicData(["hot-names"], [PUBLIC_TAGS.hotNames], async () => {
+    const rows = await getDatabase()
+      .select({ name: products.name })
+      .from(products)
+      .where(eq(products.enabled, true))
+      .orderBy(desc(products.sales), desc(products.id))
+      .limit(100);
+    return rows.map((row) => row.name);
+  });
+  return names.slice(0, limit);
+}
 
-  return res.map((product) => product.name);
+/** Public introduction only, keyed by a real catalog ID (never an arbitrary search string). */
+export async function findProductIntroduction(id: number, policy: "timed" | "on-demand" = "timed") {
+  const read = async () => {
+    const [row] = await getDatabase()
+      .select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+        description: products.description,
+        pictureUrl: products.pictureUrl,
+        staticDetails: products.staticDetails,
+        detailMode: products.detailMode,
+        detailTemplate: products.detailTemplate,
+      })
+      .from(products)
+      .where(and(eq(products.id, id), eq(products.enabled, true)))
+      .limit(1);
+    return row ?? null;
+  };
+  // Event-only product pages are cached as complete route HTML. Regeneration
+  // must reread committed SQL, even if a timed Data Cache tag expires late.
+  return policy === "on-demand"
+    ? read()
+    : publicData(["product-introduction", String(id)], [PUBLIC_TAGS.product(id)], read);
 }
 
 export const findProductDetails = cache(async (idOrSlug: string): Promise<DetailProduct | null> => {
@@ -295,29 +329,34 @@ export const findProductDetails = cache(async (idOrSlug: string): Promise<Detail
     filters.push(eq(products.slug, idOrSlug));
   }
   filters.push(eq(products.enabled, true));
-
-  const res = await getDatabase().query.products.findFirst({
-    where: (_, { and }) => and(...filters),
-    columns: {
-      id: true,
-      name: true,
-      slug: true,
-      description: true,
-      pictureUrl: true,
-
-      staticDetails: true,
-    },
-    with: {
-      skus: true,
-    },
-  });
-
-  if (!res) return null;
-  const [presentation] = await getDatabase()
-    .select({ detailMode: products.detailMode, detailTemplate: products.detailTemplate })
+  // Live gate on every request prevents stale cached products from being opened.
+  const [current] = await getDatabase()
+    .select({ id: products.id })
     .from(products)
-    .where(eq(products.id, res.id));
-  return { ...res, ...presentation };
+    .where(and(...filters))
+    .limit(1);
+  if (!current) return null;
+  const [introduction, skus] = await Promise.all([
+    findProductIntroduction(current.id),
+    getDatabase()
+      .select({
+        id: productSkus.id,
+        productId: productSkus.productId,
+        name: productSkus.name,
+        price: productSkus.price,
+        originalPrice: productSkus.originalPrice,
+        pictureUrl: productSkus.pictureUrl,
+        gallery: productSkus.gallery,
+        attributes: productSkus.attributes,
+        attributeRevision: productSkus.attributeRevision,
+        stocks: productSkus.stocks,
+        limits: productSkus.limits,
+      })
+      .from(productSkus)
+      .where(eq(productSkus.productId, current.id))
+      .orderBy(productSkus.id),
+  ]);
+  return introduction ? { ...introduction, skus } : null;
 });
 
 function isNumericId(value: string) {

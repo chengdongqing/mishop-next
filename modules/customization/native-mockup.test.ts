@@ -131,3 +131,21 @@ it("preserves approved image overlay and exact perspective while requiring a rea
     ),
   ).toThrow();
 });
+
+it("preserves real background hex values, including alpha, and rejects arbitrary CSS", () => {
+  expect(
+    validateNativeMockups([{ ...base, backgroundColor: "#33AA77" }], approval)[0].backgroundColor,
+  ).toBe("#33AA77");
+  expect(
+    validateNativeMockups([{ ...base, backgroundColor: "#33AA7780" }], approval)[0].backgroundColor,
+  ).toBe("#33AA7780");
+  for (const backgroundColor of [
+    "red",
+    "#abc",
+    "url(https://example.invalid/a.png)",
+    "rgba(0,0,0,1)",
+  ])
+    expect(() => validateNativeMockups([{ ...base, backgroundColor }], approval)).toThrow(
+      "Invalid mockup background color",
+    );
+});

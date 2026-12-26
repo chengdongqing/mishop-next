@@ -1,7 +1,8 @@
 import { isCustomizationSchemaMissing } from "@/modules/customization/product-binding-errors";
 import { listCustomizationProducts } from "@/modules/customization/product-binding-read";
 import { getAdminT } from "@/i18n/admin/server";
-import ProductBindingTable, { CustomizationSchemaNotice } from "../table";
+import { CustomizationSchemaNotice } from "../table";
+import ProductPicker from "./product-picker";
 
 export async function generateMetadata() {
   const t = await getAdminT();
@@ -25,14 +26,12 @@ export default async function AddCustomizedProductPage({
     throw error;
   }
   return (
-    <ProductBindingTable
-      items={model.products}
+    <ProductPicker
+      products={model.products}
       total={model.total}
       pageSize={model.pageSize}
       page={page}
-      query={q}
-      mode="available"
-      editable={model.editable}
+      initialQuery={q}
     />
   );
 }

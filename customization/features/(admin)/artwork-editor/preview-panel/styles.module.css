@@ -88,3 +88,28 @@
   max-width: 100%;
   object-fit: scale-down;
 }
+
+/* Match the eventual proof geometry while using AntD's theme-aware skeleton. */
+.effectPreviewSurface[data-loading="true"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.effectPreviewSkeletonFrame {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.effectPreviewSkeletonFill,
+.effectPreviewSkeleton:global(.ant-skeleton),
+.effectPreviewSkeleton:global(.ant-skeleton-image) {
+  display: flex;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effectPreviewSkeleton :global(.ant-skeleton-image) {
+    animation: none !important;
+  }
+}

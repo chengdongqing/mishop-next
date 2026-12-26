@@ -20,6 +20,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         client,
         schema.adminReaders,
         schema.orders,
+        schema.orderItems,
         schema.afterSaleRequests,
         schema.orderEvents,
         schema.orderFulfillmentEvents,
@@ -93,3 +94,17 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
     }
   },
 );
+
+
+it("local simulated native order cannot be packed or shipped even after payment or future environment change",async()=>{
+  for(const raw of [{v:1,printStatus:"verified"},{v:1,printStatus:"blocked",reason:"source_resolution"},{bad:true}]){
+    for(const action of ["pack","ship"] as const){
+      const q=vi.fn().mockResolvedValueOnce([{allowed:true}]).mockResolvedValueOnce([{status:action==="pack"?"pending_packing":"pending_shipping",paymentTime:new Date(),paymentReference:"synthetic-local-reference"}]).mockResolvedValueOnce([{customization:{production:{localTest:raw}}}]);
+      const tx={select:vi.fn(()=>({from:()=>({where:()=>({for:q})})})),update:vi.fn(),insert:vi.fn()};
+      vi.mocked(getDatabase).mockReturnValue({transaction:async(fn:(tx:unknown)=>Promise<unknown>)=>fn(tx)} as unknown as ReturnType<typeof getDatabase>);
+      const result=await fulfillOrder(action==="pack"?{id:1,action}:{id:1,action,company:"Fixture",tracking:"TEST123"});
+      expect(result).toEqual({ok:false,error:"本地模拟定制订单不能真实履约或印刷"});
+      expect(tx.update).not.toHaveBeenCalled();expect(tx.insert).not.toHaveBeenCalled();
+    }
+  }
+});

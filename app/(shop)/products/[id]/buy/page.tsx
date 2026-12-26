@@ -1,3 +1,5 @@
+import { getDatabase } from "@/infrastructure/database";
+import { readProductLaunch } from "@/modules/product-launch/read";
 import { getShopT } from "@/i18n/shop/server";
 import ToolBar from "@/components/ui/tool-bar";
 import { findProductDetails } from "@/modules/products/read";
@@ -6,7 +8,7 @@ import ProductContent from "./product-content";
 import ProductDetails from "./product-details";
 
 import SigninTips from "./signin-tips";
-import { nativeCustomizationOffer } from "@/modules/customization/public-product";
+import { nativeCustomizationStatus } from "@/modules/customization/public-product";
 
 export async function generateMetadata({
   params,
@@ -28,7 +30,7 @@ export async function generateMetadata({
 export default async function BuyProductPage({ params }: { params: Promise<{ id: string }> }) {
   const product = await findProductDetails((await params).id);
   const offer = product
-    ? await nativeCustomizationOffer(product.id).catch(() => ({
+    ? await nativeCustomizationStatus(product.id).catch(() => ({
         required: true as const,
         available: false as const,
       }))
@@ -38,6 +40,7 @@ export default async function BuyProductPage({ params }: { params: Promise<{ id:
       <SigninTips />
       <section className={"w-primary grid gap-5 grid-cols-2 pt-8"}>
         <ProductContent
+          launch={product ? await readProductLaunch(getDatabase(), product.id) : null}
           nativeRequired={offer?.required === true}
           nativeAvailable={offer?.available === true}
         />

@@ -16,6 +16,7 @@ interface Props {
   indeterminate?: boolean;
   required?: boolean;
   preserveSelectionOnReset?: boolean;
+  alignToFirstLine?: boolean;
 
   onChange?(checked: boolean): void;
 }
@@ -32,13 +33,15 @@ export default function Checkbox({
   indeterminate,
   required,
   preserveSelectionOnReset = false,
+  alignToFirstLine = false,
   onChange,
 }: PropsWithChildren<Props>) {
   return (
     <span className={"flex"}>
       <label
         className={clsx(
-          "group relative flex items-center gap-x-1.5 select-none has-[:disabled]:cursor-default",
+          "group relative flex gap-x-1.5 select-none has-[:disabled]:cursor-default",
+          alignToFirstLine ? "items-start" : "items-center",
           disabled ? "cursor-default" : "cursor-pointer",
         )}
       >
@@ -55,7 +58,11 @@ export default function Checkbox({
           defaultChecked={defaultChecked}
           required={required}
           disabled={disabled}
-          className={clsx(styles.input, "peer absolute top-0 start-0 h-4.5 w-4.5 opacity-0")}
+          className={clsx(
+            styles.input,
+            "peer absolute start-0 h-4.5 w-4.5 opacity-0",
+            alignToFirstLine ? "top-px" : "top-0",
+          )}
           onChange={(e) => {
             const { checked } = e.target;
             // Only preserve a choice made by this user in this form instance.
@@ -68,6 +75,7 @@ export default function Checkbox({
           className={clsx(
             "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)] z-1 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-xs border-1 text-white duration-200",
             styles.visual,
+            alignToFirstLine && "mt-px",
             "border-[var(--control-border)] bg-[var(--color-bg)]",
             {
               "opacity-80": disabled,

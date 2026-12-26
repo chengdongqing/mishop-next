@@ -3,12 +3,15 @@ import { useShopT } from "@/i18n/shop/client";
 
 import { MinusIcon, PlusIcon } from "@heroicons/react/16/solid";
 import { useState } from "react";
+import clsx from "clsx";
 import styles from "./styles.module.css";
 
 interface NumberInputProps {
   value?: number;
   min?: number;
   max?: number;
+  storefrontStyle?: boolean;
+  labels?: { decrease: string; increase: string; quantity: string };
 
   onChange?(value: number): void;
 }
@@ -18,6 +21,8 @@ export default function NumberInput({
   min = 0,
   max = Number.MAX_VALUE,
   onChange,
+  storefrontStyle,
+  labels,
 }: NumberInputProps) {
   const t = useShopT();
   const [empty, setEmpty] = useState(false);
@@ -28,10 +33,10 @@ export default function NumberInput({
   }
 
   return (
-    <div className={styles.container}>
+    <div className={clsx(styles.container, storefrontStyle && styles.storefrontControl)}>
       <button
         type="button"
-        aria-label={t("shopHome.decrease")}
+        aria-label={labels?.decrease ?? t("shopHome.decrease")}
         disabled={value <= min}
         onClick={() => {
           handleChange(value - 1);
@@ -41,7 +46,7 @@ export default function NumberInput({
       </button>
       <input
         type={"number"}
-        aria-label={t("shopHome.quantity")}
+        aria-label={labels?.quantity ?? t("shopHome.quantity")}
         min={min}
         max={max}
         value={empty ? "" : value}
@@ -58,7 +63,7 @@ export default function NumberInput({
       />
       <button
         type="button"
-        aria-label={t("shopHome.increase")}
+        aria-label={labels?.increase ?? t("shopHome.increase")}
         disabled={value >= max}
         onClick={() => {
           handleChange(value + 1);

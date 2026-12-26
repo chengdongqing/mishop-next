@@ -3,6 +3,9 @@ import {
   parseNativeOrderPublication,
   type NativeOrderPublication,
 } from "./product-presentation-digest";
+import { hasNativeLocalTest, parseNativeLocalTest, type NativeLocalTest } from "./native-local-test";
+import { buyerUploadDescriptorSchema, type BuyerUploadDescriptor } from "./buyer-upload-image";
+import { readFrozenBuyerPrint } from "./buyer-upload-server";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import {
@@ -60,6 +63,8 @@ export type NativeCheckoutProduction = {
   selectionDigest: string;
   profileDigest: string;
   publication?: NativeOrderPublication;
+  uploads?: BuyerUploadDescriptor[];
+  localTest?: NativeLocalTest;
 };
 export function readNativeCheckoutProduction(
   snapshot: CustomizationSnapshot,
@@ -76,6 +81,7 @@ export function readNativeCheckoutProduction(
     p.hostProductId !== snapshot.campaignId
   )
     throw Error("invalid production binding");
+  if (hasNativeLocalTest(snapshot) && !parseNativeLocalTest(p.localTest)) throw Error("invalid local test marker");
   if (p.publication !== undefined && !parseNativeOrderPublication(p.publication))
     throw Error("invalid publication binding");
   const artifact = verifyRichNativePreview(p.artifact);
@@ -92,7 +98,51 @@ export function readNativeCheckoutProduction(
   );
   if (nativeDigest(selection) !== p.selectionDigest || nativeDigest(profile) !== p.profileDigest)
     throw Error("invalid production digest");
-  return { ...p, artifact, selection, profile } as NativeCheckoutProduction;
+  const uploads =
+    p.uploads === undefined
+      ? []
+      : Array.isArray(p.uploads) && p.uploads.length <= 10
+        ? p.uploads.map((raw) => buyerUploadDescriptorSchema.parse(raw))
+        : null;
+  if (!uploads) throw Error("Invalid upload snapshot");
+  const expected = selection.designs.flatMap((design) =>
+    design.answers.flatMap((answer) =>
+      typeof answer.value?.uploadId === "string"
+        ? [
+            {
+              uploadId: answer.value.uploadId,
+              artworkId: design.artworkId,
+              templateId: design.templateId,
+              layerId: answer.layerId,
+            },
+          ]
+        : [],
+    ),
+  );
+  if (
+    uploads.length !== expected.length ||
+    expected.some(
+      (wanted) =>
+        uploads.filter(
+          (u) =>
+            u.uploadId === wanted.uploadId &&
+            u.artworkId === wanted.artworkId &&
+            u.templateId === wanted.templateId &&
+            u.layerId === wanted.layerId &&
+            u.productId === artifact.product.id &&
+            u.skuId === p.hostSkuId &&
+            u.designRevision === artifact.digest,
+        ).length !== 1,
+    )
+  )
+    throw Error("Unbound buyer upload snapshot");
+  return {
+    ...p,
+    artifact,
+    selection,
+    profile,
+    ...(uploads.length ? { uploads } : {}),
+  } as NativeCheckoutProduction;
 }
 type AssetReader = (
   snapshot: RichNativePreviewSnapshot,
@@ -102,7 +152,9 @@ export async function materializeNativePrintPlan(
   event: OrderPaidEvent,
   snapshot: CustomizationSnapshot,
   readAsset: AssetReader = serveRichNativeAsset,
+  readUpload: typeof readFrozenBuyerPrint = readFrozenBuyerPrint,
 ) {
+  if (hasNativeLocalTest(snapshot)) throw Error("local simulated customization is permanently ineligible for print");
   const p = readNativeCheckoutProduction(snapshot);
   if (
     event.hostProductId !== p.hostProductId ||
@@ -142,6 +194,29 @@ export async function materializeNativePrintPlan(
       height: meta.height,
     });
   }
+  for (const upload of p.uploads ?? []) {
+    const preflight = event.eventId === "00000000-0000-0000-0000-000000000000";
+    const bytes = await readUpload(
+      upload,
+      preflight ? undefined : { orderId: event.orderId, orderItemId: event.orderItemId },
+    );
+    total += bytes.length;
+    if (
+      total > 64 * 1024 * 1024 ||
+      createHash("sha256").update(bytes).digest("hex") !== upload.printSha256
+    )
+      throw Error("Buyer upload integrity failed");
+    const meta = await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata();
+    if (meta.format !== "png" || meta.width !== upload.width || meta.height !== upload.height)
+      throw Error("Buyer print dimensions changed");
+    assets.set("buyer-upload:" + upload.uploadId, {
+      data: `data:image/png;base64,${bytes.toString("base64")}`,
+      mime: "image/png",
+      sha256: upload.printSha256,
+      width: upload.width,
+      height: upload.height,
+    });
+  }
   return materializePrintPlan(
     event,
     artifact,
@@ -149,7 +224,7 @@ export async function materializeNativePrintPlan(
     validateRuntimeSelection(artifact, p.selection),
     p.profile,
     assets,
-    nativeDigest(p.artifact.assets),
+    nativeDigest(p.uploads?.length ? [p.artifact.assets, p.uploads] : p.artifact.assets),
   );
 }
 export const prepareNativeOrderPrintPlan = materializeNativePrintPlan;

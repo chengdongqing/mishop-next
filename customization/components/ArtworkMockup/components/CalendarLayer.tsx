@@ -3,7 +3,7 @@ import { CalendarLocals } from "@pod/features/(admin)/artwork-editor/layers/cale
 import { SupportedLocale } from "@pod/features/(admin)/artwork-editor/layers/calendar-layer/types";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { loadFont } from "@pod/utils/text";
-import { useEffect, useMemo } from "react";
+import { useEffect, useId, useMemo } from "react";
 
 /**
  * 日历图层
@@ -179,7 +179,8 @@ export function CalendarLayer({
 
   // 阴影滤镜id - 重要修改：使用当前图层ID
   // 这确保即使在共享模式下，每个图层都有自己独立的阴影滤镜
-  const shadowFilterId = tools.shadowEnabled && `shadow-filter-${layer.id}`;
+  const instance = useId();
+  const shadowFilterId = tools.shadowEnabled && `shadow-filter-${layer.id}_${instance}`;
 
   // 基础字体大小 - 与编辑区保持一致
   const baseTitleFontSize = 36;

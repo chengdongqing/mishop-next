@@ -46,7 +46,10 @@ export default async function PaySuccessPage({ params }: { params: Promise<{ id:
     <div className={"bg-primary"}>
       <div className={"w-primary py-[38]"}>
         <SuccessContent order={order} simulated={simulated} />
-        <RecommendProducts title={t("shop.recommend")} />
+        <RecommendProducts
+          title={t("shop.recommend")}
+          contextProductIds={order.items.map((item) => item.productId)}
+        />
       </div>
     </div>
   );

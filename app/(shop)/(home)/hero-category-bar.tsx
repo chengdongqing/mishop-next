@@ -1,4 +1,6 @@
 "use client";
+import { PublicAnchor } from "@/contexts/public-route-locale";
+import { useHomeCommerce } from "@/contexts/home-commerce-context";
 import { useShopT } from "@/i18n/shop/client";
 
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
@@ -74,6 +76,14 @@ export default function CategoryBar({ categories }: { categories: LayoutHeroCate
 }
 
 function ProductsPanel({ items }: { items: LayoutHeroCategoryItem[] }) {
+  const commerce = useHomeCommerce();
+  items = items.filter(
+    (item) =>
+      item.type !== LayoutHeroCategoryItemType.PRODUCT ||
+      !commerce ||
+      commerce.status !== "ready" ||
+      commerce.rows.has(item.associatedId),
+  );
   if (!items.length) {
     return null;
   }
@@ -86,7 +96,7 @@ function ProductsPanel({ items }: { items: LayoutHeroCategoryItem[] }) {
     >
       {items.slice(0, 24).map((item) => (
         <li key={item.name} className={"bg-[var(--color-bg)]"}>
-          <a
+          <PublicAnchor
             href={getHref(item)}
             className={"hover:text-primary flex cursor-pointer items-center px-5 py-[18px]"}
           >
@@ -99,7 +109,7 @@ function ProductsPanel({ items }: { items: LayoutHeroCategoryItem[] }) {
               className={"me-4"}
             />
             <span className={"min-w-0 w-[152px] text-ellipsis"}>{item.name}</span>
-          </a>
+          </PublicAnchor>
         </li>
       ))}
     </ul>

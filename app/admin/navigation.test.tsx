@@ -50,6 +50,11 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
     route.pathname = "/admin/customization/artworks/42";
     await act(async () => root.render(<AdminNavigation permissions={permissions} />));
     expect(button("商品定制").getAttribute("aria-expanded")).toBe("true");
+    expect(
+      Array.from(section(button("商品定制")).querySelectorAll("a"))
+        .slice(0, 2)
+        .map((a) => a.textContent),
+    ).toEqual(["设计库", "定制商品"]);
     expect(button("资源管理").getAttribute("aria-expanded")).toBe("false");
     await act(async () => button("资源管理").click());
     expect(section(button("资源管理")).hidden).toBe(false);

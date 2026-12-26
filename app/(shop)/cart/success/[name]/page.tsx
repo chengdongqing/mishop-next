@@ -28,9 +28,15 @@ export default async function AddToCartSuccessPage({
               width={64}
               height={64}
             />
-            <div className={"ml-4"}>
-              <div className={"text-[24px] text-[rgb(66,66,66)]"}>{t("shop.addSuccess")}</div>
-              <div className={"text-sm text-[rgba(117,117,117)]"}>
+            <div className={"ms-4"}>
+              <div
+                className={"text-[24px] text-[rgb(66,66,66)] dark:text-[var(--color-text-primary)]"}
+              >
+                {t("shop.addSuccess")}
+              </div>
+              <div
+                className={"text-sm text-[rgb(117,117,117)] dark:text-[var(--color-text-muted)]"}
+              >
                 {decodeCartProductName(name)}
               </div>
             </div>

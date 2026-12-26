@@ -50,9 +50,7 @@ try {
   assert.equal(await page.locator("html").getAttribute("data-theme"), "system");
   await page.waitForFunction(() => document.documentElement.dataset.mishopAdminTheme === "dark");
   await switchLocale("界面语言", "English", "en");
-  await page
-    .getByRole("heading", { name: "Design library", exact: true })
-    .waitFor({ timeout: 30000 });
+  await page.getByRole("heading", { name: "Artworks", exact: true }).waitFor({ timeout: 30000 });
   const ltr = await page.locator("[data-admin-frame] > aside").boundingBox();
   await switchLocale("Language", "العربية", "ar");
   await page

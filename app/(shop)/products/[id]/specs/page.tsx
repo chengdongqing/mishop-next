@@ -1,6 +1,6 @@
 import { findProductDetails } from "@/modules/products/read";
 import { isRegisteredTemplate } from "@/modules/products/presentation";
-import Loading from "@/components/ui/loading";
+import ShopSkeleton from "@/components/ui/shop-skeleton";
 import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 
@@ -11,4 +11,6 @@ export default async function ProductSpecsPage({ params }: { params: Promise<{ i
     redirect(`/products/${id}/buy`);
   return <SpecsPage />;
 }
-const SpecsPage = dynamic(() => import("./xiaomi-13-ultra"), { loading: () => <Loading /> });
+const SpecsPage = dynamic(() => import("./xiaomi-13-ultra"), {
+  loading: () => <ShopSkeleton variant="specifications" contentOnly />,
+});

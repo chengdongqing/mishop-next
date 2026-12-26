@@ -1,4 +1,9 @@
 import { createHash } from "node:crypto";
+import { resolveNativeTextChoices } from "../../contracts/api/native-text-choices.ts";
+import {
+  isNativeBuyerUploadLayer,
+  nativeUploadIdValid,
+} from "../../contracts/api/native-buyer-upload.ts";
 import type { CampaignDetail } from "../../contracts/api/v1";
 import type {
   PodRuntimeArtifact,
@@ -38,6 +43,52 @@ function integer(value: unknown, label: string) {
 }
 function flag(value: unknown) {
   return value === true || value === 1 || value === "1" || value === "true";
+}
+/** Publication validates the authored fee schedule before it reaches the
+ * independently authoritative native cart/checkout quote. No buyer amount. */
+const fixedMoney = /^\d{1,8}(?:\.\d{1,2})?$/;
+function authoredMoney(value: unknown, optional = false) {
+  if (optional && (value === undefined || value === null || value === "")) return;
+  if ((typeof value !== "string" && typeof value !== "number") || !fixedMoney.test(String(value)))
+    fail("附加费用必须为有效的非负金额");
+}
+function feeFlag(value: unknown) {
+  if ([undefined, null, false, 0, "0"].includes(value as never)) return false;
+  if ([true, 1, "1"].includes(value as never)) return true;
+  fail("附加费用配置无效");
+}
+function validateAuthoredFees(layer: Data, resources: unknown[]) {
+  const p = record(layer.property),
+    text = record(p.individuation_text),
+    base = record(p.base_option);
+  if (feeFlag(record(p.individuation_paragraph).priceOn) || feeFlag(record(p.neon).priceOn))
+    fail("此附加费用类型尚未开放");
+  if (feeFlag(text.priceOn)) {
+    if (layer.type !== "text" || Number(text.option) !== 1 || Number(text.inputType) === 3)
+      fail("此文字附加费用类型尚未开放");
+    authoredMoney(text.characterPrice);
+    const free = Number(text.characterFreeLimit ?? 0);
+    if (!Number.isInteger(free) || free < 0 || free > 2000) fail("免费字符数量配置无效");
+  }
+  if (feeFlag(base.priceOn)) {
+    if (layer.type !== "option") fail("此选项附加费用类型尚未开放");
+    const categoryId = positiveId(record(base.category).value);
+    const matches = resources
+      .map(record)
+      .filter((r) => positiveId(r.id) === categoryId && r.category_type === "additional_options");
+    if (!categoryId || matches.length !== 1) fail("附加费用选项分类无效");
+    const allowed = new Set(
+      objects(matches[0].list, MAX_RUNTIME_ASSETS, "附加费用选项").map((r) => positiveId(r.id)),
+    );
+    const prices = objects(record(base.price).value, 500, "选项附加费用");
+    const seen = new Set<number>();
+    for (const price of prices) {
+      const id = positiveId(price.id);
+      if (!id || !allowed.has(id) || seen.has(id)) fail("附加费用选项编号无效或重复");
+      seen.add(id);
+      authoredMoney(price.price);
+    }
+  }
 }
 const dangerous =
   /^(?:api[_-]?key|password|secret|authorization|credential|access[_-]?token|session[_-]?token)$/i;
@@ -222,6 +273,7 @@ function selectedCampaign(
     if (!templates.length) fail("设计缺少模板");
     const templateIds = new Set<number>();
     for (const template of templates) {
+      authoredMoney(template.custom_price, true);
       const tid = integer(template.tid ?? template.id, "模板");
       if (templateIds.has(tid)) fail("模板编号重复");
       templateIds.add(tid);
@@ -252,14 +304,11 @@ function selectedCampaign(
           !["image", "text", "paragraph", "option", "color", "group"].includes(String(layer.type))
         )
           fail("运行时预览暂不支持该图层类型（上传/地图/音乐/外部服务等）");
-        if (layer.type === "image" && ![0, 1, 2, 4].includes(Number(image.option ?? 0)))
-          fail("运行时预览暂不支持上传、地图或外部图片服务");
-        if (
-          flag(record(p.individuation_text).priceOn) ||
-          flag(record(p.base_option).priceOn) ||
-          Number(template.custom_price || 0) > 0
-        )
-          fail("含收费规则的设计尚未接入此预览桥接");
+        if (layer.type === "image" && ![0, 1, 2, 4].includes(Number(image.option ?? 0))) {
+          if (!isNativeBuyerUploadLayer(layer))
+            fail("运行时预览暂不支持此上传方式、地图或外部图片服务");
+        }
+        validateAuthoredFees(layer, Array.isArray(art.resources) ? art.resources : []);
         if (flag(record(p.imageUpload).useCutOut)) fail("不支持外部去背景服务");
       }
       for (const [id, layer] of layerMap) {
@@ -469,6 +518,13 @@ export function validateRuntimeSelection(
       if (!layer || seen.has(note.layer_id) || layer.type !== note.layer_type)
         fail("定制答案与发布图层不匹配");
       seen.add(note.layer_id);
+      if (isNativeBuyerUploadLayer(layer)) {
+        if (
+          Object.keys(note.write).some((key) => key !== "uploadId") ||
+          (note.write.uploadId !== undefined && !nativeUploadIdValid(note.write.uploadId))
+        )
+          fail("上传答案必须是有效的授权图片编号");
+      } else if (note.write.uploadId !== undefined) fail("此图层不支持顾客上传图片");
       if (!["text", "paragraph", "image", "option", "color"].includes(note.layer_type))
         fail("不支持的预览答案类型");
     }
@@ -485,6 +541,7 @@ export function validateRuntimeSelection(
       const layer = byLayer.get(note.layer_id)!,
         p = record(layer.property);
       if (note.layer_type === "text" || note.layer_type === "paragraph") {
+        resolveNativeTextChoices(layer, resources, note.write);
         const config = record(
           note.layer_type === "text" ? p.individuation_text : p.individuation_paragraph,
         );

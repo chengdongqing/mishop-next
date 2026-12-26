@@ -4,6 +4,7 @@ import { Tooltip } from "antd";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { useShopT } from "@/i18n/shop/client";
 
+import { usePublicHref } from "@/contexts/public-route-locale";
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import FormErrorTips from "@/components/ui/form-error-tips";
@@ -12,7 +13,7 @@ import popup from "@/components/ui/popup";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { signup } from "@/services/auth";
 import { sendEmailVerificationCode } from "@/services/verification-code";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import Agreement from "../agreement";
 
@@ -21,17 +22,17 @@ export default function SignUpForm() {
   const [{ errors, success, message }, formAction, isPending] = useActionState(signup, {});
   const email = useRef("");
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const localize = usePublicHref();
 
   useEffect(() => {
     if (success) {
       popup.alert(t("shopHome.signupSuccess"), () => {
-        router.replace(`/auth/signin?${searchParams.toString()}`);
+        router.replace(localize(`/auth/signin${location.search}`));
       });
     } else if (message) {
       popup.alert(message);
     }
-  }, [message, router, searchParams, success, t]);
+  }, [message, router, success, t, localize]);
 
   return (
     <form action={formAction} className={"flex flex-col gap-y-5"}>

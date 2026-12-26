@@ -49,6 +49,7 @@ export default function DeviceList({
   });
   const names = {
     password: t("shopHome.devicePasswordMethod"),
+    legacy: t("shopHome.deviceLegacyMethod"),
     "email-code": t("shopHome.deviceEmailMethod"),
     github: "GitHub",
     google: "Google",
@@ -73,7 +74,7 @@ export default function DeviceList({
           {t("shopHome.backToSecurity")}
         </Link>
         <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
-          {t("shopHome.deviceManagementHelp")}
+          {t("shopHome.deviceManagementHelp")} {t("shopHome.deviceExpiryHelp")}
         </p>
         {result === "revoked" && (
           <p role="status" className="text-sm">

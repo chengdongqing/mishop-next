@@ -1,3 +1,5 @@
+import { resolveNativeTextChoices } from "@pod/contracts/api/native-text-choices";
+import { isNativeBuyerUploadLayer } from "@pod/contracts/api/native-buyer-upload";
 import "server-only";
 import type { NativeProductPresentation } from "./product-presentation-model";
 import type { NativeMockupComposition } from "./native-mockup";
@@ -15,9 +17,11 @@ import {
   collectRuntimeAssets,
   runtimeRevision,
   validateNativePreviewCampaign,
+  RuntimeArtifactError,
 } from "@pod/server/portable/runtime-artifact";
 import { canonicalHandoffSelection } from "@pod/server/portable/runtime-handoff";
 import { fontMimeOf } from "@pod/server/google-fonts";
+import sharp from "sharp";
 
 type Data = Record<string, unknown>;
 export type RichNativePreviewAsset = {
@@ -45,6 +49,9 @@ export type RichNativeClientData = {
   designRevision: string;
   validationAvailable: boolean;
   mockups?: NativeMockupComposition[];
+  galleryOrder?: string[];
+  hiddenCatalogImages?: string[];
+  mockupCatalogSources?: Record<number, string>;
   display?: NativeProductPresentation["display"];
 };
 const hash = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
@@ -91,6 +98,7 @@ const layerFields = [
   "tools",
   "multiple_control",
 ];
+const IMPORT_PLACEHOLDER = "/pod-assets/teeinblue-import-placeholder.svg";
 const propsFields = [
   "condition",
   "clipart",
@@ -250,7 +258,23 @@ function sanitizeDesign(raw: Data, id: number): ArtworkDetail {
       const l = select(item, layerFields);
       // Unsupported active external service layers are rejected by the native
       // campaign structural validator; never persist their stale secret configs.
-      l.property = select(l.property, propsFields);
+      const rawProperty = obj(l.property);
+      const property = select(rawProperty, propsFields);
+      if (l.type === "image" && Number(obj(rawProperty.individuation_image).option) === 3) {
+        requireThat(
+          isNativeBuyerUploadLayer(l),
+          "运行时预览暂不支持此上传方式、地图或外部图片服务",
+        );
+        const upload = select(rawProperty.imageUpload, [
+          "type",
+          "requiredOn",
+          "title",
+          "uploadRemark",
+          "minimumSize",
+        ]);
+        property.imageUpload = upload;
+      }
+      l.property = property;
       l.tools = select(l.tools, toolsFields);
       if (l.url !== undefined) l.url = poolAsset(l.url, pool);
       return clean(l);
@@ -263,12 +287,38 @@ function sanitizeDesign(raw: Data, id: number): ArtworkDetail {
       r.category_type !== "additional_products" && r.category_type !== "map_styles",
       "此预览不支持附加商品或地图服务",
     );
+    // Imported categories may have no original cover. Removing only the known
+    // placeholder from optional thumbnail metadata cannot alter printable content.
+    for (const key of ["thumb_image", "thumb_image_url"]) {
+      if (r[key] === IMPORT_PLACEHOLDER) delete r[key];
+    }
+    const usedByImage = templates.some((t) =>
+      array(obj(t).layers).some((l) => {
+        const p = obj(obj(l).property);
+        return [
+          obj(obj(p.clipart).category).valueCategoryId,
+          obj(obj(p.clipartGroup).group).valueCategoryId,
+        ].some((categoryId) => Number(categoryId) === Number(r.id));
+      }),
+    );
+    const textOnlyAdditional =
+      r.category_type === "additional_options" &&
+      Number(r.type) === 3 &&
+      Number(r.pid || 0) === 0 &&
+      !usedByImage;
     r.children = [];
     r.list = array(r.list).map((item) => {
       const o = select(item, optionFields);
       requireThat(o.type !== "product" && o.type !== "map", "此预览不支持附加商品或地图服务");
       for (const key of ["image", "image_url", "thumb_image", "thumb_image_url", "origin_image"])
         if (o[key] !== undefined) o[key] = poolAsset(o[key], pool);
+      // A textual additional-option button is a condition selector, not a
+      // drawable image. Its ID/name remain intact; actual clipart still fails
+      // closed on a missing/placeholder image.
+      if (textOnlyAdditional && o.type === "addition")
+        for (const key of ["image", "image_url", "thumb_image", "thumb_image_url"]) {
+          if (o[key] === IMPORT_PLACEHOLDER) delete o[key];
+        }
       return clean(o);
     });
     return clean(r);
@@ -347,13 +397,14 @@ function canValidate(designs: ArtworkDetail[]) {
   return designs.every((a) =>
     a.document.templates.every((t) =>
       array(t.layers).every((l) => {
-        const layer = obj(l),
-          p = obj(layer.property),
-          cfg = obj(p.individuation_text ?? p.individuation_paragraph);
-        return (
-          !["text", "paragraph"].includes(String(layer.type)) ||
-          (!cfg.inputFontChangeOn && !cfg.inputColorChangeOn && Number(cfg.inputType) !== 3)
-        );
+        const layer = obj(l);
+        if (!["text", "paragraph"].includes(String(layer.type))) return true;
+        try {
+          resolveNativeTextChoices(layer, a.resources, {});
+          return true;
+        } catch {
+          return false;
+        }
       }),
     ),
   );
@@ -376,12 +427,37 @@ function storage(source: string) {
  * additional persisted local storage URL exactly, so none leaks to clients. */
 function richRefs(value: CampaignDetail): string[] {
   const refs = new Set(collectRuntimeAssets(value));
-  const walk = (item: unknown) => {
+  type ResourceContext = { design?: number; template?: number; layer?: number; resource?: number };
+  const validId = (v: unknown) => (positive(v) ? Number(v) : undefined);
+  const walk = (item: unknown, ids: ResourceContext = {}, key?: string) => {
     if (typeof item === "string" && (item.startsWith("/api/") || item.startsWith("/pod-"))) {
-      storage(item);
+      try {
+        storage(item);
+      } catch {
+        const detail = [
+          ["设计", ids.design],
+          ["模板", ids.template],
+          ["图层", ids.layer],
+          ["资源", ids.resource],
+        ]
+          .filter(([, id]) => id !== undefined)
+          .map(([name, id]) => name + " " + id)
+          .join("，");
+        throw Error("设计含未授权资源或仍为导入占位图" + (detail ? "（" + detail + "）" : ""));
+      }
       refs.add(item);
-    } else if (Array.isArray(item)) item.forEach(walk);
-    else if (item && typeof item === "object") Object.values(item).forEach(walk);
+    } else if (Array.isArray(item)) item.forEach((v) => walk(v, ids, key));
+    else if (item && typeof item === "object") {
+      const o = obj(item),
+        next = {
+          ...ids,
+          ...(key === "artwork" ? { design: validId(o.id) } : {}),
+          ...(key === "templates" ? { template: validId(o.tid ?? o.id) } : {}),
+          ...(key === "layers" ? { layer: validId(o.layer_id ?? o.id) } : {}),
+          ...(["resources", "list"].includes(key ?? "") ? { resource: validId(o.id) } : {}),
+        };
+      for (const [k, v] of Object.entries(o)) walk(v, next, k);
+    }
   };
   walk(value);
   return [...refs].sort();
@@ -602,6 +678,32 @@ export async function prepareRichNativePreview({
     const refs = richRefs(validateNativePreviewCampaign(campaign(product, cleaned), product.id));
     requireThat(refs.length <= MAX_ASSETS, "设计资源数量超限");
     const assets: RichNativePreviewAsset[] = [];
+    // Legacy Teeinblue imports wrote 100×100 on every option irrespective of
+    // media. These fields describe raster source pixels, not canvas/layout
+    // geometry. Only repair the known sentinel on content-addressed local
+    // images or genuinely absent size metadata, preserving other declarations.
+    // Build an index so existing byte verification supplies dimensions with no
+    // second media query or thumbnail substitution.
+    const rasterOptions = new Map<string, Data[]>();
+    for (const design of cleaned)
+      for (const category of design.resources)
+        if (category.category_type === "clipart_category")
+          for (const item of array(category.list)) {
+            const option = obj(item);
+            const source = option.image_url ?? option.image;
+            if (option.type !== "image" || typeof source !== "string") continue;
+            const missing =
+              (option.width == null || option.width === "" || Number(option.width) === 0) &&
+              (option.height == null || option.height === "" || Number(option.height) === 0);
+            const knownLegacySentinel =
+              Number(option.width) === 100 &&
+              Number(option.height) === 100 &&
+              /^\/api\/customization\/media\/[a-f0-9]{64}$/.test(source);
+            if (!missing && !knownLegacySentinel) continue;
+            const entries = rasterOptions.get(source) ?? [];
+            entries.push(option);
+            rasterOptions.set(source, entries);
+          }
     let total = 0;
     for (const source of refs) {
       const { bytes, mime, kind, storageKey } = await bytesFor(connection, source);
@@ -610,6 +712,27 @@ export async function prepareRichNativePreview({
       const sha256 = hash(bytes),
         publicKey = hash(source + "\u0000" + sha256);
       assets.push({ source, publicKey, storageKey, kind, mime, bytes: bytes.length, sha256 });
+      const options = rasterOptions.get(source);
+      if (options?.length && /^image\/(?:png|jpeg|webp)$/.test(mime)) {
+        try {
+          const info = await sharp(bytes, {
+            limitInputPixels: 40_000_000,
+            animated: false,
+          }).metadata();
+          if (
+            !positive(info.width) ||
+            !positive(info.height) ||
+            Number(info.width) * Number(info.height) > 40_000_000
+          )
+            throw Error("invalid raster dimensions");
+          for (const option of options) {
+            option.width = String(info.width);
+            option.height = String(info.height);
+          }
+        } catch {
+          throw Error("设计图片实际尺寸无法验证");
+        }
+      }
     }
     const payload = snapshotPayload(product, cleaned, assets);
     const snapshot = { ...payload, digest: runtimeRevision(payload) };
@@ -618,8 +741,10 @@ export async function prepareRichNativePreview({
     // Never return SQL statements/credentials or raw URLs, even to preview UI.
     const safe =
       error instanceof Error &&
-      /^[\u4e00-\u9fa5\s，。；：（）A-Za-z0-9-]+$/.test(error.message) &&
-      error.message.length < 160
+      error.message.length < 160 &&
+      (error instanceof RuntimeArtifactError
+        ? /^[\u4e00-\u9fa5\s，。；：（）、/A-Za-z0-9-]+$/.test(error.message)
+        : /^[\u4e00-\u9fa5\s，。；：（）、A-Za-z0-9-]+$/.test(error.message))
         ? error.message
         : "原生预览暂不可用，请核对设计及授权资源";
     return { ok: false, message: safe };
@@ -653,7 +778,10 @@ export function verifyRichNativePreview(raw: unknown): RichNativePreviewSnapshot
     requireThat(
       designs.length <= 50 &&
         assets.length <= MAX_ASSETS &&
-        r.validationAvailable === canValidate(designs),
+        // Previously published previews may conservatively carry false
+        // after a new capability is added. Never accept an unverified true.
+        (r.validationAvailable === false ||
+          (r.validationAvailable === true && canValidate(designs))),
       "invalid snapshot",
     );
     designs.forEach(validateSanitizedDesign);

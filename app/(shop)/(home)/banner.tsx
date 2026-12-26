@@ -1,6 +1,6 @@
 import { type Banner } from "@/types/banner";
 import Image from "next/image";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 
 export default function Banner({ banner }: { banner: Banner }) {
   return (

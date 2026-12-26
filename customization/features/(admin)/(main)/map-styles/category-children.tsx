@@ -33,7 +33,7 @@ export default function CategoryChildren({ categoryId }: { categoryId: number | 
         extra={<CreateForm categoryId={categoryId} onChange={refresh} />}
         options={options}
         loading={loading}
-        listHeight={"calc(100vh - 330px)"}
+
         renderItem={(item, index) => (
           <MapStyleItem
             key={item.id}
@@ -79,8 +79,8 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
   }
 
   return (
-    <form className={"mb-8 flex align-middle"} onSubmit={handleCreate}>
-      <div style={{ flex: "0 0 60%", marginRight: "10px" }}>
+    <form className={"mb-4 flex flex-wrap items-center gap-2"} onSubmit={handleCreate}>
+      <div className="min-w-0 flex-[1_1_130px]">
         <Input
           required
           value={name}
@@ -144,7 +144,7 @@ function MapStyleItem({
           ],
         }}
       >
-        <button className="!absolute right-0 bottom-0 cursor-pointer p-2">
+        <button className="!absolute end-0 bottom-0 cursor-pointer p-2">
           <MoreOutlined />
         </button>
       </Dropdown>

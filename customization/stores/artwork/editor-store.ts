@@ -7,7 +7,7 @@ import type {
 } from "@pod/types/artwork";
 import type { TextResizePatch } from "@pod/utils/artwork/text-resize-layout";
 import type { BoundingRect, Size } from "@pod/types/common";
-import type { AlignmentGuide } from "@pod/features/(admin)/artwork-editor/artwork-canvas/smart-guide-geometry";
+import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
 import type { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { createStore } from "zustand/vanilla";
 import { SnapshotHistory } from "../../contexts/artwork/snapshot-history.ts";

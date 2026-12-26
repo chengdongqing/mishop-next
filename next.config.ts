@@ -10,7 +10,11 @@ if (mapboxPublicToken && !mapboxPublicToken.startsWith("pk.")) {
 const nextConfig: NextConfig = {
   env: { MAPBOX_ACCESS_TOKEN: mapboxPublicToken },
   reactCompiler: true,
-  experimental: { authInterrupts: true, serverActions: { bodySizeLimit: "22mb" } },
+  experimental: {
+    globalNotFound: true,
+    authInterrupts: true,
+    serverActions: { bodySizeLimit: "22mb" },
+  },
   images: {
     remotePatterns: [
       {

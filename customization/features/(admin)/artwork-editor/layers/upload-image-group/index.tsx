@@ -6,7 +6,7 @@
 //  - 在 selectable 模式下显示选中样式与勾选图标；
 //  - 支持单选（value 为单个 id）与多选（value 为 id 数组），点击时切换选中状态并通过 onChange 通知父组件；
 //  - 提供大小（size）与间距（spacing）配置以便在不同布局下复用。
-import { CheckIcon } from "@pod/components/Icons";
+import { CheckIcon } from "@/components/icons/customization/common";
 import { Row, Tooltip } from "antd";
 import classNames from "classnames";
 import { memo } from "react";

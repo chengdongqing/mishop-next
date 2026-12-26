@@ -4,7 +4,7 @@ import { Button, ConfigProvider, Modal, theme } from "antd";
 import { useLocale } from "next-intl";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { localeDirection, parseLocale } from "@/i18n/locales";
-import { WeChatIcon, AlipayIcon } from "@/app/auth/(auth)/signin/icons";
+import { WeChatIcon, AlipayIcon } from "@/components/icons";
 import { GithubOutlined, GoogleOutlined } from "@ant-design/icons";
 import { useFormStatus } from "react-dom";
 import { useShopT } from "@/i18n/shop/client";

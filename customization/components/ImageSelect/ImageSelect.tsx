@@ -1,4 +1,4 @@
-import { CheckIcon } from "@pod/components/Icons";
+import { CheckIcon } from "@/components/icons/customization/common";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { loadImage } from "@pod/utils/file";
 import { loadFont } from "@pod/utils/text";
@@ -14,6 +14,7 @@ import { App, Row, Select, Tooltip } from "antd";
 import classNames from "classnames";
 import { memo, useMemo, useEffect, useState } from "react";
 import styles from "./ImageSelect.module.css";
+import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
 export type BasicImageSelectOption = ISelectOption & {
   type?: string;
@@ -185,7 +186,8 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
         disabled={loading}
         className={classNames(
           styles.image_item,
-          isActive && styles.active,
+          choiceStyles.choice,
+          isActive && choiceStyles.selected,
           textOnlyCategory && styles.category_name_item,
           "text-ellipsis",
         )}
@@ -219,7 +221,7 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
 
         {/* 选中的标记 */}
         {isActive && (
-          <span aria-hidden="true" className={styles.checkmark}>
+          <span aria-hidden="true" className={choiceStyles.checkmark}>
             <CheckIcon />
           </span>
         )}

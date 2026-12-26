@@ -12,7 +12,7 @@ const ClipartTipsPng = "/pod-assets/artwork-editor/clipart_tips.png";
 import { ImageTooltip } from "@pod/components";
 import { ImageLayerOption } from "@pod/enums/layer";
 import { ImageLayer } from "@pod/layers";
-import { TextIcon } from "@pod/features/(admin)/artwork-editor/layer-bar/icons";
+import { TextIcon } from "@/components/icons/customization/layers";
 import {
   DeploymentUnitOutlined,
   HeatMapOutlined,

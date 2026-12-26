@@ -313,7 +313,8 @@ export async function quoteNativeAddonPricing(
       const prop = obj(layer.property),
         node = byNode.get(layerId),
         note = byNote.get(layerId);
-      if (!conditions.get(layerId)?.form || !node?.hasForm) continue;
+      // The toggle may remain visible while the personalization itself is disabled.
+      if (!conditions.get(layerId)?.available || !node?.hasForm) continue;
       if (missingRequiredConditionAnswer(layer, node, note))
         fail("Required personalization missing");
       if (layer.type === "neon" && isOn(obj(prop.neon).priceOn))

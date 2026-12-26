@@ -1,5 +1,5 @@
 "use server";
-import { searchProducts } from "@/modules/products/read";
+import { findHotProductNames, searchProducts } from "@/modules/products/read";
 import { ProductOrderBy } from "@/enums/product";
 /** Public suggestions use exactly the same enabled-only relevance engine. */
 export async function suggestStoreProducts(raw: unknown): Promise<string[]> {
@@ -11,4 +11,9 @@ export async function suggestStoreProducts(raw: unknown): Promise<string[]> {
     page: 1,
   });
   return result.searchDegraded ? [] : result.data.map((item) => item.name);
+}
+
+/** Keep popularity out of event-only route HTML; no user data or caller-supplied limit. */
+export async function readPublicHotProductNames() {
+  return findHotProductNames();
 }

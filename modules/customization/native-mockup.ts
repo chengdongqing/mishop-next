@@ -7,6 +7,8 @@ export type NativeMockupGeometry = NativeMockupRect & {
   id: number;
   angle: number;
   opacity: number;
+  title?: string;
+  visible?: boolean;
   originX: "left" | "center" | "right";
   originY: "top" | "center" | "bottom";
   mask?: NativeMockupRect;
@@ -34,6 +36,7 @@ export type NativeMockupComposition = {
   width: number;
   height: number;
   skuIds: number[];
+  backgroundColor?: string;
   layers: NativeMockupLayer[];
 };
 export type NativeMockupApproval = {
@@ -94,7 +97,16 @@ export function validateNativeMockups(
   if (!Array.isArray(raw) || raw.length > 30) throw Error("Invalid mockup list");
   const seen = new Set<number>();
   return raw.map((item) => {
-    const c = object(item, ["id", "name", "imageUrl", "width", "height", "skuIds", "layers"]);
+    const c = object(item, [
+      "id",
+      "name",
+      "imageUrl",
+      "width",
+      "height",
+      "skuIds",
+      "layers",
+      "backgroundColor",
+    ]);
     const key = id(c.id);
     if (seen.has(key)) throw Error("Duplicate mockup ID");
     seen.add(key);
@@ -125,6 +137,8 @@ export function validateNativeMockups(
         "height",
         "angle",
         "opacity",
+        "title",
+        "visible",
         "originX",
         "originY",
         "mask",
@@ -160,6 +174,15 @@ export function validateNativeMockups(
         originX,
         originY,
       };
+      if (l.title !== undefined) {
+        if (typeof l.title !== "string" || !l.title.trim() || l.title.length > 120)
+          throw Error("Invalid mockup layer title");
+        common.title = l.title;
+      }
+      if (l.visible !== undefined) {
+        if (typeof l.visible !== "boolean") throw Error("Invalid mockup layer visibility");
+        common.visible = l.visible;
+      }
       if (mask) common.mask = mask;
       if (l.perspective !== undefined) {
         const points = object(l.perspective, ["tl", "tr", "bl", "br"]);
@@ -206,6 +229,12 @@ export function validateNativeMockups(
         l.type === "print" ? { ...common, type: "print", artworkId } : { ...common, artworkId }
       ) as NativeMockupPrintLayer;
     });
+    if (
+      c.backgroundColor !== undefined &&
+      (typeof c.backgroundColor !== "string" ||
+        !/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(c.backgroundColor))
+    )
+      throw Error("Invalid mockup background color");
     if (!layers.some((layer) => layer.type !== "image"))
       throw Error("Mockup needs a native print layer");
     return {
@@ -215,6 +244,7 @@ export function validateNativeMockups(
       width,
       height,
       skuIds: uniqueIds(c.skuIds ?? [], approval.skuIds, 2000),
+      ...(typeof c.backgroundColor === "string" ? { backgroundColor: c.backgroundColor } : {}),
       layers,
     };
   });

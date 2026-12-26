@@ -1,3 +1,8 @@
+import { resolveNativeTextChoices } from "../../contracts/api/native-text-choices";
+import {
+  isNativeBuyerUploadLayer,
+  nativeUploadIdValid,
+} from "../../contracts/api/native-buyer-upload";
 import { createPublicKey, verify } from "node:crypto";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -30,6 +35,9 @@ import type { ProductionConfig } from "./config.ts";
 
 export class ProductionError extends Error {
   code: FailureCode;
+  artworkId?: number;
+  templateId?: number;
+  layerId?: number;
   constructor(code: FailureCode, message: string) {
     super(message);
     this.code = code;
@@ -303,6 +311,7 @@ function materializeLayers(
     selected?: Data;
     reposition?: Data;
     updated: boolean;
+    buyerUpload?: boolean;
     sourceTools: Data;
   } => {
     const p = obj(raw.property),
@@ -310,6 +319,26 @@ function materializeLayers(
       cfg = obj(p.individuation_image),
       mode = Number(cfg.option ?? 0),
       value = obj(note.get(Number(raw.layer_id ?? raw.id)));
+    if (
+      mode === 3 &&
+      !shared &&
+      isNativeBuyerUploadLayer(raw) &&
+      nativeUploadIdValid(value.uploadId)
+    ) {
+      const source = "buyer-upload:" + value.uploadId;
+      if (!assets.has(source)) fail("asset_missing", "Private buyer upload not verified");
+      return { source, updated: true, buyerUpload: true, sourceTools: tools };
+    }
+    if (
+      mode === 3 &&
+      !shared &&
+      isNativeBuyerUploadLayer(raw) &&
+      !value.uploadId &&
+      !obj(p.imageUpload).requiredOn &&
+      typeof raw.url === "string" &&
+      assets.has(raw.url)
+    )
+      return { source: raw.url, updated: false, buyerUpload: true, sourceTools: tools };
     if (p.imageUpload || p.map || p.imageText || raw.__uploaded_url || raw.__image_updated)
       fail("unsupported_design", "dynamic buyer image requires separate asset ownership proof");
     if (mode === 4) {
@@ -416,7 +445,8 @@ function materializeLayers(
       tools.top = number(tools.top) + number(r.top);
       tools.angle = number(tools.angle) + number(r.angle);
     }
-    layer.url = embedImage(resolved.source, tools, !!r);
+    layer.url = embedImage(resolved.source, tools, !!r || !!resolved.buyerUpload);
+    if (resolved.buyerUpload) delete p.imageUpload;
     delete tools.clipart_reposition;
     delete tools.grouped_reposition;
     delete p.anotherLayer;
@@ -440,6 +470,7 @@ function materializeLayers(
   }
   for (const original of rawLayers) {
     const id = Number(original.layer_id ?? original.id);
+    try {
     // Native groups organize absolute child geometry; only the candidate
     // profile may flatten a verified graph. The stable path is unchanged.
     if (!experimental && (number(original.pid || 0) !== 0 || original.type === "group"))
@@ -484,8 +515,6 @@ function materializeLayers(
         base.scaleOn ||
         base.backgroundEnabled ||
         base.option === 2 ||
-        cfg.inputFontChangeOn ||
-        cfg.inputColorChangeOn ||
         cfg.inputType === 3 ||
         (!experimental &&
           (bool(tools.curveEnable) || bool(tools.skewEnable) || bool(tools.strokeEnable))) ||
@@ -524,6 +553,17 @@ function materializeLayers(
           "unsupported_design",
           "text effects/autosize/shared/date require production verification",
         );
+      const selectedStyle = resolveNativeTextChoices(layer, resources, value);
+      if (selectedStyle.color !== undefined) tools.fill = selectedStyle.color;
+      if (selectedStyle.font) {
+        const selectedAsset = assets.get(selectedStyle.font.url);
+        if (!selectedAsset?.mime.startsWith("font/"))
+          fail("asset_missing", "Released font selection is not an approved font asset");
+        // Hash-derived alias prevents CSS injection/name collisions while using
+        // exactly the approved byte-identical font (not a system fallback).
+        tools.fontFamily = "BuyerFont-" + selectedAsset!.sha256.slice(0, 32);
+        tools.fontUrl = selectedStyle.font.url;
+      }
       const text = value.text ?? tools.text;
       if (
         typeof text !== "string" ||
@@ -554,7 +594,7 @@ function materializeLayers(
       if (previous && previous !== font!.sha256)
         fail("unsupported_design", "font family maps to multiple files");
       fonts.set(tools.fontFamily as string, font!.sha256);
-      if (experimental) {
+      if (experimental || selectedStyle.font) {
         let covers = coverage.get(font!.sha256);
         if (!covers) {
           try {
@@ -587,6 +627,26 @@ function materializeLayers(
         mode = Number(cfg.option ?? 0);
       delete cfg.layerToggle;
       if (cfg.renderToCanvas === false) continue;
+      if (
+        mode === 3 &&
+        isNativeBuyerUploadLayer(layer) &&
+        !value.uploadId &&
+        !obj(p.imageUpload).requiredOn &&
+        !layer.url
+      )
+        continue;
+      if (
+        mode === 3 &&
+        isNativeBuyerUploadLayer(layer) &&
+        !tools.flipX &&
+        !tools.flipY &&
+        !tools.clipart_reposition &&
+        !tools.grouped_reposition
+      ) {
+        applyResolvedImage(layer, tools, p);
+        chosen.push({ ...layer, tools, property: p });
+        continue;
+      }
       if (experimental) {
         applyResolvedImage(layer, tools, p);
         chosen.push({ ...layer, tools, property: p });
@@ -609,20 +669,31 @@ function materializeLayers(
       let selectedResource: Data | undefined;
       if (mode === 1) {
         const c = obj(obj(p.clipart).category),
-          selected = option(c.valueCategoryId, value.id ?? c.valueDefault);
-        if (!selected) fail("validation_failed", "unresolved clipart option");
-        selectedResource = selected;
-        source = selected.image_url ?? selected.image;
+          pick = value.id ?? c.valueDefault;
+        if (pick != null) {
+          const selected = option(c.valueCategoryId, pick);
+          if (!selected) fail("validation_failed", "unresolved clipart option");
+          selectedResource = selected;
+          source = selected.image_url ?? selected.image;
+        } else if (obj(p.clipart).requiredOn) {
+          fail("validation_failed", "required clipart option missing");
+        } else if (!source) continue; // optional empty preview draws nothing
+        // No selection/default: native preview retains the authored base raster.
       }
       if (mode === 2) {
         const c = obj(obj(p.clipartGroup).group),
-          selected = resources
+          pick = value.id ?? c.valueDefault;
+        if (pick != null) {
+          const selected = resources
             .filter((r) => r.pid === c.valueCategoryId)
             .flatMap((r) => rows(r.list))
-            .find((r) => r.id === (value.id ?? c.valueDefault));
-        if (!selected) fail("validation_failed", "unresolved clipart group option");
-        selectedResource = selected;
-        source = selected.image_url ?? selected.image;
+            .find((r) => r.id === pick);
+          if (!selected) fail("validation_failed", "unresolved clipart group option");
+          selectedResource = selected;
+          source = selected.image_url ?? selected.image;
+        } else if (obj(p.clipartGroup).requiredOn) {
+          fail("validation_failed", "required clipart group option missing");
+        } else if (!source) continue;
       }
       if (selectedResource) {
         const a = typeof source === "string" ? assets.get(source) : undefined;
@@ -640,6 +711,10 @@ function materializeLayers(
     }
     // All visibility/answers determined by shared server evaluator. Native SVG receives actual applied immutable layer values.
     chosen.push({ ...layer, tools, property: p });
+    } catch (error) {
+      if (error instanceof ProductionError && positiveId(id)) error.layerId = id;
+      throw error;
+    }
   }
   if (!chosen.length) fail("unsupported_design", "no printable visible layer");
   return chosen as unknown as IArtworkLayer[];
@@ -731,7 +806,9 @@ export function materializePrintPlan(
       (t) => Number(t.tid ?? t.id) === design!.templateId,
     );
     if (!template) fail("validation_failed", "template unavailable");
-    const layers = materializeLayers(
+    let layers: IArtworkLayer[];
+    try {
+      layers = materializeLayers(
       rows(template!.layers),
       rows(art!.resources),
       design!.answers,
@@ -740,7 +817,11 @@ export function materializePrintPlan(
       s.widthPx / aw,
       s.heightPx / ah,
       experimental,
-    );
+      );
+    } catch (error) {
+      if (error instanceof ProductionError) {error.artworkId = art!.id;error.templateId=design!.templateId;}
+      throw error;
+    }
     const artwork = {
       id: art!.id,
       name: art!.name,

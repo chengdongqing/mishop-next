@@ -25,7 +25,7 @@ try {
  CREATE TABLE admin_readers(user_id INT PRIMARY KEY,can_read_overview BOOLEAN,can_read_catalog BOOLEAN,can_read_orders BOOLEAN,can_manage_administrators BOOLEAN,can_manage_reviews BOOLEAN,can_create_product BOOLEAN,can_manage_taxonomy BOOLEAN,can_ship_orders BOOLEAN,can_close_orders BOOLEAN,can_review_returns BOOLEAN,can_receive_returns BOOLEAN,can_revoke_sessions BOOLEAN,can_read_behavior BOOLEAN,can_manage_videos BOOLEAN,can_manage_content BOOLEAN,can_manage_customers BOOLEAN,can_read_customers BOOLEAN,can_fulfill_orders BOOLEAN,can_edit_catalog BOOLEAN,can_publish BOOLEAN);
  INSERT INTO users(id,name,avatar_url,phone,password,enabled,session_version) VALUES(1,'合成管理员',NULL,'19900000001','unused-fixture',1,1);
  INSERT INTO admin_readers VALUES(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
- CREATE TABLE products(id INT PRIMARY KEY,import_source VARCHAR(256),name VARCHAR(100) NOT NULL,slug VARCHAR(100),picture_url VARCHAR(200) NOT NULL,description TEXT,price DECIMAL(10,2),original_price DECIMAL(10,2),has_multiple_skus BOOLEAN,sales INT,rating INT,category_id INT,static_details JSON,detail_mode VARCHAR(20),detail_template VARCHAR(80),enabled BOOLEAN,sort_no INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+ CREATE TABLE products(id INT PRIMARY KEY,import_source VARCHAR(256),name VARCHAR(100) NOT NULL,slug VARCHAR(100),picture_url VARCHAR(200) NOT NULL,description TEXT,price DECIMAL(10,2),original_price DECIMAL(10,2),has_multiple_skus BOOLEAN,sales INT,rating INT,category_id INT,static_details JSON,detail_mode VARCHAR(20),detail_template VARCHAR(80),enabled BOOLEAN,launch_status VARCHAR(20) NULL,launch_starts_at DATETIME(3) NULL,sort_no INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
  INSERT INTO products(id,name,slug,picture_url,description,price,has_multiple_skus,sales,rating,category_id,static_details,detail_mode,enabled,sort_no) VALUES(100,'合成定制商品（非销售）','native-fixture','/pod-demo/mug.svg','仅隔离测试',9.90,0,0,5,1,JSON_ARRAY(),'static',1,0),(101,'合成普通商品','ordinary-fixture','/pod-demo/mug.svg','仅隔离测试',7.25,0,0,5,1,JSON_ARRAY(),'static',1,0);
  CREATE TABLE product_skus(id BIGINT UNSIGNED PRIMARY KEY,product_id INT NOT NULL,name VARCHAR(32),price DECIMAL(10,2),original_price DECIMAL(10,2),picture_url VARCHAR(200),gallery JSON,attributes JSON,attribute_revision INT UNSIGNED NOT NULL DEFAULT 1,stocks INT,limits INT,sales INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
  INSERT INTO product_skus(id,product_id,name,price,picture_url,gallery,attributes,stocks,sales) VALUES(1000,100,'仅预览',9.90,'/pod-demo/mug.svg',JSON_ARRAY('/pod-demo/mug.svg'),JSON_ARRAY(),0,0),(1001,101,'普通规格',7.25,'/pod-demo/mug.svg',JSON_ARRAY('/pod-demo/mug.svg'),JSON_ARRAY(),4,0);
@@ -68,6 +68,9 @@ try {
       if (name === "order_items") definitions.push("UNIQUE(order_id,sku_id,line_key)");
       await pool.query(`CREATE TABLE ${name} (${definitions.join(",")}) ENGINE=InnoDB`);
     }
+    await pool.query(
+      await readFile(new URL("../migrations/037-flash-sales.sql", import.meta.url), "utf8"),
+    );
     await pool.query("UPDATE product_skus SET stocks=8 WHERE id=1000");
     await pool.query(
       "INSERT INTO shipping_addresses(id,user_id,recipient_name,recipient_phone,city,address) VALUES(1,1,'合成收件人','19900000001','[]','隔离测试地址')",

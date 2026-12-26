@@ -105,6 +105,7 @@ export default function useFormItems(
           : emptyGroups
         : formGroups.value,
       refreshing,
+      ready: scoped ? scopedSnapshot?.layers === layers : !refreshing,
     },
     refresh,
   ] as const;

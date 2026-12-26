@@ -5,6 +5,8 @@ import {
   previewId,
   validatePreviewSku,
 } from "@/modules/customization/native-preview-public";
+import { currentUserId } from "@/modules/auth/session";
+import { resolveBuyerUploadDescriptors } from "@/modules/customization/buyer-upload-server";
 import { validateRichNativeSelection } from "@/modules/customization/native-preview-rich";
 /** Anonymous public preview validation only; never writes orders or production. */
 export async function validateNativePreviewAction(
@@ -39,7 +41,14 @@ export async function validateNativePreviewAction(
       revision = previewId(String(revisionInput));
     await validatePreviewSku(productId, parsed.skuId);
     const snapshot = await loadVerifiedRichNativePreview(productId, revision, parsed.skuId);
-    validateRichNativeSelection(snapshot, parsed.selection);
+    const selection = validateRichNativeSelection(snapshot, parsed.selection);
+    if (selection.designs.some((d) => d.answers.some((a) => typeof a.value?.uploadId === "string")))
+      await resolveBuyerUploadDescriptors(
+        (await currentUserId()) ?? undefined,
+        snapshot,
+        parsed.skuId,
+        selection,
+      );
     return {
       ok: true as const,
       previewOnly: true as const,

@@ -99,6 +99,8 @@ export interface IArtworkLayer {
 
   // 当前上传的图片
   __uploaded_url?: string;
+  /** Opaque authenticated buyer upload, never an arbitrary resource URL. */
+  __nativeUploadId?: string;
   // 上传发生的错误
   __upload_error?: string;
   // 专辑封面图片(音乐图层专用，在清除上传的图片后要显示专辑图片取这里)

@@ -1,3 +1,4 @@
+import { readFlashOrderInfo } from "@/modules/flash-sale/read";
 import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { mayProcessOrder } from "@/modules/admin/orders";
 import Link from "next/link";
@@ -32,6 +33,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
   const order = await readAdminOrder(Number(id));
   if (!order) notFound();
+  const flash = await readFlashOrderInfo(getDatabase(), order.id);
   const sales = await getDatabase()
     .select({ id: afterSaleRequests.id, state: afterSaleRequests.state })
     .from(afterSaleRequests)
@@ -73,7 +75,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               {t("order.payment.state.simulated")}
             </span>
           )}
+          {order.localCustomizationTest && (
+            <p
+              role="status"
+              className="rounded-lg border border-orange-200 bg-orange-50 p-2 text-xs text-orange-800"
+            >
+              {t("order.localCustomizationTest")}
+            </p>
+          )}
           {!blocked &&
+            (!order.localCustomizationTest || order.status === OrderStatus.PENDING_PAYMENT) &&
             (!order.simulatedPayment || order.simulationAllowed) &&
             canShip &&
             mayProcessOrder(order.operations, order.status) &&
@@ -91,6 +102,17 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <section className="rounded-xl border border-neutral-200 bg-white p-5">
           <h2 className="mb-4 font-semibold">{t("order.trade")}</h2>
           <p className="mb-4 text-2xl font-semibold text-[#ae4200]">{money(order.amount)}</p>
+          {flash.map((promotion) => (
+            <p
+              key={promotion.skuId}
+              className="mb-3 flex flex-wrap items-center gap-2 text-sm text-primary"
+            >
+              <span>{promotion.title}</span>
+              <strong>{money(promotion.price)}</strong>
+              <del className="text-[var(--color-text-muted)]">{money(promotion.ordinaryPrice)}</del>
+              <span>×{promotion.quantity}</span>
+            </p>
+          ))}
           <dl className="space-y-2 text-sm text-neutral-600">
             <div className="flex justify-between">
               <dt>{t("order.productsAmount")}</dt>
@@ -248,6 +270,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                         <OrderCustomizationDetails
                           customization={item.customization}
                           lineKey={item.lineKey}
+                          orderId={order.id}
+                          canDownloadOriginals={order.operations.canPack}
+                          quantity={item.quantity}
+                          locale={locale}
                           t={t}
                         />
                       </div>

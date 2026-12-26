@@ -24,7 +24,7 @@
     background-color: #00000005;
     border: 1px solid #ddd;
     border-radius: 4px;
-    --color-primary: var(--color-primary1);
+    --color-primary: var(--color-primary1, var(--action-text, #ae4200));
   }
 
   :global(.ant-form-item) {
@@ -33,6 +33,12 @@
 
   :global(.ant-input)::placeholder {
     text-transform: none;
+  }
+
+  :global(.ant-input),
+  :global(.ant-input-affix-wrapper),
+  :global(.ant-select-single .ant-select-selector) {
+    border-radius: 6px;
   }
 
   :global(.ant-form-item .ant-form-item-label > label) {
@@ -217,4 +223,27 @@
   right: -100%;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Standalone campaign preview-form layout: admin draft only. Preserve a single
+ * offscreen artwork SVG as the genuine source for sample composition. */
+.adminCampaignWrapper {
+  margin: 0;
+  width: 100%;
+}
+.CustomizationForm.adminCampaignForm.without_drawer {
+  padding: 16px;
+  margin: 0;
+  border: 1px solid var(--pod-admin-border, #ddd);
+  background: var(--pod-admin-subtle, #00000005);
+  border-radius: 4px;
+}
+
+/* Native buyer form belongs to the host product details, not a second panel. */
+.CustomizationForm.inlinePurchaseForm {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
 }

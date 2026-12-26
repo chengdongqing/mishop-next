@@ -3,7 +3,6 @@ import { cloneClipartCategory, deleteClipartCategory } from "@pod/services/clipa
 import { IResourceCategory } from "@pod/types/resource";
 import { filterTreeData } from "@pod/utils/tree";
 import { CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { useSize } from "ahooks";
 import { App, ConfigProvider, Input, Pagination, Row, Space, Tree } from "antd";
 import classNames from "classnames";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -92,10 +91,8 @@ export default function CategoryTree({
     });
   }
 
-  const containerSize = useSize(document.body);
-
   return (
-    <div className={styles.category_bar}>
+    <div className={styles.category_bar} data-resource-pane="categories">
       <Input
         allowClear
         size={"large"}
@@ -115,79 +112,81 @@ export default function CategoryTree({
           },
         }}
       >
-        <Tree
-          blockNode
-          virtual={false}
-          height={containerSize?.height ? containerSize.height - 268 : 0}
-          treeData={filteredCategoryTree}
-          fieldNames={{ key: "id", title: "name" }}
-          loadedKeys={[]}
-          loadData={async (node) => {
-            return loadTreeNode(node.key as number, { orderType: "asc" });
-          }}
-          titleRender={(node) => {
-            const item = node as IResourceCategory;
+        <div data-resource-category-scroll>
+          <Tree
+            blockNode
+            virtual={false}
+            treeData={filteredCategoryTree}
+            fieldNames={{ key: "id", title: "name" }}
+            loadedKeys={[]}
+            loadData={async (node) => {
+              return loadTreeNode(node.key as number, { orderType: "asc" });
+            }}
+            titleRender={(node) => {
+              const item = node as IResourceCategory;
 
-            return (
-              <div
-                className={classNames(
-                  styles.category_item,
-                  item.id === selectedId && styles.active,
-                )}
-              >
+              return (
                 <div
-                  className={classNames(styles.name)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      e.currentTarget.click();
-                    }
-                  }}
-                  onClick={() => {
-                    onSelect(item.id);
-                  }}
+                  className={classNames(
+                    styles.category_item,
+                    item.id === selectedId && styles.active,
+                  )}
                 >
-                  {item.name}
-                </div>
-                <Space className={styles.action}>
-                  <DeleteOutlined
-                    title={t("common.delete")}
-                    onClick={() => {
-                      if (!item.isLeaf) {
-                        return notification.warning({
-                          message: t("nativeLibrary.operationFailed"),
-                          description: t("nativeLibrary.deleteChildrenFirst"),
-                        });
+                  <div
+                    className={classNames(styles.name)}
+                    title={item.name}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.currentTarget.click();
                       }
-                      handleDelete(item.id);
                     }}
-                  />
-                  <CopyOutlined
-                    title={t("nativeLibrary.copy")}
-                    onClick={() => handleClone(item.id)}
-                  />
-                  <PlusOutlined
-                    title={t("nativeLibrary.addChild")}
-                    onClick={() => onAdd(item.id, item.pid as number)}
-                  />
-                </Space>
-              </div>
-            );
-          }}
-          style={{
-            marginTop: "10px",
-          }}
-        />
+                    onClick={() => {
+                      onSelect(item.id);
+                    }}
+                  >
+                    {item.name}
+                  </div>
+                  <Space className={styles.action}>
+                    <DeleteOutlined
+                      title={t("common.delete")}
+                      onClick={() => {
+                        if (!item.isLeaf) {
+                          return notification.warning({
+                            message: t("nativeLibrary.operationFailed"),
+                            description: t("nativeLibrary.deleteChildrenFirst"),
+                          });
+                        }
+                        handleDelete(item.id);
+                      }}
+                    />
+                    <CopyOutlined
+                      title={t("nativeLibrary.copy")}
+                      onClick={() => handleClone(item.id)}
+                    />
+                    <PlusOutlined
+                      title={t("nativeLibrary.addChild")}
+                      onClick={() => onAdd(item.id, item.pid as number)}
+                    />
+                  </Space>
+                </div>
+              );
+            }}
+            style={{
+              marginTop: "10px",
+            }}
+          />
+        </div>
 
         {!filteredCategoryTree.length ? (
           <Row justify={"center"} style={{ marginTop: "40px" }}>
             {t("common.empty")}
           </Row>
         ) : (
-          <Row justify={"center"} style={{ padding: "10px 0" }}>
+          <Row data-resource-pagination justify={"center"} style={{ padding: "10px 0" }}>
             <Pagination {...pagination} size="small" />
           </Row>
         )}

@@ -1,0 +1,19 @@
+.MockupEditor {
+  background-color: var(--editor-workspace);
+  color: var(--editor-text);
+}
+
+.EditorBody {
+  height: calc(100vh - 45px);
+  overflow: hidden;
+  user-select: none;
+}
+
+.EditorMain {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}

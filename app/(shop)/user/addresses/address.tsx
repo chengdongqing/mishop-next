@@ -13,11 +13,13 @@ export default function AddressBox({
   active,
   allowDelete = true,
   onClickAction,
+  onEditAction,
 }: {
   address: ShippingAddress;
   active?: boolean;
   allowDelete?: boolean;
   onClickAction?: () => void;
+  onEditAction?: (address: ShippingAddress) => void;
 }) {
   const t = useShopT();
   return (
@@ -64,7 +66,7 @@ export default function AddressBox({
           className={"cursor-pointer"}
           type="button"
           aria-label={t("shopHome.editAddressFor", { name: address.recipientName })}
-          onClick={() => openAddressFormPopup(address, t)}
+          onClick={() => (onEditAction ? onEditAction(address) : openAddressFormPopup(address, t))}
         >
           {t("shopHome.edit")}
         </button>

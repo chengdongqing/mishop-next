@@ -1,5 +1,6 @@
+"use no memo";
 import { ICampaignLayer } from "@pod/types/campaign";
-import { createContext, PropsWithChildren, useContext, useMemo } from "react";
+import { createContext, PropsWithChildren, useContext } from "react";
 import { useMockupEditorContext } from "./MockupEditorContext";
 
 interface ContextDescriptor {
@@ -20,17 +21,15 @@ export const useMockupComputedContext = () => {
 };
 
 export const MockupComputedContext = ({ children }: PropsWithChildren) => {
+  "use no memo";
   const { layers, currentLayerId } = useMockupEditorContext().value;
 
-  const currentLayer = useMemo(() => {
-    if (!currentLayerId) return null;
-
-    return (
-      layers.find((layer) => {
-        return layer.id === currentLayerId;
-      }) || null
-    );
-  }, [layers, currentLayerId]);
+  // The selected layer is an ahooks mutable proxy, whose identity stays stable
+  // when its fields change. Publish a fresh context value on every upstream
+  // mutation rather than letting the compiler cache that reference.
+  const currentLayer = currentLayerId
+    ? (layers.find((layer) => layer.id === currentLayerId) ?? null)
+    : null;
 
   const contextValue: ContextDescriptor = {
     currentLayer,

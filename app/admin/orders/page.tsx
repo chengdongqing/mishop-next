@@ -168,6 +168,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   </td>
                   <td className="px-2 py-4">
                     <OrderBadge status={row.status} label={t(`order.status.${row.status}`)} />
+                    {row.localCustomizationTest && (
+                      <p className="mt-1 text-xs text-[var(--action-text)]">
+                        {t("order.localCustomizationTest")}
+                      </p>
+                    )}
                     {!!row.simulatedPayment && (
                       <p className="mt-1 text-xs text-[var(--action-text)]">
                         {t("order.payment.state.simulated")}
@@ -184,7 +189,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       >
                         {t("order.viewDetail")}
                       </ButtonLink>
-                      {(!row.simulatedPayment || simulationAllowed) &&
+                      {(!row.localCustomizationTest ||
+                        row.status === OrderStatus.PENDING_PAYMENT) &&
+                        (!row.simulatedPayment || simulationAllowed) &&
                         mayProcessOrder(operations, row.status) &&
                         (row.paymentTime || row.status === OrderStatus.PENDING_PAYMENT) && (
                           <FulfillmentButton

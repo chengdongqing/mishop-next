@@ -70,10 +70,14 @@ const AlignControl = memo(function AlignControl() {
       content={
         <Row style={{ width: "320px" }}>
           {alignments.map(({ icon, label, onClick }) => (
-            <Col key={label} span={8}>
-              <Button type="text" onClick={onClick}>
-                <img src={icon} alt="" className={styles.alignIcon} />
-                {label}
+            <Col key={label} span={8} className={styles.alignOptionCell}>
+              <Button type="text" className={styles.alignOption} title={label} onClick={onClick}>
+                <span
+                  aria-hidden="true"
+                  className={styles.alignIcon}
+                  style={{ maskImage: `url(${icon})`, WebkitMaskImage: `url(${icon})` }}
+                />
+                <span className={styles.alignOptionLabel}>{label}</span>
               </Button>
             </Col>
           ))}

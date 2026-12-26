@@ -121,6 +121,7 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
               {items.map((p) => (
                 <Checkbox
                   key={p.key}
+                  alignToFirstLine
                   aria-label={t(`permission.${p.key}`)}
                   checked={grants[p.key]}
                   onChange={(checked) => setGrants((old) => togglePermission(old, p.key, checked))}

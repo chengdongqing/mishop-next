@@ -1,3 +1,7 @@
+.primaryButton {
+  border-radius: 6px !important;
+}
+
 .moreActionArrow {
   position: absolute;
   right: 0;

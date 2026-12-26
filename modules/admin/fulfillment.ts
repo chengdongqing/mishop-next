@@ -2,11 +2,12 @@ import { z } from "zod";
 import { OrderStatus } from "@/enums/order";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
-import { adminReaders, orders, orderEvents, orderFulfillmentEvents } from "@/lib/schema";
+import { adminReaders, orders, orderEvents, orderFulfillmentEvents, orderItems } from "@/lib/schema";
 import { eq } from "drizzle-orm";
 import { activeAfterSale } from "@/modules/after-sales/service";
 import { Result } from "@/lib/result";
 import { mayProcessSimulationReference } from "@/modules/payments/simulation";
+import { hasNativeLocalTest } from "@/modules/customization/native-local-test";
 import { hasCompleteRecipient } from "./order-recipient";
 
 const id = z.number().int().positive().safe();
@@ -59,6 +60,8 @@ export async function fulfillOrder(input: unknown): Promise<Result<void>> {
     if (!order || order.status !== previous) return Result.fail("订单状态已变化，请刷新后重试");
     if (!order.paymentTime || !mayProcessSimulationReference(order.paymentReference))
       return Result.fail("未确认付款的订单不能履约");
+    const lines=await tx.select({customization:orderItems.customization}).from(orderItems).where(eq(orderItems.orderId,data.id)).for("share");
+    if (lines.some(line=>hasNativeLocalTest(line.customization))) return Result.fail("本地模拟定制订单不能真实履约或印刷");
     if (data.action === "ship" && !hasCompleteRecipient(order))
       return Result.fail("订单收货信息不完整，不能确认发货");
     if (await activeAfterSale(tx, data.id)) return Result.fail("订单售后处理中，暂不能履约");

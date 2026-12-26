@@ -1,0 +1,24 @@
+.ActionGroup {
+  padding: 20px 10px;
+  text-align: center;
+}
+
+.artworkOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+}
+.artworkName {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artworkSize {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: inherit;
+}

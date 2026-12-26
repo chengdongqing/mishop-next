@@ -1,11 +1,17 @@
 .category_bar {
-  flex: 1;
-  min-width: 300px;
-  border-right: 1px solid var(--pod-admin-border);
-  padding-right: 8px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border-inline-end: 1px solid var(--pod-admin-border);
+  padding-inline-end: 8px;
 }
 
 .category_item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  min-block-size: 38px;
+  position: relative;
   &.active {
     color: var(--pod-admin-action-text);
     background-color: var(--pod-admin-active);
@@ -24,18 +30,20 @@
 
   .name {
     cursor: pointer;
-    padding-left: 6px;
+    padding-inline-start: 6px;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .action {
     line-height: 22px;
     z-index: 1;
-    position: absolute;
-    right: 5px;
-    top: 50%;
-    transform: translateY(-50%);
-    padding: 0 6px;
+    flex: 0 0 auto;
+    margin-inline-end: 4px;
+    padding: 0 4px;
     border-radius: 3px;
     background-color: var(--pod-admin-surface);
     border: 1px solid var(--pod-admin-border);
@@ -45,6 +53,7 @@
 }
 
 .thumbnail_editor {
+  position: relative;
   width: 60px;
   height: 60px;
   border-radius: 3px;
@@ -111,7 +120,9 @@
   margin-bottom: 16px;
 
   :global(.ant-upload) {
-    min-width: 300px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    inline-size: 100%;
     border: none;
     background-color: var(--pod-admin-surface);
     transition: 0.3s;
@@ -123,6 +134,7 @@
 }
 
 .originalImage {
+  position: relative;
   width: 55px;
   height: 55px;
   overflow: hidden;
@@ -167,4 +179,10 @@
 :global(.ant-select-tree-list-holder > div) {
   overflow: unset !important;
   white-space: nowrap;
+}
+
+@media (hover: none) {
+  .category_item .action {
+    opacity: 1;
+  }
 }

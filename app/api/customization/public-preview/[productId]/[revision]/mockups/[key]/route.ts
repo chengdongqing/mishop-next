@@ -18,7 +18,6 @@ export async function GET(
     if (
       !record?.current ||
       record.product.id !== productId ||
-      record.revision !== revision ||
       record.publishedRevision !== revision
     )
       throw Error("stale mockup");

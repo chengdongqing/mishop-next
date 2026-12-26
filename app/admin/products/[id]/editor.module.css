@@ -2,6 +2,42 @@
   color: var(--admin-editor-ink, #262626);
   font-size: 14px;
 }
+.editorHeader {
+  margin-bottom: 24px;
+}
+.editorHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.editorHeaderRow > h1 {
+  min-width: 0;
+}
+.editorHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.editorHeaderActions > * {
+  flex-shrink: 0;
+}
+.editorHeaderActions a,
+.editorHeaderActions button {
+  white-space: nowrap;
+}
+.editorHeaderNote {
+  margin: 6px 0 0;
+  color: var(--admin-muted, #737373);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 .editor section {
   border: 1px solid var(--admin-border, #e5e5e5);
   border-radius: 12px;

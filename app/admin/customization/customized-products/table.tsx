@@ -1,29 +1,65 @@
 "use client";
 import { useAdminT } from "@/i18n/admin/client";
+import { localizeBindingError } from "@/i18n/admin/binding-errors";
+import type { CustomizationListStatus } from "@/modules/customization/product-binding-read";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Alert,
   Button,
-  Card,
   Input,
   Space,
   Table,
   Tag,
-  Typography,
+  Tabs,
+  Tooltip,
+  Switch,
+  App,
+  Dropdown,
   type TableColumnsType,
 } from "antd";
-import { PlusIcon, ArrowLeftIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import {
+  CloudUploadOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  EllipsisOutlined,
+  LinkOutlined,
+  PictureOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
+import { useState, useTransition } from "react";
+import { Scaffold } from "@pod/components/Scaffold/Scaffold";
+import { deleteProductCustomization, publishProductCustomization } from "./actions";
+import { useLocale } from "next-intl";
+import styles from "./campaign-table.module.css";
 type Item = {
   id: number;
   name: string;
+  productName?: string;
   enabled: boolean;
   revision: number;
   designCount: number;
   previewState: "draft" | "published" | "stale";
+  images?: string[];
+  updatedAt?: string | null;
 };
 const route = "/admin/customization/customized-products";
+function CampaignThumbnail({ url }: { url?: string }) {
+  const t = useAdminT();
+  const [failed, setFailed] = useState(false);
+  return url && !failed ? (
+    <img src={url} alt="" onError={() => setFailed(true)} loading="lazy" />
+  ) : (
+    <span
+      className={styles.thumbnailPlaceholder}
+      role="img"
+      aria-label={t("binding.imageUnavailable")}
+    >
+      <PictureOutlined aria-hidden="true" />
+      <small>{t("binding.imageUnavailable")}</small>
+    </span>
+  );
+}
 export default function ProductBindingTable({
   items,
   total,
@@ -31,7 +67,10 @@ export default function ProductBindingTable({
   page,
   query,
   editable,
+  publishable = false,
+  checkoutTesting = false,
   mode = "configured",
+  status = "all",
 }: {
   items: Item[];
   total: number;
@@ -39,138 +78,317 @@ export default function ProductBindingTable({
   page: number;
   query: string;
   editable: boolean;
+  publishable?: boolean;
+  checkoutTesting?: boolean;
   mode?: "configured" | "available";
+  status?: CustomizationListStatus;
 }) {
-  const t = useAdminT();
-  const router = useRouter();
+  const t = useAdminT(),
+    locale = useLocale(),
+    router = useRouter();
+  const { modal, message } = App.useApp();
   const [search, setSearch] = useState(query);
+  const [pending, start] = useTransition();
+  const [changing, setChanging] = useState<number>();
   const selecting = mode === "available";
   const listRoute = selecting ? route + "/new" : route;
-  const go = (next: number, q: string) =>
-    router.push(listRoute + "?" + new URLSearchParams({ page: String(next), q }).toString());
+  const go = (next: number, q: string, state = status) =>
+    router.push(
+      listRoute +
+        "?" +
+        new URLSearchParams({
+          page: String(next),
+          q,
+          ...(selecting ? {} : { status: state }),
+        }).toString(),
+    );
+  const editUrl = (id: number) => route + "/" + id;
+  const productUrl = (id: number) => "/products/" + id + "/buy";
+  function changePublication(item: Item, publish: boolean) {
+    modal.confirm({
+      title: t(publish ? "binding.confirmPublish" : "binding.confirmUnpublish"),
+      content: t(
+        publish
+          ? checkoutTesting
+            ? "binding.confirmInfoLocal"
+            : "binding.confirmInfo"
+          : "binding.unpublishInfo",
+      ),
+      onOk: async () => {
+        setChanging(item.id);
+        try {
+          const result = await publishProductCustomization(item.id, item.revision, publish);
+          if (!result.ok) {
+            message.error(localizeBindingError(locale, result.message));
+            return;
+          }
+          message.success(t(publish ? "binding.published" : "binding.unpublished"));
+          start(() => router.refresh());
+        } finally {
+          setChanging(undefined);
+        }
+      },
+    });
+  }
+  function removeConfiguration(item: Item) {
+    if (!editable || changing !== undefined) return;
+    if (item.previewState !== "draft") {
+      message.warning(t("binding.deletePublishedFirst"));
+      return;
+    }
+    modal.confirm({
+      title: t("binding.confirmDeleteConfiguration"),
+      content: t("binding.deleteConfigurationInfo", { name: item.name }),
+      okText: t("common.delete"),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        setChanging(item.id);
+        try {
+          const result = await deleteProductCustomization(item.id, item.revision);
+          if (!result.ok) {
+            message.error(localizeBindingError(locale, result.message));
+            return;
+          }
+          message.success(t("binding.configurationDeleted"));
+          start(() => {
+            if (items.length === 1 && page > 1) go(page - 1, query);
+            else router.refresh();
+          });
+        } finally {
+          setChanging(undefined);
+        }
+      },
+    });
+  }
   const columns: TableColumnsType<Item> = [
     {
-      title: t("binding.product"),
-      dataIndex: "name",
+      title: t("binding.campaignImages"),
+      key: "images",
+      width: 190,
+      render: (_, item) => (
+        <Space className={styles.imageContainer}>
+          {item.images?.length ? (
+            item.images
+              .slice(0, 2)
+              .map((url, i) => <CampaignThumbnail key={url + ":" + i} url={url} />)
+          ) : (
+            <CampaignThumbnail key="empty" />
+          )}
+          {!!item.images && item.images.length > 2 && <span>+{item.images.length - 2}</span>}
+        </Space>
+      ),
+    },
+    {
+      title: t("binding.campaignName"),
       key: "name",
-      render: (name: string, item) => <Link href={route + "/" + item.id}>{name}</Link>,
-    },
-    {
-      title: t("binding.storeStatus"),
-      key: "enabled",
+      align: "center",
+      ellipsis: true,
       render: (_, item) => (
-        <Tag color={item.enabled ? "success" : "default"}>
-          {item.enabled ? t("binding.publishedStore") : t("binding.unpublishedStore")}
-        </Tag>
+        <div className={styles.campaignName}>
+          <Link href={editUrl(item.id)}>{item.name}</Link>
+          {item.productName && item.productName !== item.name && (
+            <small title={item.productName}>{item.productName}</small>
+          )}
+        </div>
       ),
     },
-    {
-      title: t("binding.designs"),
-      key: "designs",
-      render: (_, item) => (
-        <Tag color={item.designCount ? "orange" : "default"}>
-          {item.designCount
-            ? t("binding.count", { n: item.designCount })
-            : t("binding.unconfigured")}
-        </Tag>
-      ),
-    },
-    {
-      title: t("binding.preview"),
-      key: "previewState",
-      render: (_, item) => (
-        <Tag
-          color={
-            item.previewState === "published"
-              ? "success"
-              : item.previewState === "stale"
-                ? "warning"
-                : "default"
-          }
-        >
-          {item.previewState === "published"
-            ? t("binding.publishedShort")
-            : item.previewState === "stale"
-              ? t("binding.stale")
-              : t("binding.draftShort")}
-        </Tag>
-      ),
-    },
+    ...(selecting
+      ? [
+          {
+            title: t("binding.storeStatus"),
+            key: "enabled",
+            align: "center" as const,
+            render: (_: unknown, item: Item) => (
+              <Tag color={item.enabled ? "success" : "default"}>
+                {t(item.enabled ? "binding.publishedStore" : "binding.unpublishedStore")}
+              </Tag>
+            ),
+          },
+        ]
+      : [
+          {
+            title: t("binding.updateStatus"),
+            key: "update",
+            align: "center" as const,
+            width: 120,
+            render: (_: unknown, item: Item) =>
+              item.previewState === "draft" ? (
+                "—"
+              ) : (
+                <Tag color={item.previewState === "stale" ? "warning" : "success"}>
+                  {t(item.previewState === "stale" ? "binding.stale" : "binding.updated")}
+                </Tag>
+              ),
+          },
+          {
+            title: t("binding.updatedAt"),
+            key: "updatedAt",
+            align: "center" as const,
+            width: 166,
+            render: (_: unknown, item: Item) =>
+              item.updatedAt ? (
+                <time dateTime={item.updatedAt}>
+                  {new Intl.DateTimeFormat(locale, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(item.updatedAt))}
+                </time>
+              ) : (
+                "—"
+              ),
+          },
+          {
+            title: t("binding.publicationStatus"),
+            key: "publication",
+            align: "center" as const,
+            width: 105,
+            render: (_: unknown, item: Item) => (
+              <Switch
+                aria-label={item.name + " " + t("binding.publicationStatus")}
+                checked={item.previewState !== "draft"}
+                loading={changing === item.id || pending}
+                disabled={
+                  !publishable ||
+                  changing !== undefined ||
+                  (!item.enabled && item.previewState === "draft")
+                }
+                onChange={(checked) => changePublication(item, checked)}
+              />
+            ),
+          },
+        ]),
     {
       title: t("common.actions"),
-      key: "edit",
-      render: (_, item) => (
-        <Link href={route + "/" + item.id}>
-          {t(selecting ? "binding.selectProduct" : "binding.configure")}
-        </Link>
-      ),
+      key: "actions",
+      align: "right",
+      width: selecting ? 120 : 156,
+      render: (_, item) =>
+        selecting ? (
+          <Link href={editUrl(item.id)}>{t("binding.selectProduct")}</Link>
+        ) : (
+          <Space size={4} className={styles.actionGroup}>
+            <Tooltip title={t(editable ? "common.edit" : "binding.configure")}>
+              <Button
+                type="text"
+                aria-label={t(editable ? "common.edit" : "binding.configure")}
+                href={editUrl(item.id)}
+                icon={<EditOutlined />}
+              />
+            </Tooltip>
+            {publishable && item.previewState === "stale" && item.enabled && (
+              <Tooltip title={t("binding.publish")}>
+                <Button
+                  type="text"
+                  aria-label={t("binding.publish")}
+                  icon={<CloudUploadOutlined />}
+                  loading={changing === item.id}
+                  disabled={changing !== undefined}
+                  onClick={() => changePublication(item, true)}
+                />
+              </Tooltip>
+            )}
+            {item.enabled && (
+              <Tooltip title={t("binding.viewProduct")}>
+                <Button
+                  type="text"
+                  aria-label={t("binding.viewProduct")}
+                  href={productUrl(item.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  icon={<LinkOutlined />}
+                />
+              </Tooltip>
+            )}
+            {editable && (
+              <Dropdown
+                menu={{
+                  items: [
+                    {
+                      key: "delete",
+                      danger: true,
+                      icon: <DeleteOutlined />,
+                      label: t("common.delete"),
+                      disabled: changing !== undefined || pending,
+                      onClick: () => removeConfiguration(item),
+                    },
+                  ],
+                }}
+              >
+                <Button
+                  type="text"
+                  aria-label={t("binding.moreActions")}
+                  icon={<EllipsisOutlined />}
+                />
+              </Dropdown>
+            )}
+          </Space>
+        ),
     },
   ];
   return (
-    <section className="space-y-5 min-w-0">
-      <Card className="admin-page-hero">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            {selecting && (
-              <Link className="mb-3 inline-flex items-center gap-2" href={route}>
-                <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
-                {t("nav.customizedProducts")}
-              </Link>
-            )}
-            <Typography.Title level={3}>
-              {t(selecting ? "binding.chooseExistingProduct" : "nav.customizedProducts")}
-            </Typography.Title>
-            <Typography.Paragraph type="secondary">
-              {t(selecting ? "binding.chooseProductInfo" : "binding.overview")}
-            </Typography.Paragraph>
-            {!selecting && <Link href="/admin/customization/artworks">{t("binding.library")}</Link>}
-          </div>
+    <Scaffold
+      title={t(selecting ? "binding.chooseExistingProduct" : "nav.customizedProducts")}
+      description={t(selecting ? "binding.chooseProductInfo" : "binding.overview")}
+      actions={
+        <Space wrap>
+          {selecting ? (
+            <Button href={route}>{t("binding.back")}</Button>
+          ) : (
+            <Button type="text" href="/admin/customization/artworks">
+              {t("binding.library")}
+            </Button>
+          )}
           {!selecting && editable && (
-            <Button
-              type="primary"
-              size="large"
-              icon={<PlusIcon className="size-4" />}
-              href={route + "/new"}
-            >
+            <Button type="primary" size="large" icon={<PlusOutlined />} href={route + "/new"}>
               {t("binding.addProduct")}
             </Button>
           )}
-        </div>
-      </Card>
-      <Card>
-        <Space direction="vertical" style={{ width: "100%" }}>
-          <Input.Search
-            aria-label={t("binding.searchProduct")}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onSearch={(value) => go(1, value)}
-            allowClear
-            placeholder={t("binding.searchName")}
-          />
-          <Table
-            rowKey="id"
-            columns={
-              selecting
-                ? columns.filter(
-                    (column) => column.key !== "designs" && column.key !== "previewState",
-                  )
-                : columns
-            }
-            locale={{ emptyText: t(selecting ? "binding.noAvailable" : "binding.noConfigured") }}
-            dataSource={items}
-            pagination={{
-              current: page,
-              pageSize,
-              total,
-              showSizeChanger: false,
-              onChange: (next) => go(next, query),
-            }}
-            scroll={{ x: 660 }}
-          />
         </Space>
-      </Card>
-      {!selecting && <Tag color="orange">{t("binding.checkoutDisabled")}</Tag>}
-    </section>
+      }
+      cardWrap={false}
+    >
+      {!selecting && (
+        <Tabs
+          type="card"
+          className={styles.tabs}
+          activeKey={status}
+          items={[
+            { key: "all", label: t("binding.all") },
+            { key: "published", label: t("binding.publishedShort") },
+            { key: "unpublished", label: t("binding.unpublishedShort") },
+            { key: "updateRequired", label: t("binding.stale") },
+          ]}
+          onChange={(key) => go(1, query, key as CustomizationListStatus)}
+        />
+      )}
+      <div className={selecting ? styles.selector : styles.table}>
+        <Input.Search
+          aria-label={t("binding.searchProduct")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onSearch={(q) => go(1, q)}
+          size="large"
+          allowClear
+          placeholder={t("binding.searchName")}
+          className={styles.search}
+        />
+        <Table
+          style={{ marginTop: 20 }}
+          rowKey="id"
+          columns={columns}
+          dataSource={items}
+          scroll={{ x: selecting ? 600 : 830 }}
+          locale={{ emptyText: t(selecting ? "binding.noAvailable" : "binding.noConfigured") }}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: false,
+            onChange: (next) => go(next, query),
+          }}
+        />
+      </div>
+    </Scaffold>
   );
 }
 export function CustomizationSchemaNotice() {

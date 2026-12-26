@@ -3,11 +3,17 @@ import { defaultSku, selectVariant, variantOptions } from "@/modules/products/va
 import type { ProductSku } from "@/types/product";
 import { useState } from "react";
 
-export default function useSkus(skus: ProductSku[]) {
+export default function useSkus(skus: ProductSku[], requestedSkuId?: number, requestKey = "") {
   const t = useShopT();
   const [changes, setChanges] = useState<string[]>([]);
   const notice = changes.length ? t("shop.variantAdjusted", { options: changes.join(", ") }) : "";
-  const [selected, setSelected] = useState<number>();
+  const [selection, setSelected] = useState<{
+    requestKey: string;
+    selected?: number;
+    manual: boolean;
+  }>({ requestKey, selected: requestedSkuId, manual: false });
+  const selected = selection.requestKey === requestKey ? selection.selected : requestedSkuId;
+  const manualSelection = selection.requestKey === requestKey && selection.manual;
   const activeSku = skus.find((s) => s.id === selected) ?? defaultSku(skus);
   const activeSkus = Object.fromEntries(
     (activeSku?.attributes ?? []).map((a) => [a.name, a.value]),
@@ -19,7 +25,14 @@ export default function useSkus(skus: ProductSku[]) {
       .filter((a) => a.name !== name && activeSkus[a.name] !== a.value)
       .map((a) => a.name + " " + a.value);
     setChanges(changes);
-    setSelected(next.id);
+    setSelected({ requestKey, selected: next.id, manual: true });
   }
-  return { notice, categories: variantOptions(skus, activeSku), activeSkus, activeSku, switchSku };
+  return {
+    notice,
+    manualSelection,
+    categories: variantOptions(skus, activeSku),
+    activeSkus,
+    activeSku,
+    switchSku,
+  };
 }

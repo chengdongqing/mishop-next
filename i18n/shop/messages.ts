@@ -23,6 +23,19 @@ export const shopMessages = {
   "shop.app": ["下载app", "下載 App", "Download app", "تنزيل التطبيق"],
   "shop.location": ["选择语言", "選擇語言", "Select language", "اختر اللغة"],
   "shop.language": ["选择界面语言", "選擇介面語言", "Choose your language", "اختر لغة الواجهة"],
+  "shop.launchBlocked": [
+    "新品尚未开售",
+    "新品尚未開售",
+    "This product is not available yet",
+    "هذا المنتج غير متاح بعد",
+  ],
+  "shop.launchPaused": ["新品首发已暂停", "新品首發已暫停", "Launch paused", "الإطلاق متوقف"],
+  "shop.launchBusy": [
+    "新品抢购请求较多，请稍后重试",
+    "新品搶購請求較多，請稍後重試",
+    "Many launch requests. Please try again shortly.",
+    "طلبات إطلاق كثيرة، حاول مجددًا بعد قليل.",
+  ],
   "shop.close": ["关闭", "關閉", "Close", "إغلاق"],
   "shop.currentLanguage": ["当前语言", "目前語言", "Current language", "اللغة الحالية"],
   "shop.languageError": [
@@ -97,11 +110,72 @@ export const shopMessages = {
   ],
   "shop.signinNow": ["立即登录", "立即登入", "Sign in now", "سجل الدخول الآن"],
   "shop.shopNow": ["马上去购物", "立即購物", "Start shopping", "ابدأ التسوق"],
+  "shop.flashExpiredCheckout": [
+    "闪购优惠已结束或不可用，请返回购物车确认最新价格",
+    "閃購優惠已結束或無法使用，請返回購物車確認最新價格",
+    "The flash offer has ended or is unavailable. Return to the cart to confirm the latest price.",
+    "انتهى العرض الخاطف أو أصبح غير متاح. ارجع إلى السلة لتأكيد أحدث سعر.",
+  ],
+  "shop.flashChangedCheckout": [
+    "闪购价格已变化，请返回购物车确认最新价格",
+    "閃購價格已變更，請返回購物車確認最新價格",
+    "The flash price has changed. Return to the cart to confirm the latest price.",
+    "تغيّر سعر العرض الخاطف. ارجع إلى السلة لتأكيد أحدث سعر.",
+  ],
   "shop.cartChanged": [
     "已选商品已变化，请检查库存、限购数量和勾选状态后重新结算。",
     "已選商品已變更，請檢查庫存、限購數量和勾選狀態後重新結帳。",
     "Selected items changed. Check stock, limits and selection before checking out again.",
     "تغيرت المنتجات المختارة. تحقق من المخزون والحدود والاختيار قبل الدفع مجددًا.",
+  ],
+  "shop.checkoutBlocked": [
+    "暂时无法结算",
+    "暫時無法結帳",
+    "Checkout unavailable",
+    "تعذّر إتمام الشراء",
+  ],
+  "shop.checkoutReviewCart": [
+    "请根据下方提示返回购物车检查商品，再重新结算。购物车中的商品不会自动移除。",
+    "請依照下方提示返回購物車確認商品，再重新結帳。購物車中的商品不會自動移除。",
+    "Review the issues below and return to your cart before trying again. Items will not be removed automatically.",
+    "راجع المشكلات أدناه ثم عد إلى السلة قبل المحاولة مرة أخرى. لن تُزال المنتجات تلقائيًا.",
+  ],
+  "shop.checkoutVariant": ["规格", "規格", "Variant", "الخيار"],
+  "shop.checkoutVariantId": [
+    "规格编号：{id}",
+    "規格編號：{id}",
+    "Variant ID: {id}",
+    "معرّف الخيار: {id}",
+  ],
+  "shop.checkoutNoSelection": [
+    "请选择要结算的商品",
+    "請選擇要結帳的商品",
+    "Select the items you want to purchase.",
+    "حدّد المنتجات التي تريد شراءها.",
+  ],
+  "shop.checkoutRetry": [
+    "结算商品已变化，请刷新后重试",
+    "結帳商品已變更，請重新整理後重試",
+    "The checkout items have changed. Refresh and try again.",
+    "تغيّرت منتجات الشراء. حدّث الصفحة وحاول مرة أخرى.",
+  ],
+  "shop.checkoutTemporarilyUnavailable": [
+    "结算暂不可用，请稍后重试",
+    "結帳暫時無法使用，請稍後重試",
+    "Checkout is temporarily unavailable. Try again later.",
+    "إتمام الشراء غير متاح مؤقتًا. حاول مرة أخرى لاحقًا.",
+  ],
+  "shop.checkoutFlashStock": [
+    "闪购活动库存不足",
+    "閃購活動庫存不足",
+    "Insufficient flash-sale stock.",
+    "مخزون العرض الخاطف غير كافٍ.",
+  ],
+  "shop.checkoutFlashLimit": [
+    "超出闪购限购数量",
+    "超過閃購限購數量",
+    "Quantity exceeds the flash-sale limit.",
+    "تجاوزت الكمية حد الشراء في العرض الخاطف.",
   ],
   "shop.confirmOrder": ["确认订单", "確認訂單", "Confirm order", "تأكيد الطلب"],
   "shop.continueShopping": ["继续购物", "繼續購物", "Continue shopping", "متابعة التسوق"],
@@ -184,7 +258,7 @@ export const shopMessages = {
     "View in-stock products",
     "عرض المنتجات المتوفرة",
   ],
-  "shop.customize": ["开始定制", "開始客製", "Customize", "خصص المنتج"],
+  "shop.customize": ["开始定制", "開始客製", "Customization", "خصص المنتج"],
   "shop.customUnavailable": [
     "定制暂不可用",
     "客製暫不可用",
@@ -202,6 +276,12 @@ export const shopMessages = {
     "目前支援個人化預覽，尚未開放客製下單。",
     "Personalized previews are available; customized orders are not yet enabled.",
     "المعاينة الشخصية متاحة، والطلبات المخصصة لم تُفعّل بعد.",
+  ],
+  "shop.nativeLocalCheckout": [
+    "本地开发测试：此规格支持定制下单，支付为模拟，不会真实扣款。",
+    "本機開發測試：此規格支援客製下單，付款為模擬，不會實際扣款。",
+    "Local development test: this variant supports customized orders with simulated payment only.",
+    "اختبار تطوير محلي: يدعم هذا المتغير الطلب المخصص بدفع محاكى فقط.",
   ],
   "shop.skuUnsupported": [
     "当前规格组合不支持此选项",
@@ -267,6 +347,92 @@ export const shopMessages = {
     "Dismiss sign-in reminder",
     "إغلاق تذكير تسجيل الدخول",
   ],
+  "shop.preview": ["预览", "預覽", "Preview", "معاينة"],
+  "shop.effectPreview": ["效果预览", "效果預覽", "Preview", "معاينة"],
+  "shop.effectPreviewLoading": [
+    "正在生成预览",
+    "正在產生預覽",
+    "Generating preview",
+    "جارٍ إنشاء المعاينة",
+  ],
+  "shop.customFieldRequired": [
+    "此项为必填项",
+    "此項為必填項",
+    "This field is required",
+    "هذا الحقل مطلوب",
+  ],
+  "shop.customFormRequired": [
+    "请完成必填项后重试",
+    "請完成必填項後重試",
+    "Complete the required customization fields and try again.",
+    "أكمل حقول التخصيص المطلوبة وحاول مرة أخرى.",
+  ],
+  "shop.customPriceChanged": [
+    "定制价格已更新，请核对总价后再次点击加入购物车。",
+    "客製價格已更新，請核對總價後再次點擊加入購物車。",
+    "The customization price has changed. Check the latest total and add to cart again.",
+    "تغيّر سعر التخصيص. تحقق من الإجمالي الجديد وأضف المنتج إلى السلة مرة أخرى.",
+  ],
+  "shop.customQuoteUnavailable": [
+    "定制报价暂不可用，请重新选择。",
+    "客製報價暫不可用，請重新選擇。",
+    "Customization pricing is temporarily unavailable. Please choose your options again.",
+    "تسعير التخصيص غير متاح مؤقتًا. يرجى إعادة اختيار الخيارات.",
+  ],
+  "shop.customQuoteChanged": [
+    "定制报价已变更，请核对设计选项。",
+    "客製報價已變更，請核對設計選項。",
+    "Customization pricing has changed. Check your design options.",
+    "تغيّر تسعير التخصيص. تحقق من خيارات التصميم.",
+  ],
+  "shop.nativeCheckoutVersion": [
+    "个性化设计版本已更新，请刷新重试",
+    "客製設計版本已更新，請重新整理後重試",
+    "The customization has been updated. Refresh the page and try again.",
+    "تم تحديث تصميم التخصيص. حدّث الصفحة وحاول مرة أخرى.",
+  ],
+  "shop.nativeCheckoutSelection": [
+    "请核对必填项、文字长度或可选资源",
+    "請確認必填項、文字長度或可選素材",
+    "Check required fields, text length, and available design options.",
+    "تحقق من الحقول المطلوبة وطول النص وخيارات التصميم المتاحة.",
+  ],
+  "shop.nativeCheckoutUpload": [
+    "上传图片未通过校验，请重新上传",
+    "上傳的圖片未通過驗證，請重新上傳",
+    "The uploaded image could not be verified. Please upload it again.",
+    "تعذّر التحقق من الصورة المرفوعة. يرجى رفعها مرة أخرى.",
+  ],
+  "shop.nativeCheckoutFee": [
+    "定制报价已变化，请重新确认",
+    "客製報價已變更，請重新確認",
+    "The customization price has changed. Confirm the latest price.",
+    "تغيّر سعر التخصيص. يرجى تأكيد أحدث سعر.",
+  ],
+  "shop.nativeCheckoutPrintResolution": [
+    "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家",
+    "設計圖片解析度不足，無法符合印刷尺寸，請調整圖片或聯絡商家",
+    "The design image resolution is too low for the print size. Adjust the image or contact the seller.",
+    "دقة صورة التصميم غير كافية لحجم الطباعة. عدّل الصورة أو تواصل مع البائع.",
+  ],
+  "shop.nativeCheckoutPrintUnverified": [
+    "当前设计效果尚未通过印刷验证，请联系商家",
+    "目前設計效果尚未通過印刷驗證，請聯絡商家",
+    "This design has not passed print validation. Please contact the seller.",
+    "لم يجتز هذا التصميم التحقق من الطباعة. يرجى التواصل مع البائع.",
+  ],
+  "shop.nativeCheckoutUnavailable": [
+    "定制服务暂不可用，请稍后重试",
+    "客製服務暫時無法使用，請稍後重試",
+    "Customization is temporarily unavailable. Try again later.",
+    "خدمة التخصيص غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.",
+  ],
+  "shop.nativeCheckoutUploadPending": [
+    "请等待图片上传完成",
+    "請等待圖片上傳完成",
+    "Wait for the image upload to finish.",
+    "انتظر اكتمال رفع الصورة.",
+  ],
   "shop.customPreview": [
     "个性化定制预览",
     "個人化客製預覽",
@@ -324,6 +490,49 @@ export const shopMessages = {
   "shop.previous": ["上一页", "上一頁", "Previous", "السابق"],
   "shop.next": ["下一页", "下一頁", "Next", "التالي"],
   "shop.selectVariant": ["选择{name}", "選擇{name}", "Choose {name}", "اختر {name}"],
+  "shop.customizationFee": ["定制费用", "客製費用", "Customization fee", "رسوم التخصيص"],
+  "shop.customDetails": ["定制信息", "客製資訊", "Customization details", "تفاصيل التخصيص"],
+  "shop.customField": ["定制选项", "客製選項", "Customization option", "خيار التخصيص"],
+  "shop.customFont": ["字体", "字型", "Font", "الخط"],
+  "shop.customColor": ["颜色", "顏色", "Color", "اللون"],
+  "shop.customUploadedPhoto": ["已上传图片", "已上傳圖片", "Image uploaded", "تم رفع الصورة"],
+  "shop.customSelectedOption": [
+    "已选择图案",
+    "已選擇圖案",
+    "Design option selected",
+    "تم اختيار التصميم",
+  ],
+  "shop.customRecordedOption": [
+    "已记录选择",
+    "已記錄選擇",
+    "Selection recorded",
+    "تم تسجيل الاختيار",
+  ],
+  "shop.customBlank": ["未填写", "未填寫", "Not entered", "لم يُدخل"],
+  "shop.customNoRecordedOptions": [
+    "没有记录额外选项",
+    "沒有記錄額外選項",
+    "No additional options recorded",
+    "لم تُسجّل خيارات إضافية",
+  ],
+  "shop.customFeeIncluded": [
+    "定制费用（已包含）",
+    "客製費用（已包含）",
+    "Customization fee (included)",
+    "رسوم التخصيص (مشمولة)",
+  ],
+  "shop.customLocalSimulation": [
+    "本地模拟 · 不会生成印刷文件或真实发货，不是真实交易。",
+    "本機模擬 · 不會產生印刷檔案或實際出貨，不是真實交易。",
+    "Local simulation · No print files, real shipment, or real transaction.",
+    "محاكاة محلية · لا ملفات طباعة أو شحن حقيقي أو معاملة حقيقية.",
+  ],
+  "shop.customPrintTestOnly": [
+    "本地模拟 · 印刷未通过验证，不会生成印刷文件，不是真实交易。",
+    "本機模擬 · 印刷未通過驗證，不會產生印刷檔案，不是真實交易。",
+    "Local simulation · Print validation failed. No print files will be generated and no real transaction occurs.",
+    "محاكاة محلية · لم يجتز التحقق من الطباعة. لن تُنشأ ملفات طباعة ولن تُنفّذ معاملة حقيقية.",
+  ],
   "shop.selectedTotal": ["总计：", "總計：", "Total:", "الإجمالي:"],
   "shop.orderDetail": ["订单详情", "訂單詳情", "Order details", "تفاصيل الطلب"],
   "shop.pay": ["去付款", "前往付款", "Pay now", "ادفع الآن"],
@@ -680,6 +889,19 @@ export const shopMessages = {
     "Dynamic details unavailable; switching to standard product details.",
     "تفاصيل المنتج الديناميكية غير متاحة؛ جارٍ الانتقال إلى التفاصيل العادية.",
   ],
+  "shop.livePurchaseUnavailable": [
+    "暂时无法确认当前商品规格，请稍后重试。",
+    "暫時無法確認目前商品規格，請稍後重試。",
+    "The current product variants could not be verified. Please try again.",
+    "تعذر التحقق من خيارات المنتج الحالية. يرجى المحاولة مرة أخرى.",
+  ],
+  "shop.livePurchaseRetry": ["重新加载", "重新載入", "Reload", "إعادة التحميل"],
+  "shop.livePurchaseLoading": [
+    "正在确认当前规格、价格和库存",
+    "正在確認目前規格、價格和庫存",
+    "Checking current options, price and stock",
+    "جارٍ التحقق من الخيارات والسعر والمخزون",
+  ],
   "shop.productRemoved": [
     "商品已下架",
     "商品已下架",
@@ -805,15 +1027,16 @@ export const shopMessages = {
 } as const satisfies Record<string, AdminPhrase>;
 export type ShopKey = keyof typeof shopMessages;
 export function createShopT(locale: string) {
-  const index = { "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3, ug: 0 }[parseLocale(locale)];
+  const lang = parseLocale(locale);
+  const index = { "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3 }[lang];
   return (key: ShopKey, params?: Readonly<Record<string, string | number>>) =>
     shopMessages[key][index].replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) =>
       params && Object.hasOwn(params, name) ? String(params[name]) : match,
     );
 }
-export function shopPrice(locale: string, amount: string | number) {
+export function shopPrice(locale: string, amount: string | number, symbol = false) {
   const lang = parseLocale(locale);
-  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ug")
+  if (!symbol && (lang === "zh-CN" || lang === "zh-TW"))
     return (
       new Intl.NumberFormat(lang, {
         minimumFractionDigits: 0,
@@ -821,10 +1044,17 @@ export function shopPrice(locale: string, amount: string | number) {
         useGrouping: false,
       }).format(Number(amount)) + "元"
     );
-  return new Intl.NumberFormat(lang, {
+  const currency = new Intl.NumberFormat(lang, {
     style: "currency",
     currency: "CNY",
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).format(Number(amount));
+  });
+  return symbol
+    ? currency
+        .formatToParts(Number(amount))
+        .map((part) => (part.type === "currency" ? "¥" : part.value))
+        .join("")
+    : currency.format(Number(amount));
 }

@@ -83,7 +83,7 @@ try {
     )
       assets.push(r.url());
   });
-  await buyer.goto(origin + "/products/100/customize?sku=1000");
+  await buyer.goto(origin + "/products/100/buy?sku=1000");
   const dog = buyer.getByPlaceholder("Dog name", { exact: true }),
     cat = buyer.getByPlaceholder("Cat name", { exact: true });
   await dog.waitFor({ timeout: 45000 });
@@ -106,15 +106,10 @@ try {
     .getByText("Native Milo", { exact: true })
     .waitFor();
   assert.equal(await buyer.locator('svg.podSvg [data-layer="3-Pet clipart"]').count(), 0);
-  const received = buyer.waitForResponse(
-    (r: { request(): { headers(): Record<string, string>; method(): string } }) =>
-      r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]),
-  );
-  await buyer.getByRole("button", { name: "验证当前定制", exact: true }).click();
-  const response = await received;
-  assert.equal(response.status(), 200);
-  await buyer.getByText("上一次定制验证通过；修改后请重新验证。", { exact: true }).waitFor();
-  // Image decoding may complete after successful validation; wait for the
+  const checkout = buyer.getByRole("button", { name: "加入购物车", exact: true });
+  assert.equal(await checkout.count(), 1);
+  assert.equal(await checkout.isDisabled(), true);
+  // Image decoding may complete after field edits; wait for the
   // actual approved scoped asset response instead of racing the response observer.
   if (!assets.length)
     await buyer.waitForResponse(

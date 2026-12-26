@@ -1,8 +1,11 @@
 import { IPerspectiveTransform } from "@pod/types/campaign";
 import { BoundingRect, Position } from "@pod/types/common";
+import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
 import { create } from "zustand";
 
 interface CachedLayerStore {
+  guides: AlignmentGuide[];
+  setGuides: (guides: AlignmentGuide[]) => void;
   cachedRect: BoundingRect | null;
   setCachedRect: (cachedRect: BoundingRect | null) => void;
   updateRect: (cachedRect: Partial<BoundingRect>) => void;
@@ -17,6 +20,8 @@ interface CachedLayerStore {
 }
 
 export const useCachedLayerStore = create<CachedLayerStore>((set) => ({
+  guides: [],
+  setGuides: (guides) => set({ guides }),
   cachedRect: null,
   setCachedRect(cachedRect) {
     set({

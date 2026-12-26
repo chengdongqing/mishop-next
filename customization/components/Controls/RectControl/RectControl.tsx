@@ -170,6 +170,7 @@ export function RectControl({
   return (
     <div
       ref={containerRef}
+      data-editor-rect-control=""
       className={styles.rect_control}
       style={{
         width: rect.width * zoom,
@@ -218,6 +219,7 @@ export function RectControl({
           {RESIZE_DIRECTIONS.map((direction, index) => (
             <div
               key={direction}
+              data-editor-resize={direction}
               className={styles.point_item}
               ref={(el) => {
                 resizeRefs.current[index] = el;

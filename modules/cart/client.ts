@@ -1,19 +1,44 @@
 import type { Result } from "@/lib/result";
 import type { CartProduct } from "@/types/product";
 import { cartSummary, reduceCart, sameCartLine, type CartChange } from "./state";
-import { loadCart, updateGuest, type CartStorage } from "./storage";
+import { loadCart, updateGuest, acceptGuestCartPrice, type CartStorage } from "./storage";
 import { CartError, cartInput } from "./rules";
 
 interface CartApi {
   findCartItems(): Promise<CartProduct[]>;
   syncCart(products: CartProduct[]): Promise<void>;
+  refreshGuestCartQuotes?(
+    products: CartProduct[],
+  ): Promise<
+    Pick<
+      CartProduct,
+      | "skuId"
+      | "flashItemId"
+      | "flashUnitPrice"
+      | "ordinaryPrice"
+      | "price"
+      | "flashIssue"
+      | "flashTiming"
+      | "flashReprice"
+    >[]
+  >;
   addToCart(
-    product: Pick<CartProduct, "skuId" | "productId" | "quantity" | "attributeRevision">,
+    product: Pick<
+      CartProduct,
+      "skuId" | "productId" | "quantity" | "attributeRevision" | "flashItemId" | "flashUnitPrice"
+    >,
   ): Promise<Result<unknown>>;
   modifyCartItem(patch: {
     id: number;
     quantity?: number;
     checked?: boolean;
+  }): Promise<Result<unknown>>;
+  acceptCartPrice?(input: {
+    id: number;
+    previousItemId: number;
+    previousPrice: string;
+    nextItemId: number | null;
+    nextPrice: string;
   }): Promise<Result<unknown>>;
   modifyAllChecked(checked: boolean): Promise<void>;
   removeFromCart(id: number): Promise<void>;
@@ -41,6 +66,21 @@ async function persist(
           change.type === "check" ? { checked: change.checked } : { quantity: change.quantity };
         const result = await api.modifyCartItem({ id, ...patch });
         if (!result.ok) throw new CartError(result.error);
+        if (
+          change.type === "quantity" &&
+          result.data &&
+          typeof result.data === "object" &&
+          "price" in result.data
+        ) {
+          const quote = result.data as Pick<
+            CartProduct,
+            "price" | "flashItemId" | "flashUnitPrice" | "ordinaryPrice" | "flashIssue"
+          >;
+          return reduceCart(
+            products.map((p) => (p.id === id ? { ...p, ...quote, flashIssue: undefined } : p)),
+            change,
+          );
+        }
       }
     }
   }
@@ -60,6 +100,14 @@ export function createCartStore(
   let snapshot = initial;
   let loading = true;
   let started = false;
+  let repricing = false;
+  const stamp = (rows: CartProduct[]) =>
+    rows.map((row) =>
+      row.flashTiming
+        ? { ...row, flashTiming: { ...row.flashTiming, receivedAt: Date.now() } }
+        : row,
+    );
+  let lastReadAt = 0;
   let tail = Promise.resolve();
   // 写入确认和列表读取是两个请求。只重试未完成的读取，避免重复加购。
   let addedSku: number | undefined;
@@ -70,7 +118,11 @@ export function createCartStore(
       (rows, change) => (change.type === "add" ? rows : reduceCart(rows, change)),
       confirmed,
     );
-    snapshot = { ...cartSummary(visible), isLoading: loading, isSaving: pending.length > 0 };
+    snapshot = {
+      ...cartSummary(visible),
+      isLoading: loading,
+      isSaving: repricing || pending.length > 0,
+    };
     listeners.forEach((listener) => listener());
   }
   function enqueue(work: () => Promise<void>) {
@@ -78,16 +130,19 @@ export function createCartStore(
     tail = task.catch(() => {});
     return task;
   }
-  function reloadCart(initialLoad = false) {
+  function reloadCart(initialLoad = false, quiet = false) {
     return enqueue(async () => {
       if (!active()) {
         if (initialLoad) started = false;
         return;
       }
-      loading = true;
-      publish();
+      if (!quiet) {
+        loading = true;
+        publish();
+      }
+      let aborted = false;
       try {
-        confirmed =
+        const next =
           loggedIn && !initialLoad
             ? await api.findCartItems()
             : await loadCart(
@@ -97,11 +152,30 @@ export function createCartStore(
                 (message) => {
                   if (active()) warn(message);
                 },
-                active,
+                () => {
+                  if (!active()) aborted = true;
+                  return !aborted;
+                },
               );
+        // An identity check can temporarily detach the store while this read
+        // is in flight. Do not overwrite its confirmed snapshot with an aborted
+        // initial load; if that same identity resumes, initialize only as needed.
+        if (!active() || aborted) {
+          if (initialLoad) {
+            started = false;
+            if (active()) {
+              started = true;
+              void reloadCart(true);
+            }
+          }
+          return;
+        }
+        confirmed = stamp(next);
+        lastReadAt = Date.now();
         addedSku = undefined;
       } catch {
         if (active()) warn("购物车加载失败，请刷新重试");
+        else if (initialLoad) started = false;
       } finally {
         loading = false;
         publish();
@@ -115,14 +189,27 @@ export function createCartStore(
       if (!active() || retry) return;
     }
     if (change.type !== "add") {
+      const previous = confirmed;
       confirmed = await persist(api, confirmed, change);
+      if (
+        change.type === "quantity" &&
+        confirmed.some(
+          (p) =>
+            sameCartLine(p, change) &&
+            p.flashItemId &&
+            !previous.find((old) => sameCartLine(old, p))?.flashTiming,
+        )
+      ) {
+        confirmed = stamp(await api.findCartItems());
+      }
       return;
     }
-    const { skuId, productId, attributeRevision } = change.product;
+    const { skuId, productId, attributeRevision, flashItemId, flashUnitPrice } = change.product;
     const result = await api.addToCart({
       skuId,
       productId,
       quantity: 1,
+      ...(flashItemId ? { flashItemId, flashUnitPrice } : {}),
       ...(attributeRevision === undefined ? {} : { attributeRevision }),
     });
     if (!result.ok) throw new CartError(result.error);
@@ -132,7 +219,8 @@ export function createCartStore(
 
   async function refreshAfterAdd() {
     try {
-      confirmed = await api.findCartItems();
+      confirmed = stamp(await api.findCartItems());
+      lastReadAt = Date.now();
       addedSku = undefined;
     } catch {
       throw new CartError("商品已加入购物车，列表刷新失败，请刷新页面查看，勿重复添加");
@@ -140,6 +228,7 @@ export function createCartStore(
   }
 
   function changeCart(change: CartChange) {
+    if (!active()) return Promise.reject(new CartError("购物车身份尚未确认，请稍候"));
     if (change.type === "add" && (change.product.lineKey || change.product.customization))
       return Promise.reject(new CartError("个性化商品请通过设计页面加入购物车"));
     if (change.type === "quantity" && !cartInput.shape.quantity.safeParse(change.quantity).success)
@@ -152,7 +241,22 @@ export function createCartStore(
         if (loggedIn) await saveAccount(change);
         else {
           try {
-            confirmed = updateGuest(storage(), change);
+            const previous = confirmed;
+            confirmed = updateGuest(storage(), change).map((p) => {
+              const old = previous.find(
+                (row) =>
+                  sameCartLine(row, p) &&
+                  row.flashItemId === p.flashItemId &&
+                  row.flashUnitPrice === p.flashUnitPrice,
+              );
+              return old?.flashTiming ? { ...p, flashTiming: old.flashTiming } : p;
+            });
+            if (change.type === "add" && change.product.flashTiming)
+              confirmed = confirmed.map((p) =>
+                sameCartLine(p, change.product)
+                  ? { ...p, flashTiming: change.product.flashTiming }
+                  : p,
+              );
           } catch (error) {
             if (error instanceof CartError) throw error;
             throw new CartError("购物车保存失败，请检查浏览器存储");
@@ -164,8 +268,59 @@ export function createCartStore(
       }
     });
   }
+  function acceptPrice(product: CartProduct) {
+    if (
+      !active() ||
+      repricing ||
+      !product.flashItemId ||
+      !product.flashUnitPrice ||
+      !product.flashReprice
+    )
+      return Promise.reject(new CartError("闪购价格已变化，请重新确认"));
+    repricing = true;
+    publish();
+    return enqueue(async () => {
+      try {
+        if (!active()) return;
+        if (loggedIn) {
+          if (!product.id || !api.acceptCartPrice)
+            throw new CartError("购物车商品已变化，请刷新后重试");
+          const result = await api.acceptCartPrice({
+            id: product.id,
+            previousItemId: product.flashItemId!,
+            previousPrice: product.flashUnitPrice!,
+            nextItemId: product.flashReprice!.flashItemId,
+            nextPrice: product.flashReprice!.price,
+          });
+          if (!result.ok) throw new CartError(result.error);
+          confirmed = stamp(await api.findCartItems());
+        } else {
+          if (!api.refreshGuestCartQuotes) throw new CartError("购物车商品已变化，请刷新后重试");
+          const previous = confirmed;
+          confirmed = stamp(
+            await acceptGuestCartPrice(storage(), product, api.refreshGuestCartQuotes),
+          ).map((row) => {
+            if (row.skuId === product.skuId) return row;
+            const old = previous.find(
+              (p) =>
+                sameCartLine(p, row) &&
+                p.flashItemId === row.flashItemId &&
+                p.flashUnitPrice === row.flashUnitPrice,
+            );
+            return old?.flashTiming ? { ...row, flashTiming: old.flashTiming } : row;
+          });
+        }
+        lastReadAt = Date.now();
+      } finally {
+        repricing = false;
+        publish();
+      }
+    });
+  }
   const actions = {
     reloadCart: () => reloadCart(),
+    refreshQuotes: () => reloadCart(false, true),
+    acceptPrice,
     addToCart: (product: CartProduct) => changeCart({ type: "add", product }),
     removeFromCart: ({ skuId, lineKey }: CartProduct) =>
       changeCart({ type: "remove", skuId, lineKey }),
@@ -181,10 +336,19 @@ export function createCartStore(
     getServerSnapshot: () => initial,
     actions,
     subscribe(listener: () => void) {
+      const resumed = !active();
       listeners.add(listener);
       if (!started) {
         started = true;
         void reloadCart(true);
+      } else if (
+        resumed &&
+        !loading &&
+        (!loggedIn || addedSku !== undefined || Date.now() - lastReadAt > 30_000)
+      ) {
+        // Focus need not reinitialize/sync the cart. Refresh an old snapshot (or
+        // read cheap guest storage) so cross-tab changes are not lost indefinitely.
+        void reloadCart();
       }
       return () => {
         listeners.delete(listener);

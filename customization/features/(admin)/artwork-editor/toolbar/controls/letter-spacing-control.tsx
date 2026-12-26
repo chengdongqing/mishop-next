@@ -4,7 +4,7 @@ import { useLayerEdit } from "../../layers/use-layer-edit";
 import { EditorButton, EditorPopover } from "@pod/components";
 import { recomputeTextLayout } from "@pod/hooks/useTextChange";
 import { Form, InputNumber, Row, Slider } from "antd";
-import { LetterSpacingIcon } from "./icons";
+import { LetterSpacingIcon } from "@/components/icons/customization/editor-toolbar";
 
 const LetterSpacingControl = function LetterSpacingControl() {
   const editorT = useEditorT();

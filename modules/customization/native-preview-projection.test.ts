@@ -1,6 +1,11 @@
 import { expect, it } from "vite-plus/test";
 import fixture from "@/docs/examples/pod-campaign-text.json";
-import { nativeSourceDigest, projectNativePreview } from "./native-preview-projection";
+import {
+  nativeSourceDigest,
+  projectNativePreview,
+  freezeSimpleNativePreview,
+  verifySimpleNativePreview,
+} from "./native-preview-projection";
 function rawDesign(id: number) {
   const artwork = structuredClone(fixture.products[0].printAreas[0].artwork);
   const template = artwork.document.templates[0];
@@ -42,4 +47,20 @@ it("fails closed for complex condition or missing design instead of misleading p
   });
   expect(projectNativePreview({ id: 77, name: "商城测试商品" }, [design]).ok).toBe(false);
   expect(projectNativePreview({ id: 77, name: "商城测试商品" }, []).ok).toBe(false);
+});
+
+it("freezes pure simple publication, keeps old projection unchanged and rejects changed content or injected image", () => {
+  const product = { id: 77, name: "Frozen" };
+  const result = projectNativePreview(product, [rawDesign(10)]);
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  const frozen = freezeSimpleNativePreview(product, result.projection);
+  expect(verifySimpleNativePreview(frozen, 77)).toEqual(result.projection);
+  expect(verifySimpleNativePreview(frozen, 78)).toBeNull();
+  const tampered = structuredClone(frozen);
+  tampered.projection.title = "Changed";
+  expect(verifySimpleNativePreview(tampered, 77)).toBeNull();
+  const image = structuredClone(result.projection);
+  Object.assign(image.designs[0].layers[0], { kind: "image", imageUrl: "/private" });
+  expect(() => freezeSimpleNativePreview(product, image)).toThrow();
 });

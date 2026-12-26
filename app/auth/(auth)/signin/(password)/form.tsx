@@ -9,7 +9,7 @@ import Input from "@/components/ui/input";
 import popup from "@/components/ui/popup";
 import toast from "@/components/ui/toast";
 import { signIn } from "@/services/auth";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import Agreement from "../../agreement";
 
@@ -17,18 +17,17 @@ export default function SignInForm() {
   const t = useAdminT();
   const [{ errors, success, message }, formAction, isPending] = useActionState(signIn, {});
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (success) {
       toast.success(t("auth.success"));
 
-      const callback = searchParams.get("callback");
+      const callback = new URLSearchParams(location.search).get("callback");
       router.replace(loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
-  }, [searchParams, message, router, success, t]);
+  }, [message, router, success, t]);
 
   return (
     <form

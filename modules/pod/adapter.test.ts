@@ -143,7 +143,6 @@ describe("POD native storefront projection", () => {
       text: "Your name",
     });
     expect(projection.fields).toMatchObject([
-      { kind: "text", maxLength: 12, required: true },
       {
         kind: "choice",
         defaultValue: "22",
@@ -152,6 +151,7 @@ describe("POD native storefront projection", () => {
           { value: "23", label: "Modern" },
         ],
       },
+      { kind: "text", maxLength: 12, required: true },
     ]);
     const legacy = fixture();
     const old = legacy.products[0].printAreas[0].artwork.document.templates[0].layers[0].tools;
@@ -160,7 +160,7 @@ describe("POD native storefront projection", () => {
   });
   it("validates and recomputes canonical display and immutable production snapshot", () => {
     const projection = unwrap(projectPodCampaign(fixture(), 5));
-    const [name, style] = projection.fields.map((field) => field.key);
+    const [style, name] = projection.fields.map((field) => field.key);
     const good = validatePodCustomization(
       projection,
       input(projection, { [name]: "James", [style]: "23" }),
@@ -168,8 +168,8 @@ describe("POD native storefront projection", () => {
     expect(good.ok).toBe(true);
     if (!good.ok) throw new Error(good.message);
     expect(good.snapshot.display).toEqual([
-      { label: "Name", value: "James" },
       { label: "Style", value: "Modern" },
+      { label: "Name", value: "James" },
     ]);
     expect(good.snapshot.production).toMatchObject({
       designRevision: projection.designRevision,

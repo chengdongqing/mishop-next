@@ -52,8 +52,8 @@ export function sourceFontMetadata(l: RecordValue) {
   };
 }
 export function textSourceMetadata(l: RecordValue, warn: Warning) {
-  const fallback = sourceString(l.form_label || l.name, 150) || "Text";
-  let text = sourceString(l.text, 10000) ?? sourceString(l.default_value, 10000) ?? fallback;
+  // Authored canvas text is not a buyer answer or a generated form title.
+  let text = sourceString(l.text, 10000) ?? sourceString(l.default_value, 10000) ?? "";
   if (typeof l.text === "string" && l.text.length > 10000)
     warn("text-default-limit", "来源默认文字超过限制，已截断供核对");
   let inputType = 1;
@@ -109,8 +109,6 @@ export function textSourceMetadata(l: RecordValue, warn: Warning) {
     warn("text-custom-rules", "来源自定义字符规则未完整公开，未冒充已支持；请在本地核对");
   if (l.show_in_cart === false)
     warn("text-cart-display", "来源隐藏购物车定制信息，原生系统保留订单所需文字，需核对展示策略");
-  if (typeof l.form_default_value === "string" && l.form_default_value !== text)
-    warn("text-buyer-default", "来源单独的买家预填值与画布默认文字不同，请在本地核对");
   return {
     text,
     inputType,

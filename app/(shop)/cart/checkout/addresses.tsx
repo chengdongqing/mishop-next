@@ -16,9 +16,19 @@ interface Props {
   addresses: ShippingAddress[];
   value: ShippingAddress | null;
   onChange: (value: ShippingAddress) => void;
+  compact?: boolean;
+  onAddAction?: () => void;
+  onEditAction?: (address: ShippingAddress) => void;
 }
 
-export default function CheckoutAddresses({ addresses, value, onChange }: Props) {
+export default function CheckoutAddresses({
+  addresses,
+  value,
+  onChange,
+  compact = false,
+  onAddAction,
+  onEditAction,
+}: Props) {
   const t = useShopT();
   const [expanded, onToggle] = useToggle();
   const firstRow = addresses.slice(0, 4);
@@ -30,7 +40,10 @@ export default function CheckoutAddresses({ addresses, value, onChange }: Props)
     <>
       <section className={"mb-[30]"} ref={containerRef}>
         <Title>{t("shop.shippingAddress")}</Title>
-        <ul id="checkout-addresses" className="grid grid-cols-4 gap-4">
+        <ul
+          id="checkout-addresses"
+          className={clsx("grid gap-4", compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-4")}
+        >
           {visible.map((address) => (
             <AddressBox
               key={address.id}
@@ -38,14 +51,15 @@ export default function CheckoutAddresses({ addresses, value, onChange }: Props)
               active={address.id === value?.id}
               allowDelete={false}
               onClickAction={() => onChange(address)}
+              onEditAction={onEditAction}
             />
           ))}
-          {(expanded || addresses.length < 4) && <AddBox />}
+          {(expanded || addresses.length < 4) && <AddBox onAddAction={onAddAction} />}
         </ul>
         {addresses.length >= 4 && <ExpandButton expanded={expanded} onToggle={onToggle} />}
       </section>
 
-      {!value && addresses.length > 0 && (
+      {!compact && !value && addresses.length > 0 && (
         <AddressTopBar
           address={addresses[0]}
           onSelect={() => {

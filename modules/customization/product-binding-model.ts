@@ -19,7 +19,21 @@ export const saveProductCustomizationSchema = z
     message: "不能重复关联同一个设计",
   });
 export type SaveProductCustomization = z.infer<typeof saveProductCustomizationSchema>;
-export type DesignOption = { id: number; name: string };
+export const draftArtworkDetailsSchema = z
+  .object({
+    productId: id,
+    artworkIds: z.array(id.max(4_294_967_295)).max(maxProductDesigns),
+  })
+  .strict()
+  .refine(({ artworkIds }) => new Set(artworkIds).size === artworkIds.length);
+
+export type DesignOption = {
+  id: number;
+  name: string;
+  previewUrl?: string;
+  width?: number;
+  height?: number;
+};
 export type ProductCustomizationDraft = {
   product: { id: number; name: string; enabled: boolean; price?: string; imageUrl?: string };
   revision: number;

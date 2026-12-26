@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createHash } from "node:crypto";
 import { projectPodCampaign, type PodProjection } from "@/modules/pod/adapter";
 
@@ -78,4 +79,129 @@ export function projectNativePreview(
       limitations: ["此为商城内置定制预览，尚未开放定制下单。", "设计示意图不是正式印刷文件。"],
     },
   };
+}
+
+// New simple-only previews receive an immutable snapshot too. Historical null
+// snapshots cannot be reconstructed after edits and therefore remain fail closed.
+const positiveId = z.number().int().positive().safe();
+const finite = z.number().finite().min(-1_000_000).max(1_000_000);
+const hex64 = z.string().regex(/^[a-f0-9]{64}$/);
+const text = z.string().max(4000);
+const color = z.string().regex(/^(?:#[0-9a-fA-F]{3,8}|transparent)$/);
+const simpleProjection = z
+  .object({
+    version: z.literal(1),
+    campaignId: positiveId,
+    podProductId: positiveId,
+    designRevision: hex64,
+    title: text,
+    purchasable: z.literal(false),
+    limitations: z.array(text).max(20),
+    fields: z
+      .array(
+        z
+          .object({
+            key: text,
+            label: text,
+            kind: z.enum(["text", "choice"]),
+            required: z.boolean(),
+            defaultValue: text,
+            maxLength: z.number().int().nonnegative().max(4000).optional(),
+            allowEmoji: z.boolean().optional(),
+            options: z
+              .array(z.object({ value: text, label: text }).strict())
+              .max(1500)
+              .optional(),
+          })
+          .strict(),
+      )
+      .max(500),
+    designs: z
+      .array(
+        z
+          .object({
+            artworkId: positiveId,
+            templateId: positiveId,
+            name: text,
+            width: finite.positive(),
+            height: finite.positive(),
+            layers: z
+              .array(
+                z
+                  .object({
+                    id: text,
+                    kind: z.enum(["text", "color"]),
+                    left: finite,
+                    top: finite,
+                    width: finite.nonnegative(),
+                    height: finite.nonnegative(),
+                    angle: finite,
+                    originX: z.enum(["left", "center"]),
+                    originY: z.enum(["top", "center"]),
+                    opacity: z.number().min(0).max(1),
+                    fieldKey: text.optional(),
+                    text: text.optional(),
+                    fill: color.optional(),
+                    fontSize: finite.nonnegative().optional(),
+                    fontFamily: z
+                      .string()
+                      .max(200)
+                      .refine((v) =>
+                        Array.from(v).every(
+                          (c) =>
+                            c.charCodeAt(0) >= 32 &&
+                            ![34, 39, 59, 92, 123, 125].includes(c.charCodeAt(0)),
+                        ),
+                      )
+                      .optional(),
+                    align: z.enum(["left", "center", "right"]).optional(),
+                  })
+                  .strict(),
+              )
+              .max(500),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(50),
+  })
+  .strict();
+const simplePayloadSchema = z
+  .object({
+    kind: z.literal("mishop.native-simple-preview"),
+    version: z.literal(1),
+    product: z.object({ id: positiveId, name: text }).strict(),
+    projection: simpleProjection,
+  })
+  .strict();
+export function freezeSimpleNativePreview(
+  product: { id: number; name: string },
+  projection: PodProjection,
+) {
+  const payload = simplePayloadSchema.parse({
+    kind: "mishop.native-simple-preview",
+    version: 1,
+    product,
+    projection,
+  });
+  if (projection.campaignId !== product.id || projection.podProductId !== product.id)
+    throw Error("Invalid simple preview binding");
+  return { ...payload, digest: createHash("sha256").update(stable(payload)).digest("hex") };
+}
+export function verifySimpleNativePreview(raw: unknown, productId: number): PodProjection | null {
+  try {
+    const row = record(raw),
+      { digest, ...rest } = row,
+      payload = simplePayloadSchema.parse(rest);
+    if (
+      payload.product.id !== productId ||
+      payload.projection.campaignId !== productId ||
+      payload.projection.podProductId !== productId ||
+      digest !== createHash("sha256").update(stable(payload)).digest("hex")
+    )
+      return null;
+    return payload.projection;
+  } catch {
+    return null;
+  }
 }

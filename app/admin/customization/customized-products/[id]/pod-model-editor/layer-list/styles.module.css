@@ -1,0 +1,71 @@
+.LayerItem {
+  min-height: 40px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--editor-border);
+
+  &:hover,
+  &:focus-within,
+  &.active {
+    .layerAction {
+      visibility: visible;
+    }
+  }
+  &.active .layerAction {
+    background-color: var(--editor-active);
+    color: var(--editor-action);
+  }
+  .btnIcon {
+    min-width: 30px;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--editor-muted);
+    cursor: pointer;
+    &:hover {
+      color: var(--editor-action);
+    }
+  }
+  .layerBody {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 30px;
+    .name {
+      flex: 1;
+      min-width: 0;
+      margin-inline-start: 10px;
+    }
+  }
+  .layerAction {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    background-color: var(--editor-surface);
+    z-index: 1;
+    visibility: hidden;
+
+    .actionItem {
+      width: 30px;
+      height: 100%;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s ease;
+      &:hover {
+        opacity: 1;
+      }
+    }
+  }
+}
+.placeholder {
+  font-size: 12px;
+  color: var(--editor-muted);
+  padding: 24px 16px;
+  text-align: center;
+}

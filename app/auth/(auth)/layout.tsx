@@ -18,7 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function AuthLayout({ children }: PropsWithChildren) {
+export default async function AuthLayout({
+  children,
+  staticRoute = false,
+}: PropsWithChildren<{ staticRoute?: boolean }>) {
   const t = await getAdminT();
   return (
     <div data-auth-layout className="flex min-h-dvh w-full">
@@ -27,7 +30,7 @@ export default async function AuthLayout({ children }: PropsWithChildren) {
       </a>
       <SideBar />
       <div className={"relative flex min-w-0 flex-1 flex-col"}>
-        <Header />
+        <Header staticRoute={staticRoute} />
         <div className={"flex min-w-0 flex-1 items-center justify-center px-4 sm:px-6"}>
           <div className={"my-6 w-full max-w-[450px] sm:my-12 xl:my-16 xl:min-h-[570px]"}>
             <MainCard>{children}</MainCard>

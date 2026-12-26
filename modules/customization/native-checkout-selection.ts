@@ -1,9 +1,12 @@
+import { quoteNativeFee, resolveNativeFeeSnapshot } from "./native-fee-quote";
+import type { NativeFeeSnapshot } from "./native-fee-snapshot";
 import "server-only";
 import { presentationDigest, type NativeOrderPublication } from "./product-presentation-digest";
 import { open, realpath } from "node:fs/promises";
 import { constants } from "node:fs";
-import { nativeCheckoutTestConfig } from "./checkout-readiness";
-import { readPublishedNativeRecord } from "./public-product";
+import { nativeCheckoutConfig } from "./checkout-readiness";
+import { localPrintBlockReasons, hasNativeLocalTest, type NativeLocalTest } from "./native-local-test";
+import { readPublishedNativeRecord, readPublishedNativeSku } from "./public-product";
 import { validatePreviewSku } from "./native-preview-public";
 import {
   validateRichNativeSelection,
@@ -18,8 +21,12 @@ import {
   materializeNativePrintPlan,
   type NativePrintProfile,
 } from "./native-print-plan";
+import { isNativeBuyerUploadLayer } from "@pod/contracts/api/native-buyer-upload";
+import { buyerUploadSchemaReady, resolveBuyerUploadDescriptors } from "./buyer-upload-server";
+import type { BuyerUploadDescriptor } from "./buyer-upload-image";
 import { customizationSnapshot } from "@/modules/cart/customization";
 import type { CustomizationLine, CustomizationSnapshot } from "@/types/customization";
+import { resolveNativeTextChoices } from "@pod/contracts/api/native-text-choices";
 import type { RuntimeSelection } from "@pod/contracts/api/pod-runtime";
 import type { OrderPaidEvent } from "@pod/server/production/protocol";
 
@@ -36,12 +43,14 @@ async function readProfile(file: string): Promise<unknown> {
     await handle.close();
   }
 }
+export { resolveSkuPrintRegions } from "./product-print-regions";
+import { resolveSkuPrintRegions } from "./product-print-regions";
 async function current(productId: number, skuId: number) {
-  const config = nativeCheckoutTestConfig();
+  const config = nativeCheckoutConfig();
   if (!config) return null;
   await validatePreviewSku(productId, skuId);
   const record = await readPublishedNativeRecord(productId);
-  if (!record?.current || record.revision !== record.publishedRevision) return null;
+  if (!record?.current || !(await readPublishedNativeSku(record, skuId, config.mode === "local_development"))) return null;
   const fullArtifact = verifyRichNativePreview(record.preview);
   if (
     !fullArtifact?.validationAvailable ||
@@ -52,19 +61,27 @@ async function current(productId: number, skuId: number) {
   const choices = record.presentation.skuRules.find((r) => r.skuId === skuId)?.designs;
   const artifact = choices ? restrictRichNativePreview(fullArtifact, choices) : fullArtifact;
   if (!artifact.validationAvailable) return null;
-  const regions = record.presentation.regions
-    .filter((r) => artifact.designs.some((a) => a.id === r.artworkId))
-    .map((r) => ({
-      printAreaId: r.artworkId,
-      widthMm: r.widthMm,
-      heightMm: r.heightMm,
-      dpi: r.dpi,
-    }));
+  if (
+    artifact.designs.some((a) =>
+      a.document.templates.some(
+        (t) =>
+          Array.isArray(obj(t).layers) &&
+          (obj(t).layers as unknown[]).some(isNativeBuyerUploadLayer),
+      ),
+    ) &&
+    !(await buyerUploadSchemaReady())
+  )
+    return null;
+  const regions = resolveSkuPrintRegions(
+    record.presentation.regions,
+    artifact.designs.map((a) => a.id),
+    skuId,
+  );
   // Approved 030 publication provides actual physical profile; the previous isolated
   // fixture file is only allowed for the unconfigured default/no mapping path.
   const rawProfile = record.presentation.regions.length
     ? { v: 1, productId, designRevision: artifact.digest, regions }
-    : choices
+    : choices || config.mode === "local_development"
       ? null
       : await readProfile(config.profileFile);
   if (!rawProfile) return null;
@@ -117,11 +134,18 @@ function displaySnapshot(artifact: RichNativePreviewSnapshot, selection: Runtime
           )
           .find((r) => r.id === value.id);
         const labelValue = resource?.name ?? resource?.title;
-        text = typeof labelValue === "string" ? labelValue : String(value.id);
+        text = typeof labelValue === "string" ? labelValue : "已选择素材";
       }
+      if (typeof value.uploadId === "string") text = "已上传图片";
       const key = `${design.artworkId}:${design.templateId}:${answer.layerId}`;
       selections[key] = JSON.stringify(value);
       display.push({ label, value: text });
+      if (["text", "paragraph"].includes(answer.layerType)) {
+        const style = resolveNativeTextChoices(layer, art.resources, value);
+        if (style.font)
+          display.push({ label: label + " · 字体", value: style.font.name.slice(0, 200) });
+        if (style.color) display.push({ label: label + " · 颜色", value: style.color });
+      }
     }
   }
   return { selections, display };
@@ -132,6 +156,8 @@ export function buildNativeCheckoutLine(
   skuId: number,
   raw: unknown,
   publication?: NativeOrderPublication,
+  uploads: BuyerUploadDescriptor[] = [],
+  pricing?: NativeFeeSnapshot,
 ): CustomizationLine {
   const selection = validateRichNativeSelection(artifact, raw);
   const snapshot: CustomizationSnapshot = {
@@ -149,6 +175,8 @@ export function buildNativeCheckoutLine(
       selection,
       profile,
       ...(publication ? { publication } : {}),
+      ...(uploads.length ? { uploads } : {}),
+      ...(pricing ? { pricing } : {}),
       selectionDigest: nativeDigest(selection),
       profileDigest: nativeDigest(profile),
     },
@@ -177,51 +205,135 @@ function preflightEvent(line: CustomizationLine, skuId: number): OrderPaidEvent 
     snapshotDigest: line.lineKey,
   };
 }
-export async function resolveNativeCheckoutSnapshot({
+type NativeCheckoutInput = {
+  productId: number;
+  skuId: number;
+  revision: string;
+  selection: unknown;
+  userId?: number;
+};
+export type NativeCheckoutFailure = "version" | "selection" | "upload" | "fee" | "print_resolution" | "print_unverified" | "unavailable";
+export const nativeCheckoutErrorMessages: Record<NativeCheckoutFailure, string> = {
+  version: "个性化设计版本已更新，请刷新重试",
+  selection: "请核对必填项、文字长度或可选资源",
+  upload: "上传图片未通过校验，请重新上传",
+  fee: "定制报价已变化，请重新确认",
+  print_resolution: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家",
+  print_unverified: "当前设计效果尚未通过印刷验证，请联系商家",
+  unavailable: "定制服务暂不可用，请稍后重试",
+};
+/** Static reason vocabulary. Never expose arbitrary errors or input to logs. */
+const printDiagnosticCodes: Record<string,string> = {
+  "source image resolution below print DPI":"source_resolution",
+  "nested groups need a production transform verifier":"nested_groups",
+  "unverified layer geometry or effects":"layer_geometry",
+  "unverified image crop/reposition/shared transform":"image_transform",
+  "image aspect ratio/crop requires verified native reposition":"image_aspect",
+  "clipart resource dimensions differ from authenticated source image":"clipart_dimensions",
+  "unresolved clipart option":"clipart_option",
+  "unresolved clipart group option":"clipart_group",
+  "text effects/autosize/shared/date require production verification":"text_effects",
+  "production text requires vetted glyph coverage (ASCII profile v1)":"text_glyph_profile",
+  "blank/default native text needs production parity":"text_blank",
+  "approved font lacks a printable glyph":"font_glyph",
+  "text requires an approved embedded font file":"font_asset",
+  "Released font selection is not an approved font asset":"font_asset",
+  "approved raster asset unavailable":"raster_asset",
+  "production asset integrity failed":"asset_integrity",
+  "production asset budget exceeded":"asset_budget",
+  "embedded print assets exceed job budget":"asset_budget",
+  "unsupported production asset format":"asset_format",
+  "Buyer upload integrity failed":"buyer_upload_integrity",
+  "Buyer print dimensions changed":"buyer_upload_dimensions",
+};
+export function nativePrintDiagnostic(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown";
+  const code = Object.hasOwn(printDiagnosticCodes,error.message) ? printDiagnosticCodes[error.message] : "unknown";
+  const e=error as Error & {artworkId?:number;templateId?:number;layerId?:number};
+  const context = ["artworkId","templateId","layerId"].flatMap(k=>{const v=e[k as "artworkId"|"templateId"|"layerId"];return Number.isSafeInteger(v)&&Number(v)>0?[`${k}=${v}`]:[];});
+  return [code,...context].join(" ");
+}
+/** Expose only known reason codes. No buyer input, private URLs, SQL or raw exceptions. */
+export async function resolveNativeCheckoutSnapshotDetailed({
+  productId, skuId, revision, selection, userId,
+}: NativeCheckoutInput): Promise<{ ok: true; line: CustomizationLine } | { ok: false; reason: NativeCheckoutFailure; diagnostic?:string }> {
+  let stage: NativeCheckoutFailure = "unavailable";
+  try {
+    const config = nativeCheckoutConfig();
+    const doc = await current(productId, skuId);
+    if (!config || !doc || doc.artifact.digest !== revision) return {ok:false,reason:"version"};
+    stage = "selection";
+    const validated = validateRichNativeSelection(doc.artifact, selection);
+    stage = "upload";
+    const uploads = await resolveBuyerUploadDescriptors(userId, doc.artifact, skuId, validated);
+    stage = "fee";
+    const pricing = await resolveNativeFeeSnapshot(doc.artifact, skuId, validated);
+    stage = "selection";
+    const line = buildNativeCheckoutLine(doc.artifact, doc.profile, skuId, selection, doc.publication, uploads, pricing);
+    stage = "print_unverified";
+    let localTest: NativeLocalTest | undefined;
+    try {
+      await materializeNativePrintPlan(preflightEvent(line, skuId), line.snapshot);
+      if (config.mode === "local_development") localTest = {v:1,printStatus:"verified"};
+    } catch (error) {
+      // Only known unsupported, already-authenticated print geometry/quality
+      // failures. A local test does not create or claim a print result. Unknown,
+      // missing or unapproved assets and invalid selection remain hard failures.
+      const diagnostic = nativePrintDiagnostic(error).split(" ")[0];
+      const reason=localPrintBlockReasons.find(code=>code===diagnostic);
+      if (config.mode !== "local_development" || !(error instanceof Error) || error.name !== "ProductionError" || (error as Error & {code?:string}).code !== "unsupported_design" || !reason) throw error;
+      localTest={v:1,printStatus:"blocked",reason};
+    }
+    if (localTest) {
+      line.snapshot.production = {...line.snapshot.production, localTest};
+      if (!customizationSnapshot.safeParse(line.snapshot).success) throw Error("invalid local snapshot");
+      line.lineKey=nativeLineKey(line.snapshot);
+    }
+    return {ok:true,line};
+  } catch (error) {
+    if (stage === "print_unverified") {
+      const diagnostic=nativePrintDiagnostic(error);
+      return {ok:false,reason:diagnostic.startsWith("source_resolution")?"print_resolution":"print_unverified",diagnostic};
+    }
+    return {ok:false,reason:stage};
+  }
+}
+export async function resolveNativeCheckoutSnapshot(input: NativeCheckoutInput): Promise<CustomizationLine | null> {
+  const result = await resolveNativeCheckoutSnapshotDetailed(input);
+  return result.ok ? result.line : null;
+}
+type NativeRevalidationInput = {userId?:number;productId:number;skuId:number;lineKey:string;snapshot:CustomizationSnapshot};
+export async function revalidateNativeCheckoutSnapshotDetailed({productId,skuId,lineKey,snapshot,userId}: NativeRevalidationInput): Promise<{ok:true}|{ok:false;reason:NativeCheckoutFailure}> {
+  if (hasNativeLocalTest(snapshot) && nativeCheckoutConfig()?.mode !== "local_development") return {ok:false,reason:"unavailable"};
+  if (snapshot.production?.kind !== "mishop.native-checkout" || nativeLineKey(snapshot) !== lineKey)
+    return {ok:false,reason:"selection"};
+  const latest = await resolveNativeCheckoutSnapshotDetailed({productId,skuId,revision:snapshot.designRevision,selection:snapshot.production.selection,userId});
+  if (!latest.ok) return latest;
+  return latest.line.lineKey === lineKey ? {ok:true} : {ok:false,reason:"version"};
+}
+export async function revalidateNativeCheckoutSnapshot(input:NativeRevalidationInput): Promise<boolean> {
+  return (await revalidateNativeCheckoutSnapshotDetailed(input)).ok;
+}
+
+export async function quoteCurrentNativeSelection({
   productId,
   skuId,
   revision,
   selection,
+  quantity,
 }: {
   productId: number;
   skuId: number;
   revision: string;
   selection: unknown;
-}): Promise<CustomizationLine | null> {
-  try {
-    const doc = await current(productId, skuId);
-    if (!doc || doc.artifact.digest !== revision) return null;
-    const line = buildNativeCheckoutLine(
-      doc.artifact,
-      doc.profile,
-      skuId,
-      selection,
-      doc.publication,
-    );
-    await materializeNativePrintPlan(preflightEvent(line, skuId), line.snapshot);
-    return line;
-  } catch {
-    return null;
-  }
-}
-export async function revalidateNativeCheckoutSnapshot({
-  productId,
-  skuId,
-  lineKey,
-  snapshot,
-}: {
-  productId: number;
-  skuId: number;
-  lineKey: string;
-  snapshot: CustomizationSnapshot;
-}): Promise<boolean> {
-  if (snapshot.production?.kind !== "mishop.native-checkout" || nativeLineKey(snapshot) !== lineKey)
-    return false;
-  const latest = await resolveNativeCheckoutSnapshot({
-    productId,
+  quantity: number;
+}) {
+  const doc = await current(productId, skuId);
+  if (!doc || doc.artifact.digest !== revision) return null;
+  return quoteNativeFee(
+    doc.artifact,
     skuId,
-    revision: snapshot.designRevision,
-    selection: snapshot.production.selection,
-  });
-  return latest?.lineKey === lineKey;
+    validateRichNativeSelection(doc.artifact, selection),
+    quantity,
+  );
 }

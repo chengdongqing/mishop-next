@@ -43,6 +43,10 @@ interface CampaignComputedContext {
 
 const CampaignComputedContext = createContext<CampaignComputedContext | null>(null);
 
+export function useOptionalCampaignComputedContext() {
+  return useContext(CampaignComputedContext);
+}
+
 export function useCampaignComputedContext() {
   const ctx = useContext(CampaignComputedContext);
   if (!ctx) {

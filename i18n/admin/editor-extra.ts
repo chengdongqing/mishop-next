@@ -1,5 +1,7 @@
 import type { AdminPhrase } from "./core";
 export const editorExtraMessages = {
+  撤销: ["撤销", "復原", "Undo", "تراجع"],
+  重做: ["重做", "重做", "Redo", "إعادة"],
   亚洲语言: ["亚洲语言", "亞洲語言", "Asian languages", "اللغات الآسيوية"],
   欧洲主要语言: [
     "欧洲主要语言",
@@ -399,6 +401,7 @@ export const editorExtraMessages = {
     "يعيد الموقع المختار بالكامل",
   ],
   位置: ["位置", "位置", "Location", "الموقع"],
+  图层位置: ["位置", "位置", "Position", "الموضع"],
   信息: ["信息", "資訊", "Information", "المعلومات"],
   支持的插值表达式: [
     "支持的插值表达式",

@@ -1,6 +1,13 @@
+import { PublicAnchor } from "@/contexts/public-route-locale";
 import { getShopT } from "@/i18n/shop/server";
 import clsx from "clsx";
-import { ExchangePolicyIcon, GiftIcon, LocationIcon, ReturnPolicyIcon, ToolIcon } from "./icons";
+import {
+  ExchangePolicyIcon,
+  GiftIcon,
+  LocationIcon,
+  ReturnPolicyIcon,
+  ToolIcon,
+} from "@/components/icons/store-services";
 
 export default async function Services() {
   const t = await getShopT();
@@ -18,7 +25,7 @@ export default async function Services() {
                 "border-r-1 border-r-[var(--color-border)]": index < services.length - 1,
               })}
             >
-              <a
+              <PublicAnchor
                 href={service.href}
                 rel={"nofollow"}
                 target={"_blank"}
@@ -28,7 +35,7 @@ export default async function Services() {
               >
                 <Icon className={"mr-1 h-8 w-8"} />
                 {t(service.title)}
-              </a>
+              </PublicAnchor>
             </li>
           );
         })}

@@ -1,4 +1,4 @@
-import { CheckIcon } from "@pod/components/Icons";
+import { CheckIcon } from "@/components/icons/customization/common";
 import { Row, Tooltip } from "antd";
 import classNames from "classnames";
 import { memo } from "react";

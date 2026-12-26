@@ -10,7 +10,7 @@ import {
   modifyCustomFont,
 } from "@pod/services/font";
 import { IFont } from "@pod/types/font";
-import { downloadFile1, getFileExtension } from "@pod/utils/file";
+import { downloadFontFile } from "./download-font";
 import { loadFont } from "@pod/utils/text";
 import {
   CheckOutlined,
@@ -77,7 +77,7 @@ export default function FontUploadPage() {
     <Scaffold
       title={t("nativeLibrary.uploadFonts")}
       loading={loading}
-      initialSkeleton="table"
+      initialSkeleton="fonts"
       initialLoading={loading && tableData === undefined}
       actions={
         <Space>
@@ -278,12 +278,12 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
   const dateLocale =
     locale === "zh-TW" ? "zh-tw" : locale === "ar" ? "ar" : locale === "en" ? "en" : "zh-cn";
   const { notification } = App.useApp();
-  const containerRef = useRef<HTMLDivElement | null>(null);
 
   return (
-    <Row justify={"space-between"} align={"middle"} className={styles.footer} ref={containerRef}>
+    <div className={styles.footer}>
       <div className={styles.time}>{dayjs(font.create_time_text).locale(dateLocale).fromNow()}</div>
       <ConfigProvider
+        getPopupContainer={() => document.body}
         theme={{
           components: {
             Button: {
@@ -292,22 +292,23 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
           },
         }}
       >
-        <Space>
-          <Tooltip
-            title={t("nativeLibrary.download")}
-            getPopupContainer={() => containerRef.current!}
-          >
+        <Space className={styles.footerActions}>
+          <Tooltip title={t("nativeLibrary.download")} trigger={["hover", "focus"]}>
             <Button
               type={"text"}
-              onClick={() => {
-                const filename = font.name + getFileExtension(font.url);
-                downloadFile1(filename, font.url_append);
+              className={styles.footerButton}
+              aria-label={t("nativeLibrary.download")}
+              icon={<CloudDownloadOutlined />}
+              onClick={async () => {
+                try {
+                  await downloadFontFile(font.name, font.url_append);
+                } catch {
+                  notification.error({ message: t("nativeLibrary.fontDownloadFailed") });
+                }
               }}
-            >
-              <CloudDownloadOutlined />
-            </Button>
+            />
           </Tooltip>
-          <Tooltip title={t("common.delete")} getPopupContainer={() => containerRef.current!}>
+          <Tooltip title={t("common.delete")} trigger={["hover", "focus"]}>
             <Popconfirm
               title={t("nativeLibrary.deleteFontAsk")}
               onConfirm={async () => {
@@ -319,13 +320,16 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
                 });
               }}
             >
-              <Button type={"text"}>
-                <DeleteOutlined />
-              </Button>
+              <Button
+                type={"text"}
+                className={styles.footerButton}
+                aria-label={t("common.delete")}
+                icon={<DeleteOutlined />}
+              />
             </Popconfirm>
           </Tooltip>
         </Space>
       </ConfigProvider>
-    </Row>
+    </div>
   );
 }

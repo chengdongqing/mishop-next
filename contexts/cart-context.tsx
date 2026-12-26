@@ -12,44 +12,77 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useUserInfo } from "./user-info-context";
+import { cartSummary } from "@/modules/cart/state";
+import { useUserInfo, useUserInfoStatus } from "./user-info-context";
 
 type CartStore = ReturnType<typeof createCartStore>;
 type CartContext = ReturnType<CartStore["getSnapshot"]> & CartStore["actions"];
 const CartContext = createContext<CartContext | null>(null);
 
-export function CartProvider({ children }: PropsWithChildren) {
-  const user = useUserInfo();
-  return (
-    <SessionCart key={user?.id ?? "guest"} loggedIn={!!user}>
-      {children}
-    </SessionCart>
+const unresolved = async (): Promise<void> => {
+  throw new Error("购物车身份尚未确认，请稍候");
+};
+const unresolvedSnapshot = { ...cartSummary([]), isLoading: true, isSaving: false };
+const pendingCart: CartContext = {
+  ...unresolvedSnapshot,
+  reloadCart: unresolved,
+  refreshQuotes: unresolved,
+  acceptPrice: unresolved,
+  addToCart: unresolved,
+  removeFromCart: unresolved,
+  modifyCount: unresolved,
+  setChecked: unresolved,
+  setAllChecked: unresolved,
+  removeSelected: unresolved,
+};
+const subscribePending = () => () => {};
+const getPendingSnapshot = () => unresolvedSnapshot;
+
+function newSessionCart(loggedIn: boolean) {
+  return createCartStore(
+    loggedIn,
+    cartService,
+    () => window.localStorage,
+    (message) => toast.warning(message),
   );
 }
 
-function SessionCart({ children, loggedIn }: PropsWithChildren<{ loggedIn: boolean }>) {
-  const [store] = useState(() =>
-    createCartStore(
-      loggedIn,
-      cartService,
-      () => window.localStorage,
-      (message) => toast.warning(message),
-    ),
+export function CartProvider({ children }: PropsWithChildren) {
+  const user = useUserInfo();
+  const status = useUserInfoStatus();
+  const identity =
+    status === "guest" ? "guest" : status === "authenticated" && user ? `user:${user.id}` : null;
+  const [session, setSession] = useState<{ identity: string; store: CartStore } | null>(() =>
+    identity === null ? null : { identity, store: newSessionCart(identity !== "guest") },
   );
+
+  // Keep the provider and homepage children at one stable React position.
+  // While identity is rechecked (focus, etc.) the previous cart is not exposed or
+  // subscribed. When identity returns unchanged, reuse its initialized store.
+  // A genuine user/guest change creates a new store before children are rendered.
+  if (identity !== null && session?.identity !== identity)
+    setSession({ identity, store: newSessionCart(identity !== "guest") });
+  const store = identity !== null && session?.identity === identity ? session.store : null;
   const snapshot = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot,
+    store?.subscribe ?? subscribePending,
+    store?.getSnapshot ?? getPendingSnapshot,
+    store?.getServerSnapshot ?? getPendingSnapshot,
   );
+
   useEffect(() => {
-    if (loggedIn) return;
+    if (identity !== "guest" || !store) return;
     function refresh(event: StorageEvent) {
-      if (event.key === cartKey || event.key === null) void store.actions.reloadCart();
+      if (event.key === cartKey || event.key === null) void store!.actions.reloadCart();
     }
     window.addEventListener("storage", refresh);
     return () => window.removeEventListener("storage", refresh);
-  }, [loggedIn, store]);
-  return <CartContext value={{ ...snapshot, ...store.actions }}>{children}</CartContext>;
+  }, [identity, store]);
+
+  return (
+    <CartContext value={store ? { ...snapshot, ...store.actions } : pendingCart}>
+      {children}
+    </CartContext>
+  );
 }
 
 export function useCart() {

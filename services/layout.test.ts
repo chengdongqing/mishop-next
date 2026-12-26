@@ -1,4 +1,4 @@
-import { it, expect } from "vite-plus/test";
+import { it, expect, vi } from "vite-plus/test";
 import mysql from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
 import { getTableConfig } from "drizzle-orm/mysql-core";
@@ -6,6 +6,22 @@ import * as schema from "@/lib/schema";
 import { findBricks, findHeaderNavs, findHeroCategories } from "./layout";
 import { findBannersByType } from "./banners";
 import { BannerType } from "@/enums/banner";
+import { findProductDetails, findProductIntroduction } from "@/modules/products/read";
+import { PUBLIC_TAGS, expirePublicTags, contentCacheTags } from "@/modules/storefront/public-cache";
+const entries = new Map<string, { value: unknown; tags: string[] }>();
+vi.mock("next/cache", () => ({
+  unstable_cache:
+    (read: () => Promise<unknown>, key: string[], options: { tags: string[] }) => async () => {
+      const id = JSON.stringify(key);
+      if (entries.has(id)) return entries.get(id)!.value;
+      const value = await read();
+      entries.set(id, { value, tags: options.tags });
+      return value;
+    },
+  updateTag: (tag: string) => {
+    for (const [key, entry] of entries) if (entry.tags.includes(tag)) entries.delete(key);
+  },
+}));
 
 it.skipIf(!process.env.TEST_DATABASE_URL)(
   "首页按栏目独立限量，过滤下架商品，合并重复横幅查询",
@@ -13,6 +29,9 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
     const pool = mysql.createPool({ uri: process.env.TEST_DATABASE_URL!, connectionLimit: 1 });
     const previous = globalThis.mishopDatabase;
     try {
+      entries.clear();
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL!);
       const calls: string[] = [];
       globalThis.mishopDatabase = drizzle({
         client: pool,
@@ -83,8 +102,55 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       const banners = findBannersByType(BannerType.HOME_BANNER, 2);
       expect(await banners).toHaveLength(1);
       expect((await banners)[0].src).toBe("a");
-      expect(calls).toHaveLength(8);
+      // Cold raw configurations cost 11 reads; warm only three live product batches.
+      expect(calls).toHaveLength(11);
+      const cold = calls.length;
+      expect(await findHeaderNavs("en")).toHaveLength(2);
+      expect(await findHeroCategories("ar")).toHaveLength(2);
+      expect(await findBricks("zh-TW")).toHaveLength(2);
+      expect(await findBannersByType(BannerType.HOME_BANNER, 2)).toHaveLength(1);
+      expect(calls.length - cold).toBe(3);
+      // Without touching cache: hide a product and change a price/stock immediately.
+      await pool.query("UPDATE products SET enabled=0 WHERE id=2");
+      await pool.query("UPDATE products SET price=22 WHERE id=3");
+      await pool.query(
+        "INSERT INTO product_skus(id, product_id,name,price,stocks,attributes,attribute_revision,gallery,picture_url) VALUES (300,3,'SKU',22,1,JSON_ARRAY(JSON_OBJECT('name','Color','value','Blue')),2,JSON_ARRAY(),'/a.png')",
+      );
+      expect((await findHeaderNavs())[0].children?.[0]).toMatchObject({ id: 3, price: "22.00" });
+      expect((await findHeroCategories())[1].children.map((c) => c.name)).toEqual(["分类"]);
+      expect((await findBricks())[0].children[0].children[0]).toMatchObject({
+        id: 3,
+        price: "22.00",
+        availability: "available",
+      });
+      const detail = await findProductDetails("3");
+      expect(detail?.skus[0]).toMatchObject({
+        id: 300,
+        price: "22.00",
+        stocks: 1,
+        attributeRevision: 2,
+      });
+      await pool.query("UPDATE products SET description='edited introduction' WHERE id=3");
+      await pool.query(
+        "UPDATE product_skus SET price=23,stocks=0,attribute_revision=3 WHERE id=300",
+      );
+      const warm = await findProductDetails("3");
+      expect(warm?.description).not.toBe("edited introduction");
+      expect((await findProductIntroduction(3, "on-demand"))?.description).toBe(
+        "edited introduction",
+      );
+      expect(warm?.skus[0]).toMatchObject({ price: "23.00", stocks: 0, attributeRevision: 3 });
+      expirePublicTags([PUBLIC_TAGS.product(3)]);
+      expect((await findProductDetails("3"))?.description).toBe("edited introduction");
+      await pool.query("UPDATE products SET enabled=0 WHERE id=3");
+      expect(await findProductDetails("3")).toBeNull();
+      await pool.query("UPDATE banners SET src='edited banner' WHERE src='a'");
+      expect((await findBannersByType(BannerType.HOME_BANNER, 2))[0].src).toBe("a");
+      expirePublicTags(contentCacheTags("banner"));
+      expect((await findBannersByType(BannerType.HOME_BANNER, 2))[0].src).toBe("edited banner");
     } finally {
+      vi.unstubAllEnvs();
+      entries.clear();
       globalThis.mishopDatabase = previous;
       await pool.end();
     }

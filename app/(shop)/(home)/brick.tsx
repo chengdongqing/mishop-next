@@ -1,6 +1,7 @@
 "use client";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
 
+import { useHomeCommerce } from "@/contexts/home-commerce-context";
 import { availabilityLabel } from "@/modules/products/discovery";
 import SectionHeader from "@/components/layout/section-header";
 import Space from "@/components/ui/space";
@@ -11,7 +12,7 @@ import { ArrowRightCircleIcon } from "@heroicons/react/24/outline";
 import Decimal from "decimal.js";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { useState } from "react";
 import styles from "./styles.module.css";
 
@@ -117,7 +118,13 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
         : t("shopHome.variantsUnavailable");
   const tab = tabs[current];
   const hasMultipleTabs = tabs.length > 1;
-  const products = tab?.children || [];
+  const commerce = useHomeCommerce();
+  const awaiting = commerce !== null && commerce.status !== "ready";
+  const products = (tab?.children || []).flatMap((p) => {
+    if (!commerce || awaiting) return [p];
+    const live = commerce.rows.get(p.id);
+    return live ? [{ ...p, ...live }] : [];
+  });
   const overflowProduct = products[7];
 
   return (
@@ -140,13 +147,18 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
             <div>
               <div className={clsx(styles.label, "text-ellipsis")}>{product.name}</div>
               <div className={clsx(styles.description, "text-ellipsis")}>
-                {stockLabel(product.availability) || product.description}
+                {(!awaiting && stockLabel(product.availability)) || product.description}
               </div>
               <Space>
                 <span className={styles.price}>
-                  {displayPrice(product.price, product.hasMultipleSkus)}
+                  {awaiting ? (
+                    <span aria-busy="true">…</span>
+                  ) : (
+                    displayPrice(product.price, product.hasMultipleSkus)
+                  )}
                 </span>
-                {!!product.originalPrice &&
+                {!awaiting &&
+                  !!product.originalPrice &&
                   new Decimal(product.originalPrice).gt(product.price) && (
                     <span className={clsx(styles.price, styles.original)}>
                       {displayPrice(product.originalPrice, product.hasMultipleSkus)}
@@ -177,8 +189,12 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
               <div>
                 <div className={clsx(styles.label, "text-ellipsis")}>{overflowProduct.name}</div>
                 <span className={styles.price}>
-                  {stockLabel(overflowProduct.availability) ||
-                    displayPrice(overflowProduct.price, overflowProduct.hasMultipleSkus)}
+                  {awaiting ? (
+                    <span aria-busy="true">…</span>
+                  ) : (
+                    stockLabel(overflowProduct.availability) ||
+                    displayPrice(overflowProduct.price, overflowProduct.hasMultipleSkus)
+                  )}
                 </span>
               </div>
             </Link>

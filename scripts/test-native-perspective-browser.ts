@@ -28,7 +28,7 @@ if (
 )
   throw Error("Invalid isolated DB");
 const db = await mysql.createConnection(database);
-const name = "Synthetic native mockup proof";
+const name = "synthetic-mockup.png";
 try {
   const [rows] = await db.execute<RowDataPacket[]>(
     "SELECT p.slug,c.published_revision,d.artwork_id,q.published FROM products p JOIN product_customization_configs c ON c.product_id=p.id JOIN product_customization_designs d ON d.product_id=p.id JOIN product_customization_presentation q ON q.product_id=p.id WHERE p.id=100",
@@ -122,16 +122,24 @@ try {
   };
   // Actual 030 physical profile and fixed template for the host SKU. This is
   // later used for a second synthetic order, independently of the old file.
+  await page.getByText("更多设置", { exact: true }).click();
   await choose("添加打印区域", "合成原生多模板设计");
   await page.getByRole("spinbutton", { name: "宽度 (mm)", exact: true }).waitFor();
   assert.equal(
     await page.getByRole("spinbutton", { name: "DPI", exact: true }).inputValue(),
     "300",
   );
+  await page.getByText("关联设计模板和商品规格", { exact: true }).click();
   await choose("添加规格映射", "仅预览");
   await choose("合成原生多模板设计: 顾客自由选择模板", "Warm theme");
-  await page.getByRole("button", { name: "编辑样机", exact: true }).click();
-  await page.getByRole("checkbox", { name: "透视变换", exact: true }).check();
+  await page
+    .getByRole("dialog", { name: "关联设计模板和商品规格" })
+    .getByRole("button", { name: /确\s*定/ })
+    .click();
+  await page.getByText("编辑打印区域", { exact: true }).click();
+  await page.getByRole("switch", { name: "透视变换", exact: true }).click();
+  await page.getByRole("button", { name: /编辑透视/ }).click();
+  await page.getByText("精确尺寸", { exact: true }).click();
   // Nontrivial perspective: rectangular 300x225 source to exact quadrilateral.
   const corners = [
     ["tl X 坐标", "25"],
@@ -148,41 +156,46 @@ try {
     await field.fill(value);
     await field.press("Tab");
   }
-  const upload = page.waitForResponse(
-    (r: { request(): { headers(): Record<string, string>; method(): string } }) =>
-      r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]),
-  );
-  await page.getByRole("button", { name: "上传普通图片图层", exact: true }).waitFor();
-  const dialog = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "上传普通图片图层", exact: true }).click();
-  await (
-    await dialog
-  ).setFiles({ name: "synthetic-overlay.png", mimeType: "image/png", buffer: png });
-  const up = await upload;
-  assert.equal(up.status(), 200);
+  await page
+    .getByRole("dialog", { name: "模型编辑器" })
+    .getByRole("button", { name: /完\s*成/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "模型编辑器" })
+    .getByRole("button", { name: /添加图片/ })
+    .click();
+  const library = page.getByRole("dialog").last();
+  await library
+    .locator("input[type=file]")
+    .setInputFiles({ name: "synthetic-overlay.png", mimeType: "image/png", buffer: png });
+  await library
+    .getByRole("group")
+    .filter({ hasText: "synthetic-overlay.png" })
+    .locator("img")
+    .click();
+  await library.getByRole("button", { name: /选\s*择/ }).click();
   const source = await fixtureUploadUrl("synthetic-overlay.png");
   assert.match(source, /^\/api\/customization\/media\/[A-Za-z0-9_-]{1,128}$/);
-  const overlayCard = page
-    .locator(".ant-card")
-    .filter({ has: page.locator(".ant-card-head-title").getByText("图片图层", { exact: true }) })
-    .last();
-  const overlayLeft = overlayCard.getByRole("spinbutton", { name: "左", exact: true }),
-    overlayTop = overlayCard.getByRole("spinbutton", { name: "上", exact: true });
+  const modelEditor = page.getByRole("dialog", { name: "模型编辑器" });
+  await modelEditor.getByText("图片选项", { exact: true }).waitFor();
+  await modelEditor.getByRole("button", { name: "位置", exact: true }).click();
+  const overlayLeft = modelEditor.getByRole("spinbutton", { name: "左", exact: true }),
+    overlayTop = modelEditor.getByRole("spinbutton", { name: "上", exact: true });
   await overlayLeft.waitFor();
   await overlayLeft.fill("30");
   await overlayLeft.press("Tab");
   await overlayTop.fill("40");
   await overlayTop.press("Tab");
-  await page.getByRole("button", { name: "应用样机设置", exact: true }).click();
+  await modelEditor.getByRole("button", { name: /保\s*存/ }).click();
   const previewSwitch = page.getByRole("switch", { name: "显示商品样机预览按钮", exact: true });
   if ((await previewSwitch.getAttribute("aria-checked")) !== "true") await previewSwitch.click();
   async function publishQuality(quality: string) {
     const field = page.getByRole("spinbutton", { name: "预览图质量", exact: true });
     await field.fill(quality);
     await field.press("Tab");
-    await page.getByRole("button", { name: "保存定制草稿", exact: true }).click();
+    await page.getByRole("button", { name: /保存定制草稿/ }).click();
     await page.getByText("草稿已保存", { exact: true }).waitFor({ timeout: 30000 });
-    await page.getByRole("button", { name: "发布定制预览", exact: true }).click();
+    await page.getByRole("button", { name: /发布定制预览/ }).click();
     await page.getByText("公开此商品的定制预览？", { exact: true }).waitFor();
     await page.getByRole("button", { name: /确\s*定/ }).click();
     await page.getByText("顾客定制预览已发布", { exact: true }).first().waitFor({ timeout: 45000 });
@@ -191,7 +204,7 @@ try {
   buyer.setDefaultNavigationTimeout(90000);
   buyer.on("pageerror", (e: Error) => errors.push(e.message));
   async function preview() {
-    await buyer.goto(origin + "/products/100/customize?sku=1000");
+    await buyer.goto(origin + "/products/100/buy?sku=1000");
     const dog = buyer.getByPlaceholder("Dog name", { exact: true });
     await dog.waitFor({ timeout: 45000 });
     await dog.fill("Native Luna");
@@ -200,7 +213,10 @@ try {
       .locator('svg#artwork_910003 [data-layer="4-Dog name"]')
       .getByText("Native Luna", { exact: true })
       .waitFor();
-    const figure = buyer.getByRole("figure", { name, exact: true });
+    const figure = buyer
+      .locator("[data-live-product-gallery]")
+      .getByRole("figure", { name, exact: true })
+      .first();
     // Read the actual persisted publication instead of assuming editor-generated IDs.
     const checkDb = await mysql.createConnection(database!);
     let printLayerId: number, overlayLayerId: number;
@@ -308,8 +324,8 @@ try {
       `live overlay orientation mismatch ${liveRed}/${liveGreen}`,
     );
     assert.ok(liveBase[2] > liveBase[0] + 80, "live base visible");
-    await buyer.getByRole("button", { name: "商品样机预览", exact: true }).click();
-    const modal = buyer.getByRole("dialog", { name: "商品样机预览", exact: true });
+    await buyer.getByRole("button", { name: "预览", exact: true }).click();
+    const modal = buyer.getByRole("dialog", { name: "效果预览", exact: true });
     const img = modal.getByRole("img", { name, exact: true });
     await img.waitFor({ timeout: 45000 });
     const src = await img.getAttribute("src");

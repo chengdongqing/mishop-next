@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 
 export default function SectionHeader({

@@ -1,0 +1,86 @@
+/* Shared editor chrome: design and model editors use the same theme surfaces,
+   header, toolbar, canvas, and compact layer rows. */
+.header {
+  height: 45px;
+  padding: 0 16px;
+  background-color: var(--editor-surface);
+  box-shadow: 0 1px 0 var(--editor-border);
+  z-index: 902;
+}
+.heading {
+  color: var(--editor-text);
+  font-size: 17px;
+  font-weight: 600;
+  max-width: 40vw;
+}
+.toolbar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 40px;
+  flex: 0 0 40px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  padding: 0 8px;
+  background-color: var(--editor-subtle);
+  color: var(--editor-text);
+  box-shadow: 0 1px 0 var(--editor-border);
+  z-index: 2;
+}
+.canvas {
+  flex: 1;
+  position: relative;
+  padding: 50px;
+  background-color: var(--editor-workspace);
+  overflow: auto;
+}
+.canvasSurface {
+  z-index: 1;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
+  background: #fff url("/pod-assets/transparent.png") repeat 0 0;
+}
+.sidebar {
+  background-color: var(--editor-subtle);
+  color: var(--editor-text);
+  border-inline-end: 1px solid var(--editor-border);
+}
+.sectionBar {
+  height: 37px;
+  background-color: var(--editor-subtle);
+  color: var(--editor-text);
+}
+.layerRow {
+  color: var(--editor-text);
+  background-color: var(--editor-surface);
+}
+.layerBody {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  font-size: 12px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.layerBodySelected {
+  background-color: var(--editor-active);
+  color: var(--editor-action);
+}
+
+.sectionHeading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--editor-border);
+  font-size: 13px;
+  font-weight: 600;
+}
+.positionPanel {
+  width: 180px;
+  padding-top: 20px;
+}

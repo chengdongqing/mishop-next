@@ -14,7 +14,7 @@ import { useSize } from "ahooks";
 import { Button, Input, InputNumber, Row, Space, Spin } from "antd";
 import classNames from "classnames";
 import React, { useEffect, useRef, useState } from "react";
-import { BrokenDiscIcon } from "../Icons";
+import { BrokenDiscIcon } from "@/components/icons/customization/music";
 import { SongSelectContext, useSongSelectContext } from "../SongSelectContext/SongSelectContext";
 import { PlayButton } from "../PlayButton/PlayButton";
 import { SearchInput } from "../SearchInput/SearchInput";

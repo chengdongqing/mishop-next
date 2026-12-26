@@ -63,7 +63,8 @@
 }
 
 @layer components {
-  :global(.storefront:not([data-admin-layout])) .btn {
+  :global(.storefront:not([data-admin-layout])) .btn,
+  .btn.storefrontControl {
     border-radius: var(--control-radius);
     font-weight: 500;
     padding-inline: 12px;

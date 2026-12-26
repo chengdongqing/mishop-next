@@ -4,7 +4,7 @@ import { ACTION_KEY } from "@pod/utils/common";
 import { ZoomInOutlined } from "@ant-design/icons";
 import { useLatest } from "ahooks";
 import { Dropdown } from "antd";
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 
 interface ZoomControlProps {
   zoom: number;
@@ -24,6 +24,7 @@ export const ZoomControl = memo(function ZoomControl({
 }: ZoomControlProps) {
   const artworkSizeRef = useLatest(artworkSize);
   const containerSizeRef = useLatest(containerSize);
+  const [open, setOpen] = useState(false);
 
   const options = useMemo(() => {
     return getZooms((value) => {
@@ -54,14 +55,20 @@ export const ZoomControl = memo(function ZoomControl({
         items: options,
       }}
       trigger={["click"]}
+      open={open}
+      onOpenChange={setOpen}
+      overlayStyle={{ width: "max-content" }}
     >
-      <EditorButton
-        title={`缩放 (${ACTION_KEY}+/-)`}
-        aria-label={`当前缩放 ${Math.round(zoom * 100)}%`}
-        small
-      >
-        <ZoomInOutlined /> {Math.round(zoom * 100)}%
-      </EditorButton>
+      <span style={{ display: "inline-flex" }}>
+        <EditorButton
+          title={`缩放 (${ACTION_KEY}+/-)`}
+          aria-label={`当前缩放 ${Math.round(zoom * 100)}%`}
+          aria-expanded={open}
+          small
+        >
+          <ZoomInOutlined /> {Math.round(zoom * 100)}%
+        </EditorButton>
+      </span>
     </Dropdown>
   );
 });

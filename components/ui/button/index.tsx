@@ -1,4 +1,5 @@
-import { LoadingIcon } from "@/components/icons";
+// Keep the server-compatible button off the client-only customization icon barrel.
+import { LoadingIcon } from "@/components/icons/loading-icon";
 import clsx from "clsx";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps } from "react";
@@ -9,14 +10,16 @@ interface Appearance {
   outlined?: boolean;
   size?: "small" | "default" | "large" | "xlarge";
   className?: string;
+  storefrontStyle?: boolean;
 }
 
-function buttonClass({ gray, outlined, size = "default", className }: Appearance) {
+function buttonClass({ gray, outlined, size = "default", className, storefrontStyle }: Appearance) {
   return clsx(
     styles.btn,
     size !== "default" && styles[size],
     gray && styles.gray,
     outlined && styles.outlined,
+    storefrontStyle && styles.storefrontControl,
     className,
   );
 }
@@ -27,6 +30,7 @@ export default function Button({
   outlined,
   size,
   className,
+  storefrontStyle,
   loading,
   disabled,
   children,
@@ -39,7 +43,7 @@ export default function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={buttonClass({ gray, outlined, size, className })}
+      className={buttonClass({ gray, outlined, size, className, storefrontStyle })}
     >
       {loading && (
         <LoadingIcon
@@ -57,7 +61,13 @@ export function ButtonLink({
   outlined,
   size,
   className,
+  storefrontStyle,
   ...props
 }: ComponentProps<typeof Link> & Appearance) {
-  return <Link {...props} className={buttonClass({ gray, outlined, size, className })} />;
+  return (
+    <Link
+      {...props}
+      className={buttonClass({ gray, outlined, size, className, storefrontStyle })}
+    />
+  );
 }

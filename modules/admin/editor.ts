@@ -1,6 +1,12 @@
 import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { createHash } from "node:crypto";
-import { eq, inArray, and } from "drizzle-orm";
+import { eq, inArray, and, sql } from "drizzle-orm";
+import { retryDeadlock } from "@/modules/product-launch/transaction";
+import {
+  changedLivePrices,
+  liveCatalogError,
+  liveFlashPriceError,
+} from "@/modules/products/live-maintenance";
 import { notFound, redirect, forbidden } from "next/navigation";
 import { getDatabase, type Transaction } from "@/infrastructure/database";
 import {
@@ -182,111 +188,130 @@ export async function saveCatalog(
     detailTemplate,
   } = parsed.data;
   try {
-    const committed = await getDatabase().transaction(async (tx) => {
-      const [grant] = await tx
-        .select({ allowed: adminReaders.canEditCatalog })
-        .from(adminReaders)
-        .where(eq(adminReaders.userId, actorId))
-        .for("share");
-      if (!grant?.allowed) return Result.fail("没有商品资料维护权限");
-      const before = await lockedCatalog(tx, id);
-      if (!before || version(before) !== expected)
-        return Result.fail("商品资料或库存已变化，请刷新后重新核对");
-      if (before.enabled) return Result.fail("请先下架，维护完成后再审核上架");
-      const mainPicture = pictureUrl ?? before.pictureUrl;
-      const existing = variants.filter((row) => row.id !== undefined);
-      if (
-        existing.length !== before.variants.length ||
-        before.variants.some((row, i) => existing[i]?.id !== row.id)
-      )
-        return Result.fail("已有规格不能删除或更换编号，请新增规格");
-      const error = await referenceError(tx, categoryId, labelIds);
-      if (error) return Result.fail(error);
-      await tx
-        .update(products)
-        .set({
-          name,
-          categoryId,
-          description,
-          pictureUrl: mainPicture,
-          ...(slug !== undefined ? { slug } : {}),
-          ...(staticDetails !== undefined ? { staticDetails } : {}),
-          ...(detailMode !== undefined
-            ? { detailMode, detailTemplate: detailMode === "dynamic" ? detailTemplate : null }
-            : {}),
-          ...cardPrices(variants),
-        })
-        .where(eq(products.id, id));
-      for (const row of variants) {
-        const { id: skuId, costPrice, ...values } = row;
-        let targetSkuId = skuId;
-        if (skuId) {
-          const original = before.variants.find((v) => v.id === skuId)!;
-          const changedIdentity = identity(original) !== identity(row);
-          await tx
-            .update(productSkus)
-            .set({
-              name: values.name,
-              ...(changedIdentity
-                ? {
-                    attributes: values.attributes,
-                    attributeRevision: (original.attributeRevision ?? 1) + 1,
-                  }
-                : {}),
-              price: values.price,
-              originalPrice: values.originalPrice,
-              limits: values.limits,
-              stocks: values.stocks,
-              ...(values.pictureUrl !== undefined
-                ? { pictureUrl: values.pictureUrl || mainPicture }
-                : {}),
-              ...(values.gallery !== undefined ? { gallery: values.gallery } : {}),
-            })
-            .where(and(eq(productSkus.id, skuId), eq(productSkus.productId, id)));
-        } else {
-          const [created] = await tx
-            .insert(productSkus)
-            .values({
-              ...values,
-              productId: id,
-              pictureUrl: values.pictureUrl || mainPicture,
-              gallery: values.gallery ?? [],
-            })
-            .$returningId();
-          targetSkuId = created.id;
+    const committed = await retryDeadlock(() =>
+      getDatabase().transaction(async (tx) => {
+        const [grant] = await tx
+          .select({ allowed: adminReaders.canEditCatalog })
+          .from(adminReaders)
+          .where(eq(adminReaders.userId, actorId))
+          .for("share");
+        if (!grant?.allowed) return Result.fail("没有商品资料维护权限");
+        const before = await lockedCatalog(tx, id);
+        if (!before || version(before) !== expected)
+          return Result.fail("商品资料或库存已变化，请刷新后重新核对");
+        if (before.enabled) {
+          const issue = liveCatalogError(before, parsed.data);
+          if (issue) return Result.fail(issue);
+          const changedPrices = changedLivePrices(before, parsed.data);
+          if (changedPrices.length) {
+            // The catalog snapshot already holds every SKU row lock. Flash
+            // configuration and order reservation use those same SKU locks, so
+            // an enabled offer cannot be changed concurrently behind this check.
+            const [conflicts] = await tx.execute(sql`
+            SELECT i.id FROM flash_sale_items i
+            JOIN flash_sale_sessions s ON s.id=i.session_id
+            WHERE s.enabled=1 AND s.ends_at>UTC_TIMESTAMP(3) AND (${sql.join(
+              changedPrices.map(({ id, price }) => sql`(i.sku_id=${id} AND i.price>=${price})`),
+              sql` OR `,
+            )}) LIMIT 1 FOR SHARE`);
+            if ((conflicts as unknown as unknown[]).length) return Result.fail(liveFlashPriceError);
+          }
         }
-        if (targetSkuId && costPrice !== undefined) {
-          if (costPrice === null)
-            await tx.delete(productSkuCosts).where(eq(productSkuCosts.skuId, targetSkuId));
-          else
+        const mainPicture = pictureUrl ?? before.pictureUrl;
+        const existing = variants.filter((row) => row.id !== undefined);
+        if (
+          existing.length !== before.variants.length ||
+          before.variants.some((row, i) => existing[i]?.id !== row.id)
+        )
+          return Result.fail("已有规格不能删除或更换编号，请新增规格");
+        const error = await referenceError(tx, categoryId, labelIds);
+        if (error) return Result.fail(error);
+        await tx
+          .update(products)
+          .set({
+            name,
+            categoryId,
+            description,
+            pictureUrl: mainPicture,
+            ...(slug !== undefined ? { slug } : {}),
+            ...(staticDetails !== undefined ? { staticDetails } : {}),
+            ...(detailMode !== undefined
+              ? { detailMode, detailTemplate: detailMode === "dynamic" ? detailTemplate : null }
+              : {}),
+            ...cardPrices(variants),
+          })
+          .where(eq(products.id, id));
+        for (const row of variants) {
+          const { id: skuId, costPrice, ...values } = row;
+          let targetSkuId = skuId;
+          if (skuId) {
+            const original = before.variants.find((v) => v.id === skuId)!;
+            const changedIdentity = identity(original) !== identity(row);
             await tx
-              .insert(productSkuCosts)
-              .values({ skuId: targetSkuId, costPrice })
-              .onDuplicateKeyUpdate({ set: { costPrice } });
+              .update(productSkus)
+              .set({
+                name: values.name,
+                ...(changedIdentity
+                  ? {
+                      attributes: values.attributes,
+                      attributeRevision: (original.attributeRevision ?? 1) + 1,
+                    }
+                  : {}),
+                price: values.price,
+                originalPrice: values.originalPrice,
+                limits: values.limits,
+                stocks: values.stocks,
+                ...(values.pictureUrl !== undefined
+                  ? { pictureUrl: values.pictureUrl || mainPicture }
+                  : {}),
+                ...(values.gallery !== undefined ? { gallery: values.gallery } : {}),
+              })
+              .where(and(eq(productSkus.id, skuId), eq(productSkus.productId, id)));
+          } else {
+            const [created] = await tx
+              .insert(productSkus)
+              .values({
+                ...values,
+                productId: id,
+                pictureUrl: values.pictureUrl || mainPicture,
+                gallery: values.gallery ?? [],
+              })
+              .$returningId();
+            targetSkuId = created.id;
+          }
+          if (targetSkuId && costPrice !== undefined) {
+            if (costPrice === null)
+              await tx.delete(productSkuCosts).where(eq(productSkuCosts.skuId, targetSkuId));
+            else
+              await tx
+                .insert(productSkuCosts)
+                .values({ skuId: targetSkuId, costPrice })
+                .onDuplicateKeyUpdate({ set: { costPrice } });
+          }
         }
-      }
-      const removed = before.labelIds.filter((label) => !labelIds.includes(label));
-      if (removed.length)
+        const removed = before.labelIds.filter((label) => !labelIds.includes(label));
+        if (removed.length)
+          await tx
+            .delete(productLabelRelations)
+            .where(
+              and(
+                eq(productLabelRelations.productId, id),
+                inArray(productLabelRelations.labelId, removed),
+              ),
+            );
+        const added = labelIds.filter((label) => !before.labelIds.includes(label));
+        if (added.length)
+          await tx
+            .insert(productLabelRelations)
+            .values(added.map((labelId) => ({ productId: id, labelId })));
+        const after = await lockedCatalog(tx, id);
+        if (!after) throw new Error("商品读取失败");
         await tx
-          .delete(productLabelRelations)
-          .where(
-            and(
-              eq(productLabelRelations.productId, id),
-              inArray(productLabelRelations.labelId, removed),
-            ),
-          );
-      const added = labelIds.filter((label) => !before.labelIds.includes(label));
-      if (added.length)
-        await tx
-          .insert(productLabelRelations)
-          .values(added.map((labelId) => ({ productId: id, labelId })));
-      const after = await lockedCatalog(tx, id);
-      if (!after) throw new Error("商品读取失败");
-      await tx
-        .insert(catalogEditEvents)
-        .values({ productId: id, actorId, beforeData: before, afterData: after });
-      return Result.ok(version(after));
-    });
+          .insert(catalogEditEvents)
+          .values({ productId: id, actorId, beforeData: before, afterData: after });
+        return Result.ok(version(after));
+      }),
+    );
     if (committed.ok) await invalidateCatalogSearch();
     return committed;
   } catch (e) {

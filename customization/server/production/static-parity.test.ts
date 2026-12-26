@@ -71,3 +71,104 @@ it("candidate rejects absent glyph, invalid parent, shared chains and undersized
   f.layers[4].tools.clipart_reposition = { width: 300, height: 300, left: 0, top: 0, angle: 0 };
   expect(run).toThrow("below print DPI");
 });
+
+import { canonicalHandoffSelection } from "../portable/runtime-handoff";
+import { validateRuntimeSelection } from "../portable/runtime-artifact";
+it("selected approved font ID and valid color materialize byte-identical font in stable print profile", async () => {
+  const f = await syntheticStaticParityFixture(),
+    art = f.artifact.campaign.products[0].printAreas[0].artwork!,
+    template = art.document.templates[0] as any;
+  const layer = structuredClone(f.layers[1]);
+  layer.pid = 0;
+  layer.tools = { ...layer.tools, text: "Dog", curveEnable: false, strokeEnable: false };
+  layer.property = {
+    base_text: { text: "Dog", option: 1 },
+    individuation_text: {
+      option: 1,
+      inputType: 1,
+      inputFontChangeOn: true,
+      fontSelectCategory: { value: 76, selectID: null },
+      inputColorChangeOn: true,
+      colorOption: 2,
+    },
+  };
+  template.layers = [layer];
+  art.resources = [
+    {
+      id: 76,
+      category_type: "font_category",
+      list: [{ id: 77, type: "font", name: "Authorized Geist", image_url: layer.tools.fontUrl }],
+    },
+  ] as never;
+  const raw = {
+    ...f.selection,
+    designs: [
+      {
+        artworkId: art.id,
+        templateId: Number(template.id),
+        answers: [
+          {
+            layerId: layer.id,
+            layerType: "text",
+            value: { text: "Dog", fontId: 77, color: "#AA3300" },
+          },
+        ],
+      },
+    ],
+  };
+  const selection = canonicalHandoffSelection(f.artifact, raw);
+  const validation = validateRuntimeSelection(f.artifact, selection);
+  const plan = materializePrintPlan(
+    f.event,
+    f.artifact,
+    selection,
+    validation,
+    f.profile,
+    f.assets,
+    "d".repeat(64),
+  );
+  expect(plan.regions[0].layers[0].tools).toMatchObject({ text: "Dog", fill: "#aa3300" });
+  expect(plan.regions[0].layers[0].tools.fontFamily).toMatch(/^BuyerFont-/);
+  expect(plan.regions[0].layers[0].tools.fontUrl).toBe(
+    f.assets.get(String(layer.tools.fontUrl))?.data,
+  );
+  for (const value of [
+    { text: "Dog", fontId: 999 },
+    { text: "Dog", fontUrl: "https://evil.invalid/font" },
+    { text: "Dog", color: "url(evil)" },
+  ])
+    expect(() =>
+      canonicalHandoffSelection(f.artifact, {
+        ...raw,
+        designs: [{ ...raw.designs[0], answers: [{ ...raw.designs[0].answers[0], value }] }],
+      }),
+    ).toThrow();
+});
+
+
+it("stable optional unselected clipart keeps only its verified authored base image", async () => {
+  const f = await syntheticStaticParityFixture(),
+    art = f.artifact.campaign.products[0].printAreas[0].artwork!,
+    template = art.document.templates[0] as any;
+  const layer = structuredClone(f.layers[4]) as any;
+  delete layer.tools.flipX;
+  delete layer.tools.clipart_reposition;
+  for (const mode of [1, 2]) {
+    layer.property = mode === 1 ? {
+      individuation_image: {option: 1}, clipart: {requiredOn:false,category:{valueCategoryId:31,valueDefault:null}},
+    } : {
+      individuation_image: {option: 2}, clipartGroup: {requiredOn:false,group:{valueCategoryId:31,valueDefault:null}},
+    };
+    template.layers = [layer];
+    const selection = canonicalHandoffSelection(f.artifact, f.selection);
+    const validation = validateRuntimeSelection(f.artifact, selection);
+    const plan = materializePrintPlan(f.event,f.artifact,selection,validation,f.profile,f.assets,"d".repeat(64));
+    expect(plan.regions[0].layers[0].url).toBe(f.assets.get(layer.url)?.data);
+    const config = mode === 1 ? layer.property.clipart : layer.property.clipartGroup;
+    config.requiredOn = true;
+    expect(() => canonicalHandoffSelection(f.artifact,f.selection)).toThrow(/必填/);
+    config.requiredOn = false;
+    (mode === 1 ? config.category : config.group).valueDefault = 999;
+    expect(() => materializePrintPlan(f.event,f.artifact,selection,validation,f.profile,f.assets,"d".repeat(64))).toThrow(/unresolved clipart/);
+  }
+});

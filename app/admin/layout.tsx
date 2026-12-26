@@ -1,22 +1,27 @@
+import DynamicRootDocument, {
+  rootMetadata,
+  rootViewport,
+} from "@/components/layout/dynamic-root-document";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import AccountMenu from "./account-menu";
 import LanguagePicker from "@/components/ui/language-picker";
 import { getAdminT } from "@/i18n/admin/server";
 import { getLocale } from "next-intl/server";
 import { localeDirection, parseLocale } from "@/i18n/locales";
-import { AdminAppearanceSwitch } from "@/components/layout/admin-appearance";
+import ShopAppearanceSwitch from "@/components/layout/shop-appearance-switch";
 import type { PropsWithChildren } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
 import { adminReaders, users, roleMembers, adminRoles } from "@/lib/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { forbidden } from "next/navigation";
 import AdminNavigation from "./navigation";
 import { AdminLayout as SharedAdminLayout } from "@/components/admin/workspace";
+import AdminAntdStyleRegistry from "@/components/admin/antd-style-registry";
 
-export default async function AdminLayout({ children }: PropsWithChildren) {
+async function AdminLayout({ children }: PropsWithChildren) {
   const [t, rawLocale] = await Promise.all([getAdminT(), getLocale()]);
   const locale = parseLocale(rawLocale);
   const userId = await currentUserId();
@@ -24,7 +29,6 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
     ? await getDatabase()
         .select({
           name: users.name,
-          avatar: users.avatarUrl,
           system: adminReaders.canManageAdministrators,
           overview: adminReaders.canReadOverview,
           catalog: adminReaders.canReadCatalog,
@@ -35,6 +39,7 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
           reviews: adminReaders.canManageReviews,
           customers: adminReaders.canReadCustomers,
           content: adminReaders.canManageContent,
+          flash: sql<boolean>`(${adminReaders.canManageContent} AND ${adminReaders.canEditCatalog} AND ${adminReaders.canPublish})`,
         })
         .from(adminReaders)
         .innerJoin(users, eq(users.id, adminReaders.userId))
@@ -82,14 +87,13 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
             </Link>
             <div className="flex items-center gap-1">
               <LanguagePicker admin />
-              <AdminAppearanceSwitch />
+              <ShopAppearanceSwitch admin />
             </div>
             {permission && (
               <>
                 <span aria-hidden className="h-6 w-px bg-neutral-200" />
                 <AccountMenu
                   name={permission.name || t("header.admin") + " #" + userId}
-                  avatar={permission.avatar}
                   position={
                     permission.system
                       ? t("header.owner")
@@ -111,10 +115,21 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
           }
         />
       }
-      footerTitle={t("brand.tagline")}
-      footerDetails={<>© {new Date().getFullYear()} mi.com</>}
+      footerDetails={<bdi>{`© ${new Date().getFullYear()} 小米`}</bdi>}
     >
       {children}
     </SharedAdminLayout>
+  );
+}
+
+export const metadata = rootMetadata;
+export const viewport = rootViewport;
+export default function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <DynamicRootDocument>
+      <AdminAntdStyleRegistry>
+        <AdminLayout>{children}</AdminLayout>
+      </AdminAntdStyleRegistry>
+    </DynamicRootDocument>
   );
 }

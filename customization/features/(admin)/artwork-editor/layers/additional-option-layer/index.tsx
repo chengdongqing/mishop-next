@@ -4,7 +4,7 @@ import { useResourceEdit } from "../use-layer-edit";
 import { useLayerEdit, useLayerValue } from "../use-layer-edit";
 import { useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { LazyContainer } from "@pod/components";
-import { CheckIcon } from "@pod/components/Icons";
+import { CheckIcon } from "@/components/icons/customization/common";
 import { ResourceCategory, ResourceType } from "@pod/enums/resource";
 import { fetchAdditionalCategories } from "@pod/services/additionalOption";
 import { fetchRelationResource } from "@pod/services/common";

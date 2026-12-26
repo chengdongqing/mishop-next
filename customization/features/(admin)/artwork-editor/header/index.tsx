@@ -1,5 +1,7 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { DropdownButton } from "@pod/components";
+import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
+import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
 import {
   useEditor,
   useEditorActions,
@@ -10,12 +12,12 @@ import { ColorOption, ImageLayerOption, LayerType } from "@pod/enums/layer";
 import { LayerFormBuilder } from "@pod/hooks/artwork/useFormItems";
 import { useKeyboardSave } from "@pod/hooks/useKeyboardShortcuts";
 import { ArtworkCreationRequest, modifyArtwork } from "@pod/services/artwork";
-import { IArtwork } from "@pod/types/artwork";
+import { IArtwork, type IBasicArtwork } from "@pod/types/artwork";
 import createArtworkImage from "@pod/utils/artwork/createArtworkImage";
 import { blobToBase64 } from "@pod/utils/file";
 import { EditOutlined, SaveOutlined } from "@ant-design/icons";
 import { useToggle } from "ahooks";
-import { App, Button, Row, Space } from "antd";
+import { App, Button, Space } from "antd";
 import { NotificationInstance } from "antd/lib/notification/interface";
 import classNames from "classnames";
 import { cloneDeep } from "lodash";
@@ -24,12 +26,12 @@ import { useLocation, useNavigate } from "@pod/routing/navigation";
 import ArtworkForm from "../artwork-form";
 import styles from "./styles.module.css";
 
-export default function Header() {
+export default function Header({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }) {
   return (
-    <Row className={styles.Header} align={"middle"} justify={"space-between"}>
+    <EditorHeader>
       <HeaderLeft />
-      <HeaderRight />
-    </Row>
+      <HeaderRight onSaved={onSaved} />
+    </EditorHeader>
   );
 }
 
@@ -61,7 +63,7 @@ const HeaderLeft = memo(() => {
   return (
     <>
       <Space>
-        <div className={classNames(styles.name, "text-ellipsis")} title={artwork?.name}>
+        <div className={classNames(chrome.heading, "text-ellipsis")} title={artwork?.name}>
           {artwork?.name}
         </div>
         <div>{artwork ? `(${artwork.width}x${artwork.high})` : "(800x800)"}</div>
@@ -94,7 +96,7 @@ const HeaderLeft = memo(() => {
 });
 HeaderLeft.displayName = "HeaderLeft";
 
-const HeaderRight = () => {
+const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }) => {
   const editorT = useEditorT();
 
   const api = useEditorApi();
@@ -178,6 +180,7 @@ const HeaderRight = () => {
         });
 
         markSaved(savedJson);
+        onSaved?.(res.data);
         // Do not discard edits made while resources and the preview image
         // were being exported and uploaded.
         const changedDuringSave = JSON.stringify(api.getState().artwork) !== savedJson;

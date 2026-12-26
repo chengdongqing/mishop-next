@@ -23,6 +23,7 @@ interface ArtworkMockupProps {
   formGroups: IFormGroup[];
   builtin?: boolean;
   borderedLayerId?: number;
+  idSuffix?: string;
   isApplyRenderToCanvas?: boolean;
   session?: PreviewSession;
 }
@@ -46,13 +47,14 @@ const LiveArtworkMockup = memo(function LiveArtworkMockup({
   layers,
   builtin = false,
   borderedLayerId,
+  idSuffix,
   isApplyRenderToCanvas,
   session,
 }: ArtworkMockupProps & { session: PreviewSession }) {
   const visibleLayers = usePreviewSnapshot(session, session.getVisibleLayers);
   return (
     <svg
-      id={`artwork_${artwork.id}${borderedLayerId ? "_live" : ""}`}
+      id={`artwork_${artwork.id}${idSuffix ?? (borderedLayerId ? "_live" : "")}`}
       xmlns="http://www.w3.org/2000/svg"
       width={builtin ? artwork.width : undefined}
       height={builtin ? artwork.high : undefined}
@@ -99,6 +101,7 @@ function StaticArtworkMockup({
   formGroups,
   builtin = false,
   borderedLayerId,
+  idSuffix,
   isApplyRenderToCanvas,
 }: ArtworkMockupProps) {
   /**
@@ -111,7 +114,7 @@ function StaticArtworkMockup({
 
   return (
     <svg
-      id={`artwork_${artwork.id}${borderedLayerId ? "_live" : ""}`}
+      id={`artwork_${artwork.id}${idSuffix ?? (borderedLayerId ? "_live" : "")}`}
       xmlns="http://www.w3.org/2000/svg"
       width={builtin ? artwork.width : undefined}
       height={builtin ? artwork.high : undefined}

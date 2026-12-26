@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 
 export default function MiLogo({ size = 56 }: { size?: number }) {
   return (

@@ -3,7 +3,7 @@ import { useToolbarFields } from "./toolbar-fields";
 import { useLayerEdit } from "../../layers/use-layer-edit";
 import { EditorButton } from "@pod/components";
 import { ColorPicker, Form, InputNumber, Space, Switch } from "antd";
-import { ShadowIcon } from "./icons";
+import { ShadowIcon } from "@/components/icons/customization/editor-toolbar";
 
 export default function ShadowControl() {
   const editorT = useEditorT();

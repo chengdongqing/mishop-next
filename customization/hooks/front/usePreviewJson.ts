@@ -1,3 +1,4 @@
+import { normalizeNativeTextColor } from "@pod/contracts/api/native-text-choices";
 import { ColorOption, ImageLayerOption, LayerType } from "@pod/enums/layer";
 import { uploadStorefrontFile } from "@pod/services/common";
 import { IArtwork, IArtworkLayer, IArtworkSong, IArtworkTemplate } from "@pod/types/artwork";
@@ -545,6 +546,7 @@ function writeLayer(
             width: tools.width,
             height: tools.height,
             valueImageUrl: layer.__uploaded_url,
+            uploadId: layer.__nativeUploadId,
             original_img_url: property.imageUpload?.imageEffectSet?.original_img_url,
           };
         case ImageLayerOption.MAP:
@@ -657,7 +659,19 @@ function writeLayer(
 
       // 获取文本值
       const formItem = group?.children[group.children.length - 1];
-      let textValue = group?.children[group.children.length - 1]?.value as string | undefined;
+      const rawTextValue = formItem?.value;
+      let textValue =
+        typeof rawTextValue === "string"
+          ? rawTextValue
+          : typeof rawTextValue === "number" && Number.isFinite(rawTextValue)
+            ? String(rawTextValue)
+            : undefined;
+      if (
+        textValue === undefined &&
+        formItem &&
+        ["input", "textarea", "numberInput", "date"].includes(formItem.type)
+      )
+        textValue = "";
       if (formItem && textValue !== undefined) {
         // 处理日期格式
         if (formItem.type === "date" && formItem.input?.dateFormat) {
@@ -723,8 +737,24 @@ function writeLayer(
         }
       }
 
+      const textConfig =
+        layer.type === "text" ? property.individuation_text : property.individuation_paragraph;
+      const nativeFontChoice =
+        textConfig?.inputFontChangeOn && fontFormItem
+          ? { fontId: typeof fontFormItem.value === "number" ? fontFormItem.value : null }
+          : {};
+      const nativeColorChoice =
+        textConfig?.inputColorChangeOn && colorFormItem
+          ? textConfig.colorOption === ColorOption.COLOR_CATEGORY
+            ? { colorId: typeof colorFormItem.value === "number" ? colorFormItem.value : null }
+            : textConfig.colorOption === ColorOption.COLOR_PICKER
+              ? { color: normalizeNativeTextColor(colorFormItem.value ?? tools.fill) }
+              : {}
+          : {};
       return {
         valueTextProperty: textProperties,
+        ...nativeFontChoice,
+        ...nativeColorChoice,
         ...(formItem?.type === "date" && typeof formItem.value === "string"
           ? { conditionValue: formItem.value }
           : {}),

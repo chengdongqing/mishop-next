@@ -1,0 +1,21 @@
+.detailEditor {
+  container-type: inline-size;
+}
+.detailAddArea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 12px;
+}
+.detailLinkControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+@container (max-width: 480px) {
+  .detailAddArea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

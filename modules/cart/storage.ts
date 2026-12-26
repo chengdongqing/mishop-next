@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { cartInput, positiveId, cartPrice } from "./rules";
+import Decimal from "decimal.js";
+import { CartError } from "./rules";
 import { applyGuestChange, type CartChange } from "./state";
 import type { CartProduct } from "@/types/product";
 
@@ -13,6 +15,9 @@ const cachedProduct = cartInput.extend({
   skuName: z.string(),
   pictureUrl: z.string().min(1),
   price: cartPrice,
+  ordinaryPrice: cartPrice.optional(),
+  flashIssue: z.string().optional(),
+  flashReprice: z.object({ flashItemId: positiveId.nullable(), price: cartPrice }).optional(),
   checked: z.boolean(),
   stocks: z.number().int().nonnegative().optional(),
   limits: z.number().int().nullish(),
@@ -60,6 +65,21 @@ export async function loadCart(
   api: {
     syncCart: (products: CartProduct[]) => Promise<void>;
     findCartItems: () => Promise<CartProduct[]>;
+    refreshGuestCartQuotes?: (
+      products: CartProduct[],
+    ) => Promise<
+      Pick<
+        CartProduct,
+        | "skuId"
+        | "flashItemId"
+        | "flashUnitPrice"
+        | "ordinaryPrice"
+        | "price"
+        | "flashIssue"
+        | "flashTiming"
+        | "flashReprice"
+      >[]
+    >;
   },
   warn: (message: string) => void,
   active: () => boolean,
@@ -69,6 +89,16 @@ export async function loadCart(
     const cache = storage();
     const { raw, products } = readGuest(cache);
     guest = products;
+    if (!loggedIn && products.length && products.length <= 100 && api.refreshGuestCartQuotes) {
+      const quotes = await api.refreshGuestCartQuotes(products);
+      const bySku = new Map(quotes.map((q) => [q.skuId, q]));
+      guest = products.map((p) => ({ ...p, ...bySku.get(p.skuId) }));
+      // Remember a displayed quote before sign-in. Never overwrite concurrent tab edits.
+      if (cache.getItem(cartKey) === raw) {
+        const next = JSON.stringify(guest.map(({ flashTiming: _transient, ...row }) => row));
+        if (next !== raw) cache.setItem(cartKey, next);
+      }
+    }
     if (loggedIn && products.length) {
       await api.syncCart(products);
       // 同步过程中其他标签页可能已修改访客购物车。
@@ -84,4 +114,55 @@ export async function loadCart(
   if (!loggedIn) return guest;
   if (!active()) return [];
   return api.findCartItems();
+}
+
+/** Guest acceptance is local-only, confirmed with a fresh public server quote.
+ * Compare old cached identity and quantity to avoid replacing concurrent-tab edits. */
+export async function acceptGuestCartPrice(
+  cache: CartStorage,
+  product: CartProduct,
+  quote: NonNullable<Parameters<typeof loadCart>[2]["refreshGuestCartQuotes"]>,
+) {
+  const { raw, products } = readGuest(cache);
+  const current = products.find((p) => p.skuId === product.skuId);
+  if (
+    !current ||
+    current.quantity !== product.quantity ||
+    current.flashItemId !== product.flashItemId ||
+    !current.flashUnitPrice ||
+    !product.flashUnitPrice ||
+    !new Decimal(current.flashUnitPrice).eq(product.flashUnitPrice) ||
+    !product.flashReprice
+  )
+    throw new CartError("闪购价格已变化，请重新确认");
+  const [fresh] = await quote([current]);
+  if (
+    !fresh?.flashReprice ||
+    fresh.flashReprice.flashItemId !== product.flashReprice.flashItemId ||
+    !new Decimal(fresh.flashReprice.price).eq(product.flashReprice.price) ||
+    cache.getItem(cartKey) !== raw
+  )
+    throw new CartError("闪购价格已变化，请重新确认");
+  const newId = fresh.flashReprice.flashItemId;
+  const candidate = {
+    ...current,
+    ...fresh,
+    flashItemId: newId,
+    flashUnitPrice: newId ? fresh.flashReprice.price : null,
+    flashIssue: undefined,
+    flashReprice: undefined,
+  };
+  // Re-read with new binding, ensuring new promotion remains available and its quantity passes.
+  const [verified] = await quote([candidate]);
+  if (
+    !verified ||
+    verified.flashIssue ||
+    (verified.flashItemId ?? null) !== newId ||
+    !new Decimal(verified.price).eq(fresh.flashReprice.price) ||
+    cache.getItem(cartKey) !== raw
+  )
+    throw new CartError("闪购价格已变化，请重新确认");
+  const next = products.map((p) => (p.skuId === product.skuId ? { ...candidate, ...verified } : p));
+  cache.setItem(cartKey, JSON.stringify(next.map(({ flashTiming: _transient, ...row }) => row)));
+  return next;
 }

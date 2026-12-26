@@ -11,7 +11,8 @@ export function useShopT() {
 export function useShopFormats() {
   const locale = useLocale();
   return {
-    price: (value: string | number | undefined | null) => shopPrice(locale, value ?? 0),
+    price: (value: string | number | undefined | null, symbol = false) =>
+      shopPrice(locale, value ?? 0, symbol),
     count: (value: number, unit: QuantityUnit = "item") => formatQuantity(locale, value, unit),
   };
 }

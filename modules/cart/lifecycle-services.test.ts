@@ -5,10 +5,10 @@ import {
   findCartItems,
   removeFromCart,
 } from "@/services/cart";
-import { nativeCheckoutTestConfig } from "@/modules/customization/checkout-readiness";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
 import {
-  resolveNativeCheckoutSnapshot,
-  revalidateNativeCheckoutSnapshot,
+  resolveNativeCheckoutSnapshotDetailed,
+  revalidateNativeCheckoutSnapshotDetailed,
 } from "@/modules/customization/native-checkout-selection";
 import { readCart } from "./read";
 import { deleteCartItems, writeCart } from "./write";
@@ -20,11 +20,12 @@ vi.mock("@/modules/customization/public-product", () => ({
   requiresNativeCustomization: vi.fn(async () => false),
 }));
 vi.mock("@/modules/customization/checkout-readiness", () => ({
-  nativeCheckoutTestConfig: vi.fn(() => null),
+  nativeCheckoutConfig: vi.fn(() => null),
 }));
 vi.mock("@/modules/customization/native-checkout-selection", () => ({
-  resolveNativeCheckoutSnapshot: vi.fn(async () => null),
-  revalidateNativeCheckoutSnapshot: vi.fn(async () => false),
+  resolveNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ok:false,reason:"selection"})),
+  nativeCheckoutErrorMessages: {version:"个性化设计版本已更新，请刷新重试",selection:"请核对必填项、文字长度或可选资源",print_resolution: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家"},
+  revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ok:false,reason:"version"})),
 }));
 vi.mock("./read", () => ({
   readCart: vi.fn(async () => []),
@@ -63,7 +64,7 @@ const custom: CartProduct = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(nativeCheckoutTestConfig).mockReturnValue(null);
+  vi.mocked(nativeCheckoutConfig).mockReturnValue(null);
 });
 it("纯预览入口不能写入定制购物车", async () => {
   const result = await addCustomizedToCart({
@@ -107,8 +108,9 @@ const nativeRequest = {
 };
 it("native checkout default off and invalid/forged request cannot write cart", async () => {
   expect((await addNativeCustomizedToCart(nativeRequest)).ok).toBe(false);
-  expect(resolveNativeCheckoutSnapshot).not.toHaveBeenCalled();
-  vi.mocked(nativeCheckoutTestConfig).mockReturnValue({
+  expect(resolveNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
+  vi.mocked(nativeCheckoutConfig).mockReturnValue({
+    mode: "isolated_fixture",
     profileFile: "fixture",
     origin: "http://127.0.0.1:1234",
     renderSecret: "synthetic",
@@ -117,25 +119,27 @@ it("native checkout default off and invalid/forged request cannot write cart", a
     (await addNativeCustomizedToCart({ ...nativeRequest, price: "0.01" } as typeof nativeRequest))
       .ok,
   ).toBe(false);
-  expect(resolveNativeCheckoutSnapshot).not.toHaveBeenCalled();
+  expect(resolveNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
   expect(writeCart).not.toHaveBeenCalled();
 });
 it("native add trusts only server line and host product/SKU, strips production for buyer", async () => {
-  vi.mocked(nativeCheckoutTestConfig).mockReturnValue({
+  vi.mocked(nativeCheckoutConfig).mockReturnValue({
+    mode: "isolated_fixture",
     profileFile: "fixture",
     origin: "http://127.0.0.1:1234",
     renderSecret: "synthetic",
   });
-  vi.mocked(resolveNativeCheckoutSnapshot).mockResolvedValue({
+  vi.mocked(resolveNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true,line:{
     lineKey: native.lineKey!,
     snapshot: native.customization,
-  });
+  }});
   expect((await addNativeCustomizedToCart(nativeRequest)).ok).toBe(true);
-  expect(resolveNativeCheckoutSnapshot).toHaveBeenCalledWith({
+  expect(resolveNativeCheckoutSnapshotDetailed).toHaveBeenCalledWith({
     productId: 2,
     skuId: 3,
     revision: "a".repeat(64),
     selection: { designs: [] },
+    userId: 7,
   });
   expect(writeCart).toHaveBeenCalledWith(
     expect.anything(),
@@ -151,11 +155,18 @@ it("native add trusts only server line and host product/SKU, strips production f
     "add",
   );
   vi.mocked(readCart).mockResolvedValue([ordinary, native]);
-  vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(true);
+  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true});
   const rows = await findCartItems();
   expect(rows[1].customizationIssue).toBeUndefined();
   expect(rows[1].customization?.production).toBeUndefined();
   expect(native.customization.production.privatePlan.synthetic).toBe(true);
-  vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(false);
-  expect((await findCartItems())[1].customizationIssue).toContain("重新设计");
+  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:false,reason:"version"});
+  expect((await findCartItems())[1].customizationIssue).toContain("版本已更新");
+});
+
+it("native add exposes safe printer quality reason without writing cart", async () => {
+  vi.mocked(nativeCheckoutConfig).mockReturnValue({mode:"isolated_fixture",profileFile:"fixture",origin:"http://127.0.0.1:1234",renderSecret:"synthetic"});
+  vi.mocked(resolveNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:false,reason:"print_resolution"});
+  expect(await addNativeCustomizedToCart(nativeRequest)).toEqual({ok:false,error:"设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家"});
+  expect(writeCart).not.toHaveBeenCalled();
 });

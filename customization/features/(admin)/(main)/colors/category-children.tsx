@@ -32,7 +32,7 @@ export default function CategoryChildren({ categoryId }: { categoryId: number | 
       extra={<CreateForm categoryId={categoryId} onChange={refresh} />}
       options={options}
       loading={loading}
-      listHeight={"calc(100vh - 330px)"}
+      initialLoading={loading && data === undefined}
       renderItem={(item, index) => (
         <ColorOptionItem
           key={item.id}
@@ -61,6 +61,7 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
 
   function handleCreate(e: FormEvent) {
     e.preventDefault();
+    if (isPending) return;
 
     startTransition(async () => {
       try {
@@ -71,8 +72,8 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
           color,
         });
 
-        onChange();
         resetForm();
+        onChange();
       } catch (e) {
         console.error(t("nativeLibrary.createFailed"), e);
       }
@@ -85,8 +86,8 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
   }
 
   return (
-    <form className={"mb-8 flex align-middle"} onSubmit={handleCreate}>
-      <div style={{ flex: "0 0 60%", marginRight: "10px" }}>
+    <form className={"mb-4 flex flex-wrap items-center gap-2"} onSubmit={handleCreate}>
+      <div className="min-w-0 flex-[1_1_130px]">
         <Input
           required
           value={name}
@@ -96,13 +97,16 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
           suffix={
             <ColorPicker
               allowClear
-              onChangeComplete={(color) => {
+              value={color || null}
+              onChange={(color) => {
                 const value = color.cleared ? "" : color.toHexString();
                 setColor(value);
                 setName(value);
               }}
             >
-              <div
+              <button
+                type="button"
+                aria-label={t("nativeLibrary.colors")}
                 className={
                   "h-8 w-8 cursor-pointer rounded-md border-1 border-[#d6d6d6] bg-[url('/pod-assets/transparent.png')] bg-repeat"
                 }
@@ -113,7 +117,7 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
                     backgroundColor: color,
                   }}
                 />
-              </div>
+              </button>
             </ColorPicker>
           }
         />

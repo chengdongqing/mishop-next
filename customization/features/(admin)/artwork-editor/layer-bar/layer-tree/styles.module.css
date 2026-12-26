@@ -6,11 +6,6 @@
 .LayerTreeNode {
   border-bottom: 1px solid var(--editor-border);
 
-  .layerItem {
-    color: var(--editor-text);
-    background-color: var(--editor-surface);
-  }
-
   &:not(.disabled):hover,
   &:not(.disabled):focus-within,
   &:not(.disabled).active {
@@ -21,13 +16,6 @@
 
   &.disabled .layerBody {
     cursor: default;
-  }
-
-  &.active {
-    .layerBody {
-      background-color: var(--editor-active);
-      color: var(--editor-action);
-    }
   }
 
   &.clone {
@@ -55,12 +43,6 @@
 }
 
 .layerBody {
-  flex: 1;
-  padding: 13px;
-  font-size: 12px;
-  overflow: hidden;
-  cursor: pointer;
-
   &.child {
     background-color: var(--editor-subtle);
   }

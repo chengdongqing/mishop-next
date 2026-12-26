@@ -19,6 +19,7 @@ export async function readOrder(db: Database, userId: number, id: number): Promi
     return null;
   }
 
+  order.items.sort((a,b)=>a.id-b.id);
   // 手机号脱敏
   order.recipientPhone = maskPhone(order.recipientPhone);
 
@@ -75,8 +76,10 @@ export async function readOrders(
             list.map(({ order }) => order.id),
           ),
         )
-        .orderBy(orderItems.id)
     : [];
+  // Frozen native order items can carry large JSON. Scope remains the
+  // already-paginated, authenticated list of order IDs.
+  items.sort((a,b)=>a.id-b.id);
   const grouped = Object.groupBy(items, (item) => item.orderId);
   return {
     total,

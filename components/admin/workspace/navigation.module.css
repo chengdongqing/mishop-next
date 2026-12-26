@@ -82,7 +82,7 @@
 .children {
   margin-block-start: 4px;
   margin-inline-start: 20px;
-  border-inline-start: 1px solid #e5e5e5;
+  border-inline-start: 1px dotted var(--color-border, #e5e5e5);
   padding-inline-start: 12px;
 }
 .children[hidden] {

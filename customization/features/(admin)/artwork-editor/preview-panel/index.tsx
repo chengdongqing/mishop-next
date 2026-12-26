@@ -1,4 +1,5 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
+import { useAdminT } from "@/i18n/admin/client";
 import { ArtworkMockup, LazyContainer } from "@pod/components";
 import { useEditor, useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { FormContext, LayerEmitValues } from "@pod/contexts/front/FormContext";
@@ -12,7 +13,7 @@ import {
 import createArtworkImage from "@pod/utils/artwork/createArtworkImage";
 import { adjustImageSize } from "@pod/utils/document";
 import { useEventEmitter, useMemoizedFn, useSize, useToggle } from "ahooks";
-import { Alert, Button, Modal, Row, Space, Spin, Switch } from "antd";
+import { Alert, Button, Modal, Row, Skeleton, Space, Spin, Switch } from "antd";
 import { memo, useEffect, useState } from "react";
 import CustomizationForm from "./customization-form";
 import styles from "./styles.module.css";
@@ -63,6 +64,7 @@ export default function PreviewPanel() {
         {artwork && session && livePreview && (
           <div className={styles.livePreviewBox}>
             <ArtworkMockup
+              idSuffix="_editor"
               {...{
                 artwork,
                 layers: layers,
@@ -158,6 +160,7 @@ function ArtworkPreviewModal({
   formGroups: IFormGroup[];
 }) {
   const editorT = useEditorT();
+  const t = useAdminT();
 
   const { artwork } = props;
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -220,28 +223,40 @@ function ArtworkPreviewModal({
         window.open(previewUrl!);
       }}
     >
-      <Spin spinning={loading}>
-        <Row
-          ref={setPreviewContainer}
-          align={"middle"}
-          justify={"center"}
-          className={styles.effectPreviewSurface}
-          data-effect-preview-surface=""
-          style={{
-            minHeight: loading ? "30vh" : undefined,
-          }}
-        >
-          {previewFailed && <Alert type="error" message={editorT("生成预览失败，请关闭后重试")} />}
-          {previewUrl && (
-            <img
-              alt={""}
-              src={previewUrl}
-              className={styles.effectPreviewImage}
-              style={{ width: Math.floor(normalSize.width) }}
-            />
-          )}
-        </Row>
-      </Spin>
+      <Row
+        ref={setPreviewContainer}
+        align="middle"
+        justify="center"
+        className={styles.effectPreviewSurface}
+        data-effect-preview-surface=""
+        data-loading={loading || undefined}
+        aria-busy={loading}
+      >
+        {loading && (
+          <div
+            className={styles.effectPreviewSkeletonFrame}
+            style={{
+              width: Math.floor(normalSize.width),
+              aspectRatio: `${normalSize.width} / ${normalSize.height}`,
+            }}
+            role="status"
+            aria-label={t("common.loading")}
+          >
+            <div aria-hidden="true" className={styles.effectPreviewSkeletonFill}>
+              <Skeleton.Image active className={styles.effectPreviewSkeleton} />
+            </div>
+          </div>
+        )}
+        {previewFailed && <Alert type="error" message={editorT("生成预览失败，请关闭后重试")} />}
+        {previewUrl && (
+          <img
+            alt=""
+            src={previewUrl}
+            className={styles.effectPreviewImage}
+            style={{ width: Math.floor(normalSize.width) }}
+          />
+        )}
+      </Row>
     </Modal>
   );
 }

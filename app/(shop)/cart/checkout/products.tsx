@@ -3,6 +3,8 @@ import { useShopT } from "@/i18n/shop/client";
 import { createProductUrl } from "@/lib/utils";
 import { CartProduct } from "@/types/product";
 import ProductImage from "@/components/ui/product-image";
+import CustomizationSummary from "@/components/ui/customization-summary";
+import { useLocale } from "next-intl";
 import Link from "next/link";
 import Title from "./title";
 
@@ -22,6 +24,7 @@ export default function CheckoutProducts({ products }: { products: CartProduct[]
 
 function ProductItem({ product }: { product: CartProduct }) {
   const { price } = useShopFormats();
+  const locale = useLocale();
   return (
     <li
       className={
@@ -36,30 +39,33 @@ function ProductItem({ product }: { product: CartProduct }) {
           height={64}
           className={"size-16 shrink-0 rounded-lg bg-white object-contain"}
         />
-        <Link
-          href={createProductUrl({
-            id: product.productId,
-            slug: product.productSlug,
-          })}
-          target={"_blank"}
-          className={"hover:text-primary min-w-0 break-words cursor-pointer duration-200"}
-        >
-          <div>
+        <div className="min-w-0 flex-1">
+          <Link
+            href={createProductUrl({ id: product.productId, slug: product.productSlug })}
+            target="_blank"
+            className="hover:text-primary break-words cursor-pointer duration-200"
+          >
             {product.fullName}
-            {product.customization && (
-              <div className="mt-1 text-xs text-neutral-600">
-                {product.customization.display.map((entry, index) => (
-                  <p key={index}>
-                    {entry.label}: {entry.value}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        </Link>
+          </Link>
+          {product.customization && (
+            <CustomizationSummary
+              display={product.customization.display}
+              feePerUnit={product.customizationFee}
+              quantity={product.quantity}
+              locale={locale}
+              printTestOnly={product.printTestOnly}
+              printTestReason={product.printTestReason}
+            />
+          )}
+        </div>
       </div>
       <div className={"w-[200] text-end"}>
         {price(product.price)} x {product.quantity}
+        {product.ordinaryPrice && product.flashItemId && (
+          <del className="block text-xs text-[var(--color-text-muted)]">
+            {price(product.ordinaryPrice)}
+          </del>
+        )}
       </div>
       <div className={"text-primary w-[300] text-end shop-price"}>{price(product.subtotal)}</div>
     </li>

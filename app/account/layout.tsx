@@ -1,3 +1,4 @@
+import DynamicRootDocument, { rootMetadata } from "@/components/layout/dynamic-root-document";
 import { getShopT } from "@/i18n/shop/server";
 import Footer from "@/app/auth/(auth)/footer";
 import Header from "@/app/auth/(auth)/header";
@@ -11,7 +12,7 @@ import SideBar from "./side-bar";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default async function AccountLayout({ children }: PropsWithChildren) {
+async function AccountLayout({ children }: PropsWithChildren) {
   const t = await getShopT();
   const userInfo = await getUserInfo();
   if (!userInfo) redirect("/auth/signin");
@@ -40,5 +41,14 @@ export default async function AccountLayout({ children }: PropsWithChildren) {
         <Footer />
       </div>
     </UserInfoProvider>
+  );
+}
+
+export const metadata = rootMetadata;
+export default function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <DynamicRootDocument>
+      <AccountLayout>{children}</AccountLayout>
+    </DynamicRootDocument>
   );
 }

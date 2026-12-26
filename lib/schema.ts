@@ -7,9 +7,11 @@ import type { CustomizationSnapshot } from "@/types/customization";
 import { CityItem } from "@/types/user";
 import { relations } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   customType,
   decimal,
+  datetime,
   int,
   index,
   longtext,
@@ -36,50 +38,64 @@ const customJson = <T>(name: string) =>
     },
   })(name);
 
-export const products = mysqlTable("products", {
-  importSource: varchar("import_source", { length: 256 }).unique(),
-  // Product ID must match all existing signed INT product_id references.
-  id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 100 }).notNull().unique(),
-  slug: varchar("slug", { length: 100 }).unique(),
-  pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
-  description: text("description"),
-  price: decimal("price", { precision: 10, scale: 2 }).default("0.00").notNull(),
-  originalPrice: decimal("original_price", { precision: 10, scale: 2 }),
-  hasMultipleSkus: boolean("has_multiple_skus").default(false).notNull(),
-  sales: int("sales").default(0).notNull(),
-  rating: int("rating").default(5).notNull(),
-  categoryId: int("category_id").notNull(),
-  staticDetails: customJson<ProductDetailItem[]>("static_details"),
-  detailMode: mysqlEnum("detail_mode", ["static", "dynamic"]).default("static").notNull(),
-  detailTemplate: varchar("detail_template", { length: 80 }),
-  enabled: boolean("enabled").default(true).notNull(),
-  sortNo: int("sort_no").default(0).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const products = mysqlTable(
+  "products",
+  {
+    importSource: varchar("import_source", { length: 256 }).unique(),
+    // Product ID must match all existing signed INT product_id references.
+    id: int("id").autoincrement().primaryKey(),
+    name: varchar("name", { length: 100 }).notNull().unique(),
+    slug: varchar("slug", { length: 100 }).unique(),
+    pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
+    description: text("description"),
+    price: decimal("price", { precision: 10, scale: 2 }).default("0.00").notNull(),
+    originalPrice: decimal("original_price", { precision: 10, scale: 2 }),
+    hasMultipleSkus: boolean("has_multiple_skus").default(false).notNull(),
+    sales: int("sales").default(0).notNull(),
+    rating: int("rating").default(5).notNull(),
+    categoryId: int("category_id").notNull(),
+    staticDetails: customJson<ProductDetailItem[]>("static_details"),
+    detailMode: mysqlEnum("detail_mode", ["static", "dynamic"]).default("static").notNull(),
+    detailTemplate: varchar("detail_template", { length: 80 }),
+    enabled: boolean("enabled").default(true).notNull(),
+    launchStatus: mysqlEnum("launch_status", ["scheduled", "paused"]),
+    launchStartsAt: datetime("launch_starts_at", { mode: "string", fsp: 3 }),
+    sortNo: int("sort_no").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [
+    index("products_category_enabled_idx").on(t.categoryId, t.enabled),
+    index("products_enabled_sales_idx").on(t.enabled, t.sales, t.id),
+    index("products_launch_status_time_idx").on(t.launchStatus, t.enabled, t.launchStartsAt),
+  ],
+);
 
 export const productsRelations = relations(products, ({ many }) => ({
   skus: many(productSkus),
   cartItems: many(cartItems),
 }));
 
-export const productSkus = mysqlTable("product_skus", {
-  id: serial("id").primaryKey(),
-  productId: int("product_id").notNull(),
-  name: varchar("name", { length: 32 }).notNull(),
-  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  originalPrice: decimal("original_price", { precision: 10, scale: 2 }),
-  pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
-  gallery: customJson<string[]>("gallery").notNull(),
-  attributes: customJson<SkuAttribute[]>("attributes").notNull(),
-  attributeRevision: int("attribute_revision", { unsigned: true }).default(1).notNull(),
-  stocks: int("stocks").default(0).notNull(),
-  limits: int("limits"),
-  sales: int("sales").default(0).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const productSkus = mysqlTable(
+  "product_skus",
+  {
+    id: serial("id").primaryKey(),
+    productId: int("product_id").notNull(),
+    name: varchar("name", { length: 32 }).notNull(),
+    price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+    originalPrice: decimal("original_price", { precision: 10, scale: 2 }),
+    pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
+    gallery: customJson<string[]>("gallery").notNull(),
+    attributes: customJson<SkuAttribute[]>("attributes").notNull(),
+    attributeRevision: int("attribute_revision", { unsigned: true }).default(1).notNull(),
+    stocks: int("stocks").default(0).notNull(),
+    limits: int("limits"),
+    sales: int("sales").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("product_skus_product_stocks_idx").on(t.productId, t.stocks)],
+);
 
 export const productSkusRelations = relations(productSkus, ({ one, many }) => ({
   product: one(products, {
@@ -89,24 +105,32 @@ export const productSkusRelations = relations(productSkus, ({ one, many }) => ({
   cartItems: many(cartItems),
 }));
 
-export const productCategories = mysqlTable("product_categories", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 32 }).notNull().unique(),
-  parentId: int("parent_id").default(0).notNull(),
-  pictureUrl: varchar("picture_url", { length: 200 }),
-  sortNo: int("sort_no").default(0).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const productCategories = mysqlTable(
+  "product_categories",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 32 }).notNull().unique(),
+    parentId: int("parent_id").default(0).notNull(),
+    pictureUrl: varchar("picture_url", { length: 200 }),
+    sortNo: int("sort_no").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("product_categories_parent_sort_idx").on(t.parentId, t.sortNo)],
+);
 
-export const productLabels = mysqlTable("product_labels", {
-  id: serial("id").primaryKey(),
-  categoryId: int("category_id").notNull(),
-  name: varchar("name", { length: 100 }).notNull().unique(),
-  pictureUrl: varchar("picture_url", { length: 255 }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const productLabels = mysqlTable(
+  "product_labels",
+  {
+    id: serial("id").primaryKey(),
+    categoryId: int("category_id").notNull(),
+    name: varchar("name", { length: 100 }).notNull().unique(),
+    pictureUrl: varchar("picture_url", { length: 255 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("product_labels_category_idx").on(t.categoryId)],
+);
 
 export const productLabelRelations = mysqlTable(
   "product_label_relations",
@@ -120,19 +144,23 @@ export const productLabelRelations = mysqlTable(
   (t) => [unique().on(t.productId, t.labelId)],
 );
 
-export const productReviews = mysqlTable("product_reviews", {
-  visible: boolean("visible").default(true).notNull(),
-  id: serial("id").primaryKey(),
-  productId: int("product_id").notNull(),
-  orderId: int("order_id").notNull(),
-  userId: int("user_id").notNull(),
-  rating: int("rating").default(5).notNull(),
-  content: text("content"),
-  photoUrls: customJson<string[]>("photo_urls"),
-  isAnonymous: boolean("is_anonymous").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const productReviews = mysqlTable(
+  "product_reviews",
+  {
+    visible: boolean("visible").default(true).notNull(),
+    id: serial("id").primaryKey(),
+    productId: int("product_id").notNull(),
+    orderId: int("order_id").notNull(),
+    userId: int("user_id").notNull(),
+    rating: int("rating").default(5).notNull(),
+    content: text("content"),
+    photoUrls: customJson<string[]>("photo_urls"),
+    isAnonymous: boolean("is_anonymous").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("product_reviews_product_visible_rating_idx").on(t.productId, t.visible, t.rating)],
+);
 
 export const productReviewsRelations = relations(productReviews, ({ one }) => ({
   user: one(users, {
@@ -157,6 +185,8 @@ export const cartItems = mysqlTable(
     productId: int("product_id").notNull(),
     skuId: int("sku_id").notNull(),
     ...customizationLineColumns(),
+    flashItemId: bigint("flash_item_id", { mode: "number", unsigned: true }),
+    flashUnitPrice: decimal("flash_unit_price", { precision: 10, scale: 2 }),
     attributeRevision: int("attribute_revision", { unsigned: true }).default(1).notNull(),
     quantity: int("quantity").default(1).notNull(),
     checked: boolean("checked").default(true).notNull(),
@@ -284,27 +314,31 @@ export const orderReviews = mysqlTable("order_reviews", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
 
-export const banners = mysqlTable("banners", {
-  id: serial("id").primaryKey(),
-  type: mysqlEnum("type", [
-    BannerType.HOME_BANNER,
-    BannerType.HOME_HERO,
-    BannerType.HOME_HERO_SUB,
-    BannerType.HOME_BRICK,
-  ])
-    .default(BannerType.HOME_HERO)
-    .notNull(),
-  src: varchar("src", { length: 200 }).notNull(),
-  href: text("href").notNull(),
-  target: mysqlEnum("target", [TargetType.BLANK, TargetType.SELF])
-    .default(TargetType.BLANK)
-    .notNull(),
-  associatedId: int("associated_id"),
-  sortNo: int("sort_no").default(0).notNull(),
-  enabled: boolean("enabled").default(true).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const banners = mysqlTable(
+  "banners",
+  {
+    id: serial("id").primaryKey(),
+    type: mysqlEnum("type", [
+      BannerType.HOME_BANNER,
+      BannerType.HOME_HERO,
+      BannerType.HOME_HERO_SUB,
+      BannerType.HOME_BRICK,
+    ])
+      .default(BannerType.HOME_HERO)
+      .notNull(),
+    src: varchar("src", { length: 200 }).notNull(),
+    href: text("href").notNull(),
+    target: mysqlEnum("target", [TargetType.BLANK, TargetType.SELF])
+      .default(TargetType.BLANK)
+      .notNull(),
+    associatedId: int("associated_id"),
+    sortNo: int("sort_no").default(0).notNull(),
+    enabled: boolean("enabled").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("banners_type_enabled_sort_idx").on(t.type, t.enabled, t.sortNo)],
+);
 
 export const videos = mysqlTable("videos", {
   id: serial("id").primaryKey(),
@@ -404,13 +438,17 @@ export const layoutHeaderNavs = mysqlTable("layout_header_navs", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
 
-export const layoutHeaderNavItems = mysqlTable("layout_header_nav_items", {
-  id: serial("id").primaryKey(),
-  parentId: int("parent_id").notNull(),
-  productId: int("product_id").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const layoutHeaderNavItems = mysqlTable(
+  "layout_header_nav_items",
+  {
+    id: serial("id").primaryKey(),
+    parentId: int("parent_id").notNull(),
+    productId: int("product_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("layout_header_nav_items_parent_idx").on(t.parentId)],
+);
 
 export const layoutHeroCategories = mysqlTable("layout_hero_categories", {
   id: serial("id").primaryKey(),
@@ -419,18 +457,22 @@ export const layoutHeroCategories = mysqlTable("layout_hero_categories", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
 
-export const layoutHeroCategoryItems = mysqlTable("layout_hero_category_items", {
-  id: serial("id").primaryKey(),
-  parentId: int("parent_id").notNull(),
-  type: mysqlEnum("type", [
-    LayoutHeroCategoryItemType.PRODUCT,
-    LayoutHeroCategoryItemType.CATEGORY,
-    LayoutHeroCategoryItemType.LABEL,
-  ]).notNull(),
-  associatedId: int("associated_id").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const layoutHeroCategoryItems = mysqlTable(
+  "layout_hero_category_items",
+  {
+    id: serial("id").primaryKey(),
+    parentId: int("parent_id").notNull(),
+    type: mysqlEnum("type", [
+      LayoutHeroCategoryItemType.PRODUCT,
+      LayoutHeroCategoryItemType.CATEGORY,
+      LayoutHeroCategoryItemType.LABEL,
+    ]).notNull(),
+    associatedId: int("associated_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("layout_hero_category_items_parent_idx").on(t.parentId)],
+);
 
 export const layoutBricks = mysqlTable("layout_bricks", {
   id: serial("id").primaryKey(),
@@ -449,20 +491,24 @@ export const layoutBrickTabs = mysqlTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
-  (t) => [unique().on(t.name, t.id)],
+  (t) => [unique().on(t.name, t.id), index("layout_brick_tabs_parent_idx").on(t.parentId)],
 );
 
 export const layoutBrickTabsRelations = relations(layoutBrickTabs, ({ many }) => ({
   items: many(layoutBrickTabItems),
 }));
 
-export const layoutBrickTabItems = mysqlTable("layout_brick_tab_items", {
-  id: serial("id").primaryKey(),
-  parentId: int("parent_id").notNull(),
-  productId: int("product_id").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
-});
+export const layoutBrickTabItems = mysqlTable(
+  "layout_brick_tab_items",
+  {
+    id: serial("id").primaryKey(),
+    parentId: int("parent_id").notNull(),
+    productId: int("product_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
+  },
+  (t) => [index("layout_brick_tab_items_parent_idx").on(t.parentId)],
+);
 
 export const layoutBrickTabItemsRelations = relations(layoutBrickTabItems, ({ one }) => ({
   tab: one(layoutBrickTabs, {

@@ -1,3 +1,5 @@
+import { nativeFeePerUnit } from "@/modules/customization/native-fee-snapshot";
+import { hasNativeLocalTest,parseNativeLocalTest } from "@/modules/customization/native-local-test";
 import type { CustomizationSnapshot } from "@/types/customization";
 import { z } from "zod";
 
@@ -64,6 +66,10 @@ export const nativeCustomizationRequest = z
     revision: z.string().regex(/^[a-f0-9]{64}$/),
     attributeRevision: z.number().int().positive().max(4294967295).optional(),
     selection: z.unknown().refine(boundedNativeSelection),
+    expectedUnitPrice: z
+      .string()
+      .regex(/^\d{1,8}(?:\.\d{1,2})?$/)
+      .optional(),
     quantity: z.number().int().positive().max(2147483647),
   })
   .strict();
@@ -100,6 +106,14 @@ export function buyerCustomization<T extends { customization?: CustomizationSnap
   line: T,
 ): T {
   if (!line.customization) return line;
-  const { production: _production, ...customization } = line.customization;
-  return { ...line, customization };
+  const { production, ...customization } = line.customization;
+  const native = production?.kind === "mishop.native-checkout";
+  const testOnly = hasNativeLocalTest(line.customization);
+  const marker = parseNativeLocalTest(production?.localTest);
+  let fee: string|undefined;
+  try {const amount = nativeFeePerUnit(line.customization); if(amount!=="0.00") fee=amount;} catch {/* corrupted pricing remains blocked by checkout */}
+  return {...line, customization:native?{...customization,selections:{}}:customization,
+    ...(fee ? {customizationFee:fee}:{}),
+    ...(testOnly?{printTestOnly:true,...(marker?.printStatus==="blocked"?{printTestReason:marker.reason}:{})}:{}),
+  };
 }

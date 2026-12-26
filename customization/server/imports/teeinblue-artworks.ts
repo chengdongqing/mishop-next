@@ -77,6 +77,7 @@ function addResource(
   source: RecordValue,
   idx: number,
   assets: ReadonlyMap<string, string> | undefined,
+  mediaByKey: ReadonlyMap<string, Row>,
   warnings: TeeinblueImportWarning[],
   item: string,
 ) {
@@ -101,6 +102,22 @@ function addResource(
     localAsset(source.thumbnail, assets) ||
     (!isFont ? localAsset(path, assets) : undefined) ||
     (expectsClipart ? PLACEHOLDER : "");
+  // The downloader has already verified these exact primary image bytes.
+  const mediaKey = localAsset(path, assets)?.split("/").at(-1);
+  const media = mediaKey ? mediaByKey.get(mediaKey) : undefined;
+  const width = Number(media?.width),
+    height = Number(media?.height);
+  const dimensions =
+    category.type === "clipart" &&
+    typeof media?.mime === "string" &&
+    media.mime.startsWith("image/") &&
+    Number.isSafeInteger(width) &&
+    width > 0 &&
+    Number.isSafeInteger(height) &&
+    height > 0 &&
+    width * height <= 40_000_000
+      ? { width: String(width), height: String(height) }
+      : {};
   const nid = nativeResource(state, "custom_resource_relation", {
     name,
     relation_id: category.id,
@@ -114,8 +131,7 @@ function addResource(
     ...(typeof source.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(source.color)
       ? { color: source.color }
       : {}),
-    width: "100",
-    height: "100",
+    ...dimensions,
   });
   const ref: Option = {
     id: nid,
@@ -145,6 +161,11 @@ function importResources(
     paths: new Map(),
     categoryIds: [],
   };
+  const mediaByKey = new Map(
+    (state.records.media ?? [])
+      .filter((m) => typeof m.key === "string")
+      .map((m) => [String(m.key), m]),
+  );
   const source = records(config.clipart_categories),
     pending = new Map<string, RecordValue>();
   for (const c of source) {
@@ -190,6 +211,7 @@ function importResources(
         o,
         index,
         assets,
+        mediaByKey,
         warnings,
         "category " + cid + " option " + id(o.id),
       ),

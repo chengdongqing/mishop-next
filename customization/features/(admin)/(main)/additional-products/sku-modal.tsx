@@ -1,5 +1,5 @@
 import { useAdminT } from "@/i18n/admin/client";
-import { SearchIcon } from "@pod/components/Icons";
+import { SearchIcon } from "@/components/icons/customization/common";
 import { useTable } from "@pod/hooks/useTable";
 import { fetchProducts, Product, SkuPrice } from "@pod/services/additionalProduct";
 import { IResource } from "@pod/types/resource";

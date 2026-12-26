@@ -1,7 +1,8 @@
 import { IPerspectiveTransform } from "@pod/types/campaign";
 import { BoundingRect } from "@pod/types/common";
 import { setMouseEventListener } from "@pod/utils/document";
-import { useLatest } from "ahooks";
+import { mockupHomography } from "@/modules/customization/native-mockup-perspective";
+import { createLayerPointerMapper } from "../layer-pointer-geometry";
 import React from "react";
 import styles from "./PerspectiveControl.module.css";
 
@@ -34,68 +35,50 @@ export function PerspectiveControl({
   onMouseUp,
   onChange,
 }: PerspectiveControlProps) {
-  const transformRef = useLatest(transform);
-
-  /**
-   * 处理鼠标拖动事件
-   */
-  function handleDrag(e: React.MouseEvent<HTMLSpanElement>, direction: string) {
-    // 如果是按下的右键则不处理
-    if (e.button !== 0) {
-      return;
-    }
+  function handleDrag(
+    e: React.MouseEvent<HTMLSpanElement>,
+    direction: keyof IPerspectiveTransform,
+  ) {
+    if (e.button !== 0) return;
+    e.preventDefault();
     e.stopPropagation();
+    const wrapper = e.currentTarget.closest<HTMLElement>("[data-editor-perspective-control]");
+    const parent = wrapper?.parentElement;
+    if (!parent || !Number.isFinite(zoom) || zoom <= 0) return;
+    const bounds = parent.getBoundingClientRect();
+    // The handles are already the projected target corners. Undo only canvas
+    // translation, rotation and zoom, not the project's perspective warp.
+    const toLocal = createLayerPointerMapper(containerRect, zoom, {
+      x: bounds.left,
+      y: bounds.top,
+    });
+    const start = toLocal({ x: e.clientX, y: e.clientY });
+    const initial = { ...transform, [direction]: { ...transform[direction] } };
     onMouseDown?.();
 
-    // 初始坐标
-    let startX = e.clientX;
-    let startY = e.clientY;
-
-    /**
-     * 处理鼠标移动事件
-     */
-    function handleMouseMove(e: MouseEvent) {
-      const offsetX = (e.clientX - startX) / zoom;
-      const offsetY = (e.clientY - startY) / zoom;
-      const newTransform = Object.assign({}, transformRef.current);
-
-      switch (direction) {
-        case "tr":
-          newTransform.tr = {
-            x: (newTransform.tr?.x || containerRect.width) + offsetX,
-            y: (newTransform.tr?.y || 0) + offsetY,
-          };
-          break;
-        case "tl":
-          newTransform.tl = {
-            x: (newTransform.tl?.x || 0) + offsetX,
-            y: (newTransform.tl?.y || 0) + offsetY,
-          };
-          break;
-        case "br":
-          newTransform.br = {
-            x: (newTransform.br?.x || containerRect.width) + offsetX,
-            y: (newTransform.br?.y || containerRect.height) + offsetY,
-          };
-          break;
-        case "bl":
-          newTransform.bl = {
-            x: (newTransform.bl?.x || 0) + offsetX,
-            y: (newTransform.bl?.y || containerRect.height) + offsetY,
-          };
+    setMouseEventListener((event) => {
+      const point = toLocal({ x: event.clientX, y: event.clientY });
+      const next = {
+        ...initial,
+        [direction]: {
+          x: initial[direction].x + point.x - start.x,
+          y: initial[direction].y + point.y - start.y,
+        },
+      };
+      // Keep the last valid quadrilateral when a corner crosses an edge or
+      // reaches the projective horizon; a subsequent valid move still works.
+      try {
+        mockupHomography(containerRect.width, containerRect.height, next);
+      } catch {
+        return;
       }
-
-      onChange(newTransform);
-
-      startX = e.clientX;
-      startY = e.clientY;
-    }
-
-    setMouseEventListener(handleMouseMove, onMouseUp);
+      onChange(next);
+    }, onMouseUp);
   }
 
   return (
     <div
+      data-editor-perspective-control=""
       className={styles.perspective_control}
       style={{
         top: containerRect.top * zoom,
@@ -108,16 +91,17 @@ export function PerspectiveControl({
       <div className={styles.points}>
         {(["tr", "br", "bl", "tl"] as const).map((direction) => {
           const top =
-            (transform?.[direction]?.y && transform?.[direction]?.y * zoom) ||
-            (direction.includes("t") ? 0 : containerRect.height * zoom);
+            (transform?.[direction]?.y ?? (direction.includes("t") ? 0 : containerRect.height)) *
+            zoom;
           const left =
-            (transform?.[direction]?.x && transform?.[direction]?.x * zoom) ||
-            (direction.includes("l") ? 0 : containerRect.width * zoom);
+            (transform?.[direction]?.x ?? (direction.includes("l") ? 0 : containerRect.width)) *
+            zoom;
 
           return (
             <span
               key={direction}
               style={{ top, left }}
+              data-editor-perspective-point={direction}
               className={styles.point_item}
               onMouseDown={(e) => {
                 handleDrag(e, direction);

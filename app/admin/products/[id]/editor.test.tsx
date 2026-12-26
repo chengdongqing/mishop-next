@@ -302,3 +302,106 @@ it("已有 SKU 颜色可更正，原始 SKU ID 及库存、价格随表单维持
     vi.unstubAllGlobals();
   }
 });
+
+it("上架商品可修改日常信息、价格库存，规格身份和新增组合保持保护", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const sku = {
+    id: 88,
+    name: "黑色",
+    price: "19.90",
+    originalPrice: null,
+    costPrice: null,
+    stocks: 3,
+    limits: null,
+    attributes: [{ name: "颜色", value: "黑色" }],
+    attributeRevision: 1,
+    pictureUrl: "/sample.png",
+    gallery: [],
+  };
+  const field = (label: string) =>
+    Array.from(host.querySelectorAll("label"))
+      .find((l) => l.textContent?.trim() === label)!
+      .querySelector("input")!;
+  const type = async (el: HTMLInputElement, value: string) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <Editor
+          model={{
+            ...model,
+            snapshot: { ...model.snapshot, enabled: true, slug: "sample", variants: [sku] },
+          }}
+        />,
+      ),
+    );
+    expect(host.querySelector("fieldset")!.disabled).toBe(false);
+    const headerActions = host.querySelector("[data-product-header-actions]")!;
+    const headerNote = host.querySelector("[data-product-header-note]")!;
+    expect(headerActions.closest("header")).toBe(headerNote.closest("header"));
+    expect(headerActions.parentElement).toBe(headerNote.previousElementSibling);
+    expect(headerActions.contains(headerNote)).toBe(false);
+    expect(headerNote.textContent).toContain("规格身份需先下架");
+    expect(field("颜色").readOnly).toBe(true);
+    expect(field("规格简称").readOnly).toBe(true);
+    expect(host.querySelector<HTMLInputElement>('input[name="slug"]')!.readOnly).toBe(true);
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "添加规格组合")).toBe(
+      false,
+    );
+    expect(field("售价（元）").readOnly).toBe(false);
+    expect(field("可售库存").readOnly).toBe(false);
+    await type(host.querySelector<HTMLInputElement>('input[name="name"]')!, "手机新名称");
+    await type(field("售价（元）"), "18.90");
+    await type(field("可售库存"), "0");
+    const unpublish = [...host.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => b.textContent === "下架",
+    )!;
+    expect(unpublish).toBeDefined();
+    expect(unpublish.disabled).toBe(true);
+    expect(unpublish.getAttribute("aria-description")).toContain("先保存");
+    vi.mocked(updateCatalog).mockResolvedValue({
+      ok: false,
+      error: "商品资料或库存已变化，请刷新后重新核对",
+    });
+    await act(async () =>
+      [...host.querySelectorAll("button")].find((b) => b.textContent === "保存商品资料")!.click(),
+    );
+    expect(updateCatalog).toHaveBeenLastCalledWith(
+      1,
+      "initial",
+      expect.objectContaining({
+        name: "手机新名称",
+        slug: "sample",
+        variants: [
+          expect.objectContaining({
+            id: 88,
+            name: "黑色",
+            attributes: [{ name: "颜色", value: "黑色" }],
+            stocks: 0,
+            price: "18.90",
+          }),
+        ],
+      }),
+      [],
+    );
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("商品资料或库存已变化");
+    expect(field("可售库存").value).toBe("0");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

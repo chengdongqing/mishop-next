@@ -6,7 +6,6 @@ it.each([
   ["zh-TW", "ltr", "您的電子郵件"],
   ["en", "ltr", "Verify your email"],
   ["ar", "rtl", "تحقق من بريدك الإلكتروني"],
-  ["ug", "rtl", "ئېلخەت ئادرېسىڭىزنى دەلىللەڭ"],
 ])("邮件 %s 正确语言、方向、无网络素材且验证码可选择", (locale, dir, heading) => {
   const result = createVerificationMail("123456", locale);
   expect(result.subject.length).toBeGreaterThan(0);

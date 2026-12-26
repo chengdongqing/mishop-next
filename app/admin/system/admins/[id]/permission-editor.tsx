@@ -131,6 +131,7 @@ export default function PermissionEditor({
                       }
                     >
                       <Checkbox
+                        alignToFirstLine
                         aria-label={t(`permission.${p.key}`)}
                         checked={next[p.key]}
                         onChange={(checked) =>

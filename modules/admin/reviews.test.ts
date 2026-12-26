@@ -27,7 +27,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         schema.users,
         schema.adminReaders,
       );
-      await client.query("INSERT INTO products(id,name) VALUES(1,'测试手机')");
+      await client.query("INSERT INTO products(id,name,enabled) VALUES(1,'测试手机',1)");
       await client.query("INSERT INTO users(id,name,phone) VALUES(3,'匿名测试','13800000001')");
       await client.query(
         "INSERT INTO product_reviews(id,product_id,order_id,user_id,rating,content,visible,is_anonymous) VALUES(1,1,1,3,1,'正常差评',1,1),(2,1,2,3,5,'测试违规',1,1)",
@@ -49,6 +49,9 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(hidden.events[2]?.length).toBe(1);
       expect((await moderateReview({ id: 2, expected: false, reason: "审核纠正" })).ok).toBe(true);
       expect((await countReviews(1)).totalCount).toBe(2);
+      await client.query("UPDATE products SET enabled=0 WHERE id=1");
+      expect((await findReviews({ productId: 1 })).data).toEqual([]);
+      expect((await countReviews(1)).totalCount).toBe(0);
     } finally {
       await client.end();
     }

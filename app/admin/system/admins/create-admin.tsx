@@ -171,7 +171,7 @@ export default function CreateAdminForm({
                     <div>
                       <p className="font-medium">{r.name}</p>
                       <p className="text-xs text-neutral-500">
-                        {r.phone} · #{r.id}
+                        <span dir="ltr">{r.email ?? t("catalog.notLinked")}</span> · #{r.id}
                       </p>
                     </div>
                     <ButtonLink

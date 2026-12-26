@@ -146,7 +146,7 @@ function ClipartOptionItem({
           ],
         }}
       >
-        <button className="!absolute right-0 bottom-0 cursor-pointer p-2">
+        <button className="!absolute end-0 bottom-0 cursor-pointer p-2">
           <MoreOutlined />
         </button>
       </Dropdown>

@@ -86,6 +86,7 @@ function PriceExplanation({ weixin = false }: { weixin?: boolean }) {
         )}
         <h3 className={"shop-section-heading py-5"}>{t("shop.priceInfo")}</h3>
         <Image
+          data-shop-neutral-illustration
           src={"https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/43e2954feb6d1b108438481f1d5b0bd3.png"}
           alt={""}
           width={2452}

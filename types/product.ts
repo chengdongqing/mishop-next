@@ -72,8 +72,19 @@ export interface CartProduct {
   lineKey?: string;
   customization?: CustomizationSnapshot | null;
   customizationIssue?: string;
+  printTestOnly?: true;
+  printTestReason?: string;
+  customizationFee?: string;
+  baseUnitPrice?: string;
   attributeRevision?: number;
   attributeIssue?: string;
+  launchIssue?: string;
+  flashItemId?: number | null;
+  flashUnitPrice?: string | null;
+  flashIssue?: string;
+  flashTiming?: { endsAt: number; serverNow: number; receivedAt?: number };
+  flashReprice?: { flashItemId: number | null; price: string };
+  ordinaryPrice?: string;
 
   enabled?: boolean;
   stocks?: number;
@@ -94,4 +105,6 @@ export interface CartProduct {
 
 export interface RecommendedProduct extends Omit<CartProduct, "id" | "quantity" | "checked"> {
   reviews: number;
+  originalPrice?: string | null;
+  requiresDetails?: boolean;
 }

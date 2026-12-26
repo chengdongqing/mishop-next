@@ -39,7 +39,7 @@ MISHOP_POD_CATALOG_FILE=/绝对路径/mishop-pod-demo.json
 ```
 
 - 系统所有者访问 `/admin/plugins` 查看插件状态和绑定。
-- 上架且可见的测试 SKU：访问 `/products/123/buy`，切换到 SKU 456 后点击「试用定制预览」，或访问 `/products/123/customize?sku=456`。
+- 上架且可见的测试 SKU：访问 `/products/123/buy`，切换到 SKU 456 后点击「试用定制预览」，或访问 `/products/123/buy?sku=456（旧独立页面已移除）`。
 - 输入姓名、选择包装样式，检查示意图文字变化、表单与其他购买流程。预览模式不产生购物车、订单或支付记录；普通商品仍可购买。
 - 禁用：`MISHOP_POD_ENABLED=false`，重启服务。不需要删除目录、设计或订单。
 

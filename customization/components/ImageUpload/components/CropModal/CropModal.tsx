@@ -28,6 +28,7 @@ export function CropModal({
   minimumSize,
   onCancel,
   onChange,
+  onCropSelection,
   hasImageEffects,
   upload_error,
 }: {
@@ -38,6 +39,7 @@ export function CropModal({
   minimumSize: minimumSizeType;
   onCancel(): void;
   onChange(file: File): void;
+  onCropSelection?(rect: { left: number; top: number; width: number; height: number }): void;
   hasImageEffects(file: File): Promise<boolean>;
   upload_error?: string;
 }) {
@@ -78,6 +80,25 @@ export function CropModal({
     setCropping(true);
     setErrorMessage(null);
     try {
+      if (onCropSelection) {
+        const x = image.naturalWidth / image.width,
+          y = image.naturalHeight / image.height;
+        const left = Math.max(0, Math.round(pixelCrop.x * x));
+        const top = Math.max(0, Math.round(pixelCrop.y * y));
+        const width = Math.min(image.naturalWidth - left, Math.round(pixelCrop.width * x));
+        const height = Math.min(image.naturalHeight - top, Math.round(pixelCrop.height * y));
+        if (
+          width <= 0 ||
+          height <= 0 ||
+          (minimumSize?.enabled &&
+            (width < (minimumSize.minWidth ?? 0) || height < (minimumSize.minHeight ?? 0)))
+        ) {
+          setErrorMessage("裁剪范围或图片分辨率不符合要求");
+          return;
+        }
+        onCropSelection({ left, top, width, height });
+        return;
+      }
       const canvas = createCanvas(0, 0);
       cropImage(image, canvas, pixelCrop);
       const blob = await canvasToBlob(canvas);

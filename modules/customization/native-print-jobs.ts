@@ -9,6 +9,7 @@ import {
   validCustomization,
 } from "@/modules/cart/customization";
 import type { CustomizationSnapshot } from "@/types/customization";
+import { hasNativeLocalTest } from "./native-local-test";
 import { nativeCheckoutTestConfig } from "./checkout-readiness";
 import {
   prepareNativeOrderPrintPlan,
@@ -57,6 +58,7 @@ function checkedSnapshot(line: OrderLine) {
     throw Error("Only explicitly simulated paid order may print");
   const snapshot = customizationSnapshot.parse(parse(line.customization)) as CustomizationSnapshot;
   if (
+    hasNativeLocalTest(snapshot) ||
     !validCustomization(line.line_key, snapshot) ||
     snapshot.production?.kind !== "mishop.native-checkout" ||
     nativeSnapshotDigest(snapshot) !== line.line_key

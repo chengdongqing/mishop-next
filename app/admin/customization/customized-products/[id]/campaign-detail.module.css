@@ -1,0 +1,221 @@
+/* Campaign detail lives in the normal MiShop admin shell. Only the mockup modal uses full-screen chrome. */
+.header {
+  flex: none;
+  min-height: var(--pod-admin-header-height, 64px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 28px;
+  background: var(--pod-admin-surface);
+  border-bottom: 1px solid var(--pod-admin-border);
+}
+.header h1 {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0;
+}
+.headerActions {
+  justify-content: flex-end;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.notice {
+  margin: 0;
+}
+.basicField {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: flex-start;
+}
+.basicField label {
+  font-weight: 500;
+}
+.nameInput {
+  width: min(100%, 480px);
+}
+.thumbnailBlock {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 64px;
+  width: min(100%, 480px);
+  border: 1px solid var(--pod-admin-border);
+  overflow: hidden;
+}
+.thumbnailBlock img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  background: white;
+  flex-shrink: 0;
+}
+.thumbnailText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-inline: 12px;
+  min-width: 0;
+  gap: 4px;
+}
+.thumbnailText strong {
+  font-weight: 500;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.thumbnailText small {
+  color: var(--pod-admin-muted);
+  font-size: 12px;
+}
+.designRows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 100%;
+}
+.designRow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-top: -1px;
+  min-width: 0;
+}
+.dragHandle {
+  height: 64px;
+  width: 24px;
+  border: 1px solid var(--pod-admin-border);
+  border-inline-end: 0;
+  color: var(--pod-admin-muted);
+  background: var(--pod-admin-surface);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  touch-action: none;
+}
+.dragHandle:disabled {
+  cursor: default;
+}
+.designRow .thumbnailBlock {
+  width: min(42vw, 480px);
+}
+.artworkGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 20px;
+}
+.artworkItem {
+  min-width: 0;
+  background: var(--pod-admin-surface);
+  border: 1px solid var(--pod-admin-border);
+  border-radius: 8px;
+  text-align: start;
+  cursor: pointer;
+  padding: 10px;
+  color: var(--pod-admin-text);
+}
+.artworkItem:hover {
+  border-color: var(--pod-admin-brand);
+}
+.artworkItem img,
+.artworkPlaceholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: white;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 4px;
+  color: #929aa2;
+}
+.artworkPlaceholder {
+  background: var(--pod-admin-subtle);
+  font-size: 32px;
+}
+.artworkName {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  margin-top: 10px;
+}
+.artworkItem small {
+  color: var(--pod-admin-muted);
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+@media (max-width: 768px) {
+  .header {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .header h1 {
+    font-size: 17px;
+  }
+  .headerActions {
+    justify-content: flex-start;
+  }
+  .artworkGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .notice {
+    margin: 12px 12px 0;
+  }
+  .thumbnailBlock {
+    width: 100%;
+  }
+  .designRows {
+    width: 100%;
+  }
+  .designRow .thumbnailBlock {
+    width: auto;
+    flex: 1;
+  }
+  .designRow .thumbnailBlock img {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Match the original save split-button height and keep the compact top
+ * actions aligned with the shared MiShop header. */
+.headerActions > :global(.ant-space-item) {
+  display: flex;
+  align-items: center;
+}
+.headerActions > :global(.ant-space-item) > :global(.ant-tag) {
+  margin-inline-end: 0;
+}
+.originalHeaderButton,
+.originalPreviewButton {
+  height: 37px !important;
+  padding-inline: 12px !important;
+}
+.originalPreviewButton {
+  border: 1px solid var(--pod-admin-border) !important;
+  box-shadow: none !important;
+}
+
+.designAssociationHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.designAssociationHeader :global(.ant-btn) {
+  padding-inline: 4px;
+}

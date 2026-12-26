@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState, type ComponentType, type ReactNode } from "react";
-import { Icon, type NavigationIcon } from "./icons";
+import { Icon, type NavigationIcon } from "@/components/icons/navigation";
 import styles from "./navigation.module.css";
 
-export type { NavigationIcon } from "./icons";
+export type { NavigationIcon } from "@/components/icons/navigation";
 export type NavLink = { href: string; label: string; icon?: NavigationIcon; exact?: boolean };
 export type NavGroup = { id: string; label: string; icon: NavigationIcon; children: NavEntry[] };
 export type NavEntry = NavLink | NavGroup;

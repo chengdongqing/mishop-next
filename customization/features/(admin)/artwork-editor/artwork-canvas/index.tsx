@@ -1,3 +1,4 @@
+import { EditorCanvasViewport } from "@pod/components/EditorWorkspace/EditorCanvasViewport";
 import { useShallow } from "zustand/react/shallow";
 import {
   selectArtworkSize,
@@ -10,7 +11,8 @@ import { useRef } from "react";
 import LayerControl from "./controls/layer-control";
 import ArtworkLayers from "./layers/artwork-layers";
 import styles from "./styles.module.css";
-import { ArtworkGrid, SmartGuideOverlay } from "./smart-guides";
+import { SmartGuideOverlay } from "./smart-guides";
+import { EditorGrid } from "@pod/components/EditorWorkspace/EditorGridGuides";
 
 export default function ArtworkCanvas() {
   const zoom = useEditor((state) => state.zoom);
@@ -24,38 +26,27 @@ export default function ArtworkCanvas() {
   useInitialZoom();
 
   return (
-    <div dir="ltr" className={styles.ArtworkCanvas} ref={containerRef}>
-      {/* 占位元素，撑开父元素 */}
-      <div style={size} />
-
-      {/* 核心容器 */}
-      <div
-        className={styles.layerContainer}
-        style={{
-          position: "absolute",
-          ...margin,
-          ...size,
-        }}
-      >
-        {artworkSize && (
-          <svg
-            className={styles.rootSvg}
-            data-artwork-canvas=""
-            xmlns="http://www.w3.org/2000/svg"
-            width={size.width}
-            height={size.height}
-            viewBox={`0 0 ${artworkSize.width} ${artworkSize.height}`}
-          >
-            <ArtworkLayers />
-            {showGrid && <ArtworkGrid size={artworkSize} zoom={zoom} />}
-            <SmartGuideOverlay />
-          </svg>
-        )}
-      </div>
-
-      {/* 控件容器，单独拧出来是为了overflow的时候不被hidden */}
-      <SelectionControls layout={{ ...margin, ...size }} />
-    </div>
+    <EditorCanvasViewport
+      containerRef={containerRef}
+      size={size}
+      margin={margin}
+      controls={<SelectionControls layout={{ ...margin, ...size }} />}
+    >
+      {artworkSize && (
+        <svg
+          className={styles.rootSvg}
+          data-artwork-canvas=""
+          xmlns="http://www.w3.org/2000/svg"
+          width={size.width}
+          height={size.height}
+          viewBox={`0 0 ${artworkSize.width} ${artworkSize.height}`}
+        >
+          <ArtworkLayers />
+          {showGrid && <EditorGrid size={artworkSize} zoom={zoom} />}
+          <SmartGuideOverlay />
+        </svg>
+      )}
+    </EditorCanvasViewport>
   );
 }
 

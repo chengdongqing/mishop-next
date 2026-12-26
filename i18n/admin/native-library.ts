@@ -1,6 +1,6 @@
 import type { AdminPhrase } from "./core";
 export const nativeLibraryMessages = {
-  "nativeLibrary.designLibrary": ["设计库", "設計庫", "Design library", "مكتبة التصاميم"],
+  "nativeLibrary.designLibrary": ["设计库", "設計庫", "Artworks", "مكتبة التصاميم"],
   "nativeLibrary.designDescription": [
     "集中管理可复用的个性化设计，用于商品定制与营销活动。",
     "集中管理可重複使用的個人化設計，用於商品客製化與行銷活動。",
@@ -544,6 +544,12 @@ export const nativeLibraryMessages = {
     "تم رفع الخط بنجاح",
   ],
   "nativeLibrary.download": ["下载", "下載", "Download", "تنزيل"],
+  "nativeLibrary.fontDownloadFailed": [
+    "字体下载失败",
+    "字型下載失敗",
+    "Font download failed",
+    "تعذر تنزيل الخط",
+  ],
   "nativeLibrary.deleteFontAsk": [
     "确定删除该字体吗？",
     "確定刪除該字型嗎？",

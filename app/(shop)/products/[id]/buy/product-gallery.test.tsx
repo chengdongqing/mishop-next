@@ -125,3 +125,96 @@ it("键盘切换、方向键平移和退出，多图轮播不残留上一张的�
   act(() => host.querySelector<HTMLButtonElement>('button[aria-label="上一页"]')!.click());
   expect(lensElement()).toBeNull();
 });
+
+it("includes all live preview thumbnails and retains original SKU pictures", async () => {
+  await act(async () =>
+    root.render(
+      <ProductGallery
+        pictures={["/a.jpg", "/b.jpg"]}
+        live={[
+          {
+            id: "live-1",
+            label: "Live 1",
+            slide: (
+              <svg>
+                <use href="#artwork_1" />
+              </svg>
+            ),
+            thumbnail: (
+              <svg>
+                <use href="#artwork_1" />
+              </svg>
+            ),
+          },
+          {
+            id: "live-2",
+            label: "Live 2",
+            slide: (
+              <svg>
+                <use href="#artwork_2" />
+              </svg>
+            ),
+            thumbnail: (
+              <svg>
+                <use href="#artwork_2" />
+              </svg>
+            ),
+          },
+        ]}
+      />,
+    ),
+  );
+  const thumbnails = host.querySelector("[data-live-gallery-thumbnails]")!;
+  const controls = thumbnails.querySelectorAll("button");
+  expect(controls).toHaveLength(4);
+  expect(controls[0].getAttribute("aria-pressed")).toBe("true");
+  expect(thumbnails.querySelectorAll("svg use")).toHaveLength(2);
+  expect(thumbnails.querySelectorAll("img")).toHaveLength(2);
+  await act(async () => controls[1].click());
+  expect(controls[1].getAttribute("aria-pressed")).toBe("true");
+  await act(async () => controls[3].click());
+  expect(controls[3].getAttribute("aria-pressed")).toBe("true");
+});
+
+it("replaces the associated original, honors published order and hidden pictures, and keeps unrelated original images", async () => {
+  const scene = (id: number, sourceUrl?: string) => ({
+    id: "mockup:" + id,
+    label: "Scene " + id,
+    sourceUrl,
+    slide: (
+      <svg>
+        <use href="#artwork_1" />
+      </svg>
+    ),
+    thumbnail: (
+      <svg>
+        <use href="#artwork_1" />
+      </svg>
+    ),
+  });
+  await act(async () =>
+    root.render(
+      <ProductGallery
+        pictures={["/a.jpg", "/b.jpg", "/c.jpg", "/d.jpg"]}
+        live={[scene(1, "/a.jpg"), scene(2), scene(3, "/c.jpg")]}
+        hiddenPictures={["/b.jpg"]}
+        order={["catalog:/d.jpg", "catalog:/a.jpg", "mockup:2", "mockup:3"]}
+      />,
+    ),
+  );
+  const gallery = host.querySelector("[data-live-product-gallery]")!;
+  expect(gallery.className).toContain("lg:sticky");
+  const controls = [...gallery.querySelectorAll("[data-live-gallery-thumbnails] button")];
+  expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual([
+    "查看图片 4",
+    "Scene 1",
+    "Scene 2",
+    "Scene 3",
+  ]);
+  expect(
+    controls.flatMap((c) => [...c.querySelectorAll("img")].map((i) => new URL(i.src).pathname)),
+  ).toEqual(["/d.jpg"]);
+  expect(gallery.querySelectorAll("[data-live-gallery-thumbnails] svg use")).toHaveLength(3);
+  await act(async () => (controls[2] as HTMLButtonElement).click());
+  expect(controls[2].getAttribute("aria-pressed")).toBe("true");
+});

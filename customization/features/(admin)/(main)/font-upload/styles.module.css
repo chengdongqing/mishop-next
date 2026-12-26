@@ -44,7 +44,27 @@
     }
   }
 
+  .footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
+
   .time {
+    min-width: 0;
     font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .footerActions {
+    flex-shrink: 0;
+  }
+
+  .footerButton {
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
   }
 }

@@ -1,5 +1,23 @@
 import type { AdminPhrase } from "../admin/core";
 export const homeAccountMessages = {
+  "shopHome.flashSale": ["闪购", "閃購", "Flash sale", "العروض الخاطفة"],
+  "shopHome.flashPreview": [
+    "样式预览 · 未开启活动",
+    "樣式預覽 · 未開啟活動",
+    "Design preview · No active event",
+    "معاينة التصميم · لا يوجد عرض نشط",
+  ],
+  "shopHome.flashRound": ["14:00 场", "14:00 場", "14:00 session", "جولة 14:00"],
+  "shopHome.flashCountdownPreview": [
+    "倒计时样式预览",
+    "倒數計時樣式預覽",
+    "Countdown preview",
+    "معاينة العد التنازلي",
+  ],
+  "shopHome.flashSample": ["商品展示", "商品展示", "Product preview", "معاينة المنتج"],
+  "shopHome.flashPrevious": ["上一组商品", "上一組商品", "Previous products", "المنتجات السابقة"],
+  "shopHome.flashNext": ["下一组商品", "下一組商品", "Next products", "المنتجات التالية"],
+  "shopHome.flashPrice": ["当前价格", "目前價格", "Current price", "السعر الحالي"],
   "shopHome.homeTitle": ["小米商城", "小米商城", "Xiaomi Store", "متجر شاومي"],
   "shopHome.heroAlt": [
     "商城推荐 {n}",
@@ -98,6 +116,10 @@ export const homeAccountMessages = {
   "shopHome.city": ["城市", "城市", "City", "المدينة"],
   "shopHome.detailedAddress": ["详细地址", "詳細地址", "Detailed address", "العنوان التفصيلي"],
   "shopHome.addressTag": ["地址标签", "地址標籤", "Address label", "تسمية العنوان"],
+  "shopHome.addressTagPresets": ["常用标签", "常用標籤", "Common labels", "التسميات الشائعة"],
+  "shopHome.addressTagHome": ["家", "家", "Home", "المنزل"],
+  "shopHome.addressTagCompany": ["公司", "公司", "Company", "الشركة"],
+  "shopHome.addressTagSchool": ["学校", "學校", "School", "المدرسة"],
   "shopHome.cancel": ["取消", "取消", "Cancel", "إلغاء"],
   "shopHome.confirm": ["确定", "確定", "Confirm", "تأكيد"],
   "shopHome.editShippingAddress": [
@@ -556,6 +578,13 @@ export const homeAccountMessages = {
   ],
   "shopHome.unknownDevice": ["未知设备", "未知裝置", "Unknown device", "جهاز غير معروف"],
   "shopHome.unknownBrowser": ["未知浏览器", "未知瀏覽器", "Unknown browser", "متصفح غير معروف"],
+  "shopHome.deviceLegacyMethod": ["历史登录", "歷史登入", "Previous sign-in", "تسجيل دخول سابق"],
+  "shopHome.deviceExpiryHelp": [
+    "连续 7 天未活动会话失效，每次登录最长 30 天。",
+    "連續 7 天未活動工作階段失效，每次登入最長 30 天。",
+    "Sessions expire after 7 days of inactivity and at most 30 days after sign-in.",
+    "تنتهي صلاحية الجلسة بعد 7 أيام من عدم النشاط وبحد أقصى 30 يومًا من تسجيل الدخول.",
+  ],
   "shopHome.deviceSignInMethod": ["登录方式", "登入方式", "Sign-in method", "طريقة تسجيل الدخول"],
   "shopHome.devicePasswordMethod": [
     "邮箱密码",

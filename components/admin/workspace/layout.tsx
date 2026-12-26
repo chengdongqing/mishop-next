@@ -20,12 +20,11 @@ export function AdminHeader({ children }: { children: ReactNode }) {
   );
 }
 
-export function AdminFooter({ title, details }: { title: ReactNode; details: ReactNode }) {
+export function AdminFooter({ details }: { details: ReactNode }) {
   return (
     <footer className={styles.footer} data-admin-footer>
       <div className={styles.footerInner}>
-        <p className={styles.footerTitle}>{title}</p>
-        <p>{details}</p>
+        <p className={styles.footerDetails}>{details}</p>
       </div>
     </footer>
   );
@@ -34,7 +33,6 @@ export function AdminFooter({ title, details }: { title: ReactNode; details: Rea
 export function AdminLayout({
   header,
   navigation,
-  footerTitle,
   footerDetails,
   mainId = "admin-main",
   lang = "zh-CN",
@@ -45,7 +43,6 @@ export function AdminLayout({
 }: {
   header: ReactNode;
   navigation: ReactNode;
-  footerTitle: ReactNode;
   footerDetails: ReactNode;
   mainId?: string;
   lang?: string;
@@ -71,7 +68,7 @@ export function AdminLayout({
           {children}
         </main>
       </div>
-      <AdminFooter title={footerTitle} details={footerDetails} />
+      <AdminFooter details={footerDetails} />
     </div>
   );
 }

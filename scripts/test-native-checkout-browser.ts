@@ -33,11 +33,11 @@ try {
   page.setDefaultNavigationTimeout(90000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(origin + "/products/100/customize?sku=1000");
+  await page.goto(origin + "/products/100/buy?sku=1000");
   await page.getByPlaceholder("Dog name", { exact: true }).waitFor({ timeout: 60000 });
   await page.getByPlaceholder("Dog name", { exact: true }).fill("Test Luna");
   await page.getByRole("button", { name: "Square dog", exact: true }).click();
-  await page.getByRole("button", { name: "测试加入购物车", exact: true }).click();
+  await page.getByRole("button", { name: "加入购物车", exact: true }).click();
   await page.waitForURL(/\/cart(?:\?|$)/, { timeout: 60000 });
   assert.deepEqual(errors, []);
   console.log("Actual native buyer selection → server action → cart PASS");

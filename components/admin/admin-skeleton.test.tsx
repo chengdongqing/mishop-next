@@ -13,6 +13,23 @@ it("renders structured accessible placeholders in every semantic variant", () =>
     "resources",
     "editor",
     "layer",
+    "flash",
+    "launch",
+    "document",
+    "campaign",
+    "campaign-list",
+    "campaign-select",
+    "library",
+    "fonts",
+    "content",
+    "taxonomy",
+    "form",
+    "import",
+    "product",
+    "order",
+    "customer",
+    "roles",
+    "audit",
   ];
   for (const variant of variants) {
     const markup = renderToStaticMarkup(<AdminSkeleton variant={variant} />);
@@ -25,7 +42,7 @@ it("renders structured accessible placeholders in every semantic variant", () =>
     expect(markup).not.toContain("<button");
   }
 });
-it("every admin page inherits an explicit skeleton route boundary", () => {
+it("each admin route owns its fallback rather than inheriting the dashboard", () => {
   const walk = (root: string): string[] =>
     readdirSync(root, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? walk(join(root, entry.name)) : [join(root, entry.name)],
@@ -33,16 +50,7 @@ it("every admin page inherits an explicit skeleton route boundary", () => {
   const pages = walk("app/admin").filter((file) => file.endsWith("/page.tsx"));
   expect(pages.length).toBeGreaterThan(20);
   for (const page of pages) {
-    let folder = dirname(page);
-    let covered = false;
-    while (folder.startsWith("app/admin")) {
-      if (existsSync(join(folder, "loading.tsx"))) {
-        covered = true;
-        break;
-      }
-      folder = dirname(folder);
-    }
-    expect(covered, page).toBe(true);
+    expect(existsSync(join(dirname(page), "loading.tsx")), page).toBe(true);
   }
 });
 
@@ -50,7 +58,32 @@ it("route wrappers use the real pure default component and a valid semantic vari
   const exports = readFileSync("components/admin/admin-skeleton.tsx", "utf8");
   expect(exports).toContain("export default function AdminSkeleton");
   expect(exports).not.toContain('"use client"');
-  const variants = ["dashboard", "table", "grid", "detail", "resources", "editor", "layer"];
+  const variants = [
+    "dashboard",
+    "table",
+    "grid",
+    "detail",
+    "resources",
+    "editor",
+    "layer",
+    "flash",
+    "launch",
+    "document",
+    "campaign",
+    "campaign-list",
+    "campaign-select",
+    "library",
+    "fonts",
+    "content",
+    "taxonomy",
+    "form",
+    "import",
+    "product",
+    "order",
+    "customer",
+    "roles",
+    "audit",
+  ];
   const walk = (root: string): string[] =>
     readdirSync(root, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? walk(join(root, entry.name)) : [join(root, entry.name)],
@@ -58,8 +91,49 @@ it("route wrappers use the real pure default component and a valid semantic vari
   for (const file of walk("app/admin").filter((f) => f.endsWith("/loading.tsx"))) {
     const text = readFileSync(file, "utf8");
     expect(text, file).toContain('import AdminSkeleton from "@/components/admin/admin-skeleton"');
-    const match = text.match(/<AdminSkeleton variant="([a-z]+)"/);
+    const match = text.match(/<AdminSkeleton variant="([a-z-]+)"/);
     expect(match, file).not.toBeNull();
     expect(variants, file).toContain(match?.[1]);
   }
+});
+
+it("activity and composition routes have their actual semantic regions instead of charts", () => {
+  for (const kind of ["flash", "launch"] as const) {
+    const html = renderToStaticMarkup(<AdminSkeleton variant={kind} />);
+    expect(html).toContain('data-skeleton-region="activity-list"');
+    expect(
+      readFileSync(
+        `app/admin/${kind === "flash" ? "flash-sales" : "product-launches"}/loading.tsx`,
+        "utf8",
+      ),
+    ).toContain(`variant="${kind}"`);
+  }
+  expect(renderToStaticMarkup(<AdminSkeleton variant="campaign" />)).toContain(
+    'data-skeleton-region="composition"',
+  );
+  expect(readFileSync("app/admin/customization/font-upload/loading.tsx", "utf8")).toContain(
+    'variant="fonts"',
+  );
+  expect(
+    readFileSync("customization/features/(admin)/(main)/font-upload/index.tsx", "utf8"),
+  ).toContain('initialSkeleton="fonts"');
+  expect(readFileSync("app/admin/legal/loading.tsx", "utf8")).toContain('variant="document"');
+});
+
+it("campaign list and new selector reflect their separate actual table structures", () => {
+  const configured = renderToStaticMarkup(<AdminSkeleton variant="campaign-list" />);
+  const selecting = renderToStaticMarkup(<AdminSkeleton variant="campaign-select" />);
+  expect(configured).toContain('data-skeleton-region="campaign-header"');
+  expect(configured.match(/data-skeleton-tab=/g)).toHaveLength(4);
+  expect(configured.match(/<th>/g)).toHaveLength(6);
+  expect(configured.match(/data-skeleton-thumbnail=/g)).toHaveLength(10);
+  expect(configured).toContain("min-width:830px");
+  expect(selecting).not.toContain('data-skeleton-region="campaign-tabs"');
+  expect(selecting.match(/<th>/g)).toHaveLength(4);
+  expect(selecting).toContain("min-width:600px");
+  expect(
+    readFileSync("app/admin/customization/customized-products/new/loading.tsx", "utf8"),
+  ).toContain('variant="campaign-select"');
+  const css = readFileSync("components/admin/admin-skeleton.module.css", "utf8");
+  expect(css).toMatch(/\.campaignImage\s*\{\s*inline-size: 76px;\s*block-size: 76px;/);
 });

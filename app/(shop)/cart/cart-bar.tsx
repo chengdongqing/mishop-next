@@ -10,7 +10,7 @@ import useElementVisible from "@/hooks/useElementVisible";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useTransition } from "react";
 
 export default function CartBar() {
   const { price, count } = useShopFormats();
@@ -81,19 +81,28 @@ function CheckoutButton() {
   const noChecked = !selectedCount;
   const hasLogin = !!useUserInfo();
   const router = useRouter();
+  const [navigating, startNavigation] = useTransition();
 
   return (
     <>
       <Button
         disabled={noChecked || isSaving || blocked}
+        loading={navigating}
         size="large"
         className="ms-5 w-[202px] text-lg"
         onClick={() => {
-          if (hasLogin) {
-            router.push("/cart/checkout");
-          } else {
-            router.push(`/auth/signin?callback=${encodeURIComponent("/cart")}`);
-          }
+          if (noChecked || isSaving || blocked || navigating) return;
+          startNavigation(() => {
+            try {
+              router.push(
+                hasLogin
+                  ? "/cart/checkout"
+                  : `/auth/signin?callback=${encodeURIComponent("/cart")}`,
+              );
+            } catch {
+              toast.error(t("shop.checkoutTemporarilyUnavailable"));
+            }
+          });
         }}
       >
         {t("shop.checkout")}

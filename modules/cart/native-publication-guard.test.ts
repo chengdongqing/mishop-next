@@ -74,6 +74,8 @@ it("locks exact 030 published settings and source digest for independently deriv
   };
   const bound = {
     ...native,
+    skuId: 7,
+    attributeRevision: 1,
     customization: {
       ...native.customization,
       designRevision: "c".repeat(64),
@@ -87,20 +89,25 @@ it("locks exact 030 published settings and source digest for independently deriv
       },
     },
   };
-  const run = (published: unknown, revision = 2) =>
+  const run = (published: unknown, revision = 2, draftRevision = 2, publishedRevision = 2, attributeRevision = 1) =>
     assertNativePublication(
       rows({
         execute: vi
           .fn()
-          .mockResolvedValueOnce([[config], []])
-          .mockResolvedValueOnce([[{ published, published_revision: revision }], []])
-          .mockResolvedValueOnce([[{ artwork_id: 10, payload: designs[0].payload }], []]),
+          .mockResolvedValueOnce([[{ ...config, revision: draftRevision, published_revision: publishedRevision }], []])
+          .mockResolvedValueOnce([[{ published, published_revision: revision }], []]),
       }),
       true,
       [product],
-      [bound],
+      [{ ...bound, attributeRevision }],
     );
   await expect(run(settings)).resolves.toBeUndefined();
+  await expect(run(settings, 2, 3)).resolves.toBeUndefined();
+  const scoped = { ...settings, publishedSkuRevisions: [{ skuId: 7, attributeRevision: 1 }] };
+  await expect(run(scoped)).resolves.toBeUndefined();
+  await expect(run(scoped, 2, 3, 2, 2)).rejects.toThrow("重新设计");
+  await expect(run(settings, 2, 3, 2, 2)).rejects.toThrow("重新设计");
+  await expect(run(settings, 3, 3, 3)).rejects.toThrow("重新设计");
   await expect(run({ ...settings, skuRules: [] })).rejects.toThrow("重新设计");
   await expect(run(settings, 3)).rejects.toThrow("重新设计");
 });

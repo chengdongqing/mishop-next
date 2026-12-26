@@ -2,29 +2,39 @@
 import { useShopT } from "@/i18n/shop/client";
 import { useAdminT } from "@/i18n/admin/client";
 
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import SignInForm from "./form";
 
 export default function SignInPage() {
-  const params = useSearchParams();
-  const shopT = useShopT();
   return (
     <>
-      {params.get("social") === "unbound" && (
-        <p role="status" className="mb-3 text-sm">
-          {shopT("shopHome.socialUnbound")}
-        </p>
-      )}
+      <Suspense>
+        <Notice />
+      </Suspense>
       <SignInForm />
-      <Links />
+      <Suspense fallback={<Links query="" />}>
+        <QueryLinks />
+      </Suspense>
     </>
   );
 }
 
-function Links() {
+function Notice() {
+  const params = useSearchParams();
+  const t = useShopT();
+  return params.get("social") === "unbound" ? (
+    <p role="status" className="mb-3 text-sm">
+      {t("shopHome.socialUnbound")}
+    </p>
+  ) : null;
+}
+function QueryLinks() {
+  return <Links query={useSearchParams().toString()} />;
+}
+function Links({ query }: { query: string }) {
   const t = useAdminT();
-  const searchParams = useSearchParams();
 
   return (
     <div className={"mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-2"}>
@@ -32,7 +42,7 @@ function Links() {
         {t("auth.forgotPassword")}
       </Link>
       <Link
-        href={`/auth/signin/email?${searchParams.toString()}`}
+        href={`/auth/signin/email?${query}`}
         className={"text-primary text-base hover:text-[#ff7e29]"}
         replace
       >

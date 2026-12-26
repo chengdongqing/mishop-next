@@ -53,27 +53,31 @@
   overflow-x: auto;
 }
 .footer {
-  border-top: 1px solid #e5e5e5;
-  color: #737373;
+  border-block-start: 1px solid var(--admin-border, var(--pod-admin-border, #e5e5e5));
+  background: var(--admin-surface, var(--pod-admin-surface, #fff));
+  color: var(--admin-secondary, var(--pod-admin-secondary, #737373));
   font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
 }
 .footerInner {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
   align-items: center;
-  padding: 20px 16px;
-  text-align: center;
+  justify-content: flex-end;
+  min-block-size: 64px;
+  padding: 20px 24px;
 }
-.footerInner p {
+.footerDetails {
   margin: 0;
-}
-.footerTitle {
-  font-size: 14px;
+  font-size: 12px;
   line-height: 20px;
-  font-weight: 500;
-  color: #525252;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--admin-secondary, var(--pod-admin-secondary, #737373));
+}
+@media (max-width: 480px) {
+  .footerInner {
+    padding-inline: 16px;
+  }
 }
 .skipLink {
   position: fixed;

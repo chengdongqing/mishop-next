@@ -22,6 +22,7 @@ export function DropdownButton(props: DropdownButtonProps) {
       <Button
         size={"large"}
         type={"primary"}
+        className={styles.primaryButton}
         icon={props.icon}
         loading={props.loading}
         disabled={props.disabled}

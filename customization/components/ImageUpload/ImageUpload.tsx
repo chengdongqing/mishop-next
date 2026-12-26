@@ -18,7 +18,10 @@ import {
 import { CloseCircleFilled, UploadOutlined } from "@ant-design/icons";
 import { useMemoizedFn, useToggle, useUpdate } from "ahooks";
 import { Button, Space, Spin, Upload } from "antd";
-import { memo, useMemo, useState } from "react";
+import { NativeBuyerUploadContext } from "@pod/features/native-product-preview/NativeBuyerUploadContext";
+import { AdminCampaignPreviewContext } from "@pod/features/native-product-preview/AdminCampaignPreviewContext";
+import HostImageUpload from "./HostImageUpload";
+import { memo, useContext, useMemo, useState } from "react";
 import { CropModal, PhotoIcon, RepositionModal } from "./components";
 import { filterDependentLayers } from "./components/RepositionModal/filterDependentLayers";
 import { handleSharedUploadReposition } from "./components/RepositionModal/handleSharedUploadReposition";
@@ -33,7 +36,7 @@ interface ImageUploadProps {
   onFileChange: (type?: string) => void;
 }
 
-function ImageUpload({
+function LegacyImageUpload({
   layer,
   cropEnabled,
   repositionEnabled,
@@ -570,4 +573,10 @@ async function checkMinimumSizeIfEnable(property: Partial<IArtworkLayerProperty>
   return true;
 }
 
+/** Host/storefront and admin draft previews use private uploads, not the legacy public media path. */
+function ImageUpload(props: ImageUploadProps) {
+  const buyer = useContext(NativeBuyerUploadContext);
+  const admin = useContext(AdminCampaignPreviewContext);
+  return buyer || admin ? <HostImageUpload {...props} buyer={buyer} /> : <LegacyImageUpload {...props} />;
+}
 export default memo(ImageUpload);

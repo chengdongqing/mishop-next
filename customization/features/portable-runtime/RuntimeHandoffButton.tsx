@@ -1,6 +1,16 @@
 "use client";
-import { createContext, useContext, useState } from "react";
-import { Button, Alert } from "antd";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Button, Alert, Form } from "antd";
+import ShopButton, { ButtonLink } from "@/components/ui/button";
+import { nativePurchaseCartButtonProps } from "@pod/features/native-product-preview/purchase-action-style";
+import { useShopT } from "@/i18n/shop/client";
+import { localizeNativeCheckoutError, localizeShopError } from "@/i18n/shop/errors";
+import { matchesDisplayedNativePrice } from "@pod/features/native-product-preview/displayed-price";
+import { focusFirstInvalidFormField } from "./focus-invalid-field";
+import { useLocale } from "next-intl";
+import { quoteNativeCustomizationPrice } from "@/services/native-customization-price";
+import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 import { useFrontContext } from "@pod/contexts/front/FrontContext";
 import { createCustomizationForm } from "@pod/hooks/front/usePreviewJson";
 import type { RuntimeSelection } from "@pod/contracts/api/pod-runtime";
@@ -12,7 +22,7 @@ export const NativePreviewValidationContext = createContext<
 >(null);
 
 export const NativeCheckoutContext = createContext<
-  ((selection: RuntimeSelection) => Promise<void>) | null
+  ((selection: RuntimeSelection, expectedUnitPrice?: string) => Promise<void>) | null
 >(null);
 
 export const RuntimeHandoffContext = createContext<Omit<RuntimeSelection, "designs"> | null>(null);
@@ -23,10 +33,104 @@ export function RuntimeHandoffButton() {
   const binding = useContext(RuntimeHandoffContext);
   const validateNative = useContext(NativePreviewValidationContext);
   const checkoutNative = useContext(NativeCheckoutContext);
+  const inline = useContext(InlineNativePurchaseContext);
+  const t = useShopT();
+  const locale = useLocale();
   const [validated, setValidated] = useState(false);
   const { form, filteredArtworks, filteredGroupsRef, templatesRef, skuId } = useFrontContext();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const watched = Form.useWatch((values) => values, { form, preserve: true });
+  const buildSelection = useCallback((): RuntimeSelection => {
+    if (!binding) throw Error("设计尚未加载");
+    if ((skuId ?? undefined) !== binding.podSkuId) throw Error("商品规格已变化，请重新打开设计");
+    const designs = filteredArtworks.map((artwork) => {
+      const template = templatesRef?.current[artwork.id];
+      const groups = filteredGroupsRef?.current[artwork.id];
+      if (!template || !groups) throw Error("设计尚未加载");
+      const answers = createCustomizationForm(groups, artwork).map((note) => {
+        const write = note.write as Record<string, unknown> | undefined;
+        const value: Record<string, string | number | null> = {};
+        if (note.layer_type === "text" || note.layer_type === "paragraph") {
+          const text = (write?.valueTextProperty as Record<string, unknown> | undefined)?.text;
+          if (typeof text === "string") value.text = text;
+          if (write?.fontId === null || typeof write?.fontId === "number")
+            value.fontId = write.fontId;
+          if (write?.colorId === null || typeof write?.colorId === "number")
+            value.colorId = write.colorId;
+          if (typeof write?.color === "string") value.color = write.color;
+        } else if (
+          note.layer_type === "image" ||
+          note.layer_type === "option" ||
+          note.layer_type === "color"
+        ) {
+          if (typeof write?.id === "number") value.id = write.id;
+          if (note.layer_type === "image" && typeof write?.uploadId === "string")
+            value.uploadId = write.uploadId;
+          if (note.layer_type === "color" && typeof write?.color === "string")
+            value.color = write.color;
+        } else throw Error("交接暂不支持该定制字段");
+        return { layerId: note.layer_id, layerType: note.layer_type, value };
+      });
+      return { artworkId: artwork.id, templateId: template.tid, answers };
+    });
+    return { ...binding, designs };
+  }, [binding, skuId, filteredArtworks, templatesRef, filteredGroupsRef]);
+  const { productId, revision, quantity, canBuy, onQuote } = inline ?? {};
+  const hostSkuId = inline?.skuId;
+  const estimate = inline?.estimate;
+  useEffect(() => {
+    if (
+      !binding ||
+      !checkoutNative ||
+      !canBuy ||
+      !productId ||
+      !hostSkuId ||
+      !revision ||
+      !quantity ||
+      !onQuote
+    ) {
+      onQuote?.(null);
+      return;
+    }
+    let active = true;
+    onQuote(null);
+    const timer = window.setTimeout(async () => {
+      try {
+        await form.validateFields({ validateOnly: true });
+        if (!active) return;
+        const result = await quoteNativeCustomizationPrice({
+          productId,
+          skuId: hostSkuId,
+          revision,
+          selection: buildSelection(),
+          quantity,
+        });
+        if (active && result.ok) {
+          onQuote(result.data);
+        }
+      } catch {
+        /* Incomplete fields have no authoritative quote. */
+      }
+    }, 280);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [
+    binding,
+    checkoutNative,
+    canBuy,
+    productId,
+    hostSkuId,
+    revision,
+    quantity,
+    watched,
+    estimate,
+    form,
+    buildSelection,
+    onQuote,
+  ]);
   if (!binding) return null;
   async function download() {
     if (!binding || busy) return;
@@ -34,34 +138,49 @@ export function RuntimeHandoffButton() {
     setError("");
     setValidated(false);
     try {
-      await form.validateFields();
-      if ((skuId ?? undefined) !== binding.podSkuId) throw Error("商品规格已变化，请重新打开设计");
-      const designs = filteredArtworks.map((artwork) => {
-        const template = templatesRef?.current[artwork.id];
-        const groups = filteredGroupsRef?.current[artwork.id];
-        if (!template || !groups) throw Error("设计尚未加载");
-        const answers = createCustomizationForm(groups, artwork).map((note) => {
-          const write = note.write as Record<string, unknown> | undefined;
-          const value: Record<string, string | number> = {};
-          if (note.layer_type === "text" || note.layer_type === "paragraph") {
-            const text = (write?.valueTextProperty as Record<string, unknown> | undefined)?.text;
-            if (typeof text === "string") value.text = text;
-          } else if (
-            note.layer_type === "image" ||
-            note.layer_type === "option" ||
-            note.layer_type === "color"
-          ) {
-            if (typeof write?.id === "number") value.id = write.id;
-            if (note.layer_type === "color" && typeof write?.color === "string")
-              value.color = write.color;
-          } else throw Error("交接暂不支持该定制字段");
-          return { layerId: note.layer_id, layerType: note.layer_type, value };
-        });
-        return { artworkId: artwork.id, templateId: template.tid, answers };
-      });
-      const selection = { ...binding, designs };
+      try {
+        await form.validateFields();
+      } catch (validationError) {
+        const focused = focusFirstInvalidFormField(validationError, form);
+        // A visible field already presents its own localized validation error.
+        // Only suppress the duplicate summary when that local field was found.
+        if (!inline || !focused) {
+          setError(
+            validationError instanceof Error
+              ? inline
+                ? localizeNativeCheckoutError(t, validationError.message)
+                : localizeShopError(t, validationError.message, locale)
+              : t("shop.customFormRequired"),
+          );
+        }
+        return;
+      }
+      const selection = buildSelection();
       if (checkoutNative) {
-        await checkoutNative(selection);
+        if (inline) {
+          const result = await quoteNativeCustomizationPrice({
+            productId: inline.productId,
+            skuId: inline.skuId,
+            revision: inline.revision,
+            selection,
+            quantity: inline.quantity,
+          });
+          if (!result.ok) throw Error(result.error);
+          inline.onQuote(result.data);
+          if (
+            !matchesDisplayedNativePrice(result.data.unitPrice, {
+              quotedUnit: inline.quote?.unitPrice,
+              baseUnit: inline.basePrice,
+              estimate: inline.estimate,
+            })
+          ) {
+            setError(t("shop.customPriceChanged"));
+            return;
+          }
+          await checkoutNative(selection, result.data.unitPrice);
+        } else {
+          await checkoutNative(selection);
+        }
         return;
       }
       if (validateNative) {
@@ -82,23 +201,54 @@ export function RuntimeHandoffButton() {
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "请完成必填项后重试");
+      setError(
+        e instanceof Error
+          ? inline
+            ? localizeNativeCheckoutError(t, e.message)
+            : localizeShopError(t, e.message, locale)
+          : inline
+            ? t("shop.nativeCheckoutUnavailable")
+            : t("shop.customFormRequired"),
+      );
     } finally {
       setBusy(false);
     }
   }
+  if (inline) {
+    if (!inline.actionTarget) return null;
+    return createPortal(
+      <div className="min-w-0">
+        {checkoutNative && inline.signinHref ? (
+          <ButtonLink href={inline.signinHref} {...nativePurchaseCartButtonProps}>
+            {t("shop.signinCustomize")}
+          </ButtonLink>
+        ) : (
+          <ShopButton
+            {...nativePurchaseCartButtonProps}
+            loading={busy}
+            disabled={!checkoutNative || !inline.canBuy}
+            onClick={download}
+          >
+            {t("shop.addCart")}
+          </ShopButton>
+        )}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-[var(--color-error)]">
+            {error}
+          </p>
+        )}
+      </div>,
+      inline.actionTarget,
+    );
+  }
   return (
     <div className="my-4">
       <Button htmlType="button" loading={busy} onClick={download}>
-        {checkoutNative
-          ? "测试加入购物车"
-          : validateNative
-            ? "验证当前定制"
-            : "导出定制选择（待验证）"}
+        {checkoutNative ? "加入购物车" : validateNative ? "验证当前定制" : "导出定制选择（待验证）"}
       </Button>
       <p>
         {checkoutNative
-          ? "仅隔离开发测试，无真实支付。"
+          ? "本地开发测试，仅模拟支付，不会真实扣款。"
           : validateNative
             ? "仅验证当前预览，不创建订单或打印文件。"
             : "仅保存本地定制选择文件；不能加购、生成订单或支付。"}

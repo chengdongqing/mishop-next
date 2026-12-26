@@ -36,6 +36,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         schema.layoutBrickTabs,
         schema.layoutBrickTabItems,
         schema.productLabelRelations,
+        schema.productCategories,
         schema.products,
         schema.productSkus,
         schema.productSkuCosts,
@@ -118,6 +119,8 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await createProductReview(3, 1, review)).ok).toBe(true);
       expect((await createProductReview(3, 1, review)).ok).toBe(false);
       expect((await findOrderReview(3)).items[0].rating).toBe(5);
+      expect((await findReviews({ productId: 1 })).data).toEqual([]);
+      await pool.query("UPDATE products SET enabled=1 WHERE id=1");
       const [entry] = (await findReviews({ productId: 1 })).data;
       expect(entry.user.name).toBe("匿名用户");
       expect(entry).not.toHaveProperty("userId");

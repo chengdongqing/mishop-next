@@ -7,10 +7,29 @@ import {
   useRouter,
   useSearchParams as useNextSearchParams,
 } from "next/navigation";
-import { type ComponentProps, useCallback } from "react";
+import { createContext, useContext, type ComponentProps, useCallback, type ReactNode } from "react";
 
+type EmbeddedArtworkNavigation = {
+  params: { id: string; artworkId: string; layerId?: string };
+  pathname: string;
+  navigate: NavigateFunction;
+};
+const EmbeddedArtworkContext = createContext<EmbeddedArtworkNavigation | null>(null);
+export function EmbeddedArtworkNavigationProvider({
+  value,
+  children,
+}: {
+  value: EmbeddedArtworkNavigation;
+  children: ReactNode;
+}) {
+  return (
+    <EmbeddedArtworkContext.Provider value={value}>{children}</EmbeddedArtworkContext.Provider>
+  );
+}
 export function useParams() {
-  const params = useNextParams<Record<string, string>>();
+  const route = useNextParams<Record<string, string>>();
+  const embedded = useContext(EmbeddedArtworkContext);
+  const params = embedded?.params ?? route;
   return {
     ...params,
     id: params.id === "create" ? undefined : params.id,
@@ -44,7 +63,10 @@ function hostPath(path: string) {
 export function useLocation() {
   const pathname = usePathname();
   const search = useNextSearchParams();
-  return { pathname: localPath(pathname), search: search.size ? "?" + search.toString() : "" };
+  const embedded = useContext(EmbeddedArtworkContext);
+  return embedded
+    ? { pathname: embedded.pathname, search: "" }
+    : { pathname: localPath(pathname), search: search.size ? "?" + search.toString() : "" };
 }
 export function useSearchParams() {
   const params = useNextSearchParams();
@@ -56,8 +78,10 @@ export function useNavigate(): NavigateFunction {
   const router = useRouter();
   const pathname = usePathname();
   const { layerId } = useParams();
+  const embedded = useContext(EmbeddedArtworkContext);
   return useCallback(
     (to, options) => {
+      if (embedded) return embedded.navigate(to, options);
       if (typeof to === "number") {
         window.history.go(to);
         return;
@@ -67,7 +91,7 @@ export function useNavigate(): NavigateFunction {
       if (options?.replace) router.replace(href);
       else router.push(href);
     },
-    [router, pathname, layerId],
+    [router, pathname, layerId, embedded],
   );
 }
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };

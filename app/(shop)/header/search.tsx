@@ -1,12 +1,40 @@
-import { suggestStoreProducts } from "@/services/product-search";
+import { usePublicHref } from "@/contexts/public-route-locale";
+import { suggestStoreProducts, readPublicHotProductNames } from "@/services/product-search";
 import { useShopT } from "@/i18n/shop/client";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
 import { use, useEffect, useId, useRef, useState } from "react";
 
-export default function Search({ hotNamesPromise }: { hotNamesPromise: Promise<string[]> }) {
-  const keywords = use(hotNamesPromise);
+export default function Search({
+  hotNamesPromise,
+  refreshHotNames = false,
+}: {
+  hotNamesPromise: Promise<string[]>;
+  refreshHotNames?: boolean;
+}) {
+  const initial = use(hotNamesPromise);
+  const [live, setLive] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!refreshHotNames) return;
+    let alive = true,
+      seq = 0;
+    const refresh = () => {
+      const run = ++seq;
+      void readPublicHotProductNames()
+        .then((items) => {
+          if (alive && run === seq) setLive(items);
+        })
+        .catch(() => {});
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refreshHotNames]);
+  const keywords = refreshHotNames ? (live ?? initial) : initial;
   const urlValue = useSearchParams().get("q") ?? "";
   return <SearchControl key={urlValue} keywords={keywords} urlValue={urlValue} />;
 }
@@ -15,6 +43,7 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
   const t = useShopT();
 
   const router = useRouter();
+  const localize = usePublicHref();
   const searchParams = useSearchParams();
   const placeholder = usePlaceholderInterval(keywords) ?? t("shop.searchProducts");
   const [focused, setFocused] = useState(false);
@@ -63,7 +92,7 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
     setActive(-1);
     setFocused(false);
     requestVersion.current++;
-    router.replace(`/search?${params.toString()}`);
+    router.replace(localize(`/search?${params.toString()}`));
   }
   function searchAction(formData: FormData) {
     if (composing) return;
@@ -75,7 +104,15 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
       action={searchAction}
       role="search"
       aria-label={t("shop.searchShop")}
-      className={"group relative ms-auto flex h-[50px] w-[296px]"}
+      className={clsx(
+        "group relative ms-auto flex h-[50px] w-[296px] border bg-[var(--color-bg)] transition-colors",
+        expanded
+          ? "rounded-t-[var(--control-radius)] rounded-b-none"
+          : "rounded-[var(--control-radius)]",
+        focused
+          ? "border-[var(--color-primary)]"
+          : "border-[var(--color-border)] hover:border-[var(--control-border)]",
+      )}
       onFocusCapture={() => setFocused(true)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
@@ -123,22 +160,22 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
         aria-controls={expanded ? listId : undefined}
         aria-activedescendant={activeChoice >= 0 ? `${listId}-${activeChoice}` : undefined}
         className={clsx(
-          "border-primary h-full min-w-0 flex-1 rounded-s-[var(--control-radius)] border-1 px-[14px] text-ellipsis",
-          "duration-200 group-hover:border-[var(--control-border)] placeholder:text-[var(--color-text-muted)]",
-          {
-            "!border-[var(--color-primary)]": focused,
-          },
+          "h-full min-w-0 flex-1 border-0 bg-transparent px-[14px] text-ellipsis outline-none focus-visible:outline-none",
+          "placeholder:text-[var(--color-text-muted)]",
         )}
       />
       <button
         type="submit"
         aria-label={t("shop.search")}
         className={clsx(
-          "border-primary ms-[-1px] flex h-full w-[50px] shrink-0 rounded-e-[var(--control-radius)] cursor-pointer items-center justify-center border-1 duration-200",
-          "group-hover:border-[var(--control-border)] hover:border-[var(--color-primary)] hover:bg-[var(--action-bg)] hover:text-white",
-          {
-            "!border-[var(--color-primary)]": focused,
-          },
+          "flex h-full w-[50px] shrink-0 cursor-pointer items-center justify-center border-s transition-colors",
+          expanded
+            ? "rounded-se-[calc(var(--control-radius)-1px)] rounded-ee-none"
+            : "rounded-e-[calc(var(--control-radius)-1px)]",
+          focused
+            ? "border-[var(--color-primary)]"
+            : "border-[var(--color-border)] group-hover:border-[var(--control-border)]",
+          "hover:bg-[var(--action-bg)] hover:text-white focus-visible:outline-none focus-visible:bg-[var(--color-bg-secondary)] focus-visible:text-[var(--action-text)]",
         )}
       >
         <MagnifyingGlassIcon className={"h-5 w-5"} />
@@ -149,7 +186,7 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
           id={listId}
           role="listbox"
           aria-label={t("shop.searchProducts")}
-          className="absolute top-[50px] start-0 z-20 mt-[-1px] w-[calc(100%-49px)] border border-[var(--color-primary)] bg-[var(--color-bg)]"
+          className="absolute top-[calc(100%+1px)] -start-px -end-px z-20 overflow-hidden rounded-b-[var(--control-radius)] border border-t-0 border-[var(--color-primary)] bg-[var(--color-bg)] shadow-sm"
         >
           {choices.map((keyword, i) => (
             <button

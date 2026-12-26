@@ -3,7 +3,7 @@ import { useToolbarFields } from "./toolbar-fields";
 import { useLayerEdit } from "../../layers/use-layer-edit";
 import { EditorButton, EditorPopover } from "@pod/components";
 import { Form, InputNumber, Row, Slider, Space, Switch } from "antd";
-import { TextCurveIcon } from "./icons";
+import { TextCurveIcon } from "@/components/icons/customization/editor-toolbar";
 import { TextEnabledCaret } from "./text-controls";
 
 const TextCurveControl = function TextCurveControl() {

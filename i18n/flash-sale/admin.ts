@@ -1,0 +1,263 @@
+import { flashT, flashError } from "./messages";
+const copy = {
+  eyebrow: ["促销运营", "促銷營運", "Promotion operations", "إدارة العروض"],
+  description: [
+    "设置限时场次、活动价格和采购限额，实时掌握配额与商品库存。",
+    "設定限時場次、活動價格和購買限額，即時掌握配額與商品庫存。",
+    "Schedule flash sales, set offer prices and purchase limits, and track event capacity and actual stock.",
+    "جدول العروض الخاطفة وحدد الأسعار وحدود الشراء وتابع حصة العرض والمخزون الفعلي.",
+  ],
+  all: ["全部场次", "全部場次", "All events", "كل الأحداث"],
+  active: ["进行中", "進行中", "Live", "جارٍ"],
+  upcoming: ["未开始", "尚未開始", "Scheduled", "مجدول"],
+  ended: ["已结束", "已結束", "Ended", "انتهى"],
+  disabled: ["已停用", "已停用", "Disabled", "معطل"],
+  sessions: ["闪购场次", "閃購場次", "Flash sale events", "أحداث العروض"],
+  searchEvents: ["搜索场次名称", "搜尋場次名稱", "Search events", "ابحث عن حدث"],
+  noMatches: [
+    "没有符合条件的结果",
+    "沒有符合條件的結果",
+    "No matching results",
+    "لا توجد نتائج مطابقة",
+  ],
+  latestLimit: [
+    "显示最近 100 个场次",
+    "顯示最近 100 個場次",
+    "Showing the latest 100 events",
+    "عرض آخر 100 حدث",
+  ],
+  selectedSkus: ["已选规格", "已選規格", "Selected variants", "الخيارات المحددة"],
+  remainingQuota: ["活动剩余配额", "活動剩餘配額", "Remaining event quota", "حصة العرض المتبقية"],
+  liveStock: ["实物库存", "實物庫存", "Physical stock", "المخزون الفعلي"],
+  availableNow: ["当前可抢购数量", "目前可搶購數量", "Currently purchasable", "المتاح للشراء الآن"],
+  basic: ["基本信息", "基本資訊", "Event details", "تفاصيل الحدث"],
+  namePlaceholder: [
+    "例如：周五限时闪购",
+    "例如：週五限時閃購",
+    "e.g. Friday flash sale",
+    "مثال: عرض الجمعة الخاطف",
+  ],
+  period: ["场次时间", "場次時間", "Event window", "فترة الحدث"],
+  canBuy: [
+    "活动生效后，买家可在首页和商品页抢购。",
+    "活動生效後，買家可在首頁和商品頁搶購。",
+    "When live, buyers can access the deal from the homepage and product page.",
+    "عند بدء العرض، يمكن للعملاء الشراء من الصفحة الرئيسية وصفحة المنتج.",
+  ],
+  draftOnly: [
+    "保存为停用场次，不会自动开始抢购。",
+    "儲存為停用場次，不會自動開始搶購。",
+    "Save as a disabled event without automatically opening the deal.",
+    "احفظ كحدث معطل دون فتح العرض تلقائيًا.",
+  ],
+  chooseProducts: ["添加商品规格", "新增商品規格", "Add product variants", "إضافة خيارات المنتج"],
+  chooseTitle: [
+    "选择参与闪购的商品规格",
+    "選擇參與閃購的商品規格",
+    "Choose variants for the event",
+    "اختر خيارات المنتجات للعرض",
+  ],
+  chooseHint: [
+    "先搜索并选择商品，再勾选需要参加活动的规格。可跨商品多选。",
+    "先搜尋並選擇商品，再勾選需要參加活動的規格。可跨商品多選。",
+    "Find a product, then choose its variants. You can select from multiple products.",
+    "ابحث عن منتج ثم اختر خياراته. يمكنك الاختيار من عدة منتجات.",
+  ],
+  searchProduct: [
+    "搜索商品名称、规格或编号",
+    "搜尋商品名稱、規格或編號",
+    "Search products, variants or IDs",
+    "ابحث عن المنتجات أو الخيارات أو المعرّفات",
+  ],
+  searchSku: [
+    "搜索当前商品规格",
+    "搜尋目前商品規格",
+    "Search this product’s variants",
+    "ابحث في خيارات هذا المنتج",
+  ],
+  productList: ["商品", "商品", "Products", "المنتجات"],
+  variantList: ["商品规格", "商品規格", "Variants", "الخيارات"],
+  selectProduct: [
+    "请选择一个商品查看规格",
+    "請選擇商品查看規格",
+    "Choose a product to see its variants",
+    "اختر منتجًا لعرض خياراته",
+  ],
+  selected: ["已选择", "已選擇", "Selected", "المحدد"],
+  addSelected: ["添加所选规格", "新增所選規格", "Add selected variants", "أضف الخيارات المحددة"],
+  selectPage: [
+    "全选本页可用规格",
+    "全選本頁可用規格",
+    "Select available variants on this page",
+    "حدد الخيارات المتاحة في هذه الصفحة",
+  ],
+  already: ["已添加", "已新增", "Already added", "تمت الإضافة"],
+  clear: ["清空本次选择", "清空本次選擇", "Clear selection", "امسح التحديد"],
+  previous: ["上一页", "上一頁", "Previous", "السابق"],
+  next: ["下一页", "下一頁", "Next", "التالي"],
+  page: ["第", "第", "Page", "الصفحة"],
+  maxSelection: [
+    "每个场次最多 100 个规格",
+    "每個場次最多 100 個規格",
+    "Maximum 100 variants per event",
+    "حد أقصى 100 خيار لكل حدث",
+  ],
+  unavailable: [
+    "当前商品已不可用",
+    "目前商品已不可用",
+    "Product no longer available",
+    "المنتج لم يعد متاحًا",
+  ],
+  unpublished: ["商品未上架", "商品未上架", "Product unpublished", "المنتج غير منشور"],
+  customized: ["需要个性化设计", "需要個人化設計", "Requires personalization", "يتطلب التخصيص"],
+  invalidPrice: ["普通售价过低", "一般售價過低", "Regular price too low", "السعر العادي منخفض جدًا"],
+  stockWarning: [
+    "活动配额高于当前实物库存，实际可抢购量以两者较小值为准。",
+    "活動配額高於目前實物庫存，實際可搶購量以兩者較小值為準。",
+    "Event quota exceeds physical stock. Purchasable quantity uses the lower of the two.",
+    "حصة العرض تتجاوز المخزون. الكمية المتاحة للشراء هي الأقل بينهما.",
+  ],
+  launchBlocked: [
+    "首发时间晚于闪购开始或已暂停",
+    "首發時間晚於閃購開始或已暫停",
+    "Launch starts after the event or is paused",
+    "الإطلاق بعد بداية العرض أو متوقف",
+  ],
+  launchPaused: ["新品首发已暂停", "新品首發已暫停", "Product launch paused", "إطلاق المنتج متوقف"],
+  launchFuture: [
+    "首发时间晚于闪购开始",
+    "首發時間晚於閃購開始",
+    "Launch is after event start",
+    "الإطلاق بعد بداية العرض",
+  ],
+  stockOver: ["超出实物库存", "超出實物庫存", "Exceeds stock", "يتجاوز المخزون"],
+  stockCovered: ["库存可覆盖", "庫存可覆蓋", "Covered by stock", "يغطيه المخزون"],
+  quotaHint: [
+    "活动库存是配额，不会改变商品真实库存；已锁定或成交数量不能从配额中删除。",
+    "活動庫存是配額，不會變更商品實物庫存；不可刪除已鎖定或成交數量。",
+    "Event stock is a quota, not a change to physical stock. Reserved or sold units count against it.",
+    "مخزون العرض حصة مستقلة لا تغير المخزون الفعلي. تُحتسب الوحدات المحجوزة والمباعة ضمن الحصة.",
+  ],
+  limitHint: ["留空不限购", "留空不限購", "Blank = no event limit", "فارغ = بلا حد للعرض"],
+  locked: [
+    "历史规格不可移除",
+    "歷史規格不可移除",
+    "Saved variant cannot be removed",
+    "لا يمكن حذف خيار محفوظ",
+  ],
+  lockedHint: [
+    "已保存场次中的规格不可移除，以保留订单关联。需要替换时请停用并新建场次。",
+    "已儲存場次中的規格不可移除，以保留訂單關聯。需要替換時請停用並新增場次。",
+    "Saved variants cannot be removed because order history must remain attached. Disable and create a new event to replace them.",
+    "لا يمكن حذف الخيارات المحفوظة للحفاظ على ارتباط الطلبات. عطّل الحدث وأنشئ حدثًا جديدًا لاستبدالها.",
+  ],
+  noSkus: ["还没有添加规格", "尚未新增規格", "No variants selected yet", "لم يتم تحديد خيارات بعد"],
+  noSkusHint: [
+    "添加商品后，可在这里逐个设置活动价格、活动配额和限购。",
+    "新增商品後，可在此逐一設定活動價格、活動配額和限購。",
+    "Add products to set offer prices, quotas and per-customer limits here.",
+    "أضف المنتجات لتحديد الأسعار والحصص وحدود العملاء هنا.",
+  ],
+  requiredTitle: ["请填写场次名称", "請填寫場次名稱", "Enter an event title", "أدخل اسم الحدث"],
+  requiredDates: [
+    "结束时间必须晚于开始时间",
+    "結束時間必須晚於開始時間",
+    "End time must be after start time",
+    "يجب أن يكون وقت الانتهاء بعد وقت البدء",
+  ],
+  requiredSkus: [
+    "至少选择一个商品规格",
+    "至少選擇一個商品規格",
+    "Select at least one variant",
+    "حدد خيارًا واحدًا على الأقل",
+  ],
+  priceValidation: [
+    "请输入有效且大于零的活动价",
+    "請輸入有效且大於零的活動價",
+    "Enter a valid positive offer price",
+    "أدخل سعر عرض صالحًا موجبًا",
+  ],
+  belowRegular: [
+    "活动价须低于普通售价",
+    "活動價須低於一般售價",
+    "Offer price must be below regular price",
+    "سعر العرض يجب أن يكون أقل من السعر العادي",
+  ],
+  quotaValidation: [
+    "配额须为正整数，不小于已锁定数量",
+    "配額須為正整數，不小於已鎖定數量",
+    "Quota must be a positive integer, at least the reserved amount",
+    "يجب أن تكون الحصة عددًا صحيحًا موجبًا وألا تقل عن المحجوز",
+  ],
+  limitValidation: [
+    "限购须为 1–100 的整数",
+    "限購須為 1–100 的整數",
+    "Limit must be an integer from 1–100",
+    "يجب أن يكون الحد عددًا صحيحًا من 1 إلى 100",
+  ],
+  cannotEnable: [
+    "存在不符合活动条件的规格，不能启用",
+    "存在不符合活動條件的規格，不能啟用",
+    "Ineligible saved variants prevent enabling",
+    "توجد خيارات غير مؤهلة تمنع التفعيل",
+  ],
+  fixErrors: [
+    "请检查标记的字段后再保存。",
+    "請檢查標記的欄位後再儲存。",
+    "Review the highlighted fields before saving.",
+    "راجع الحقول المحددة قبل الحفظ.",
+  ],
+  activate: ["启用场次", "啟用場次", "Enable event", "فعّل الحدث"],
+  deactivate: ["停用场次", "停用場次", "Disable event", "عطّل الحدث"],
+  activateNote: [
+    "启用后，场次到达开始时间即会展示。系统将重新检查价格和参与规格。",
+    "啟用後，場次到達開始時間即會顯示。系統將重新檢查價格和參與規格。",
+    "The event will be shown once it starts. Current prices and eligibility will be rechecked.",
+    "سيظهر الحدث عند بدئه. سيعاد التحقق من الأسعار والأهلية.",
+  ],
+  deactivateNote: [
+    "停用后不再接受新抢购，已有订单和历史记录不受影响。",
+    "停用後不再接受新搶購，既有訂單和歷史紀錄不受影響。",
+    "New flash purchases stop; existing orders and history are preserved.",
+    "تتوقف عمليات الشراء الجديدة، مع الحفاظ على الطلبات والسجلات الحالية.",
+  ],
+  changed: [
+    "场次状态已变化，请刷新后重试",
+    "場次狀態已變更，請重新整理後再試",
+    "Event status changed. Refresh and try again.",
+    "تغيرت حالة الحدث. حدّث الصفحة وحاول مجددًا.",
+  ],
+  discardTitle: [
+    "放弃未保存的修改？",
+    "放棄尚未儲存的變更？",
+    "Discard unsaved changes?",
+    "هل تريد تجاهل التغييرات غير المحفوظة؟",
+  ],
+  discardBody: [
+    "场次及规格设置尚未保存。",
+    "場次及規格設定尚未儲存。",
+    "Your event and variant changes are not saved.",
+    "لم تُحفظ تغييرات الحدث والخيارات.",
+  ],
+  discard: ["放弃修改", "放棄變更", "Discard changes", "تجاهل التغييرات"],
+  refreshFailed: [
+    "无法读取最新商品库存，请重试。保存时仍会由服务端校验。",
+    "無法讀取最新商品庫存，請再試。儲存時仍會由伺服器校驗。",
+    "Could not refresh catalog stock. The server will verify it again on save.",
+    "تعذر تحديث المخزون. سيتحقق الخادم منه مجددًا عند الحفظ.",
+  ],
+  refresh: ["刷新商品状态", "重新整理商品狀態", "Refresh product status", "حدّث حالة المنتجات"],
+} as const;
+export function flashAdminT(locale: string) {
+  const i = locale === "zh-CN" ? 0 : locale === "zh-TW" ? 1 : locale === "ar" ? 3 : 2;
+  return (key: keyof typeof copy) => copy[key][i];
+}
+export function flashAdminError(locale: string, message: string) {
+  if (message === "首发时间晚于闪购开始或已暂停") return flashAdminT(locale)("launchBlocked");
+  return message === "活动状态已变化，请刷新后重试"
+    ? flashAdminT(locale)("changed")
+    : flashError(locale, message);
+}
+export function flashAdminLabels(locale: string) {
+  return { t: flashT(locale), u: flashAdminT(locale) };
+}

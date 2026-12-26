@@ -1,9 +1,10 @@
 import { getLocale } from "next-intl/server";
+import type { LayoutBrick } from "@/types/layout";
 import { findBricks } from "@/services/layout";
 import Brick from "./brick";
 
-export default async function Bricks() {
-  const bricks = await findBricks(await getLocale());
+export default async function Bricks({ prepared }: { prepared?: LayoutBrick[] } = {}) {
+  const bricks = prepared ?? (await findBricks(await getLocale()));
 
   return bricks.map((brick) => (
     <Brick key={brick.id} name={brick.name} promotions={brick.promotions} tabs={brick.children} />

@@ -1,7 +1,7 @@
 import type { CartProduct } from "@/types/product";
 import { requiresNativeCustomization } from "@/modules/customization/public-product";
-import { nativeCheckoutTestConfig } from "@/modules/customization/checkout-readiness";
-import { revalidateNativeCheckoutSnapshot } from "@/modules/customization/native-checkout-selection";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
+import { revalidateNativeCheckoutSnapshotDetailed, nativeCheckoutErrorMessages } from "@/modules/customization/native-checkout-selection";
 import { CartError } from "./rules";
 import { isNativeCustomization, snapshotIdentity, validCustomization } from "./customization";
 
@@ -9,7 +9,7 @@ import { isNativeCustomization, snapshotIdentity, validCustomization } from "./c
  * The transaction separately matches these exact identities, live SKU prices,
  * quantity and immutable snapshot content. Never accepts approval from browser.
  */
-export async function approveCartCustomization(lines: CartProduct[]) {
+export async function approveCartCustomization(lines: CartProduct[], userId?: number) {
   const approved = new Map<number, { lineKey: string; snapshotIdentity: string }>();
   for (const line of lines) {
     if (!validCustomization(line.lineKey, line.customization))
@@ -19,18 +19,11 @@ export async function approveCartCustomization(lines: CartProduct[]) {
         !line.id ||
         !line.customization ||
         !isNativeCustomization(line.customization) ||
-        !nativeCheckoutTestConfig()
+        !nativeCheckoutConfig()
       )
         throw new CartError("个性化结算暂未开放，请取消选择该商品");
-      if (
-        !(await revalidateNativeCheckoutSnapshot({
-          productId: line.productId,
-          skuId: line.skuId,
-          lineKey: line.lineKey,
-          snapshot: line.customization,
-        }))
-      )
-        throw new CartError("个性化设计已更新，请重新设计");
+      const result = await revalidateNativeCheckoutSnapshotDetailed({productId:line.productId,skuId:line.skuId,lineKey:line.lineKey,snapshot:line.customization,userId});
+      if (!result.ok) throw new CartError(nativeCheckoutErrorMessages[result.reason]);
       approved.set(line.id, {
         lineKey: line.lineKey,
         snapshotIdentity: snapshotIdentity(line.customization),

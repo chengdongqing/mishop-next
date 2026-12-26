@@ -1,4 +1,5 @@
 "use server";
+import { authMutation } from "@/modules/auth/session-cache";
 import { currentUserId, requireUserId } from "@/modules/auth/session";
 
 import { signOut } from "@/auth";
@@ -288,13 +289,33 @@ export async function modifyPassword(
   });
   if (!account?.password || !(await bcrypt.compare(currentPassword, account.password)))
     return { errors: { currentPassword: ["当前密码错误"] } };
-  const [result] = await getDatabase()
-    .update(users)
-    .set({
-      password: await bcrypt.hash(password, 10),
-      sessionVersion: sql`${users.sessionVersion}+1`,
-    })
-    .where(and(eq(users.id, userId), eq(users.sessionVersion, account.sessionVersion)));
+  const hash = await bcrypt.hash(password, 10);
+  let result: { affectedRows: number };
+  try {
+    result = await authMutation(getDatabase(), async (tx, fence) => {
+      const [current] = await tx
+        .select({ version: users.sessionVersion, enabled: users.enabled })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for("update");
+      if (!current?.enabled || current.version !== account.sessionVersion)
+        return { affectedRows: 0 };
+      await fence(userId);
+      const [changed] = await tx
+        .update(users)
+        .set({ password: hash, sessionVersion: sql`${users.sessionVersion}+1` })
+        .where(
+          and(
+            eq(users.id, userId),
+            eq(users.sessionVersion, account.sessionVersion),
+            eq(users.enabled, true),
+          ),
+        );
+      return changed;
+    });
+  } catch {
+    return { errors: { currentPassword: ["会话服务暂不可用，请稍后重试"] } };
+  }
   if (!result.affectedRows) return { errors: { currentPassword: ["登录状态已变化，请重新登录"] } };
   await signOut({ redirect: false });
   return { success: true };
@@ -356,12 +377,17 @@ export async function deleteUser() {
   }
 
   // 尽可能删除用户的个人数据
-  await getDatabase().transaction(async (tx) => {
-    await tx.delete(users).where(eq(users.id, userId));
-    await tx.delete(cartItems).where(eq(cartItems.userId, userId));
-    await tx.delete(shippingAddresses).where(eq(shippingAddresses.userId, userId));
-    await tx.delete(favoriteProducts).where(eq(favoriteProducts.userId, userId));
-  });
+  try {
+    await authMutation(getDatabase(), async (tx, fence) => {
+      await fence(userId);
+      await tx.delete(users).where(eq(users.id, userId));
+      await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+      await tx.delete(shippingAddresses).where(eq(shippingAddresses.userId, userId));
+      await tx.delete(favoriteProducts).where(eq(favoriteProducts.userId, userId));
+    });
+  } catch {
+    return Result.fail("会话服务暂不可用，请稍后重试");
+  }
 
   // Return the outcome before navigating, so the client can close its confirmation dialog.
   await signOut({ redirect: false });

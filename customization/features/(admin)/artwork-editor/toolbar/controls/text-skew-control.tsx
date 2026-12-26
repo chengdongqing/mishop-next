@@ -3,7 +3,7 @@ import { useToolbarFields } from "./toolbar-fields";
 import { useLayerEdit } from "../../layers/use-layer-edit";
 import { EditorButton, EditorPopover } from "@pod/components";
 import { Form, Slider, Space, Switch } from "antd";
-import { TextSkewIcon } from "./icons";
+import { TextSkewIcon } from "@/components/icons/customization/editor-toolbar";
 import { TextEnabledCaret } from "./text-controls";
 
 const TextSkewControl = function TextSkewControl() {

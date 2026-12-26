@@ -26,7 +26,13 @@ import {
 } from "./admin-permissions";
 const fields = permissionFields;
 const allFields = { ...fields, canManageAdministrators: adminReaders.canManageAdministrators };
-const identity = { id: users.id, name: users.name, phone: users.phone, enabled: users.enabled };
+const identity = {
+  id: users.id,
+  name: users.name,
+  phone: users.phone,
+  email: users.email,
+  enabled: users.enabled,
+};
 export async function requireOwner(path = "/admin/system/admins") {
   const id = await currentUserId();
   if (!id) redirect("/auth/signin?callback=" + encodeURIComponent(path));
@@ -52,7 +58,7 @@ export async function readAdministrators(page = 1, view: AdministratorSearch = {
     keyword
       ? or(
           sql`locate(${keyword},${users.name})>0`,
-          /^\d+$/.test(keyword) ? sql`locate(${keyword},${users.phone})>0` : undefined,
+          sql`locate(${keyword},${users.email})>0`,
           /^\d+$/.test(keyword) && Number.isSafeInteger(Number(keyword))
             ? eq(users.id, Number(keyword))
             : undefined,
@@ -118,16 +124,13 @@ export async function searchAdminCandidates(raw: string) {
     .where(
       and(
         eq(users.enabled, true),
-        or(
-          sql`locate(${keyword},${users.name}) > 0`,
-          /^\d{4,11}$/.test(keyword) ? sql`locate(${keyword},${users.phone}) > 0` : undefined,
-        ),
+        or(sql`locate(${keyword},${users.name}) > 0`, sql`locate(${keyword},${users.email}) > 0`),
       ),
     )
     .limit(12);
   return rows
     .filter((row) => !row.adminId)
-    .map(({ id, name, phone }) => ({ id, name: name || "未设置昵称", phone: maskPhone(phone) }));
+    .map(({ id, name, email }) => ({ id, name: name || "未设置昵称", email }));
 }
 const permissionSchema = z.object(
   Object.fromEntries(permissions.map((p) => [p.key, z.boolean()])) as Record<
@@ -319,6 +322,7 @@ export async function readAdministratorEditor(id: number) {
       id: target.id,
       name: target.name ?? "未设置昵称",
       phone: maskPhone(target.phone),
+      email: target.email,
       protected: true,
       enabled: target.enabled,
       previous: null,
@@ -332,6 +336,7 @@ export async function readAdministratorEditor(id: number) {
     id: target.id,
     name: target.name ?? "未设置昵称",
     phone: maskPhone(target.phone),
+    email: target.email,
     roles: await getDatabase().select().from(adminRoles).orderBy(adminRoles.id),
     roleIds: (
       await getDatabase()

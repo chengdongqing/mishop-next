@@ -1,4 +1,6 @@
+import { releaseFlashReservation } from "@/modules/flash-sale/order";
 import { OrderStatus } from "@/enums/order";
+import { paymentTimeoutMinutes } from "@/infrastructure/config";
 import type { Database } from "@/infrastructure/database";
 import {
   orderEvents,
@@ -40,6 +42,7 @@ export async function cancelOrderTransaction(
         userId: orders.userId,
         status: orders.status,
         paymentTime: orders.paymentTime,
+        createdAt: orders.createdAt,
       })
       .from(orders)
       .where(eq(orders.id, id))
@@ -48,7 +51,10 @@ export async function cancelOrderTransaction(
       !current ||
       current.status !== OrderStatus.PENDING_PAYMENT ||
       current.paymentTime ||
-      ("userId" in source && current.userId !== source.userId)
+      ("userId" in source && current.userId !== source.userId) ||
+      ("timeout" in source &&
+        (!current.createdAt ||
+          current.createdAt.getTime() + paymentTimeoutMinutes() * 60000 > Date.now()))
     )
       return false;
     const [attempt] = guarded
@@ -81,6 +87,7 @@ export async function cancelOrderTransaction(
         .where(eq(productSkus.id, skuId));
       if (!stock.affectedRows) throw new Error("库存归还失败");
     }
+    await releaseFlashReservation(tx, id);
     if (attempt)
       await tx
         .update(paymentAttempts)

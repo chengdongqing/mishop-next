@@ -1,4 +1,5 @@
 "use client";
+import { PublicAnchor } from "@/contexts/public-route-locale";
 import { useAdminT } from "@/i18n/admin/client";
 
 export default function Agreement() {
@@ -6,7 +7,7 @@ export default function Agreement() {
   return (
     <span className={"text-[rgba(0,0,0,.6)] dark:text-[hsla(0,0%,100%,.5)]"}>
       {t("auth.agreement")}
-      <a
+      <PublicAnchor
         href={"/legal/terms"}
         target={"_blank"}
         rel={"noopener noreferrer"}
@@ -16,9 +17,9 @@ export default function Agreement() {
         onClick={(e) => e.stopPropagation()}
       >
         {t("auth.terms")}
-      </a>
+      </PublicAnchor>
       {t("auth.and")}
-      <a
+      <PublicAnchor
         href={"/legal/privacy"}
         target={"_blank"}
         rel={"noopener noreferrer"}
@@ -28,7 +29,7 @@ export default function Agreement() {
         onClick={(e) => e.stopPropagation()}
       >
         {t("auth.privacy")}
-      </a>
+      </PublicAnchor>
     </span>
   );
 }

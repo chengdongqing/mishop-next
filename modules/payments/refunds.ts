@@ -1,3 +1,4 @@
+import { releaseFlashReservation } from "@/modules/flash-sale/order";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/infrastructure/database";
 import { OrderStatus } from "@/enums/order";
@@ -390,6 +391,7 @@ export async function applyVerifiedRefund(
           .where(eq(productSkus.id, skuId));
         requirePayment(restock.affectedRows === 1, "refund_restock_failed");
       }
+      await releaseFlashReservation(tx, refund.orderId);
     }
     await tx
       .update(paymentRefunds)

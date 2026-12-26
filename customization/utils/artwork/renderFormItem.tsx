@@ -21,7 +21,8 @@ import { transformText } from "@pod/utils/artwork/textLayerUtils";
 import { Form, Input, InputNumber, Row, Switch } from "antd";
 import { Property } from "csstype";
 import Decimal from "decimal.js";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useContext, useEffect, useMemo } from "react";
+import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 
 interface Props {
   formItem: IFormItem;
@@ -647,6 +648,7 @@ export function CustomizationFee1({
   langData?: ILanguagePack;
 }) {
   const { customizeFees, additionalProductFees } = useFrontContext();
+  const onEstimate = useContext(InlineNativePurchaseContext)?.onEstimate;
 
   const values = Object.values(customizeFees).reduce((acc, curr) => acc + curr, 0);
   const values1 = Object.values(additionalProductFees).reduce((acc, curr) => acc + curr, 0);
@@ -677,7 +679,11 @@ export function CustomizationFee1({
       .toNumber();
   }, [totalFee, totalAdditionalProductFee]);
 
-  if (!totalFee) {
+  useEffect(() => {
+    onEstimate?.(new Decimal(totalFee).plus(totalAdditionalProductFee).toNumber());
+  }, [onEstimate, totalFee, totalAdditionalProductFee]);
+
+  if (onEstimate || !totalFee) {
     return null;
   }
 

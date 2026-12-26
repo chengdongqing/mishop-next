@@ -1,3 +1,4 @@
+import { cleanupBuyerUploads } from "@/modules/customization/buyer-upload-cleanup";
 import { reconcilePendingRefunds } from "@/modules/payments/refunds";
 import { cancelOrderSafely } from "@/modules/payments/service";
 import { OrderStatus } from "@/enums/order";
@@ -7,7 +8,8 @@ import { orderQueueName } from "@/jobs/queues/order";
 import { orders } from "@/lib/schema";
 import { Worker } from "bullmq";
 
-import { and, eq, lte } from "drizzle-orm";
+import { expiryPageSize, nextExpiryCursor } from "./expiry-sweep";
+import { and, eq, gt, lte } from "drizzle-orm";
 
 export function startOrderWorker() {
   const minutes = paymentTimeoutMinutes();
@@ -16,6 +18,7 @@ export function startOrderWorker() {
   let stopping = false;
   let timer: NodeJS.Timeout | undefined;
   let active: Promise<void> | undefined;
+  let expiryCursor = 0;
   const worker = new Worker(
     orderQueueName,
     async (job) => {
@@ -43,21 +46,41 @@ export function startOrderWorker() {
   // 即使延迟任务入队失败，已提交的订单也能被补查。
   async function reconcileExpiredOrders() {
     try {
-      await reconcilePendingRefunds(db);
+      try {
+        await reconcilePendingRefunds(db);
+      } catch {
+        console.error("退款补查失败，继续处理超时订单");
+      }
+      try {
+        await cleanupBuyerUploads();
+      } catch {
+        console.error("买家临时上传清理失败");
+      }
       const cutoff = new Date(Date.now() - minutes * 60000);
       const expired = await db
         .select({ id: orders.id })
         .from(orders)
-        .where(and(eq(orders.status, OrderStatus.PENDING_PAYMENT), lte(orders.createdAt, cutoff)))
+        .where(
+          and(
+            eq(orders.status, OrderStatus.PENDING_PAYMENT),
+            lte(orders.createdAt, cutoff),
+            gt(orders.id, expiryCursor),
+          ),
+        )
         .orderBy(orders.id)
-        .limit(100);
+        .limit(expiryPageSize);
       for (const { id } of expired) {
+        if (stopping) break;
+        expiryCursor = id;
         try {
           await cancelOrderSafely(db, id, { timeout: true });
         } catch (error) {
           console.error("订单补查失败", id, error);
         }
       }
+      // Continue past blocked/ambiguous provider orders; after reaching the tail
+      // wrap to retry those earlier orders on the next bounded batch.
+      expiryCursor = nextExpiryCursor(expired, expiryCursor, stopping);
     } catch (error) {
       console.error("超时订单查询失败", error);
     } finally {

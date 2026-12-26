@@ -1,4 +1,4 @@
-import { PaintBrushIcon } from "@pod/components/Icons";
+import { PaintBrushIcon } from "@/components/icons/customization/common";
 import { memo } from "react";
 import styles from "./ColorButton.module.css";
 

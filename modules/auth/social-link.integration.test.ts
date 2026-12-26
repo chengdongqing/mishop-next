@@ -2,6 +2,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { closeDatabase, getDatabase } from "@/infrastructure/database";
+import { closeAuthCache } from "./session-cache";
 import { getRedis } from "@/infrastructure/redis";
 import { oauthAccounts, users } from "@/lib/schema";
 import { changeSocialLink, unlinkSocialAccount } from "./social-link-repository";
@@ -109,6 +110,7 @@ it.skipIf(process.env.MISHOP_AUTH_FIXTURE !== "1")(
     } finally {
       getRedis().disconnect();
       globalThis.mishopRedis = undefined;
+      await closeAuthCache();
       await closeDatabase();
       vi.unstubAllEnvs();
     }

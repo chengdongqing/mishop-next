@@ -436,7 +436,8 @@
   min-width: 156px;
   max-width: min(260px, calc(100vw - 32px));
 }
-.header-language-option {
+.header-language-option,
+.mishop-header-settings-popover .header-account-option {
   display: flex;
   width: 100%;
   min-height: 36px;
@@ -450,7 +451,8 @@
   white-space: normal;
   cursor: pointer;
 }
-.header-language-option:not(:disabled):hover {
+.header-language-option:not(:disabled):hover,
+.mishop-header-settings-popover .header-account-option:not(:disabled):hover {
   background: var(--color-bg-secondary);
   color: var(--action-text);
 }
@@ -459,7 +461,45 @@
   background: var(--admin-active, var(--color-active-surface, #fff3e6));
   font-weight: 500;
 }
-.header-language-option:disabled {
+.header-language-option:disabled,
+.mishop-header-settings-popover .header-account-option:disabled {
   cursor: wait;
   opacity: 0.7;
+}
+
+/* Anchor items in an AntD Popover otherwise inherit its stronger blue link
+   selector. Use the exact shared language-option colours, keeping compact
+   account text centered and giving only the sign-out action danger styling. */
+.mishop-header-settings-popover .header-account-option {
+  justify-content: center;
+  padding-inline: 4px;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mishop-header-settings-popover .header-account-option:focus-visible {
+  outline: 2px solid var(--admin-focus, var(--color-focus));
+  outline-offset: -2px;
+}
+.mishop-header-settings-popover .header-account-option-danger {
+  color: var(--color-error);
+}
+.mishop-header-settings-popover .header-account-option-danger:not(:disabled):hover {
+  background: var(--admin-error-bg, var(--color-field-error));
+  color: var(--color-error);
+}
+
+/* The account trigger has text and an icon rather than the default settings
+   icon button. Set the cursor outside Tailwind's utility layer so AntD's
+   base styles cannot restore a plain pointer over any part of it. */
+.mishop-admin-appearance button[data-header-setting="account"]:not(:disabled),
+.mishop-header-settings-popover .header-account-option:not(:disabled) {
+  cursor: pointer;
+}
+.mishop-admin-appearance button[data-header-setting="account"] *,
+.mishop-header-settings-popover .header-account-option * {
+  cursor: inherit;
+}
+.mishop-admin-appearance button[data-header-setting="account"]:disabled {
+  cursor: not-allowed;
 }

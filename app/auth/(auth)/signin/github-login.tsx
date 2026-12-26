@@ -1,21 +1,21 @@
 "use client";
-import { setLoginTimezone } from "./login-timezone";
+import OAuthCallbackField from "./oauth-callback-field";
+import { setOAuthLoginContext } from "./login-timezone";
 import { GithubOutlined } from "@ant-design/icons";
 import { useSearchParams } from "next/navigation";
 import { useAdminT } from "@/i18n/admin/client";
 import { signInWithGithub } from "@/services/auth";
 export default function GithubLogin({ configured }: { configured: boolean }) {
-  const params = useSearchParams();
   const t = useAdminT();
   const label = t(configured ? "auth.github" : "auth.githubUnavailable");
   return (
     <form
       action={signInWithGithub}
-      onSubmit={setLoginTimezone}
+      onSubmit={setOAuthLoginContext}
       className="inline-flex items-center"
     >
       <input type="hidden" name="timezone" />
-      <input type="hidden" name="callback" value={params.get("callback") || "/"} />
+      <OAuthCallbackField />
       <button
         type="submit"
         disabled={!configured}

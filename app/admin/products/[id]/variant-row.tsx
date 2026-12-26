@@ -24,9 +24,11 @@ export default function VariantRow({
   update,
   remove,
   importing = false,
+  structureEditable = true,
 }: {
   r: Row;
   importing?: boolean;
+  structureEditable?: boolean;
   index: number;
   axes: string[];
   update: (key: string, patch: Partial<Row>) => void;
@@ -44,7 +46,7 @@ export default function VariantRow({
         <strong>
           {index + 1} · {r.id ? "SKU " + r.id : t("catalog.newVariant")}
         </strong>
-        {!r.id && (
+        {!r.id && structureEditable && (
           <button type="button" onClick={remove}>
             {t("catalog.removeRow")}
           </button>
@@ -58,6 +60,7 @@ export default function VariantRow({
               required
               maxLength={32}
               value={r.values[i] ?? ""}
+              readOnly={!structureEditable}
               onChange={(e) => update(r.key, { values: r.values.with(i, e.target.value) })}
             />
           </label>
@@ -70,6 +73,7 @@ export default function VariantRow({
             required
             maxLength={32}
             value={r.name}
+            readOnly={!structureEditable}
             onChange={(e) => update(r.key, { name: e.target.value })}
           />
         </label>

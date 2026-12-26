@@ -240,8 +240,7 @@
 .loadingAr {
   display: none;
 }
-:global(html[lang="zh-CN"]) .loadingZh,
-:global(html[lang="ug"]) .loadingZh {
+:global(html[lang="zh-CN"]) .loadingZh {
   display: inline;
 }
 :global(html[lang="zh-TW"]) .loadingTw {
@@ -253,4 +252,254 @@
 :global(html:lang(en)) .loadingEn,
 :global(html:not([lang])) .loadingEn {
   display: inline;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--sk-count, 4), minmax(0, 1fr));
+  gap: 12px;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 88px;
+}
+.stat > div,
+.identity > div,
+.eventRow > div,
+.launchRow > div {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  flex: 1;
+}
+.statIcon,
+.thumbnail {
+  inline-size: 52px;
+  block-size: 52px;
+  flex-shrink: 0;
+}
+.eventRow,
+.launchRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  border: 1px solid var(--sk-border);
+  border-radius: 10px;
+  padding: 16px;
+  min-block-size: 105px;
+}
+.launchRow {
+  min-block-size: 76px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.identity {
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+  min-inline-size: 0;
+}
+.thumbStrip {
+  display: flex !important;
+  gap: 7px;
+  align-items: center;
+}
+.tinyThumb {
+  inline-size: 34px;
+  block-size: 34px;
+}
+.equalCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.documentPane,
+.paper {
+  block-size: 420px;
+  min-block-size: 240px;
+  width: 100%;
+}
+.paper {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--sk-border);
+  border-radius: 6px;
+}
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 5px;
+}
+.fontGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-block-start: 16px;
+}
+.fontPreview {
+  inline-size: 100%;
+  block-size: 84px;
+}
+.filters {
+  flex-wrap: wrap;
+}
+@media (max-width: 1050px) {
+  .statGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eventRow,
+  .launchRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .equalCols,
+  .resources,
+  .grid,
+  .eventRow,
+  .launchRow {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 12px;
+  }
+  .header {
+    flex-wrap: wrap;
+  }
+  .row,
+  .tableHead {
+    gap: 6px;
+  }
+  .editorBody {
+    grid-template-columns: minmax(76px, 25%) minmax(0, 50%) minmax(76px, 25%);
+  }
+  .editorSide {
+    padding: 8px;
+  }
+  .documentPane,
+  .paper {
+    block-size: 260px;
+  }
+}
+
+/* Operational pages use a real bordered hero, unlike the simple library/filter heading. */
+.skeleton[data-admin-skeleton="flash"] .header,
+.skeleton[data-admin-skeleton="launch"] .header,
+.skeleton[data-admin-skeleton="content"] .header,
+.skeleton[data-admin-skeleton="taxonomy"] .header,
+.skeleton[data-admin-skeleton="form"] .header,
+.skeleton[data-admin-skeleton="order"] .header,
+.skeleton[data-admin-skeleton="customer"] .header {
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: 16px;
+  padding: 24px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .skeleton[data-admin-skeleton] .header {
+    padding: 12px;
+  }
+}
+
+/* Campaign list owns Scaffold's actual bordered header and the same card-panel
+   styles as the loaded table. Only the table scrolls on narrower screens. */
+.campaignDescription {
+  margin-block-start: 8px;
+  min-block-size: 22px;
+}
+.campaignActions,
+.campaignImages,
+.campaignRowActions,
+.campaignPagination {
+  display: flex;
+  align-items: center;
+}
+.campaignActions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.campaignTabs {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+}
+.campaignTab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 84px;
+  min-inline-size: 56px;
+  block-size: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--pod-admin-border, var(--sk-border));
+  border-radius: 8px 8px 0 0;
+  background: var(--pod-admin-subtle, var(--sk-surface));
+}
+.campaignTab:first-child {
+  background: var(--pod-admin-surface, var(--sk-surface));
+  border-block-end-color: var(--pod-admin-surface, var(--sk-surface));
+}
+.campaignTableViewport {
+  margin-block-start: 20px;
+  overflow-x: auto;
+}
+.campaignTable {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.campaignTable th,
+.campaignTable td {
+  padding: 16px;
+  border-block-end: 1px solid var(--pod-admin-border, var(--sk-border));
+}
+.campaignTable th {
+  block-size: 55px;
+  background: var(--pod-admin-subtle, var(--sk-block));
+}
+.campaignTable th:first-child {
+  border-start-start-radius: 8px;
+}
+.campaignTable th:last-child {
+  border-start-end-radius: 8px;
+}
+.campaignTable th:not(:first-child):not(:last-child) .block,
+.campaignTable td:not(:first-child):not(:last-child) .block {
+  margin-inline: auto;
+}
+.campaignTable th:last-child .block {
+  margin-inline-start: auto;
+}
+.campaignTable td:first-child {
+  padding-inline: 14px;
+}
+.campaignImages {
+  gap: 8px;
+}
+.campaignImage {
+  inline-size: 76px;
+  block-size: 76px;
+  border-radius: var(--pod-admin-radius, 8px);
+}
+.campaignSwitch {
+  inline-size: 44px;
+  block-size: 22px;
+  border-radius: 99px;
+}
+.campaignRowActions {
+  justify-content: flex-end;
+  gap: 4px;
+}
+.campaignPagination {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block: 16px;
 }

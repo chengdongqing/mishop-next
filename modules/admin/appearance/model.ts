@@ -1,3 +1,5 @@
+import { localePath } from "@/modules/storefront/locale-path";
+
 export type AdminAppearance = "system" | "light" | "dark";
 export type ResolvedAdminAppearance = "light" | "dark";
 export const ADMIN_APPEARANCE_QUERY = "(prefers-color-scheme: dark)";
@@ -15,6 +17,8 @@ export function adminAppearanceScope(
   pathname: string,
   callback: string | null,
 ): "admin" | "login" | null {
+  const locale = localePath(pathname);
+  if (locale) pathname = pathname.slice(locale.length + 1) || "/";
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "admin";
   if (!/^\/auth\/(signin|signup)(?:\/|$)/.test(pathname)) return null;
   if (
@@ -34,7 +38,7 @@ export function adminAppearanceScope(
 
 // Inline, synchronous, before first body paint. No user-supplied JS or external request.
 export const ADMIN_APPEARANCE_BOOTSTRAP = `(function(){
-  var path=location.pathname,cb=new URLSearchParams(location.search).get("callback"),scope=null;
+  var path=location.pathname.replace(/^\\/(zh-CN|zh-TW|en|ar)(?=\\/)/,""),cb=new URLSearchParams(location.search).get("callback"),scope=null;
   if(path==="/admin"||path.startsWith("/admin/"))scope="admin";
   else if(/^\\/auth\\/(signin|signup)(?:\\/|$)/.test(path)&&cb&&cb.startsWith("/")&&!cb.startsWith("//")&&!cb.includes("\\\\")&&!/[\\t\\r\\n]/.test(cb)){
     try{var target=new URL(cb,"https://local.invalid").pathname;if(target==="/admin"||target.startsWith("/admin/"))scope="login"}catch(e){}

@@ -1,14 +1,58 @@
 "use client";
 import PresentationEditor from "./presentation-editor";
 import CompositionPreview from "./composition-preview";
+import { orderedGallery } from "@/modules/customization/presentation-gallery-order";
+import { selectSkuPhysicalRegions } from "@/modules/customization/product-print-regions";
+import { draftCompositionChoices } from "@/modules/customization/admin-draft-composition";
+import { DropdownButton } from "@pod/components/DropdownButton/DropdownButton";
 import MockupEditor from "./mockup-editor";
+import ArtworkEditorModal from "./artwork-editor-modal";
+import UnlinkArtworkButton from "./unlink-artwork-button";
+import type { IBasicArtwork } from "@pod/types/artwork";
 import type { NativeMockupComposition } from "@/modules/customization/native-mockup";
 import { useAdminT } from "@/i18n/admin/client";
-import { Alert, Button, Card, Select, Space, Typography, Popconfirm, Tag, Modal } from "antd";
+import { localizeBindingError } from "@/i18n/admin/binding-errors";
+import { useLocale } from "next-intl";
+import { Alert, Button, App, Space, Tag, Collapse, Input, Modal, Tooltip } from "antd";
+import {
+  EditOutlined,
+  HolderOutlined,
+  PlusOutlined,
+  SwapOutlined,
+  LinkOutlined,
+  SaveOutlined,
+  RocketOutlined,
+} from "@ant-design/icons";
+import {
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Scaffold } from "@pod/components/Scaffold/Scaffold";
+import { useRouter } from "next/navigation";
+import StepCard from "./step-card";
+import DesignPicker from "./design-picker";
+import ProductAssociationModal from "./product-association-modal";
+import { hasProductSpecificDraft, retargetDraftPresentation } from "./draft-product-switch";
+import { useDraftArtworkDetails } from "./draft-artwork-details";
+import styles from "./campaign-detail.module.css";
+import { storefrontPreviewUrl } from "./storefront-preview";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   findDesignOptions,
+  openAvailableProductDraft,
   saveProductCustomization,
   publishProductCustomization,
 } from "../actions";
@@ -18,22 +62,48 @@ import {
   type DesignOption,
 } from "@/modules/customization/product-binding-model";
 export default function ProductBindingEditor({
-  model,
+  model: initialModel,
   initialOptions,
+  checkoutTesting = false,
 }: {
   model: ProductCustomizationDraft;
   initialOptions: DesignOption[];
+  checkoutTesting?: boolean;
 }) {
-  const t = useAdminT();
+  const t = useAdminT(),
+    locale = useLocale(),
+    router = useRouter();
+  const { modal, message } = App.useApp();
+  const [model, setModel] = useState(initialModel);
+  const [productPickerOpen, setProductPickerOpen] = useState(false);
+  const [changingProduct, setChangingProduct] = useState(false);
+  const productChangeInFlight = useRef(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [allMappingOpen, setAllMappingOpen] = useState(false);
+  const [printSizeOpen, setPrintSizeOpen] = useState(false);
+  const [editingArtworkId, setEditingArtworkId] = useState<number>();
+  const [artworkRevisions, setArtworkRevisions] = useState<Record<number, number>>({});
+  const closeArtworkEditor = useCallback(() => setEditingArtworkId(undefined), []);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const [revision, setRevision] = useState(model.revision);
   const [previewState, setPreviewState] = useState(model.previewState);
   const [selected, setSelected] = useState(model.designs.map((d) => d.id));
+  const designDetails = useDraftArtworkDetails(
+    model.product.id,
+    selected,
+    model.artworkDetails,
+    model.editable && model.presentationAvailable,
+  );
   const [options, setOptions] = useState(() =>
     Array.from(new Map([...model.designs, ...initialOptions].map((d) => [d.id, d])).values()),
   );
   const [saved, setSaved] = useState(model.designs.map((d) => d.id));
   const [presentation, setPresentation] = useState(model.presentation);
   const [savedPresentation, setSavedPresentation] = useState(model.presentation);
+  const [mockupEditorId, setMockupEditorId] = useState<number>();
   const [mockupDraft, setMockupDraft] = useState<NativeMockupComposition[] | null>(null);
   const [status, setStatus] = useState("");
   const [pending, start] = useTransition();
@@ -48,6 +118,25 @@ export default function ProductBindingEditor({
   );
   const artworkDirty = JSON.stringify(selected) !== JSON.stringify(saved);
   const dirty = artworkDirty || JSON.stringify(presentation) !== JSON.stringify(savedPresentation);
+  function artworkSaved(artwork: IBasicArtwork) {
+    if (!selectedRef.current.includes(artwork.id)) return;
+    setOptions((previous) => [
+      ...previous.filter((option) => option.id !== artwork.id),
+      {
+        id: artwork.id,
+        name: artwork.name,
+        previewUrl: artwork.thumb_image || artwork.preview_image,
+        width: artwork.width,
+        height: artwork.high,
+      },
+    ]);
+    setPreviewState((previous) => (previous === "published" ? "stale" : previous));
+    setArtworkRevisions((previous) => ({
+      ...previous,
+      [artwork.id]: (previous[artwork.id] ?? 0) + 1,
+    }));
+    void designDetails.refreshArtwork(artwork.id);
+  }
   function search(value: string) {
     const version = ++searchVersion.current;
     setSearching(true);
@@ -72,255 +161,265 @@ export default function ProductBindingEditor({
         if (searchVersion.current === version) setSearching(false);
       });
   }
-  function move(index: number, direction: number) {
-    setSelected((previous) => {
-      const result = [...previous];
-      const target = index + direction;
-      if (target < 0 || target >= result.length) return previous;
-      [result[index], result[target]] = [result[target], result[index]];
-      return result;
+  function changeDesigns(value: number[]) {
+    if (!model.editable || pending || value.length > maxProductDesigns) return;
+    selectedRef.current = value;
+    setSelected(value);
+    setPresentation((previous) => {
+      const mockups = previous.mockups
+        .map((c) => ({
+          ...c,
+          layers: c.layers.filter((l) => l.type === "image" || value.includes(l.artworkId)),
+        }))
+        .filter((c) => c.layers.some((l) => l.type !== "image"));
+      return {
+        ...previous,
+        mockups,
+        display: mockups.length
+          ? previous.display
+          : { ...previous.display, previewButton: false, mobilePreview: false },
+        regions: previous.regions.filter((r) => value.includes(r.artworkId)),
+        skuRules: previous.skuRules.flatMap((r) => {
+          const designs = r.designs.filter((d) => value.includes(d.artworkId));
+          return designs.length ? [{ ...r, designs }] : [];
+        }),
+      };
     });
   }
-  function save() {
+  function dragEnd({ active, over }: DragEndEvent) {
+    if (!model.editable || pending || !over || active.id === over.id) return;
+    const from = selected.indexOf(Number(active.id)),
+      to = selected.indexOf(Number(over.id));
+    if (from < 0 || to < 0) return;
+    const next = arrayMove(selected, from, to);
+    selectedRef.current = next;
+    setSelected(next);
+  }
+  function save(andPublish = false) {
+    if (presentation.configurationName !== undefined && !presentation.configurationName.trim()) {
+      message.error(t("binding.campaignNameRequired"));
+      return;
+    }
+    const nextPresentation =
+      presentation.configurationName === undefined
+        ? presentation
+        : { ...presentation, configurationName: presentation.configurationName.trim() };
     setStatus("");
     start(async () => {
       const result = await saveProductCustomization({
         productId: model.product.id,
         revision,
         artworkIds: selected,
-        ...(model.presentationAvailable ? { presentation } : {}),
+        ...(model.presentationAvailable ? { presentation: nextPresentation } : {}),
       });
-      if (result.ok) {
-        setRevision(result.revision);
-        setSaved(selected);
-        setSavedPresentation(presentation);
-        setStatus("草稿已保存");
-        if (previewState === "published") setPreviewState("stale");
-      } else setStatus(result.message);
+      if (!result.ok) {
+        setStatus(result.message);
+        return;
+      }
+      setRevision(result.revision);
+      setSaved(selected);
+      setPresentation(nextPresentation);
+      setSavedPresentation(nextPresentation);
+      setStatus("草稿已保存");
+      if (previewState === "published") setPreviewState("stale");
+      if (andPublish) {
+        const pub = await publishProductCustomization(model.product.id, result.revision, true);
+        if (pub.ok) {
+          setRevision(pub.revision);
+          setPreviewState("published");
+          setStatus("顾客定制预览已发布");
+        } else setStatus(pub.message);
+      }
+      if (model.product.id !== initialModel.product.id) {
+        router.replace("/admin/customization/customized-products/" + model.product.id);
+      }
     });
   }
-  function publication(publish: boolean) {
+  async function applyProduct(productId: number) {
+    if (
+      revision !== 0 ||
+      pending ||
+      productChangeInFlight.current ||
+      productId === model.product.id
+    )
+      return;
+    productChangeInFlight.current = true;
+    setChangingProduct(true);
+    try {
+      const result = await openAvailableProductDraft(productId);
+      if (!result.ok) {
+        message.error(t("binding.productSelectionFailed"));
+        return;
+      }
+      const next = result.draft;
+      setModel(next);
+      setRevision(0);
+      setPreviewState("draft");
+      setSaved(next.designs.map((design) => design.id));
+      setSavedPresentation(next.presentation);
+      // Retain linked design IDs and generic form preferences; all physical
+      // product/SKU-specific placements must be configured against this new catalog product.
+      setPresentation(retargetDraftPresentation);
+      setMockupEditorId(undefined);
+      setMockupDraft(null);
+      setStatus("");
+      setProductPickerOpen(false);
+    } catch {
+      message.error(t("binding.productSelectionFailed"));
+    } finally {
+      productChangeInFlight.current = false;
+      setChangingProduct(false);
+    }
+  }
+  function changeProduct(productId: number) {
+    if (revision !== 0 || productId === model.product.id || changingProduct) return;
+    if (hasProductSpecificDraft(presentation)) {
+      modal.confirm({
+        title: t("binding.confirmChangeDraftProduct"),
+        onOk: () => applyProduct(productId),
+      });
+    } else void applyProduct(productId);
+  }
+
+  function cancel() {
+    if (dirty)
+      modal.confirm({
+        title: t("binding.discardChanges"),
+        onOk: () => router.push("/admin/customization/customized-products"),
+      });
+    else router.push("/admin/customization/customized-products");
+  }
+  function publishCurrent() {
     setStatus("");
     start(async () => {
-      const result = await publishProductCustomization(model.product.id, revision, publish);
+      const result = await publishProductCustomization(model.product.id, revision, true);
       if (result.ok) {
         setRevision(result.revision);
-        setPreviewState(publish ? "published" : "draft");
-        setStatus(publish ? "顾客定制预览已发布" : "顾客定制预览已撤下");
+        setPreviewState("published");
+        setStatus("顾客定制预览已发布");
       } else setStatus(result.message);
     });
   }
+  const editDisabledReason = !model.editable
+    ? t("binding.readOnly")
+    : !model.presentationAvailable
+      ? t("binding.presentationUnavailable")
+      : pending
+        ? t("common.loading")
+        : !selected.length
+          ? t("binding.previewNoDesigns")
+          : designDetails.status === "error"
+            ? t("binding.draftArtworkDetailsFailed")
+            : designDetails.status === "loading"
+              ? t("binding.previewLoading")
+              : undefined;
+  const canConfigure = !editDisabledReason;
+  const allSkusHavePrintSizes =
+    model.skus.length > 0 &&
+    model.skus.every((sku) => {
+      const ids = draftCompositionChoices(selected, presentation, sku.id).map(
+        (choice) => choice.artworkId,
+      );
+      return (
+        ids.length > 0 &&
+        selectSkuPhysicalRegions(presentation.regions, ids, sku.id).length === ids.length
+      );
+    });
+  const storefrontUrl = storefrontPreviewUrl({
+    productId: model.product.id,
+    productEnabled: model.product.enabled,
+    revision,
+  });
+  const presentationProps = {
+    value: presentation,
+    onChange: setPresentation,
+    artworks: designDetails.artworks,
+    skus: model.skus,
+    disabled: !canConfigure,
+  };
   return (
-    <section className="space-y-5">
-      <Card>
-        <Link href="/admin/customization/customized-products">{t("binding.back")}</Link>
-        <Typography.Title level={3}>{model.product.name}</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          {t("binding.product")} #{model.product.id} ·{" "}
-          <Link href={"/admin/products/" + model.product.id}>{t("binding.skuLink")}</Link>
-        </Typography.Paragraph>
-      </Card>
-      <Card title={t("binding.designs")}>
-        <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-          <Alert
-            type="info"
-            showIcon
-            message={
-              previewState === "published"
-                ? t("binding.published")
-                : previewState === "stale"
-                  ? t("binding.republish")
-                  : t("binding.draft")
-            }
-            description={t("binding.publishInfo")}
-          />
-          <label htmlFor="customization-artworks">
-            {t("binding.choose", { n: maxProductDesigns })}
-          </label>
-          <Select
-            id="customization-artworks"
-            mode="multiple"
-            showSearch
-            filterOption={false}
-            onSearch={search}
-            loading={searching}
-            options={options.map((d) => ({ value: d.id, label: d.name + " #" + d.id }))}
-            value={selected}
-            onChange={(value) => {
-              if (value.length <= maxProductDesigns) {
-                selectedRef.current = value;
-                setSelected(value);
-                setPresentation((previous) => {
-                  const mockups = previous.mockups
-                    .map((c) => ({
-                      ...c,
-                      layers: c.layers.filter(
-                        (l) => l.type === "image" || value.includes(l.artworkId),
-                      ),
-                    }))
-                    .filter((c) => c.layers.some((l) => l.type !== "image"));
-                  return {
-                    ...previous,
-                    mockups,
-                    display: mockups.length
-                      ? previous.display
-                      : { ...previous.display, previewButton: false, mobilePreview: false },
-                    regions: previous.regions.filter((r) => value.includes(r.artworkId)),
-                    skuRules: previous.skuRules.flatMap((r) => {
-                      const designs = r.designs.filter((d) => value.includes(d.artworkId));
-                      return designs.length ? [{ ...r, designs }] : [];
-                    }),
-                  };
-                });
-              }
-            }}
-            disabled={!model.editable || pending}
-            style={{ width: "100%" }}
-            placeholder={t("binding.searchDesign")}
-          />
-          {selected.map((id, index) => (
-            <Space key={id} wrap>
-              <Typography.Text>
-                {index + 1}.{" "}
-                {options.find((d) => d.id === id)?.name ?? t("binding.designPrefix") + id}
-              </Typography.Text>
-              <Link href={"/admin/customization/artworks/" + id}>{t("binding.edit")}</Link>
+    <Scaffold
+      title={t(revision === 0 ? "binding.addProduct" : "binding.editMeta")}
+      cardWrap={false}
+      actions={
+        <Space
+          wrap
+          align="center"
+          size={8}
+          className={styles.headerActions}
+          inert={editingArtworkId !== undefined}
+        >
+          {previewState !== "draft" && (
+            <Tag color={previewState === "published" ? "success" : "warning"}>
+              {t(previewState === "published" ? "binding.previewPublished" : "binding.stale")}
+            </Tag>
+          )}
+          <Button type="text" className={styles.originalHeaderButton} onClick={cancel}>
+            {t("common.cancel")}
+          </Button>
+          <Tooltip title={storefrontUrl ? undefined : t("binding.previewNeedsCreated")}>
+            <span className="inline-flex">
               <Button
-                size="small"
-                disabled={!model.editable || pending || index === 0}
-                onClick={() => move(index, -1)}
-                aria-label={t("binding.moveUpLabel", { id })}
+                type="text"
+                icon={<LinkOutlined />}
+                className={styles.originalPreviewButton}
+                href={storefrontUrl}
+                disabled={!storefrontUrl}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                {t("binding.moveUp")}
+                {t("binding.previewAction")}
               </Button>
-              <Button
-                size="small"
-                disabled={!model.editable || pending || index === selected.length - 1}
-                onClick={() => move(index, 1)}
-                aria-label={t("binding.moveDownLabel", { id })}
-              >
-                {t("binding.moveDown")}
-              </Button>
-            </Space>
-          ))}
-        </Space>
-      </Card>
-      <CompositionPreview
-        model={model}
-        ids={selected}
-        presentation={presentation}
-        canEditMockup={
-          model.editable &&
-          model.presentationAvailable &&
-          !pending &&
-          !artworkDirty &&
-          !!selected.length
-        }
-        onEditMockup={() => setMockupDraft(structuredClone(presentation.mockups))}
-      />
-      <Modal
-        title={t("binding.mockupEditor")}
-        open={mockupDraft !== null}
-        width={1100}
-        destroyOnHidden
-        okText={t("binding.confirmMockup")}
-        onCancel={() => setMockupDraft(null)}
-        onOk={() => {
-          if (!mockupDraft) return;
-          setPresentation((previous) => ({
-            ...previous,
-            mockups: mockupDraft,
-            display: mockupDraft.length
-              ? previous.display
-              : { ...previous.display, previewButton: false, mobilePreview: false },
-          }));
-          setMockupDraft(null);
-        }}
-      >
-        <Alert type="info" message={t("binding.mockupDraft")} />
-        {mockupDraft && (
-          <MockupEditor
-            value={mockupDraft}
-            onChange={setMockupDraft}
-            artworks={model.artworkDetails.filter((a) => selected.includes(a.id))}
-            skus={model.skus}
-            disabled={!model.editable || pending}
-          />
-        )}
-      </Modal>
-      {model.presentationAvailable ? (
-        artworkDirty ? (
-          <Alert type="info" message={t("binding.saveDesignFirst")} />
-        ) : (
-          <PresentationEditor
-            value={presentation}
-            onChange={setPresentation}
-            artworks={model.artworkDetails.filter((a) => selected.includes(a.id))}
-            skus={model.skus}
-            disabled={!model.editable || pending}
-          />
-        )
-      ) : (
-        <Alert type="info" message={t("binding.presentationUnavailable")} />
-      )}
-      <Card>
-        <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-          <Button
-            type="primary"
+            </span>
+          </Tooltip>
+          <DropdownButton
+            text={t("common.save")}
+            icon={<SaveOutlined />}
             loading={pending}
             disabled={!model.editable || !dirty}
-            onClick={save}
-          >
-            {t("binding.save")}
-          </Button>
-          <Space wrap>
-            <Tag
-              color={
-                previewState === "published"
-                  ? "success"
-                  : previewState === "stale"
-                    ? "warning"
-                    : "default"
-              }
-            >
-              {previewState === "published"
-                ? t("binding.previewPublished")
-                : previewState === "stale"
-                  ? t("binding.stale")
-                  : t("binding.draftShort")}
-            </Tag>
-            <Popconfirm
-              title={t("binding.confirmPublish")}
-              description={t("binding.confirmInfo")}
-              onConfirm={() => publication(true)}
-            >
-              <Button
-                disabled={
-                  !model.publishable ||
-                  dirty ||
-                  !saved.length ||
-                  revision === 0 ||
-                  pending ||
-                  !model.product.enabled
-                }
-              >
-                {t("binding.publish")}
-              </Button>
-            </Popconfirm>
-            {previewState !== "draft" && (
-              <Popconfirm
-                title={t("binding.confirmUnpublish")}
-                description={t("binding.unpublishInfo")}
-                onConfirm={() => publication(false)}
-              >
-                <Button danger disabled={!model.publishable || dirty || pending}>
-                  {t("binding.unpublish")}
+            dropdownClassName="group"
+            dropdownPlacement="bottomRight"
+            dropdownContent={
+              model.publishable ? (
+                <Button
+                  size="middle"
+                  icon={<RocketOutlined />}
+                  loading={pending}
+                  disabled={
+                    pending ||
+                    !model.product.enabled ||
+                    !selected.length ||
+                    (!dirty && revision === 0)
+                  }
+                  className="group-hover:!bg-[var(--color-primary)] group-hover:!text-white"
+                  onClick={() =>
+                    modal.confirm({
+                      title: t("binding.confirmPublish"),
+                      content: t(
+                        checkoutTesting
+                          ? allSkusHavePrintSizes
+                            ? "binding.confirmInfoLocal"
+                            : "binding.confirmInfoLocalMissingRegions"
+                          : "binding.confirmInfo",
+                      ),
+                      onOk: () => (dirty ? save(true) : publishCurrent()),
+                    })
+                  }
+                >
+                  {t("binding.saveUpdate")}
                 </Button>
-              </Popconfirm>
-            )}
-          </Space>
-          {status && (
+              ) : undefined
+            }
+            onClick={() => save()}
+          />
+        </Space>
+      }
+    >
+      <div className={styles.main} inert={editingArtworkId !== undefined}>
+        {status && (
+          <div className={styles.notice}>
             <Alert
+              showIcon
               type={
                 ["草稿已保存", "顾客定制预览已发布", "顾客定制预览已撤下"].includes(status)
                   ? "success"
@@ -335,16 +434,341 @@ export default function ProductBindingEditor({
                       ? t("binding.unpublished")
                       : status === "搜索设计失败，请重试"
                         ? t("binding.searchError")
-                        : status
+                        : localizeBindingError(locale, status)
               }
-              showIcon
+            />
+          </div>
+        )}
+        {!model.editable && (
+          <div className={styles.notice}>
+            <Alert type="info" message={t("binding.readOnly")} />
+          </div>
+        )}
+        <StepCard title={t("binding.basicInfo")}>
+          <div className={styles.basicField}>
+            <label>{t("binding.campaignName")}</label>
+            <Input
+              aria-label={t("binding.campaignName")}
+              value={presentation.configurationName ?? model.product.name}
+              readOnly={!model.editable || !model.presentationAvailable}
+              disabled={pending}
+              maxLength={200}
+              status={
+                presentation.configurationName !== undefined &&
+                !presentation.configurationName.trim()
+                  ? "error"
+                  : undefined
+              }
+              onChange={(event) => {
+                const configurationName = event.target.value;
+                setPresentation((previous) => ({ ...previous, configurationName }));
+              }}
+              size="large"
+              className={styles.nameInput}
+            />
+          </div>
+          <div className={styles.basicField}>
+            <label>{t("binding.linkProduct")}</label>
+            <div className={styles.thumbnailBlock}>
+              {model.product.imageUrl && <img src={model.product.imageUrl} alt="" />}
+              <div className={styles.thumbnailText}>
+                <strong>{model.product.name}</strong>
+                <small>
+                  #{model.product.id} · {model.skus.length} SKU
+                </small>
+              </div>
+              <Link href={"/admin/products/" + model.product.id} target="_blank" rel="noreferrer">
+                <Button type="link" icon={<LinkOutlined />}>
+                  {t("binding.skuLink")}
+                </Button>
+              </Link>
+            </div>
+            {revision === 0 && model.editable && (
+              <Button
+                icon={<SwapOutlined />}
+                disabled={pending}
+                onClick={() => setProductPickerOpen(true)}
+              >
+                {t("binding.changeProduct")}
+              </Button>
+            )}
+          </div>
+          <div className={styles.basicField}>
+            <div className={styles.designAssociationHeader}>
+              <label>{t("binding.designs")}</label>
+              <Button
+                type="link"
+                icon={<LinkOutlined />}
+                disabled={!selected.length || !model.skus.length || !canConfigure}
+                onClick={() => setAllMappingOpen(true)}
+              >
+                {t("binding.connectDesignAndSku")}
+              </Button>
+              <Button
+                type="link"
+                disabled={!selected.length || !canConfigure}
+                onClick={() => setPrintSizeOpen(true)}
+              >
+                {t("binding.printSize")}
+              </Button>
+            </div>
+            <DndContext sensors={sensors} onDragEnd={dragEnd}>
+              <SortableContext items={selected} strategy={verticalListSortingStrategy}>
+                <div className={styles.designRows}>
+                  {selected.map((id) => {
+                    const option = options.find((d) => d.id === id),
+                      detail = designDetails.artworks.find((a) => a.id === id);
+                    return (
+                      <DesignRow
+                        key={id}
+                        id={id}
+                        name={option?.name ?? t("binding.designPrefix") + id}
+                        image={detail?.previewUrl ?? option?.previewUrl}
+                        width={detail?.width ?? option?.width}
+                        height={detail?.height ?? option?.height}
+                        disabled={!model.editable || pending}
+                        onEdit={() => setEditingArtworkId(id)}
+                        onRemove={() => changeDesigns(selected.filter((x) => x !== id))}
+                      />
+                    );
+                  })}
+                </div>
+              </SortableContext>
+            </DndContext>
+            <Button
+              aria-label={t("binding.designs")}
+              title={t("binding.designs")}
+              icon={<PlusOutlined />}
+              disabled={!model.editable || pending || selected.length >= maxProductDesigns}
+              onClick={() => {
+                setPickerOpen(true);
+                search("");
+              }}
+            />
+            {pickerOpen && (
+              <DesignPicker
+                open
+                onCancel={() => setPickerOpen(false)}
+                onSelect={(id) => {
+                  if (!selected.includes(id)) changeDesigns([...selected, id]);
+                  setPickerOpen(false);
+                }}
+                options={options}
+                selected={selected}
+                searching={searching}
+                search={search}
+              />
+            )}
+          </div>
+          {model.presentationAvailable && (
+            <Collapse
+              ghost
+              items={[
+                {
+                  key: "display",
+                  label: t("binding.moreSettings"),
+                  children: <PresentationEditor {...presentationProps} section="display" />,
+                },
+              ]}
             />
           )}
-          {!model.editable && (
-            <Typography.Text type="secondary">{t("binding.readOnly")}</Typography.Text>
-          )}
-        </Space>
-      </Card>
-    </section>
+        </StepCard>
+        <div>
+          <CompositionPreview
+            key={model.product.id}
+            model={model}
+            artworkDetails={designDetails.artworks}
+            artworkRevisions={artworkRevisions}
+            ids={selected}
+            presentation={presentation}
+            canEditMockup={canConfigure}
+            canOpenPublishedCheckout={
+              previewState === "published" && !dirty && !pending && model.product.enabled
+            }
+            editDisabledReason={editDisabledReason}
+            retryDesignDetails={designDetails.status === "error" ? designDetails.retry : undefined}
+            onEditMockup={(id) => {
+              if (!canConfigure) return;
+              setMockupEditorId(id);
+              setMockupDraft(structuredClone(presentation.mockups));
+            }}
+            onAddMockup={(name, image, skuIds = []) => {
+              if (!canConfigure || presentation.mockups.length >= 30) return;
+              const id = Math.max(0, ...presentation.mockups.map((c) => c.id)) + 1;
+              setMockupEditorId(id);
+              setMockupDraft([
+                ...structuredClone(presentation.mockups),
+                { id, name, ...image, skuIds, layers: [] },
+              ]);
+              return id;
+            }}
+            onReorderGallery={(keys) =>
+              setPresentation((previous) => ({
+                ...previous,
+                galleryOrder: keys,
+                mockups: orderedGallery(
+                  previous.mockups.map((model) => ({ key: "mockup:" + model.id, model })),
+                  keys,
+                ).map((item) => item.model),
+              }))
+            }
+            onAssignMockup={(id, skuIds) =>
+              setPresentation((previous) => ({
+                ...previous,
+                mockups: previous.mockups.map((c) => (c.id === id ? { ...c, skuIds } : c)),
+              }))
+            }
+            onHideCatalogImage={(url) =>
+              setPresentation((previous) => ({
+                ...previous,
+                hiddenCatalogImages: [...new Set([...(previous.hiddenCatalogImages ?? []), url])],
+                galleryOrder: previous.galleryOrder?.filter((key) => key !== "catalog:" + url),
+              }))
+            }
+            onRestoreCatalogImages={(urls) =>
+              setPresentation((previous) => {
+                const hidden = previous.hiddenCatalogImages?.filter((url) => !urls.includes(url));
+                return { ...previous, hiddenCatalogImages: hidden?.length ? hidden : undefined };
+              })
+            }
+            onRemoveMockup={(id) =>
+              setPresentation((previous) => {
+                const mockups = previous.mockups.filter((c) => c.id !== id);
+                return {
+                  ...previous,
+                  mockups,
+                  galleryOrder: previous.galleryOrder?.filter((key) => key !== "mockup:" + id),
+                  display: mockups.length
+                    ? previous.display
+                    : { ...previous.display, previewButton: false, mobilePreview: false },
+                };
+              })
+            }
+            renderConfiguration={(skuId) =>
+              model.presentationAvailable && designDetails.status === "ready" ? (
+                <PresentationEditor {...presentationProps} section="mapping" skuId={skuId} />
+              ) : (
+                <Alert
+                  type="info"
+                  message={editDisabledReason ?? t("binding.presentationUnavailable")}
+                />
+              )
+            }
+          />
+        </div>
+        {productPickerOpen && (
+          <ProductAssociationModal
+            open
+            currentProductId={model.product.id}
+            changing={changingProduct}
+            onCancel={() => setProductPickerOpen(false)}
+            onSelect={changeProduct}
+          />
+        )}
+        <Modal
+          title={t("binding.printSize")}
+          open={printSizeOpen}
+          width={760}
+          onCancel={() => setPrintSizeOpen(false)}
+          onOk={() => setPrintSizeOpen(false)}
+          destroyOnHidden
+        >
+          <PresentationEditor {...presentationProps} section="regions" />
+        </Modal>
+        <Modal
+          title={t("binding.connectDesignAndSku")}
+          open={allMappingOpen}
+          width={760}
+          onCancel={() => setAllMappingOpen(false)}
+          onOk={() => setAllMappingOpen(false)}
+          destroyOnHidden
+        >
+          <PresentationEditor {...presentationProps} section="mapping" />
+        </Modal>
+        {editingArtworkId !== undefined && (
+          <ArtworkEditorModal
+            key={editingArtworkId}
+            productId={model.product.id}
+            artworkId={editingArtworkId}
+            onClose={closeArtworkEditor}
+            onSaved={artworkSaved}
+          />
+        )}
+        {mockupDraft && (
+          <MockupEditor
+            key={mockupEditorId}
+            initialMockupId={mockupEditorId}
+            value={mockupDraft}
+            artworks={designDetails.artworks}
+            disabled={!model.editable || pending}
+            onCancel={() => setMockupDraft(null)}
+            onConfirm={(next) => {
+              setPresentation((previous) => ({
+                ...previous,
+                mockups: next,
+                display: next.length
+                  ? previous.display
+                  : { ...previous.display, previewButton: false, mobilePreview: false },
+              }));
+              setMockupDraft(null);
+            }}
+          />
+        )}
+      </div>
+    </Scaffold>
+  );
+}
+function DesignRow({
+  id,
+  name,
+  image,
+  width,
+  height,
+  disabled,
+  onEdit,
+  onRemove,
+}: {
+  id: number;
+  name: string;
+  image?: string;
+  width?: number;
+  height?: number;
+  disabled: boolean;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const t = useAdminT();
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id,
+    disabled,
+  });
+  return (
+    <div
+      className={styles.designRow}
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+    >
+      <button
+        type="button"
+        className={styles.dragHandle}
+        disabled={disabled}
+        aria-label={name + " " + t("binding.reorderDesign")}
+        {...attributes}
+        {...listeners}
+      >
+        <HolderOutlined />
+      </button>
+      <div className={styles.thumbnailBlock}>
+        {image && <img src={image} alt="" />}
+        <div className={styles.thumbnailText}>
+          <strong>{name}</strong>
+          <small>{width && height ? width + " × " + height : "#" + id}</small>
+        </div>
+        <UnlinkArtworkButton disabled={disabled} onConfirm={onRemove} />
+      </div>
+      <Button type="link" disabled={disabled} onClick={onEdit} size="small" icon={<EditOutlined />}>
+        {t("binding.edit")}
+      </Button>
+    </div>
   );
 }

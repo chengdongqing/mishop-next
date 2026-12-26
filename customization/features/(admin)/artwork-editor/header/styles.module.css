@@ -1,18 +1,3 @@
-.Header {
-  height: 45px;
-  padding: 0 16px;
-  background-color: var(--editor-surface);
-  box-shadow: 0 1px 0 var(--editor-border);
-  z-index: 902;
-
-  .name {
-    color: var(--editor-text);
-    font-size: 17px;
-    font-weight: 600;
-    max-width: 40vw;
-  }
-}
-
 .saveBtnPopover .saveBtn:hover {
   background-color: var(--color-primary) !important;
   color: #fff !important;

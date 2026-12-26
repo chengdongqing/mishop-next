@@ -1,3 +1,5 @@
+import { PublicAnchor } from "@/contexts/public-route-locale";
+import { useHomeCommerce } from "@/contexts/home-commerce-context";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
 import Loading from "@/components/ui/loading";
 import MiLogo from "@/components/ui/mi-logo";
@@ -6,16 +8,18 @@ import { LayoutHeaderNav } from "@/types/layout";
 import { Product } from "@/types/product";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import Search from "./search";
 
 export default function NavBar({
   navsPromise,
   hotNamesPromise,
+  refreshHotNames = false,
 }: {
   navsPromise: Promise<LayoutHeaderNav[]>;
   hotNamesPromise: Promise<string[]>;
+  refreshHotNames?: boolean;
 }) {
   const [products, setProducts] = useState<Product[]>([]);
   const isMouseEnter = useRef(false);
@@ -63,7 +67,7 @@ export default function NavBar({
             />
           </Suspense>
           <Suspense>
-            <Search hotNamesPromise={hotNamesPromise} />
+            <Search hotNamesPromise={hotNamesPromise} refreshHotNames={refreshHotNames} />
           </Suspense>
         </div>
       </div>
@@ -127,9 +131,9 @@ function NavItem({
       onMouseEnter={onMouseEnter}
     >
       {href ? (
-        <a rel={"nofollow"} href={href} target={target} onFocus={onMouseEnter}>
+        <PublicAnchor rel={"nofollow"} href={href} target={target} onFocus={onMouseEnter}>
           {name}
-        </a>
+        </PublicAnchor>
       ) : (
         <button
           type="button"
@@ -156,6 +160,13 @@ function ProductsPanel({
   const t = useShopT();
   const { price } = useShopFormats();
   const [cachedProducts, setCachedProducts] = useState<Product[]>([]);
+  const commerce = useHomeCommerce();
+  const awaiting = commerce !== null && commerce.status !== "ready";
+  const visible = cachedProducts.flatMap((p) => {
+    if (!commerce || awaiting) return [p];
+    const row = commerce.rows.get(p.id);
+    return row ? [{ ...p, ...row }] : [];
+  });
 
   useEffect(() => {
     const timeoutId = setTimeout(
@@ -182,14 +193,14 @@ function ProductsPanel({
       onMouseLeave={onMouseLeave}
     >
       <ul className={"w-primary flex"}>
-        {cachedProducts.map((product, index) => (
+        {visible.map((product, index) => (
           <li
             key={product.id}
             className={clsx(
               "relative flex-1 px-[12] pt-[35]",
               "after:absolute after:top-[35] after:end-0 after:w-[1] after:bg-[var(--color-border)]",
               {
-                "after:h-[110]": index < cachedProducts.length - 1,
+                "after:h-[110]": index < visible.length - 1,
               },
             )}
           >
@@ -207,16 +218,18 @@ function ProductsPanel({
               />
               <span className={"text-center leading-[20px]"}>{product.name}</span>
               <span className={"text-primary leading-[20px]"}>
-                {product.hasMultipleSkus
-                  ? t("shop.fromPrice", { price: price(product.price) })
-                  : price(product.price)}
+                {awaiting
+                  ? "…"
+                  : product.hasMultipleSkus
+                    ? t("shop.fromPrice", { price: price(product.price) })
+                    : price(product.price)}
               </span>
             </Link>
           </li>
         ))}
 
         {/* 不足6个时空元素占位 */}
-        {[...Array(6 - cachedProducts.length)].map((_, index) => (
+        {[...Array(6 - visible.length)].map((_, index) => (
           <li key={index} className={"flex-1 px-[12]"} />
         ))}
       </ul>

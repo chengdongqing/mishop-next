@@ -71,19 +71,23 @@
 .pod-native .ant-image-preview * {
   position: unset;
 }
-[data-mishop-customization] .ant-form-item-control-input {
+:is(.pod-native, [data-mishop-customization]) .ant-form-item-control-input {
   min-height: unset;
 }
-[data-mishop-customization] .ant-input-number-handler-wrap {
+:is(.pod-native, [data-mishop-customization]) .ant-input-number-handler-wrap {
   z-index: 1;
 }
-[data-mishop-customization] .ant-select-selection-placeholder {
+:is(.pod-native, [data-mishop-customization]) .ant-select-selection-placeholder {
   font-weight: normal;
 }
-[data-mishop-customization] .ant-input-number-suffix {
+:is(.pod-native, [data-mishop-customization]) .ant-input-number-suffix {
   padding-right: 10px;
 }
-[data-mishop-customization] .ant-select-tree-list-holder > div > div > .ant-select-tree-treenode {
+:is(.pod-native, [data-mishop-customization])
+  .ant-select-tree-list-holder
+  > div
+  > div
+  > .ant-select-tree-treenode {
   margin-bottom: 0;
   padding-bottom: 4px;
 }

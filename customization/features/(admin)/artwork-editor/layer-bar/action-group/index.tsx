@@ -34,7 +34,7 @@ import {
   ParagraphIcon,
   SearchIcon,
   TextIcon,
-} from "../icons";
+} from "@/components/icons/customization/layers";
 import styles from "./styles.module.css";
 
 export default function ActionGroup() {

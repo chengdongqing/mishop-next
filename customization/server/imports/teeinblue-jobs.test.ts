@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import type { State } from "../seed";
 import { startTeeinblueJob, getTeeinblueJob, startTeeinblueRepair } from "./teeinblue-jobs";
+import { importArtworks } from "./teeinblue-artworks";
 const h = vi.hoisted(() => {
   const state: State = {
     nextId: 2,
@@ -138,4 +139,73 @@ it("native URL job creates only reusable artwork draft; idempotent reimport and 
   expect(h.state.records.custom_activity ?? []).toHaveLength(0);
   expect(h.state.records.product ?? []).toHaveLength(0);
   expect(h.assetCalls[1]).toMatchObject({ campaign_products: [], campaign_artworks: [] });
+});
+
+// Imported form rank follows explicit source global positions, then template
+// positions. Neither painter order nor the historical stable layer IDs move.
+it("imports authoritative form positions in ascending order independently of painter order", () => {
+  const state: State = {
+    nextId: 2,
+    records: { custom_category: [{ id: 1, name: "Synthetic category", pid: 0 }] },
+  };
+  const config = structuredClone(h.config);
+  const template = config.artworks[0].data[0];
+  const text = template.layers[0];
+  template.layers = [
+    { ...text, id: "first", name: "First" },
+    { ...text, id: "second", name: "Second" },
+    { ...text, id: "third", name: "Third" },
+  ];
+  template.positions = ["second", "first", "third"];
+  importArtworks(
+    state,
+    { ...config, field_positions: ["third", "missing", "first", "third"] },
+    1,
+    [],
+  );
+  const layers: { title: string; id: number; index_preview: number; index_layer: number }[] =
+    state.records.custom_template[0].templates[0].layers;
+  expect([...layers].sort((a, b) => a.index_preview - b.index_preview).map((l) => l.title)).toEqual(
+    ["Third", "First", "Second"],
+  );
+  expect([...layers].sort((a, b) => a.index_layer - b.index_layer).map((l) => l.title)).toEqual([
+    "First",
+    "Second",
+    "Third",
+  ]);
+  expect(layers.map((l) => [l.title, l.id])).toEqual([
+    ["Second", 1],
+    ["First", 2],
+    ["Third", 3],
+  ]);
+});
+
+it("imports verified primary raster dimensions and never invents unknown option sizes", () => {
+  const key = "a".repeat(64),
+    url = "https://example.com/actual.png",
+    thumb = "https://example.com/thumbnail.png";
+  const state: State = {
+    nextId: 3,
+    records: {
+      custom_category: [{ id: 1, name: "Fixture", pid: 0 }],
+      media: [{ id: 2, key, mime: "image/png", width: 300, height: 400 }],
+    },
+  };
+  const config = structuredClone(h.config) as any;
+  config.clipart_categories = [
+    {
+      id: "pixel-options",
+      name: "Pixel options",
+      type: "clipart",
+      options: [
+        { id: "known", name: "Known", url, thumbnail: thumb },
+        { id: "unknown", name: "Unknown", url: "https://example.com/unknown.png" },
+      ],
+    },
+  ];
+  importArtworks(state, config, 1, [], new Map([[url, "/api/customization/media/" + key]]));
+  const options = state.records.custom_resource_relation;
+  expect(options.find((o) => o.name === "Known")).toMatchObject({ width: "300", height: "400" });
+  expect(options.find((o) => o.name === "Unknown")).not.toHaveProperty("width");
+  expect(options.find((o) => o.name === "Unknown")).not.toHaveProperty("height");
 });

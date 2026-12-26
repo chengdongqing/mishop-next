@@ -4,7 +4,7 @@ import { EditorButton, EditorPopover } from "@pod/components";
 import { recomputeTextLayout } from "@pod/hooks/useTextChange";
 import { formatNumber } from "@pod/utils/format";
 import { Form, InputNumber, Space, Switch } from "antd";
-import { AutoScaleIcon } from "./icons";
+import { AutoScaleIcon } from "@/components/icons/customization/editor-toolbar";
 import { TextEnabledCaret } from "./text-controls";
 
 export const AutoScaleControl = function AutoScaleControl() {

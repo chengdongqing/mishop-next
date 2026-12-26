@@ -14,14 +14,14 @@ import { ShoppingCartIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { motion } from "motion/react";
 import ProductImage from "@/components/ui/product-image";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { useId, useState, useTransition } from "react";
 
 export default function MiniCart() {
   const t = useShopT();
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const { totalCount: count } = useCart();
+  const { totalCount: count, isLoading } = useCart();
 
   return (
     <li
@@ -55,7 +55,7 @@ export default function MiniCart() {
           ) : (
             <ShoppingCartIcon className={"me-1 h-5 w-5"} />
           )}
-          {t("shop.cartCount", { n: count })}
+          {isLoading ? t("shopHome.cart") : t("shop.cartCount", { n: count })}
         </div>
       </Link>
 

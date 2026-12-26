@@ -1,3 +1,7 @@
+import DynamicRootDocument, {
+  rootMetadata,
+  rootViewport,
+} from "@/components/layout/dynamic-root-document";
 import { getLocale } from "next-intl/server";
 import { parseLocale, localeDirection } from "@/i18n/locales";
 import { createShopT } from "@/i18n/shop/messages";
@@ -12,7 +16,7 @@ import Footer from "./footer";
 import Header from "./header";
 import BehaviorTracker from "./behavior-tracker";
 
-export default async function ShopLayout({ children }: PropsWithChildren) {
+async function ShopLayout({ children }: PropsWithChildren) {
   await connection();
   const locale = parseLocale(await getLocale()),
     t = createShopT(locale);
@@ -35,5 +39,15 @@ export default async function ShopLayout({ children }: PropsWithChildren) {
         </div>
       </CartProvider>
     </UserInfoProvider>
+  );
+}
+
+export const metadata = rootMetadata;
+export const viewport = rootViewport;
+export default function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <DynamicRootDocument>
+      <ShopLayout>{children}</ShopLayout>
+    </DynamicRootDocument>
   );
 }

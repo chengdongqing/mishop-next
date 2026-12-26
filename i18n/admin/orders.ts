@@ -288,18 +288,17 @@ export const orderMessages = {
     "Customization record unavailable. Check the order snapshot.",
     "سجل التخصيص غير متاح. تحقق من بيانات الطلب المحفوظة.",
   ],
-  "order.customTitle": ["个性化定制", "個人化客製", "Personalization", "تخصيص"],
-  "order.customDefault": [
-    "使用设计默认内容",
-    "使用設計預設內容",
-    "Using default design content",
-    "استخدام محتوى التصميم الافتراضي",
+  "order.localCustomizationTest": [
+    "本地模拟定制 · 禁止真实履约及印刷",
+    "本機模擬客製 · 禁止真實履約及印刷",
+    "Local customization simulation · No real fulfillment or printing",
+    "محاكاة محلية للتخصيص · لا تنفيذ حقيقي للطلب أو طباعة",
   ],
-  "order.customInfo": [
-    "POD 活动 #{campaignId} · 商品 #{productId} · 版本 {revision}",
-    "POD 活動 #{campaignId} · 商品 #{productId} · 版本 {revision}",
-    "POD campaign #{campaignId} · Product #{productId} · Revision {revision}",
-    "حملة POD رقم {campaignId} · المنتج {productId} · الإصدار {revision}",
+  "order.customFeeUnavailable": [
+    "定制费用快照不可用",
+    "客製費用快照不可用",
+    "Customization fee snapshot unavailable",
+    "بيانات رسوم التخصيص المحفوظة غير متاحة",
   ],
   "order.action.approve": ["审核通过", "審核通過", "Approve", "موافقة"],
   "order.action.reject": ["驳回申请", "駁回申請", "Reject request", "رفض الطلب"],
@@ -615,5 +614,11 @@ export const orderMessages = {
     "模擬付款（未真實扣款）",
     "Simulated payment (no real charge)",
     "دفع تجريبي (لم يخصم مبلغ حقيقي)",
+  ],
+  "order.buyerOriginal": [
+    "下载买家原图 {index}",
+    "下載買家原圖 {index}",
+    "Download buyer original {index}",
+    "تنزيل الصورة الأصلية للمشتري {index}",
   ],
 } as const satisfies Record<string, AdminPhrase>;

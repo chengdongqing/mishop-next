@@ -57,9 +57,6 @@
 }
 
 .ActiveTemplate {
-  height: 37px;
-  background-color: var(--editor-subtle);
-
   .name {
     font-size: 13px;
     margin-inline-end: 18px;

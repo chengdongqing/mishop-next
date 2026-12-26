@@ -1,6 +1,8 @@
 import { BoundingRect, Position } from "@pod/types/common";
 import { setMouseEventListener } from "@pod/utils/document";
-import { useLatest } from "ahooks";
+import type { IPerspectiveTransform } from "@pod/types/campaign";
+import { normalizeMask, updateMaskGeometry } from "./mask-geometry";
+import { createLayerPointerMapper } from "../layer-pointer-geometry";
 import React from "react";
 import styles from "./MaskControl.module.css";
 
@@ -9,6 +11,7 @@ interface MaskControlProps {
   zoom: number;
   // 3d矩阵参数
   matrix3d?: string | null;
+  perspective?: IPerspectiveTransform;
   // 遮罩位置和大小
   position: Position;
   // 容器位置和大小
@@ -30,117 +33,51 @@ interface MaskControlProps {
 export function MaskControl({
   zoom,
   matrix3d,
+  perspective,
   position,
   containerRect,
   onMouseDown,
   onMouseUp,
   onChange,
 }: MaskControlProps) {
-  const positionRef = useLatest(position);
+  const mask = normalizeMask(position, containerRect);
 
-  /**
-   * 处理拖动事件
-   */
-  function handleDrag(e: React.MouseEvent<HTMLDivElement>) {
-    // 如果是按下的右键则不处理
-    if (e.button !== 0) {
-      return;
-    }
+  function handleGesture(e: React.MouseEvent<HTMLElement>, direction?: string) {
+    if (e.button !== 0) return;
+    e.preventDefault();
     e.stopPropagation();
+    const wrapper = e.currentTarget.closest<HTMLElement>("[data-editor-mask-control]");
+    const parent = wrapper?.parentElement;
+    if (!parent || !Number.isFinite(zoom) || zoom <= 0) return;
+    const container = parent.getBoundingClientRect();
+    const toLocal = createLayerPointerMapper(
+      containerRect,
+      zoom,
+      { x: container.left, y: container.top },
+      perspective,
+    );
+    const initial = { ...mask };
+    const start = toLocal({ x: e.clientX, y: e.clientY });
     onMouseDown?.();
-
-    let startX = e.clientX;
-    let startY = e.clientY;
-
-    function handleMouseMove(e: MouseEvent) {
-      const offsetX = (e.clientX - startX) / zoom;
-      const offsetY = (e.clientY - startY) / zoom;
-      const newPosition = Object.assign({}, positionRef.current);
-
-      const maskedLeft =
-        (newPosition.left || 0) + containerRect.left + (offsetX - containerRect.left);
-      const maskedTop = (newPosition.top || 0) + containerRect.top + (offsetY - containerRect.top);
-
-      if (
-        maskedLeft >= 0 &&
-        maskedLeft <= containerRect.width - (newPosition.width ?? containerRect.width)
-      ) {
-        newPosition.left = maskedLeft;
-      }
-      if (
-        maskedTop >= 0 &&
-        maskedTop <= containerRect.height - (newPosition.height || containerRect.height)
-      ) {
-        newPosition.top = maskedTop;
-      }
-
-      onChange(newPosition);
-
-      startX = e.clientX;
-      startY = e.clientY;
-    }
-
-    setMouseEventListener(handleMouseMove, onMouseUp);
-  }
-
-  /**
-   * 处理缩放事件
-   */
-  function handleResize(e: React.MouseEvent<HTMLSpanElement>, direction: string) {
-    // 如果是按下的右键则不处理
-    if (e.button !== 0) {
-      return;
-    }
-    e.stopPropagation();
-    onMouseDown?.();
-
-    let startX = e.clientX;
-    let startY = e.clientY;
-
-    function handleMouseMove(e: MouseEvent) {
-      const offsetX = (e.clientX - startX) / zoom;
-      const offsetY = (e.clientY - startY) / zoom;
-      const newPosition = Object.assign({}, positionRef.current);
-
-      if (direction.includes("r")) {
-        newPosition.width = (newPosition.width ?? containerRect.width) + offsetX;
-      }
-      if (direction.includes("l")) {
-        newPosition.width = (newPosition.width ?? containerRect.width) - offsetX;
-        newPosition.left = (newPosition.left ?? 0) + offsetX;
-      }
-      if (direction.includes("b")) {
-        newPosition.height = (newPosition.height ?? containerRect.height) + offsetY;
-      }
-      if (direction.includes("t")) {
-        newPosition.height = (newPosition.height ?? containerRect.height) - offsetY;
-        newPosition.top = (newPosition.top ?? 0) + offsetY;
-      }
-
-      if (
-        newPosition.width &&
-        newPosition.width >= 20 &&
-        newPosition.height &&
-        newPosition.height >= 20 &&
-        newPosition.width + (newPosition.left || 0) <= containerRect.width &&
-        newPosition.height + (newPosition.top || 0) <= containerRect.height &&
-        newPosition.left !== undefined &&
-        newPosition.left >= 0 &&
-        newPosition.top !== undefined &&
-        newPosition.top >= 0
-      ) {
-        onChange(newPosition);
-      }
-
-      startX = e.clientX;
-      startY = e.clientY;
-    }
-
-    setMouseEventListener(handleMouseMove, onMouseUp);
+    setMouseEventListener((event) => {
+      const point = toLocal({ x: event.clientX, y: event.clientY });
+      onChange(
+        updateMaskGeometry(
+          initial,
+          containerRect,
+          {
+            x: point.x - start.x,
+            y: point.y - start.y,
+          },
+          direction,
+        ),
+      );
+    }, onMouseUp);
   }
 
   return (
     <div
+      data-editor-mask-control=""
       className={styles.mask_control_wrapper}
       style={{
         top: containerRect.top * zoom,
@@ -153,20 +90,21 @@ export function MaskControl({
       <div
         className={styles.mask_control}
         style={{
-          top: (position?.top ?? 0) * zoom,
-          left: (position?.left ?? 0) * zoom,
-          width: (position?.width ?? containerRect.width) * zoom,
-          height: (position?.height ?? containerRect.height) * zoom,
+          top: mask.top * zoom,
+          left: mask.left * zoom,
+          width: mask.width * zoom,
+          height: mask.height * zoom,
         }}
-        onMouseDown={handleDrag}
+        onMouseDown={(e) => handleGesture(e)}
       >
         <div className={styles.points}>
           {["tr", "br", "bl", "tl"].map((direction) => (
             <span
               key={direction}
+              data-editor-mask-resize={direction}
               className={styles.point_item}
               onMouseDown={(e) => {
-                handleResize(e, direction);
+                handleGesture(e, direction);
               }}
             />
           ))}

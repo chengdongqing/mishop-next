@@ -2,7 +2,7 @@ import { useEditorT } from "@/i18n/admin/editor-client";
 import { LayerType } from "@pod/enums/layer";
 import { CloseOutlined, CopyOutlined, EditOutlined } from "@ant-design/icons";
 import { memo } from "react";
-import { ReplaceIcon } from "../../../icons";
+import { ReplaceIcon } from "@/components/icons/customization/layers";
 import styles from "../../styles.module.css";
 
 export const ActionGroup = memo(function ActionGroup({

@@ -17,6 +17,38 @@ function json(x: unknown) {
 function missing(e: unknown) {
   return e instanceof Error && "code" in e && e.code === "ER_NO_SUCH_TABLE";
 }
+/** Publication-only SKU evidence. This metadata cannot be submitted through
+ * the draft schema and is generated from the host's locked SKU rows. */
+export type PublishedSkuRevision = { skuId: number; attributeRevision: number };
+export function parsePublishedPresentation(raw: unknown) {
+  const value = record(json(raw));
+  const { publishedSkuRevisions, ...presentation } = value;
+  let skuScope: PublishedSkuRevision[] | undefined;
+  if (publishedSkuRevisions !== undefined) {
+    if (!Array.isArray(publishedSkuRevisions) || publishedSkuRevisions.length > 250)
+      throw Error("Invalid published SKU scope");
+    const seen = new Set<number>();
+    skuScope = publishedSkuRevisions.map((item) => {
+      const row = record(item),
+        skuId = row.skuId,
+        attributeRevision = row.attributeRevision;
+      if (
+        Object.keys(row).sort().join(",") !== "attributeRevision,skuId" ||
+        typeof skuId !== "number" ||
+        !Number.isSafeInteger(skuId) ||
+        skuId <= 0 ||
+        seen.has(skuId) ||
+        typeof attributeRevision !== "number" ||
+        !Number.isSafeInteger(attributeRevision) ||
+        attributeRevision <= 0
+      )
+        throw Error("Invalid published SKU scope");
+      seen.add(skuId);
+      return { skuId, attributeRevision };
+    });
+  }
+  return { presentation: nativePresentationSchema.parse(presentation), skuScope };
+}
 export async function loadPresentation(db: Queryer, productId: number, lock = false) {
   try {
     const [rows] = await db.execute<RowDataPacket[]>(
@@ -32,7 +64,9 @@ export async function loadPresentation(db: Queryer, productId: number, lock = fa
         rows[0]?.published_revision == null ? null : Number(rows[0].published_revision),
       draft: rows[0] ? nativePresentationSchema.parse(json(rows[0].draft)) : emptyPresentation(),
       published:
-        rows[0]?.published != null ? nativePresentationSchema.parse(json(rows[0].published)) : null,
+        rows[0]?.published != null
+          ? parsePublishedPresentation(rows[0].published).presentation
+          : null,
     };
   } catch (e) {
     if (!missing(e)) throw e;
@@ -83,7 +117,7 @@ export async function loadPresentationOptions(
   lock = false,
 ) {
   const [skuRows] = await db.execute<RowDataPacket[]>(
-    "SELECT id,name,price,picture_url,stocks FROM product_skus WHERE product_id=? ORDER BY id" +
+    "SELECT id,name,price,picture_url,stocks,attributes,gallery,attribute_revision FROM product_skus WHERE product_id=? ORDER BY id" +
       (lock ? " FOR SHARE" : ""),
     [productId],
   );
@@ -93,20 +127,54 @@ export async function loadPresentationOptions(
     price: r.price == null ? undefined : String(r.price),
     imageUrl: typeof r.picture_url === "string" ? r.picture_url : undefined,
     stock: r.stocks == null ? undefined : Number(r.stocks),
+    attributeRevision: Number(r.attribute_revision),
+    galleryUrls: (() => {
+      try {
+        const value: unknown = json(r.gallery);
+        return Array.isArray(value)
+          ? value.filter((url): url is string => typeof url === "string" && Boolean(url))
+          : [];
+      } catch {
+        return [];
+      }
+    })(),
+    attributes: (() => {
+      try {
+        const raw: unknown = json(r.attributes);
+        return Array.isArray(raw)
+          ? raw.flatMap((v: unknown) => {
+              const obj = record(v);
+              return typeof obj.name === "string" && typeof obj.value === "string"
+                ? [{ name: obj.name, value: obj.value }]
+                : [];
+            })
+          : [];
+      } catch {
+        return [];
+      }
+    })(),
   }));
-  let artworks: PresentationArtwork[] = [];
-  if (artworkIds.length) {
-    const [rows] = await db.execute<RowDataPacket[]>(
-      "SELECT id,payload FROM customization_records WHERE collection='custom_template' AND id IN (" +
-        artworkIds.map(() => "?").join(",") +
-        ")" +
-        (lock ? " FOR SHARE" : ""),
-      artworkIds,
-    );
-    artworks = rows.map((r) => describeArtwork(Number(r.id), r.payload));
-  }
-  return { artworks, skus };
+  return { artworks: await loadPresentationArtworks(db, artworkIds, lock), skus };
 }
+
+/** Authoritative designs, independent of whether this product's draft linkage is saved. */
+export async function loadPresentationArtworks(
+  db: Queryer,
+  artworkIds: number[],
+  lock = false,
+): Promise<PresentationArtwork[]> {
+  if (!artworkIds.length) return [];
+  const [rows] = await db.execute<RowDataPacket[]>(
+    "SELECT id,payload FROM customization_records WHERE collection='custom_template' AND id IN (" +
+      artworkIds.map(() => "?").join(",") +
+      ")" +
+      (lock ? " FOR SHARE" : ""),
+    artworkIds,
+  );
+  const byId = new Map(rows.map((r) => [Number(r.id), describeArtwork(Number(r.id), r.payload)]));
+  return artworkIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+}
+
 export async function storePresentation(
   db: PoolConnection,
   productId: number,
@@ -123,11 +191,26 @@ export async function publishPresentation(
   publish: boolean,
   revision: number,
   assets: NativeMockupAsset[] = [],
+  frozen?: { presentation: NativeProductPresentation; skuScope: PublishedSkuRevision[] },
 ) {
-  await db.execute(
-    "UPDATE product_customization_presentation SET published=" +
-      (publish ? "draft" : "NULL") +
-      ",published_revision=?,published_mockup_assets=? WHERE product_id=?",
-    [publish ? revision : null, publish ? JSON.stringify(assets) : null, productId],
-  );
+  if (publish) {
+    if (!frozen) throw Error("Missing locked publication scope");
+    const published = { ...frozen.presentation, publishedSkuRevisions: frozen.skuScope };
+    parsePublishedPresentation(published);
+    await db.execute(
+      "INSERT INTO product_customization_presentation(product_id,draft,published,published_revision,published_mockup_assets) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE published=VALUES(published),published_revision=VALUES(published_revision),published_mockup_assets=VALUES(published_mockup_assets)",
+      [
+        productId,
+        JSON.stringify(frozen.presentation),
+        JSON.stringify(published),
+        revision,
+        JSON.stringify(assets),
+      ],
+    );
+  } else {
+    await db.execute(
+      "UPDATE product_customization_presentation SET published=NULL,published_revision=NULL,published_mockup_assets=NULL WHERE product_id=?",
+      [productId],
+    );
+  }
 }

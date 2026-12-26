@@ -51,7 +51,8 @@ export default function Editor({ model }: { model: Model }) {
   const t = useAdminT();
   const { snapshot: item, canEdit, canPublish, categories, labels } = model;
   const importing = "source" in model;
-  const editable = canEdit && !item.enabled;
+  const editable = canEdit;
+  const structureEditable = editable && !item.enabled;
   const saveBar = useRef<HTMLDivElement>(null);
   const saveSpace = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -166,7 +167,7 @@ export default function Editor({ model }: { model: Model }) {
           return;
         }
         setDirty(false);
-        toast.success(t("catalog.savedUnpublished"));
+        toast.success(t(item.enabled ? "catalog.savedPublished" : "catalog.savedUnpublished"));
         setSaved(true);
       } catch {
         setError(t("catalog.saveUnconfirmed"));
@@ -175,39 +176,41 @@ export default function Editor({ model }: { model: Model }) {
   }
   return (
     <form className={styles.editor} onSubmit={submit} onChange={changed}>
-      <div className="mb-7 flex items-center justify-between gap-6">
-        <div>
+      <header className={styles.editorHeader}>
+        <div className={styles.editorHeaderRow}>
           <h1 className="text-2xl font-semibold">{t("catalog.productDetails")}</h1>
-          <p className="mt-2 text-neutral-600">
-            {importing
-              ? t("catalog.importReview")
-              : item.enabled
-                ? t("catalog.publishedNote")
-                : t("catalog.unpublishedNote")}
-            {!canEdit && t("catalog.readonly")}
-          </p>
+          <div className={styles.editorHeaderActions} data-product-header-actions>
+            {item.enabled && (
+              <Link
+                href={`/products/${item.id}/buy`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                {t("catalog.viewStore")}
+              </Link>
+            )}
+            {canPublish && (item.enabled || !dirty) && (
+              <PublicationButton
+                id={model.snapshot.id}
+                name={item.name}
+                enabled={item.enabled}
+                version={model.version}
+                disabled={dirty || pending}
+                disabledReason={dirty ? t("catalog.saveBeforeUnpublish") : undefined}
+              />
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-5">
-          {item.enabled && (
-            <Link
-              href={`/products/${item.id}/buy`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline"
-            >
-              {t("catalog.viewStore")}
-            </Link>
-          )}
-          {canPublish && !dirty && (
-            <PublicationButton
-              id={model.snapshot.id}
-              name={item.name}
-              enabled={item.enabled}
-              version={model.version}
-            />
-          )}
-        </div>
-      </div>
+        <p className={styles.editorHeaderNote} data-product-header-note>
+          {importing
+            ? t("catalog.importReview")
+            : item.enabled
+              ? t("catalog.publishedNote")
+              : t("catalog.unpublishedNote")}
+          {!canEdit && t("catalog.readonly")}
+        </p>
+      </header>
       <fieldset disabled={!editable || pending}>
         <section className="flex items-start gap-8">
           <ProductThumbnail src={photo} />
@@ -224,7 +227,7 @@ export default function Editor({ model }: { model: Model }) {
                 label={t("catalog.category")}
                 value={category}
                 required
-                disabled={!editable || pending}
+                disabled={!structureEditable || pending}
                 placeholder={t("catalog.chooseLocalCategory")}
                 onChange={(value) => {
                   setCategory(value ?? 0);
@@ -257,6 +260,7 @@ export default function Editor({ model }: { model: Model }) {
                 name="slug"
                 maxLength={100}
                 defaultValue={item.slug ?? ""}
+                readOnly={!structureEditable}
                 placeholder={t("catalog.slugExamplePhone")}
               />
             </label>
@@ -305,7 +309,7 @@ export default function Editor({ model }: { model: Model }) {
           <p className="my-3 text-neutral-600">
             {importing ? t("catalog.reviewVariants") : t("catalog.variantsNote")}
           </p>
-          {editable && (
+          {structureEditable && (
             <div className="mb-5 flex flex-wrap items-end gap-3">
               {axes.map((axis, i) => (
                 <label key={i}>
@@ -349,6 +353,7 @@ export default function Editor({ model }: { model: Model }) {
             <VariantRow
               key={r.key}
               importing={importing}
+              structureEditable={structureEditable}
               r={r}
               axes={axes}
               index={index}
@@ -360,7 +365,7 @@ export default function Editor({ model }: { model: Model }) {
             />
           ))}
           {!rows.length && <p className="my-5 text-amber-800">{t("catalog.noVariants")}</p>}
-          {editable && (
+          {structureEditable && (
             <AdminAntdProvider>
               <Button
                 size="large"

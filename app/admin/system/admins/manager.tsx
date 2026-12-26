@@ -5,7 +5,7 @@ import CreateAdminForm from "./create-admin";
 import { AdministratorFilters, AdministratorPagination } from "./controls";
 import type { AdministratorSearch } from "@/modules/admin/administrators";
 import { permissions, type Permissions } from "@/modules/admin/admin-permissions";
-type Admin = { id: number; name: string; phone: string } & Permissions & {
+type Admin = { id: number; name: string; email: string | null } & Permissions & {
     canManageAdministrators: boolean;
     enabled: boolean;
     roleNames: string[];
@@ -57,7 +57,7 @@ export default function AdministratorManager({
                   )}
                 </p>
                 <p className="text-xs text-neutral-500">
-                  {row.phone} · #{row.id} ·{" "}
+                  <span dir="ltr">{row.email ?? t("catalog.notLinked")}</span> · #{row.id} ·{" "}
                   {row.enabled ? t("system.enabled") : t("system.disabled")}
                 </p>
               </div>

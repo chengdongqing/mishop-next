@@ -6,7 +6,8 @@ import { IResourceCategory } from "@pod/types/resource";
 import { updateTreeData } from "@pod/utils/tree";
 import { PlusOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 import { useRequest, useUnmount } from "ahooks";
-import { Button, Flex, Space, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
+import ResourceWorkspace from "@pod/components/ResourceWorkspace";
 import { useMemo, useState } from "react";
 import BasicInformation from "./basic-information";
 import CategoryChildren from "./category-children";
@@ -190,7 +191,7 @@ export default function ClipartsPage() {
         </Space>
       }
     >
-      <Flex gap={"30px"} style={{ height: "calc(100vh - 220px)" }}>
+      <ResourceWorkspace>
         <CategoryTree
           categoryTree={categoryTree}
           onChange={refresh}
@@ -227,8 +228,8 @@ export default function ClipartsPage() {
             parentId={parentId}
           />
         ) : (
-          <div className={"flex h-[300px] flex-2 justify-center align-middle"}>
-            <Space>
+          <div data-resource-pane="empty">
+            <Space wrap>
               <Typography.Text type={"secondary"}>
                 {t("nativeLibrary.createCategoryHelp")}
               </Typography.Text>
@@ -244,7 +245,7 @@ export default function ClipartsPage() {
             </Space>
           </div>
         )}
-      </Flex>
+      </ResourceWorkspace>
     </Scaffold>
   );
 }
@@ -260,8 +261,10 @@ function CategoryEditor({
 }) {
   return (
     <>
-      <BasicInformation id={id} onChange={onChange} parentId={parentId} />
-      <div className="flex-1 overflow-hidden">
+      <div data-resource-pane="details">
+        <BasicInformation id={id} onChange={onChange} parentId={parentId} />
+      </div>
+      <div data-resource-pane="assets">
         <CategoryChildren categoryId={id} />
       </div>
     </>

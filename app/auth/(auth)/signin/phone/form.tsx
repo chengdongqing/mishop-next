@@ -12,7 +12,7 @@ import toast from "@/components/ui/toast";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { signInByCode } from "@/services/auth";
 import { sendEmailVerificationCode } from "@/services/verification-code";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import Agreement from "../../agreement";
 
@@ -22,18 +22,17 @@ export default function SignInForm() {
   const [{ errors, success, message }, formAction, isPending] = useActionState(signInByCode, {});
   const email = useRef("");
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (success) {
       toast.success(t("auth.success"));
 
-      const callback = searchParams.get("callback");
+      const callback = new URLSearchParams(location.search).get("callback");
       router.replace(loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
-  }, [searchParams, message, router, success, t]);
+  }, [message, router, success, t]);
 
   return (
     <form

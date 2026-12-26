@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { listDesignOptions, readCustomizationDraft } from "@/modules/customization/product-binding";
 import ProductBindingEditor from "./editor";
 import { CustomizationSchemaNotice } from "../table";
+import { nativeCheckoutUiMode } from "@/modules/customization/checkout-ui-readiness";
 import { getAdminT } from "@/i18n/admin/server";
 export async function generateMetadata() {
   const t = await getAdminT();
@@ -25,5 +26,12 @@ export default async function CustomizeProductPage({
     if (isCustomizationSchemaMissing(error)) return <CustomizationSchemaNotice />;
     throw error;
   }
-  return <ProductBindingEditor model={model} initialOptions={options} />;
+  return (
+    <ProductBindingEditor
+      key={model.product.id}
+      model={model}
+      initialOptions={options}
+      checkoutTesting={Boolean(await nativeCheckoutUiMode())}
+    />
+  );
 }

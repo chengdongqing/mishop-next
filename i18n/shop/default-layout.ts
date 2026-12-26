@@ -138,5 +138,5 @@ export function localizeDefaultLayoutName(
 ) {
   const entry = defaults[kind].find((row) => row[0] === id && row[1][0] === name);
   if (!entry) return name;
-  return entry[1][{ "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3, ug: 0 }[parseLocale(locale)]];
+  return entry[1][{ "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3 }[parseLocale(locale)]];
 }

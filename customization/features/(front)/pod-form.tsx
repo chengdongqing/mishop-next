@@ -22,12 +22,16 @@ import { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { Button, Empty, Form, FormInstance } from "antd";
 import classNames from "classnames";
 import { Property } from "csstype";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import FormGroup from "./form-group";
 import PreviewButton from "./preview-button";
-import AdminDraftSimulationBridge from "@pod/features/native-product-preview/AdminDraftSimulationBridge";
+import NativePersonalizationSkeleton from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
+import { AdminCampaignPreviewContext } from "@pod/features/native-product-preview/AdminCampaignPreviewContext";
 import NativeArtworkRasterBridge from "@pod/features/native-product-preview/NativeArtworkRasterBridge";
+import { restoreCompatiblePreviewFields } from "@pod/features/native-product-preview/restore-preview-fields";
+import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 import { RuntimeHandoffButton } from "@pod/features/portable-runtime/RuntimeHandoffButton";
+import { focusFirstInvalidFormField } from "@pod/features/portable-runtime/focus-invalid-field";
 import styles from "./styles.module.css";
 
 export default function PodForm() {
@@ -50,14 +54,17 @@ export default function PodForm() {
     openByDrawer,
     artwork,
   } = useFrontContext();
+  const adminCampaign = useContext(AdminCampaignPreviewContext);
+  const inlinePurchase = useContext(InlineNativePurchaseContext);
   const isMobile = useIsMobile();
   const emitter = useEventEmitter<LayerEmitValues>();
 
   return (
     <div
-      className={classNames(styles.wrapper)}
+      className={classNames(styles.wrapper, adminCampaign && styles.adminCampaignWrapper)}
       style={{
-        maxWidth: !window.phpData && !isMobile ? "500px" : undefined,
+        maxWidth:
+          !inlinePurchase && !adminCampaign && !window.phpData && !isMobile ? "500px" : undefined,
       }}
     >
       <Form
@@ -67,9 +74,11 @@ export default function PodForm() {
         style={{ direction }}
         initialValues={{}}
         className={classNames(styles.CustomizationForm, {
-          [styles.without_drawer]: !openByDrawer,
+          [styles.without_drawer]: !openByDrawer && !inlinePurchase,
+          [styles.inlinePurchaseForm]: !!inlinePurchase,
+          [styles.adminCampaignForm]: adminCampaign,
         })}
-        onFinishFailed={handleFormFailed}
+        onFinishFailed={(errorInfo) => handleFormFailed(errorInfo, form)}
       >
         {filteredArtworks.map((artwork) => (
           <ArtworkFormItems
@@ -114,7 +123,6 @@ export default function PodForm() {
         {previewOnly && (
           <>
             <NativeArtworkRasterBridge />
-            <AdminDraftSimulationBridge />
             <RuntimeHandoffButton />
           </>
         )}
@@ -123,7 +131,7 @@ export default function PodForm() {
         {!openByDrawer && !previewOnly && (
           <OrderButton
             form={form}
-            handleFormFailed={handleFormFailed}
+            handleFormFailed={(errorInfo) => handleFormFailed(errorInfo, form)}
             createPreviewJson={createPreviewJson}
           />
         )}
@@ -158,6 +166,8 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
     openByDrawer,
   } = useFrontContext();
 
+  const adminCampaign = useContext(AdminCampaignPreviewContext);
+  const inlinePurchase = useContext(InlineNativePurchaseContext);
   const templates = useMemo(() => artwork?.templates || [], [artwork?.templates]);
 
   const [templateId, setTemplateId] = useState<number | null>(null);
@@ -185,8 +195,37 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
     return currentTemplate?.layers || [];
   }, [currentTemplate]);
 
-  const [{ formGroups }] = useFormItems(artwork, layers, false, direction, emitter, true);
+  const [{ formGroups, ready }] = useFormItems(artwork, layers, false, direction, emitter, true);
   const session = usePreviewSession(layers, formGroups);
+  const previousPreview = useRef<
+    { templateId: number | null; session: PreviewSession } | undefined
+  >(undefined);
+  useEffect(() => {
+    if (!adminCampaign || !formGroups.length) return;
+    const previous = previousPreview.current;
+    previousPreview.current = { templateId, session };
+    if (!previous || previous.templateId !== templateId || previous.session === session) return;
+    let current = true;
+    void restoreCompatiblePreviewFields(
+      previous.session.groups,
+      session.groups,
+      () => current,
+    ).then((changed) => {
+      if (!current) return;
+      session.publish();
+      for (const group of session.groups) {
+        if (!changed.has(group.key)) continue;
+        const off = group.children.some((item) => item.type === "switch" && item.value === false);
+        const value = group.children.find(
+          (item) => !item.key.endsWith("switch") && !item.key.endsWith("group"),
+        )?.value;
+        props.form.setFieldValue(group.key, off ? false : value);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [adminCampaign, formGroups, session, templateId, props.form]);
 
   layersRef!.current[artwork.id] = layers;
   templatesRef!.current[artwork.id] = currentTemplate;
@@ -230,8 +269,9 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
   return (
     <>
       <div
+        aria-hidden={!!inlinePurchase || adminCampaign || undefined}
         className={
-          (isDebugMode || previewOnly) && !openByDrawer
+          !inlinePurchase && !adminCampaign && (isDebugMode || previewOnly) && !openByDrawer
             ? styles.artworkWrapper_visible
             : styles.artworkWrapper_hidden
         }
@@ -241,6 +281,7 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
 
       <FormContext
         artwork={artwork}
+        templateId={currentTemplate?.tid}
         layers={layers}
         formGroups={formGroups}
         direction={direction}
@@ -257,13 +298,17 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
             onChange={handleTemplateChange}
           />
         )}
-        <BuyerFields
-          session={session}
-          form={props.form}
-          emitter={emitter}
-          onChange={restoreImage}
-          openByDrawer={openByDrawer}
-        />
+        {templates.length > 0 && (!currentTemplate || !ready) ? (
+          <NativePersonalizationSkeleton label={props.langData?.translate.customization} />
+        ) : (
+          <BuyerFields
+            session={session}
+            form={props.form}
+            emitter={emitter}
+            onChange={restoreImage}
+            openByDrawer={openByDrawer}
+          />
+        )}
         <BuyerFees session={session} artworkId={artwork.id} currentTemplate={currentTemplate} />
       </FormContext>
     </>
@@ -368,20 +413,6 @@ function OrderButton({
   );
 }
 
-export function handleFormFailed(errorInfo: unknown) {
-  if (
-    !errorInfo ||
-    typeof errorInfo !== "object" ||
-    !("errorFields" in errorInfo) ||
-    !Array.isArray(errorInfo.errorFields)
-  )
-    return;
-  const fieldKey = errorInfo.errorFields[0]?.name?.[0];
-  if (fieldKey) {
-    const el = document.getElementById(`form-item_${fieldKey}`);
-    el?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }
+export function handleFormFailed(errorInfo: unknown, form?: FormInstance) {
+  focusFirstInvalidFormField(errorInfo, form);
 }

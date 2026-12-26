@@ -31,7 +31,7 @@ export default function CategoryChildren({ categoryId }: { categoryId: number | 
       title={t("nativeLibrary.fonts")}
       options={options}
       loading={loading}
-      listHeight={"calc(100vh - 340px)"}
+
       extra={<CreateForm categoryId={categoryId} options={options} onChange={refresh} />}
       renderItem={(item, index) => (
         <FontOptionItem
@@ -127,7 +127,7 @@ function FontOptionItem({
           ],
         }}
       >
-        <button className="!absolute right-0 bottom-0 cursor-pointer p-2">
+        <button className="!absolute end-0 bottom-0 cursor-pointer p-2">
           <MoreOutlined />
         </button>
       </Dropdown>

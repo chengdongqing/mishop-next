@@ -2,23 +2,34 @@
 
 import { useState, useTransition } from "react";
 import { useLocale } from "next-intl";
-import { languageOptions, parseLocale } from "@/i18n/locales";
+import {
+  detectBrowserLocale,
+  languageOptions,
+  parseLocale,
+  type LocalePreference,
+} from "@/i18n/locales";
+import { useLocalePreference } from "@/contexts/locale-preference-context";
 import { useShopT } from "@/i18n/shop/client";
 import { useAdminT } from "@/i18n/admin/client";
 import { setUserLocale } from "@/services/locale";
 import { CheckIcon, LanguageIcon } from "@heroicons/react/24/outline";
+import { localePath } from "@/modules/storefront/locale-path";
 import HeaderSettingsPopover from "./header-settings-popover";
 
 /** A single header pattern shared by storefront and admin. Native language
  * names and canonical locale-cookie/server action remain unchanged. */
 export default function ShopLanguageDialog({ admin = false }: { admin?: boolean }) {
   const locale = parseLocale(useLocale());
+  const preference = useLocalePreference();
   const shopT = useShopT();
   const adminT = useAdminT();
   const label = admin ? adminT("header.language") : shopT("shop.language");
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
-  const options = languageOptions.filter((option) => option.key !== "ug" || locale === "ug");
+  const options: { key: LocalePreference; label: string }[] = [
+    { key: "system", label: adminT("header.systemLanguage") },
+    ...languageOptions,
+  ];
   return (
     <HeaderSettingsPopover
       admin={admin}
@@ -37,17 +48,32 @@ export default function ShopLanguageDialog({ admin = false }: { admin?: boolean 
                 <button
                   type="button"
                   data-locale-option
-                  aria-pressed={locale === option.key}
+                  aria-pressed={preference === option.key}
                   disabled={pending}
                   className="header-language-option"
                   onClick={() => {
-                    if (option.key === locale) {
+                    const current = localePath(location.pathname);
+                    const target =
+                      option.key === "system"
+                        ? detectBrowserLocale(navigator.languages.join(","))
+                        : option.key;
+                    if (option.key === preference && (!current || current === target)) {
                       closeAndFocus();
                       return;
                     }
                     start(async () => {
                       try {
                         await setUserLocale(option.key);
+                        if (current) {
+                          location.assign(
+                            "/" +
+                              target +
+                              location.pathname.slice(current.length + 1) +
+                              location.search +
+                              location.hash,
+                          );
+                          return;
+                        }
                         closeAndFocus();
                       } catch {
                         setError(true);
@@ -55,10 +81,10 @@ export default function ShopLanguageDialog({ admin = false }: { admin?: boolean 
                     });
                   }}
                 >
-                  <span lang={option.key} dir="auto">
+                  <span lang={option.key === "system" ? locale : option.key} dir="auto">
                     {option.label}
                   </span>
-                  {locale === option.key && (
+                  {preference === option.key && (
                     <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
                   )}
                 </button>

@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import type { CartProduct } from "@/types/product";
 import { calcOrderSummary } from "@/modules/orders/summary";
 import { CartError, quantityError, sameSkuAttributeRevision, skuAttributeChanged } from "./rules";
@@ -68,6 +69,12 @@ export function applyGuestChange(products: CartProduct[], change: CartChange) {
     const old = products.find((p) => sameCartLine(p, change.product));
     if (old && !sameSkuAttributeRevision(old.attributeRevision, change.product.attributeRevision))
       throw new CartError(skuAttributeChanged);
+    if (
+      old?.flashItemId &&
+      (old.flashItemId !== change.product.flashItemId ||
+        !new Decimal(old.flashUnitPrice ?? "0").eq(change.product.flashUnitPrice ?? "0"))
+    )
+      throw new CartError("闪购价格已变化，请重新确认");
   }
   if (change.type === "quantity") {
     const item = products.find((p) => sameCartLine(p, change));
@@ -77,6 +84,8 @@ export function applyGuestChange(products: CartProduct[], change: CartChange) {
 }
 
 export function cartIssue(product: CartProduct) {
+  if (product.flashIssue) return product.flashIssue;
+  if (product.launchIssue) return product.launchIssue;
   if (product.attributeIssue) return product.attributeIssue;
   if (product.customizationIssue) return product.customizationIssue;
   if (product.enabled === false) return "商品已下架";
@@ -95,8 +104,8 @@ export function cartSummary(products: CartProduct[]) {
     products,
     selectedProducts,
     totalCount: total.productsCount,
-    totalAmount: total.productsAmount,
+    totalAmount: total.payableAmount,
     selectedCount: selected.productsCount,
-    selectedAmount: selected.productsAmount,
+    selectedAmount: selected.payableAmount,
   };
 }

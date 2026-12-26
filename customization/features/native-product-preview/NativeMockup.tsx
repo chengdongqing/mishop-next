@@ -12,6 +12,7 @@ import {
   verifyMockupImage,
 } from "@/modules/customization/native-mockup-readiness";
 import styles from "./NativeMockup.module.css";
+import { observeNativeArtworkReadiness } from "./native-artwork-readiness";
 
 function Mask({ layer, id }: { layer: NativeMockupLayer; id: string }) {
   return layer.mask ? (
@@ -51,9 +52,22 @@ function Content({ layer }: { layer: NativeMockupLayer }) {
 export default function NativeMockup({
   composition,
   skuId,
+  labels,
+  showCaption = true,
+  thumbnail = false,
 }: {
   composition: NativeMockupComposition;
   skuId: number;
+  showCaption?: boolean;
+  thumbnail?: boolean;
+  labels?: {
+    assetInvalid: string;
+    perspectiveUnsupported: string;
+    artworkLoading: string;
+    layoutLoading: string;
+    imageLoading: string;
+    caption: string;
+  };
 }) {
   const instance = useId();
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -105,37 +119,7 @@ export default function NativeMockup({
       cancelled = true;
     };
   }, [baseKey, composition.imageUrl, composition.width, composition.height]);
-  useEffect(() => {
-    let handle: number | undefined;
-    const check = () => {
-      handle = undefined;
-      setReady(
-        artworkIds.every((id) => {
-          const nodes = document.querySelectorAll(`svg[id="artwork_${id}"]`);
-          return (
-            nodes.length === 1 &&
-            nodes[0] instanceof SVGSVGElement &&
-            nodes[0].viewBox.baseVal.width > 0 &&
-            nodes[0].viewBox.baseVal.height > 0
-          );
-        }),
-      );
-    };
-    check();
-    const observer = new MutationObserver(() => {
-      if (handle === undefined) handle = requestAnimationFrame(check);
-    });
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["id", "viewBox", "width", "height"],
-    });
-    return () => {
-      observer.disconnect();
-      if (handle !== undefined) cancelAnimationFrame(handle);
-    };
-  }, [artworkIds]);
+  useEffect(() => observeNativeArtworkReadiness(artworkIds, setReady), [artworkIds]);
   useEffect(() => {
     let cancelled = false;
     void Promise.all(overlaySources.map((source) => verifyMockupImage(source))).then(
@@ -179,10 +163,12 @@ export default function NativeMockup({
     scale,
   });
   const show = readiness === "ready";
+  const Container = thumbnail ? "div" : "figure";
   return (
-    <figure
+    <Container
       className={styles.figure}
-      aria-label={composition.name}
+      aria-label={thumbnail ? undefined : composition.name}
+      aria-hidden={thumbnail || undefined}
       data-native-mockup={composition.id}
       data-mockup-readiness={readiness}
       data-mockup-mode={hasPerspective ? "perspective" : "flat"}
@@ -190,7 +176,10 @@ export default function NativeMockup({
       <div
         ref={canvasRef}
         className={styles.canvas}
-        style={{ aspectRatio: `${composition.width} / ${composition.height}` }}
+        style={{
+          aspectRatio: `${composition.width} / ${composition.height}`,
+          ...(composition.backgroundColor ? { backgroundColor: composition.backgroundColor } : {}),
+        }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img key={baseKey} className={styles.base} src={composition.imageUrl} alt="" />
@@ -209,7 +198,7 @@ export default function NativeMockup({
               <g
                 key={layer.id}
                 transform={nativeMockupPlacement(layer).transform}
-                opacity={layer.opacity}
+                opacity={layer.visible === false ? 0 : layer.opacity}
                 clipPath={layer.mask ? `url(#${instance}-mask-${layer.id})` : undefined}
               >
                 <Content layer={layer} />
@@ -240,7 +229,7 @@ export default function NativeMockup({
                     top: p.top,
                     width: layer.width,
                     height: layer.height,
-                    opacity: layer.opacity,
+                    opacity: layer.visible === false ? 0 : layer.opacity,
                     transform: `rotate(${layer.angle}deg)`,
                   }}
                 >
@@ -274,23 +263,25 @@ export default function NativeMockup({
             })}
           </div>
         )}
-        {!show && (
+        {!show && !thumbnail && (
           <div role="status" className={styles.status}>
             {readiness === "asset-invalid"
-              ? "样机图片不可用或尺寸不匹配"
+              ? (labels?.assetInvalid ?? "样机图片不可用或尺寸不匹配")
               : readiness === "perspective-unsupported"
-                ? "此设备不支持透视样机"
+                ? (labels?.perspectiveUnsupported ?? "此设备不支持透视样机")
                 : readiness === "artwork-loading"
-                  ? "等待实时设计…"
+                  ? (labels?.artworkLoading ?? "等待实时设计…")
                   : readiness === "layout-loading"
-                    ? "等待样机布局…"
-                    : "等待样机图片加载…"}
+                    ? (labels?.layoutLoading ?? "等待样机布局…")
+                    : (labels?.imageLoading ?? "等待样机图片加载…")}
           </div>
         )}
       </div>
-      <figcaption className={styles.caption}>
-        {composition.name} · 商品效果示意，非印刷文件
-      </figcaption>
-    </figure>
+      {showCaption && !thumbnail && (
+        <figcaption className={styles.caption}>
+          {composition.name} · {labels?.caption ?? "商品效果示意，非印刷文件"}
+        </figcaption>
+      )}
+    </Container>
   );
 }

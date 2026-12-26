@@ -19,12 +19,12 @@ const groups = [
     label: "nav.customization",
     icon: "customization",
     children: [
+      { href: "/admin/customization/artworks", label: "nav.artworks", permission: "catalog" },
       {
         href: "/admin/customization/customized-products",
         label: "nav.customizedProducts",
         permission: "catalog",
       },
-      { href: "/admin/customization/artworks", label: "nav.artworks", permission: "catalog" },
       {
         id: "customization-resources",
         label: "nav.customizationResources",
@@ -86,6 +86,8 @@ const groups = [
     children: [
       { href: "/admin/categories", label: "nav.categories", permission: "catalog" },
       { href: "/admin/reviews", label: "nav.reviews", permission: "reviews" },
+      { href: "/admin/product-launches", label: "nav.productLaunches", permission: "flash" },
+      { href: "/admin/flash-sales", label: "nav.flashSales", permission: "flash" },
       { href: "/admin/home", label: "nav.home", permission: "content" },
       { href: "/admin/legal", label: "nav.legal", permission: "content" },
       { href: "/admin/videos", label: "nav.videos", permission: "videos" },
@@ -114,6 +116,7 @@ export default function AdminNavigation({
     reviews: boolean;
     customers: boolean;
     content: boolean;
+    flash?: boolean;
     videos: boolean;
   };
 }) {

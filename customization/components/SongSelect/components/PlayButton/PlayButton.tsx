@@ -2,7 +2,7 @@ import { createBlobUrlFromNetworkFile } from "@pod/utils/file";
 import { isLocalSongPreview } from "@pod/utils/music-metadata";
 import classNames from "classnames";
 import React, { useEffect, useRef, useState } from "react";
-import { PlayIcon, SuspendIcon } from "../Icons";
+import { PlayIcon, SuspendIcon } from "@/components/icons/customization/music";
 import styles from "./PlayButton.module.css";
 
 const defaultDashoffset = 90;

@@ -267,7 +267,7 @@ function projectArtwork(
     indexes.add(z);
     byId.set(id, layer);
   }
-  const fields: { field: PodField; index: number }[] = [];
+  const fields: { field: PodField; index: number; layerId: number }[] = [];
   const preview: PodPreviewLayer[] = [];
   const ordered = [...layers].sort((a, b) => Number(a.index_layer) - Number(b.index_layer));
   for (const layer of ordered) {
@@ -306,6 +306,7 @@ function projectArtwork(
           category.valueDefault,
         ),
         index: formIndex,
+        layerId,
       });
       continue;
     }
@@ -408,6 +409,7 @@ function projectArtwork(
             allowEmoji: setting.allowEmoji !== false,
           },
           index: formIndex,
+          layerId,
         });
         base.fieldKey = key;
       }
@@ -468,6 +470,7 @@ function projectArtwork(
           category.valueDefault,
         ),
         index: formIndex,
+        layerId,
       });
       base.fieldKey = key;
     }
@@ -482,7 +485,10 @@ function projectArtwork(
       height,
       layers: preview,
     },
-    fields: fields.sort((a, b) => b.index - a.index).map((entry) => entry.field),
+    // Buyer form order is independent of the painted layer stack.
+    fields: fields
+      .sort((a, b) => a.index - b.index || a.layerId - b.layerId)
+      .map((entry) => entry.field),
   };
 }
 

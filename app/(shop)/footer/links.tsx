@@ -1,3 +1,4 @@
+import { PublicAnchor } from "@/contexts/public-route-locale";
 import type { ShopKey } from "@/i18n/shop/messages";
 import { getShopT } from "@/i18n/shop/server";
 import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/solid";
@@ -22,14 +23,14 @@ async function Left() {
           <dt className={"mb-[26px] text-[var(--color-text-primary)]"}>{t(link.title)}</dt>
           {link.children.map((child) => (
             <dd key={child.title} className={"mt-[10px]"}>
-              <a
+              <PublicAnchor
                 rel={"nofollow"}
                 target={"_blank"}
                 href={child.href}
                 className={"hover:text-primary text-xs text-[var(--color-text-muted)]"}
               >
                 {t(child.title)}
-              </a>
+              </PublicAnchor>
             </dd>
           ))}
         </dl>

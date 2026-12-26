@@ -38,7 +38,8 @@ export default async function PermissionPage({
               : t("system.grantAdmin")}
         </h1>
         <p className="text-sm text-neutral-600 mt-2">
-          {target.name} · {target.phone} · #{target.id}
+          {target.name} · <span dir="ltr">{target.email ?? t("catalog.notLinked")}</span> · #
+          {target.id}
         </p>
       </header>
       {target.protected ? (

@@ -2,8 +2,14 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useUserInfo } from "@/contexts/user-info-context";
+import { localePath, isPublicShopPath } from "@/modules/storefront/locale-path";
 import { analyticsPage, type BrowserEvent } from "@/modules/analytics/event-schema";
 
+function analyticsShopPath(path: string) {
+  const locale = localePath(path);
+  const raw = locale ? path.slice(locale.length + 1) || "/" : path;
+  return analyticsPage(locale && isPublicShopPath(raw) ? raw : path);
+}
 function eventKey() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -37,7 +43,7 @@ export default function BehaviorTracker() {
   // Observe the order list filter change without including the filter value in any event.
   const orderView = pathname === "/orders" ? (searchParams.get("status") ?? "all") : "";
   useEffect(() => {
-    const page = analyticsPage(pathname);
+    const page = analyticsShopPath(pathname);
     if (!userId || !page) return;
     let enabled = false,
       viewSent = false,
@@ -89,7 +95,7 @@ export default function BehaviorTracker() {
       const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (!(target instanceof HTMLAnchorElement)) return;
       const url = new URL(target.href),
-        destination = url.origin === location.origin ? analyticsPage(url.pathname) : null;
+        destination = url.origin === location.origin ? analyticsShopPath(url.pathname) : null;
       if (destination?.startsWith("/products/"))
         send({ eventKey: eventKey(), eventType: "product_click", page: destination });
     }

@@ -1,6 +1,7 @@
 "use client";
 
-import { DesktopOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { SystemAppearanceIcon } from "@/components/icons";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { adminAppearanceScope } from "@/modules/admin/appearance/model";
@@ -43,7 +44,7 @@ export function AdminAppearanceSwitch({ storefront = false }: { storefront?: boo
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const system = preference === "system";
-  const Icon = system ? DesktopOutlined : resolved === "dark" ? MoonOutlined : SunOutlined;
+  const Icon = system ? SystemAppearanceIcon : resolved === "dark" ? MoonOutlined : SunOutlined;
   useEffect(() => {
     if (!open) return;
     function dismiss(event: PointerEvent) {
@@ -77,7 +78,9 @@ export function AdminAppearanceSwitch({ storefront = false }: { storefront?: boo
         className="mishop-admin-appearance-trigger"
         aria-label={t("header.theme")}
         title={
-          system ? t("header.system") : resolved === "dark" ? t("header.dark") : t("header.light")
+          system
+            ? t("header.systemTheme")
+            : `${t("header.theme")} · ${resolved === "dark" ? t("header.dark") : t("header.light")}`
         }
         aria-expanded={open}
         aria-controls={panelId}
@@ -88,7 +91,7 @@ export function AdminAppearanceSwitch({ storefront = false }: { storefront?: boo
       {open && (
         <div className="mishop-admin-appearance-panel" id={panelId}>
           <label className="mishop-admin-appearance-row">
-            <span>{t("header.system")}</span>
+            <span>{t("header.systemTheme")}</span>
             <input
               type="checkbox"
               role="switch"

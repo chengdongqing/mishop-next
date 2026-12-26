@@ -1,39 +1,84 @@
 "use client";
-import { useShopT, useShopFormats } from "@/i18n/shop/client";
+import { useLocale } from "next-intl";
+import { CheckIcon, ShoppingCartIcon } from "@heroicons/react/24/outline";
+import { localizeShopError } from "@/i18n/shop/errors";
+import StorefrontProductPrice from "./storefront-product-price";
+import cardStyles from "./storefront-product-card.module.css";
+import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import Carousel, { CarouselInstance } from "@/components/ui/carousel";
 import Loading from "@/components/ui/loading";
 import popup from "@/components/ui/popup";
 import { useCart } from "@/contexts/cart-context";
-import useDebounce from "@/hooks/useDebounce";
+import { useUserInfo, useUserInfoStatus } from "@/contexts/user-info-context";
 import { createProductUrl } from "@/lib/utils";
 import { findRecommendedProducts } from "@/services/products";
 import { RecommendedProduct } from "@/types/product";
 import clsx from "clsx";
 import ProductImage from "@/components/ui/product-image";
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 interface Props {
   title?: string;
   type?: "carousel" | "grid";
   size?: number;
+  contextProductIds?: number[];
+  categoryId?: number;
 }
 
-export default function RecommendProducts({ title, type = "carousel", size = 10 }: Props) {
+export default function RecommendProducts({
+  title,
+  type = "carousel",
+  size = 10,
+  contextProductIds,
+  categoryId,
+}: Props) {
   const t = useShopT();
-  const [products, setProducts] = useState<RecommendedProduct[]>([]);
-  const [isPending, startTransition] = useTransition();
-
-  const loadProducts = useDebounce(() => {
-    startTransition(async () => {
-      await findRecommendedProducts(size).then(setProducts);
-    });
+  const [result, setResult] = useState<{ key: string; rows: RecommendedProduct[] } | null>(null);
+  const viewer = useUserInfo(),
+    viewerStatus = useUserInfoStatus();
+  const { products: cartProducts, isLoading: cartLoading } = useCart();
+  const canonical = (ids: number[]) =>
+    [...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))].sort((a, b) => a - b);
+  const cartIds = canonical(cartProducts.map((p) => p.productId));
+  const explicitIds = canonical(contextProductIds ?? []);
+  const contextKey = JSON.stringify({
+    productIds: explicitIds.length ? explicitIds : cartIds,
+    excludeProductIds: cartIds,
+    categoryId,
+    cartStyle: true,
   });
+  // The identity is local to the request key; never sent to the recommendation API.
+  const key = JSON.stringify([size, contextKey, viewerStatus, viewer?.id ?? null]);
+  const isPending = cartLoading || viewerStatus === "pending" || result?.key !== key;
+  const products = !isPending && result ? result.rows : [];
   useEffect(() => {
-    loadProducts();
-  }, [loadProducts, size]);
+    if (cartLoading || viewerStatus === "pending" || result?.key === key) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await findRecommendedProducts(size, JSON.parse(contextKey));
+        if (live)
+          setResult({
+            key,
+            rows: rows.map((product) =>
+              product.flashTiming
+                ? { ...product, flashTiming: { ...product.flashTiming, receivedAt: Date.now() } }
+                : product,
+            ),
+          });
+      } catch {
+        if (live) setResult({ key, rows: [] });
+      }
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [size, contextKey, key, cartLoading, viewerStatus, result?.key]);
+  if (!isPending && !products.length) return null;
 
   return (
     <section>
@@ -70,6 +115,8 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
     return data;
   }, [products]);
 
+  if (panels.length <= 1) return <ProductGrid products={products} />;
+
   return (
     <div
       onFocusCapture={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
@@ -83,7 +130,7 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
         autoplay={!keyboardFocus}
         animation={"scrollX"}
         afterChange={setCurrent}
-        style={{ height: 320 }}
+        className={cardStyles.recommendCarousel}
       >
         {panels.map((products, index) => (
           <ProductGrid key={index} products={products} />
@@ -97,7 +144,7 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
               aria-label={t("shopHome.recommendationGroup", { n: index + 1 })}
               aria-pressed={index === current}
               className={clsx(
-                "mx-2 h-2.5 w-2.5 cursor-pointer border-2 border-[var(--color-border)] opacity-80 duration-500",
+                "mx-2 h-2.5 w-2.5 cursor-pointer rounded-full border-2 border-[var(--color-border)] opacity-80 duration-500",
                 index === current
                   ? "border-[var(--color-primary)] bg-[var(--color-bg-secondary)] opacity-100"
                   : "bg-[rgba(0,0,0,.4)]",
@@ -115,79 +162,102 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
 
 export function ProductGrid({ products }: { products: RecommendedProduct[] }) {
   return (
-    <ul className={"grid grid-cols-5 gap-[var(--grid-gap)]"}>
+    <ul className={cardStyles.grid}>
       {products.map((product) => (
-        <ProductCard key={product.skuId} product={product} />
+        <RecommendationCard key={product.skuId} product={product} />
       ))}
     </ul>
   );
 }
 
-function ProductCard({ product }: { product: RecommendedProduct }) {
-  const t = useShopT();
-  const { price } = useShopFormats();
-  const [isActive, setIsActive] = useState(false);
+/** The recommendation card is identical in grid and carousel panels. Only the
+ * enclosing layout and the contextual recommendation query differ. */
+function RecommendationCard({ product }: { product: RecommendedProduct }) {
+  const t = useShopT(),
+    locale = useLocale();
   const { addToCart } = useCart();
-  const [isPending, startTransition] = useTransition();
-
+  const [added, setAdded] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(reset.current), []);
+  const href = createProductUrl({ id: product.productId, slug: product.productSlug });
+  const original = product.flashItemId ? product.ordinaryPrice : product.originalPrice;
+  const unavailable = !!product.flashIssue || product.stocks === 0;
+  const reason = product.flashIssue
+    ? localizeShopError(t, product.flashIssue, locale)
+    : product.stocks === 0
+      ? t("shop.outOfStock")
+      : undefined;
+  const reasonId = useId();
   return (
-    <li className="shop-card group relative flex h-[320px] min-w-0 flex-col overflow-hidden">
+    <li
+      className={clsx("shop-card", cardStyles.card, cardStyles.recommendCard)}
+      data-recommendation-card
+      data-recommendation-action-active={pending || added || undefined}
+    >
       <Link
-        className="flex min-h-0 flex-1 flex-col items-start px-4 pb-2"
-        href={createProductUrl({
-          id: product.productId,
-          slug: product.productSlug,
-        })}
+        className={cardStyles.cardLink}
+        href={href}
+        aria-describedby={reason ? reasonId : undefined}
       >
-        <ProductImage
-          src={product.pictureUrl}
-          alt={product.fullName}
-          width={140}
-          height={140}
-          className={"mx-auto mt-4 mb-3 size-[132px] shrink-0 rounded-lg bg-white object-contain"}
-        />
-        <h4 className={"mb-2 w-full line-clamp-2 font-medium"}>{product.fullName}</h4>
-        <span className={"text-primary shop-price mb-1 text-base"}>{price(product.price)}</span>
-        <span className={"text-[var(--color-text-muted)]"}>
-          {t("shopHome.reviewCount", { n: product.reviews })}
-        </span>
+        <div className={cardStyles.imageFrame}>
+          <div className={cardStyles.imageSlot}>
+            <ProductImage
+              src={product.pictureUrl}
+              alt={product.fullName}
+              width={200}
+              height={200}
+              className={cardStyles.image}
+            />
+          </div>
+        </div>
+        <h4 title={product.productName} className={cardStyles.title}>
+          {product.productName}
+        </h4>
+        <p title={product.skuName} className={cardStyles.variant}>
+          {product.skuName !== product.productName ? product.skuName : ""}
+        </p>
+        <StorefrontProductPrice amount={product.price} original={original} />
+        <span className={cardStyles.meta}>{t("shopHome.reviewCount", { n: product.reviews })}</span>
       </Link>
-      <Button
-        outlined
-        size={"small"}
-        loading={isPending}
-        className={"mx-4 mb-3 !w-auto self-stretch"}
-        onClick={(e) => {
-          e.preventDefault();
-
-          startTransition(async () => {
-            try {
-              await addToCart({
-                ...product,
-                quantity: 1,
-                checked: true,
-              });
-              setIsActive(true);
-              setTimeout(() => {
-                setIsActive(false);
-              }, 1000);
-            } catch (e) {
-              if (e instanceof Error) {
-                popup.alert(e.message);
-              }
-            }
-          });
-        }}
-      >
-        {t("shopHome.addCart")}
-      </Button>
-      <div
-        className={clsx(
-          "pointer-events-none absolute top-0 inset-x-0 flex h-[38] items-center justify-center bg-[var(--color-success)] text-white duration-200 ease-linear",
-          isActive ? "translate-y-0 opacity-100" : "translate-y-[-10px] opacity-0",
+      <div className={cardStyles.footer}>
+        {reason && (
+          <span id={reasonId} className={cardStyles.note}>
+            {reason}
+          </span>
         )}
-      >
-        {t("shopHome.addedCart")}
+        {product.requiresDetails ? (
+          <Link href={href}>{t("shop.viewProduct")}</Link>
+        ) : (
+          <Button
+            outlined
+            size="small"
+            disabled={unavailable}
+            aria-describedby={reason ? reasonId : undefined}
+            loading={pending}
+            onClick={() =>
+              startTransition(async () => {
+                try {
+                  await addToCart({ ...product, quantity: 1, checked: true });
+                  setAdded(true);
+                  clearTimeout(reset.current);
+                  reset.current = setTimeout(() => setAdded(false), 1500);
+                } catch (e) {
+                  if (e instanceof Error) popup.alert(localizeShopError(t, e.message, locale));
+                }
+              })
+            }
+          >
+            {added ? (
+              <CheckIcon aria-hidden="true" className="me-1.5 size-4" />
+            ) : (
+              <ShoppingCartIcon aria-hidden="true" className="me-1.5 size-4" />
+            )}
+            <span aria-live="polite">
+              {added ? t("shopHome.addedCart") : t("shopHome.addCart")}
+            </span>
+          </Button>
+        )}
       </div>
     </li>
   );

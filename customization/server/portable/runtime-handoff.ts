@@ -1,3 +1,5 @@
+import { resolveNativeTextChoices } from "../../contracts/api/native-text-choices";
+import { nativeUploadIdValid } from "../../contracts/api/native-buyer-upload";
 import { createPrivateKey, sign } from "node:crypto";
 import type {
   PodRuntimeArtifact,
@@ -58,17 +60,16 @@ export function canonicalHandoffSelection(
       const layers = template && object(template).layers;
       if (!Array.isArray(layers) || !Array.isArray(design.answers) || design.answers.length > 100)
         throw Error("设计图层无效");
-      // Dynamic font/color/date controls have no canonical resource-ID resolver in
-      // the portable print pipeline yet. Reject rather than discard buyer choices.
+      // Validate defaults and capabilities against the released resource pools.
+      // Unsupported dynamic types remain fail closed; no client URL/CSS accepted.
       for (const rawLayer of layers) {
         const layer = object(rawLayer),
           p = object(layer.property ?? {});
         const cfg = object(p.individuation_text ?? p.individuation_paragraph ?? {});
-        if (
-          ["text", "paragraph"].includes(String(layer.type)) &&
-          (cfg.inputFontChangeOn || cfg.inputColorChangeOn || cfg.inputType === 3)
-        )
-          throw Error("交接暂不支持自选字体、文字颜色或日期");
+        if (["text", "paragraph"].includes(String(layer.type)) && cfg.inputType === 3)
+          throw Error("Date rendering requires verification");
+        if (["text", "paragraph"].includes(String(layer.type)))
+          resolveNativeTextChoices(layer, art?.resources ?? [], {});
       }
       const answers = design.answers
         .map((item) => {
@@ -78,15 +79,25 @@ export function canonicalHandoffSelection(
             layerType = String(answer.layerType);
           const value = object(answer.value ?? {});
           if (layerType === "text" || layerType === "paragraph") {
-            keys(value, ["text"]);
+            keys(value, ["text", "fontId", "colorId", "color"]);
+            const layer = layers.find(
+              (l) => Number(object(l).layer_id ?? object(l).id) === layerId,
+            );
+            resolveNativeTextChoices(layer, art?.resources ?? [], value);
+            if (typeof value.color === "string") value.color = value.color.toUpperCase();
             if (
               value.text !== undefined &&
               (typeof value.text !== "string" || value.text.length > 2000)
             )
               throw Error("文字无效");
           } else if (layerType === "image" || layerType === "option") {
-            keys(value, ["id"]);
+            keys(value, layerType === "image" ? ["id", "uploadId"] : ["id"]);
             if (value.id !== undefined) id(value.id);
+            if (
+              value.uploadId !== undefined &&
+              (!nativeUploadIdValid(value.uploadId) || value.id !== undefined)
+            )
+              throw Error("Invalid buyer upload answer");
           } else if (layerType === "color") {
             keys(value, ["id", "color"]);
             if (value.id !== undefined) id(value.id);

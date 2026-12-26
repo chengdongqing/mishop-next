@@ -1,9 +1,17 @@
 import { validateNativeMockups, type NativeMockupComposition } from "./native-mockup";
 import { z } from "zod";
+import { selectSkuPhysicalRegions, exceedsPrintPixelBudget } from "./product-print-regions";
+import { catalogMockupImages } from "./catalog-mockup-images";
+import {
+  orderedGallery,
+  validatedGalleryOrder,
+  validatedHiddenCatalogImages,
+} from "./presentation-gallery-order";
 const id = z.number().int().positive().safe();
 export const nativePresentationSchema = z
   .object({
     version: z.literal(1),
+    configurationName: z.string().trim().min(1).max(200).optional(),
     display: z
       .object({
         formMode: z.enum(["inline", "drawer"]),
@@ -21,18 +29,21 @@ export const nativePresentationSchema = z
     mockups: z
       .custom<NativeMockupComposition[]>((raw) => Array.isArray(raw) && raw.length <= 30)
       .default([]),
+    galleryOrder: z.array(z.string().min(1).max(2048)).max(1000).optional(),
+    hiddenCatalogImages: z.array(z.string().min(1).max(2048)).max(1000).optional(),
     regions: z
       .array(
         z
           .object({
             artworkId: id,
+            skuId: id.optional(),
             widthMm: z.number().positive().max(1000),
             heightMm: z.number().positive().max(1000),
             dpi: z.number().int().min(300).max(600),
           })
           .strict(),
       )
-      .max(30),
+      .max(1000),
     skuRules: z
       .array(
         z
@@ -49,22 +60,32 @@ export const nativePresentationSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const unique = (ids: number[]) => new Set(ids).size === ids.length;
+    const unique = <T>(ids: T[]) => new Set(ids).size === ids.length;
+    const uniqueRegions = unique(value.regions.map((r) => (r.skuId ?? 0) + ":" + r.artworkId));
     if (
-      !unique(value.regions.map((x) => x.artworkId)) ||
+      !uniqueRegions ||
       !unique(value.skuRules.map((x) => x.skuId)) ||
       value.skuRules.some((r) => !unique(r.designs.map((x) => x.artworkId)))
     )
       ctx.addIssue({ code: "custom", message: "Duplicate print region, SKU or mapped design" });
-    const pixels = value.regions.map((r) => [
-      Math.round((r.widthMm / 25.4) * r.dpi),
-      Math.round((r.heightMm / 25.4) * r.dpi),
-    ]);
-    if (
-      pixels.some(([w, h]) => w < 1 || h < 1 || w > 12000 || h > 12000 || w * h > 40_000_000) ||
-      pixels.reduce((n, [w, h]) => n + w * h, 0) > 80_000_000
-    )
-      ctx.addIssue({ code: "custom", message: "Print resolution exceeds safe bounds" });
+    if (!uniqueRegions) return;
+    const artIds = [...new Set(value.regions.map((r) => r.artworkId))];
+    const knownSkus = [
+      ...new Set([
+        ...value.regions.flatMap((r) => (r.skuId === undefined ? [] : [r.skuId])),
+        ...value.skuRules.map((r) => r.skuId),
+      ]),
+    ];
+    const shared = selectSkuPhysicalRegions(value.regions, artIds);
+    const exceeds =
+      value.regions.some((r) => exceedsPrintPixelBudget([r])) ||
+      exceedsPrintPixelBudget(shared) ||
+      knownSkus.some((skuId) => {
+        const rule = value.skuRules.find((r) => r.skuId === skuId);
+        const ids = rule?.designs.map((d) => d.artworkId) ?? artIds;
+        return exceedsPrintPixelBudget(selectSkuPhysicalRegions(value.regions, ids, skuId));
+      });
+    if (exceeds) ctx.addIssue({ code: "custom", message: "Print resolution exceeds safe bounds" });
   });
 export type NativeProductPresentation = z.infer<typeof nativePresentationSchema>;
 export const emptyPresentation = (): NativeProductPresentation => ({
@@ -75,6 +96,8 @@ export const emptyPresentation = (): NativeProductPresentation => ({
   display: { formMode: "inline", previewButton: false, mobilePreview: false, previewQuality: 0.8 },
 });
 export const isEmptyPresentation = (p: NativeProductPresentation) =>
+  !p.configurationName &&
+  !p.hiddenCatalogImages?.length &&
   p.regions.length === 0 &&
   p.skuRules.length === 0 &&
   p.mockups.length === 0 &&
@@ -96,25 +119,56 @@ export type PresentationSku = {
   price?: string;
   imageUrl?: string;
   stock?: number;
+  /** Host variant identity version, not a merchant draft field. */
+  attributeRevision?: number;
+  attributes?: { name: string; value: string }[];
+  galleryUrls?: string[];
 };
+/** Compare chosen real physical dimensions to the artwork aspect ratio. */
+export function printRegionMatchesArtwork(
+  region: NativeProductPresentation["regions"][number],
+  artwork: PresentationArtwork | undefined,
+) {
+  if (
+    !artwork ||
+    !Number.isFinite(artwork.width) ||
+    !Number.isFinite(artwork.height) ||
+    artwork.width <= 0 ||
+    artwork.height <= 0
+  )
+    return false;
+  const w = Math.round((region.widthMm / 25.4) * region.dpi);
+  const h = Math.round((region.heightMm / 25.4) * region.dpi);
+  return (
+    Number.isFinite(w) &&
+    Number.isFinite(h) &&
+    w > 0 &&
+    h > 0 &&
+    Math.abs(w - (h * artwork.width) / artwork.height) <=
+      Math.max(1, artwork.width / artwork.height)
+  );
+}
 export function validatePresentation(
   raw: unknown,
   artworks: PresentationArtwork[],
   skus: PresentationSku[],
+  productImage?: string,
 ) {
   const presentation = nativePresentationSchema.parse(raw);
   const byId = new Map(artworks.map((a) => [a.id, a]));
   if (
     presentation.regions.some((r) => {
-      const a = byId.get(r.artworkId);
-      if (!a || a.width <= 0 || a.height <= 0) return true;
       // Physical print must preserve native artwork aspect ratio to one output pixel.
-      const w = Math.round((r.widthMm / 25.4) * r.dpi),
-        h = Math.round((r.heightMm / 25.4) * r.dpi);
-      return Math.abs(w - (h * a.width) / a.height) > Math.max(1, a.width / a.height);
+      if (!printRegionMatchesArtwork(r, byId.get(r.artworkId))) return true;
+      if (r.skuId === undefined) return false;
+      const rule = presentation.skuRules.find((candidate) => candidate.skuId === r.skuId);
+      return (
+        !skus.some((sku) => sku.id === r.skuId) ||
+        Boolean(rule && !rule.designs.some((d) => d.artworkId === r.artworkId))
+      );
     })
   )
-    throw Error("Print region must match a bound artwork aspect ratio");
+    throw Error("Print region must match a bound artwork aspect ratio and actual SKU mapping");
   if (
     presentation.skuRules.some(
       (r) =>
@@ -128,6 +182,12 @@ export function validatePresentation(
     )
   )
     throw Error("SKU mapping must reference host SKU and bound design/template");
+  for (const sku of skus) {
+    const rules = presentation.skuRules.find((r) => r.skuId === sku.id);
+    const ids = rules?.designs.map((d) => d.artworkId) ?? artworks.map((a) => a.id);
+    if (exceedsPrintPixelBudget(selectSkuPhysicalRegions(presentation.regions, ids, sku.id)))
+      throw Error("Print resolution exceeds safe bounds for a store variant");
+  }
   // Draft image references are further checked against real admin-upload provenance,
   // MIME and hash by the server transaction; structural validation is not authorization.
   const mockups = validateNativeMockups(presentation.mockups, {
@@ -162,5 +222,25 @@ export function validatePresentation(
     }
   if ((presentation.display.previewButton || presentation.display.mobilePreview) && !mockups.length)
     throw Error("Preview button requires a mockup");
-  return { ...presentation, mockups };
+  const catalog = catalogMockupImages(productImage, skus);
+  const hiddenCatalogImages = validatedHiddenCatalogImages(
+    presentation.hiddenCatalogImages,
+    catalog.map((c) => c.url),
+  );
+  const hidden = new Set(hiddenCatalogImages);
+  const galleryOrder = validatedGalleryOrder(presentation.galleryOrder, [
+    ...mockups.map((m) => "mockup:" + m.id),
+    ...catalog.filter((c) => !hidden.has(c.url)).map((c) => "catalog:" + c.url),
+  ]);
+  const orderedMockups = orderedGallery(
+    mockups.map((m) => ({ key: "mockup:" + m.id, model: m })),
+    galleryOrder,
+  ).map((m) => m.model);
+  const { hiddenCatalogImages: _hidden, ...rest } = presentation;
+  return {
+    ...rest,
+    ...(hiddenCatalogImages ? { hiddenCatalogImages } : {}),
+    mockups: orderedMockups,
+    ...(galleryOrder ? { galleryOrder } : {}),
+  };
 }

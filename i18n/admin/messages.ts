@@ -29,7 +29,7 @@ export const adminMessages = {
 };
 export type AdminKey = keyof typeof adminMessages;
 export function createAdminT(locale: string) {
-  const index = { "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3, ug: 0 }[parseLocale(locale)];
+  const index = { "zh-CN": 0, "zh-TW": 1, en: 2, ar: 3 }[parseLocale(locale)];
   return (key: AdminKey, params?: Readonly<Record<string, string | number>>): string => {
     const value = adminMessages[key][index];
     return params

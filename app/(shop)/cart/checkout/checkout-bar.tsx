@@ -1,3 +1,6 @@
+import { needsCartReconfirmation } from "@/modules/cart/checkout-feedback";
+import { useLocale } from "next-intl";
+import { localizeShopError } from "@/i18n/shop/errors";
 import { useShopT } from "@/i18n/shop/client";
 import openAddressFormPopup from "@/app/(shop)/user/addresses/form";
 import type { CartProduct } from "@/types/product";
@@ -18,6 +21,7 @@ export default function CheckoutBar({
   address: ShippingAddress | null;
 }) {
   const t = useShopT();
+  const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const { reloadCart } = useCart();
@@ -61,20 +65,31 @@ export default function CheckoutBar({
             startTransition(async () => {
               const res = await createOrder(
                 address.id,
-                products.map(({ id, skuId, quantity, price, lineKey, attributeRevision }) => ({
-                  id,
-                  skuId,
-                  quantity,
-                  price,
-                  lineKey,
-                  attributeRevision,
-                })),
+                products.map(
+                  ({ id, skuId, quantity, price, lineKey, attributeRevision, flashItemId }) => ({
+                    id,
+                    skuId,
+                    quantity,
+                    price,
+                    lineKey,
+                    attributeRevision,
+                    flashItemId,
+                  }),
+                ),
               );
               if (res.ok) {
                 void reloadCart();
                 router.replace(`/orders/pay?id=${res.data}`);
               } else {
-                popup.alert(res.error);
+                popup.alert(
+                  localizeShopError(t, res.error, locale),
+                  needsCartReconfirmation(res.error)
+                    ? () => {
+                        void reloadCart();
+                        router.replace("/cart?checkout=changed");
+                      }
+                    : undefined,
+                );
               }
             });
           }}

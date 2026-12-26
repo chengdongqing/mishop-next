@@ -1,0 +1,45 @@
+.optionsHeading {
+  border-block-start: 1px solid var(--editor-border);
+}
+.body {
+  padding: 16px;
+  color: var(--editor-text);
+}
+.opacityEditor {
+  margin-bottom: 16px;
+}
+.layerEditor {
+  margin-bottom: 16px;
+}
+.optionCard {
+  margin-block: 10px 16px;
+  padding: 12px;
+  border: 1px solid var(--editor-border);
+  border-radius: 6px;
+  background-color: var(--editor-surface);
+
+  .warning {
+    color: var(--pod-admin-warning);
+    margin-bottom: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .label {
+    color: var(--editor-muted);
+    font-weight: 500;
+  }
+}
+.printAreaOption {
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .description {
+    padding-inline-start: 16px;
+    margin-block-end: 16px;
+    font-size: 13px;
+    color: var(--editor-muted);
+    line-height: 1.65;
+  }
+}

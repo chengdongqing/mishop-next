@@ -4,7 +4,7 @@ import { EditorButton } from "@pod/components";
 import { selectCurrentLayer, useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { useToolbarFields } from "./toolbar-fields";
 import { ColorPicker, Form, InputNumber, Space, Switch } from "antd";
-import { TextStrokeIcon } from "./icons";
+import { TextStrokeIcon } from "@/components/icons/customization/editor-toolbar";
 import { TextEnabledCaret } from "./text-controls";
 
 const TextStrokeControl = function TextStrokeControl() {

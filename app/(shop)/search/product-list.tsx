@@ -1,56 +1,68 @@
+"use client";
+import { useHomeCommerce } from "@/contexts/home-commerce-context";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
-import Decimal from "decimal.js";
+import StorefrontProductPrice from "@/components/ui/storefront-product-price";
+import cardStyles from "@/components/ui/storefront-product-card.module.css";
 import { createProductUrl } from "@/lib/utils";
 import { SearchProduct } from "@/types/product";
 import clsx from "clsx";
 import ProductImage from "@/components/ui/product-image";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { useState } from "react";
 
 export default function ProductList({ products }: { products: SearchProduct[] }) {
+  const commerce = useHomeCommerce();
+  const awaiting = commerce !== null && commerce.status !== "ready";
+  const visible = products.flatMap((p) => {
+    if (!commerce || awaiting) return [p];
+    const live = commerce.rows.get(p.id);
+    return live ? [{ ...p, ...live }] : [];
+  });
   return (
-    <ul data-search-results className={"grid grid-cols-4 gap-[var(--grid-gap)]"}>
-      {products.map((product) => (
-        <ProductItem key={product.id} product={product} />
+    <ul data-search-results className={clsx(cardStyles.grid, cardStyles.searchGrid)}>
+      {visible.map((product) => (
+        <ProductItem key={product.id} product={product} awaiting={awaiting} />
       ))}
     </ul>
   );
 }
 
-function ProductItem({ product }: { product: SearchProduct }) {
+function ProductItem({ product, awaiting }: { product: SearchProduct; awaiting: boolean }) {
   const t = useShopT(),
     { price } = useShopFormats();
   const [currentImage, setCurrentImage] = useState(0);
 
   return (
-    <li className="shop-card min-w-0 p-4 text-start">
-      <Link className="block" href={createProductUrl(product)}>
-        <ProductImage
-          src={product.pictureUrls[currentImage] ?? product.pictureUrl}
-          alt={product.name}
-          width={200}
-          height={200}
-          className={"mx-auto mb-4 aspect-square w-full rounded-lg bg-white object-contain"}
-        />
-        <div
-          className={"line-clamp-2 min-h-10 text-base font-medium text-[var(--color-text-primary)]"}
-        >
+    <li className={clsx("shop-card", cardStyles.card)}>
+      <Link className={cardStyles.cardLink} href={createProductUrl(product)}>
+        <div className={cardStyles.imageFrame}>
+          <div className={cardStyles.imageSlot}>
+            <ProductImage
+              src={product.pictureUrls[currentImage] ?? product.pictureUrl}
+              alt={product.name}
+              width={200}
+              height={200}
+              className={cardStyles.image}
+            />
+          </div>
+        </div>
+        <div className={cardStyles.title} title={product.name}>
           {product.name}
         </div>
-        <div>
-          <span className="text-primary shop-price text-lg">
-            {product.hasMultipleSkus
-              ? t("shop.fromPrice", { price: price(product.price) })
-              : price(product.price)}
-          </span>
-          {product.originalPrice && new Decimal(product.originalPrice).gt(product.price) && (
-            <span className={"ms-1 text-[var(--color-text-secondary)] line-through"}>
-              {price(product.originalPrice)}
-            </span>
+        <StorefrontProductPrice
+          amount={product.price}
+          original={awaiting ? undefined : product.originalPrice}
+        >
+          {awaiting ? (
+            <span aria-busy="true">…</span>
+          ) : product.hasMultipleSkus ? (
+            t("shop.fromPrice", { price: price(product.price) })
+          ) : (
+            price(product.price)
           )}
-        </div>
-        {product.availability === "sold-out" && (
-          <span className="text-sm text-[var(--color-text-secondary)]">{t("shop.outOfStock")}</span>
+        </StorefrontProductPrice>
+        {!awaiting && product.availability === "sold-out" && (
+          <span className={cardStyles.meta}>{t("shop.outOfStock")}</span>
         )}
       </Link>
       <ProductPictures
@@ -74,7 +86,7 @@ function ProductPictures({
   const t = useShopT();
   if (!urls.length) return null;
   return (
-    <ul className={"mt-4 flex flex-wrap gap-1.5"}>
+    <ul className={clsx("flex flex-wrap gap-1.5", cardStyles.thumbnails)}>
       {urls.map((pictureUrl, index) => (
         <li key={index}>
           <button

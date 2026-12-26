@@ -1,7 +1,7 @@
 import { BoundingRect } from "@pod/types/common";
 import { Row, Space } from "antd";
 import styles from "./RepositionModal.module.css";
-import toolbarSvgIcons from "./toolbarSvgIcons";
+import toolbarSvgIcons from "@/components/icons/customization/reposition-toolbar";
 
 export default function Toolbar({
   rect,

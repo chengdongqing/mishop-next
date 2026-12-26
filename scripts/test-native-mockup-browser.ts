@@ -83,62 +83,46 @@ try {
   await page
     .getByRole("heading", { name: "合成定制商品（非销售）", exact: true })
     .waitFor({ timeout: 45000 });
-  await page.getByRole("button", { name: "编辑样机", exact: true }).click();
-  const upload = page.getByRole("button", { name: "上传样机底图", exact: true });
-  await upload.waitFor();
-  // Only the isolated fixture, and only the UI mutation through authenticated
-  // admin upload. A previous run's mockup is deliberately not overwritten.
-  assert.equal(
-    await page.getByRole("textbox", { name: "样机名称", exact: true }).count(),
-    0,
-    "fresh synthetic mockup required",
-  );
-  const uploaded = page.waitForResponse(
-    (r: { request(): { headers(): Record<string, string>; method(): string } }) =>
-      r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]),
-  );
   await page
-    .locator('input[type="file"][accept="image/png,image/jpeg,image/webp"]')
+    .getByRole("region", { name: "实时商品效果" })
+    .getByRole("button", { name: "添加图片", exact: true })
+    .click();
+  const library = page.getByRole("dialog").last();
+  await library
+    .locator("input[type=file]")
     .setInputFiles({ name: "synthetic-mockup.png", mimeType: "image/png", buffer: png });
-  const uploadResponse = await uploaded;
-  assert.equal(uploadResponse.status(), 200);
+  await library
+    .getByRole("group")
+    .filter({ hasText: "synthetic-mockup.png" })
+    .locator("img")
+    .click();
+  await library.getByRole("button", { name: /选\s*择/ }).click();
+  const editor = page.getByRole("dialog", { name: "模型编辑器", exact: true });
   const source = await fixtureUploadUrl("synthetic-mockup.png");
   assert.match(source, /^\/api\/customization\/media\/[A-Za-z0-9_-]{1,128}$/);
-  const name = "Synthetic native mockup proof";
-  await page.getByRole("textbox", { name: "样机名称", exact: true }).fill(name);
-  await page.getByText("底图像素尺寸: 600 × 450", { exact: true }).waitFor();
-  await page
-    .locator(".ant-select")
-    .filter({ has: page.getByRole("combobox", { name: "添加设计图层", exact: true }) })
-    .click();
-  await page
-    .locator(".ant-select-dropdown")
-    .filter({ visible: true })
-    .getByText("合成原生多模板设计", { exact: true })
-    .click();
-  await page
-    .locator(".ant-select")
-    .filter({ has: page.getByRole("combobox", { name: "适用规格（留空全部）", exact: true }) })
-    .click();
-  await page
-    .locator(".ant-select-dropdown")
-    .filter({ visible: true })
-    .getByText("仅预览", { exact: true })
-    .click();
-  await page.keyboard.press("Escape");
+  const name = "synthetic-mockup.png";
+  await editor.getByRole("button", { name: /添加打印区域/ }).click();
+  await page.getByRole("menuitem", { name: /合成原生多模板设计/ }).click();
+  await editor.getByRole("button", { name: "位置", exact: true }).click();
   for (const [label, value] of [
     ["左", "150"],
     ["上", "110"],
     ["宽", "300"],
     ["高", "225"],
     ["角度", "12"],
-    ["不透明度", "0.8"],
   ]) {
     const field = page.getByRole("spinbutton", { name: label, exact: true });
     await field.fill(value);
     await field.press("Tab");
   }
-  await page.getByRole("checkbox", { name: "矩形裁剪", exact: true }).check();
+  await editor.getByRole("button", { name: "位置", exact: true }).click();
+  const opacity = editor.getByRole("slider", { name: "不透明度", exact: true });
+  await opacity.press("End");
+  for (let i = 0; i < 20; i++) await opacity.press("ArrowLeft");
+  await editor.getByRole("switch", { name: "启用遮罩", exact: true }).click();
+  await editor.getByRole("button", { name: /编辑遮罩/ }).click();
+  await editor.getByText("精确尺寸", { exact: true }).click();
+
   for (const [label, value] of [
     ["矩形裁剪 左", "15"],
     ["矩形裁剪 上", "8"],
@@ -149,37 +133,49 @@ try {
     await field.fill(value);
     await field.press("Tab");
   }
-  await page.getByRole("button", { name: "应用样机设置", exact: true }).click();
-  await page.getByRole("button", { name: "保存定制草稿", exact: true }).click();
+  await editor.getByRole("button", { name: /保\s*存/ }).click();
+  await page.getByRole("button", { name: /分配规格/ }).click();
+  await page
+    .getByRole("dialog", { name: "分配规格" })
+    .getByRole("checkbox", { name: "仅预览", exact: true })
+    .check();
+  await page
+    .getByRole("dialog", { name: "分配规格" })
+    .getByRole("button", { name: /确\s*定/ })
+    .click();
+  await page.getByRole("button", { name: /保存定制草稿/ }).click();
   await page.getByText("草稿已保存", { exact: true }).waitFor({ timeout: 30000 });
   await page.reload();
-  await page.getByRole("button", { name: "编辑样机", exact: true }).click();
-  await page.getByRole("textbox", { name: "样机名称", exact: true }).waitFor({ timeout: 30000 });
-  assert.equal(
-    await page.getByRole("textbox", { name: "样机名称", exact: true }).inputValue(),
-    name,
-  );
+  await page.getByText("编辑打印区域", { exact: true }).click();
+  await editor.getByRole("img", { name, exact: true }).waitFor();
+  await editor.getByRole("button", { name: "位置", exact: true }).click();
   assert.equal(
     await page.getByRole("spinbutton", { name: "角度", exact: true }).inputValue(),
     "12",
   );
+  await editor.getByRole("button", { name: "位置", exact: true }).click();
+  await editor.getByRole("button", { name: /编辑遮罩/ }).click();
+  await editor.getByText("精确尺寸", { exact: true }).click();
   assert.equal(
     await page.getByRole("spinbutton", { name: "矩形裁剪 宽", exact: true }).inputValue(),
     "275",
   );
-  await page.getByRole("button", { name: "应用样机设置", exact: true }).click();
-  await page.getByRole("button", { name: "发布定制预览", exact: true }).click();
+  await editor.getByRole("button", { name: /保\s*存/ }).click();
+  await page.getByRole("button", { name: /发布定制预览/ }).click();
   await page.getByText("公开此商品的定制预览？", { exact: true }).waitFor();
   await page.getByRole("button", { name: /确\s*定/ }).click();
   await page.getByText("顾客定制预览已发布", { exact: true }).first().waitFor({ timeout: 45000 });
   const buyer = await pub.newPage();
   buyer.setDefaultNavigationTimeout(90000);
   buyer.on("pageerror", (e: Error) => errors.push(e.message));
-  await buyer.goto(origin + "/products/100/customize?sku=1000");
+  await buyer.goto(origin + "/products/100/buy?sku=1000");
   const dog = buyer.getByPlaceholder("Dog name", { exact: true }),
     cat = buyer.getByPlaceholder("Cat name", { exact: true });
   await dog.waitFor({ timeout: 45000 });
-  const figure = buyer.getByRole("figure", { name, exact: true });
+  const figure = buyer
+    .locator("[data-live-product-gallery]")
+    .getByRole("figure", { name, exact: true })
+    .first();
   await figure.waitFor();
   const image = figure.locator("img"),
     overlay = figure.locator("svg");

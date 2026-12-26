@@ -1,4 +1,5 @@
 "use client";
+import { usePublicHref } from "@/contexts/public-route-locale";
 import styles from "./reset-form.module.css";
 import { useShopT } from "@/i18n/shop/client";
 
@@ -31,16 +32,17 @@ export default function ResetForm() {
   const [{ errors, success, message }, formAction, isPending] = useActionState(resetPassword, {});
   const [type, setType] = useState<ResetTypes>("email");
   const router = useRouter();
+  const localize = usePublicHref();
 
   useEffect(() => {
     if (success) {
       popup.alert(t("shopHome.resetSuccess"), () => {
-        router.replace("/auth/signin");
+        router.replace(localize("/auth/signin"));
       });
     } else if (message) {
       popup.alert(message);
     }
-  }, [message, router, success, t]);
+  }, [message, router, success, t, localize]);
 
   return (
     <form action={formAction} className={"flex flex-col gap-y-5"}>

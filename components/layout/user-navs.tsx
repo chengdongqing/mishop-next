@@ -2,7 +2,7 @@
 
 import { useShopT } from "@/i18n/shop/client";
 import popup from "@/components/ui/popup";
-import { useUserInfo } from "@/contexts/user-info-context";
+import { useUserInfo, useUserInfoStatus } from "@/contexts/user-info-context";
 import { signOut } from "@/services/auth";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { motion } from "motion/react";
@@ -33,6 +33,13 @@ const menus = [
 
 export default function UserNavs({ isCartHeader }: { isCartHeader?: boolean }) {
   const userInfo = useUserInfo();
+  const status = useUserInfoStatus();
+  if (status === "pending")
+    return (
+      <li aria-busy="true" className="w-[110px] h-[40px] flex items-center justify-center">
+        <span className="block w-16 h-2 rounded animate-pulse bg-current opacity-30" />
+      </li>
+    );
 
   return userInfo ? (
     <NavsWithSignIn isCartHeader={isCartHeader} />
@@ -116,8 +123,12 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
                 onClick={() => {
                   popup.confirm(t("shop.confirmLogout"), {
                     async onOk() {
-                      await signOut();
-                      window.location.reload();
+                      try {
+                        await signOut();
+                        window.location.reload();
+                      } catch {
+                        popup.alert(t("shopHome.deviceRevokeFailed"));
+                      }
                     },
                   });
                 }}
@@ -142,6 +153,7 @@ function NavsWithoutSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
       <NavItem
         title={t("shop.signin")}
         href={`/auth/signin${queryString}`}
+        className={isCartHeader ? "ms-2.5" : undefined}
         isCartHeader={isCartHeader}
       />
       <Sep isCartHeader={isCartHeader} />

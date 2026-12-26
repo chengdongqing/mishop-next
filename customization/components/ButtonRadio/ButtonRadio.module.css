@@ -9,7 +9,8 @@
     padding: 3px 8px;
     border-radius: 3px;
     border: 1px solid transparent;
-    background-color: #fff;
+    background-color: var(--color-bg, #fff);
+    color: var(--color-text-primary, #333);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -17,27 +18,5 @@
     margin-right: 10px;
     margin-bottom: 10px;
     cursor: pointer;
-
-    &.active {
-      border-color: var(--color-primary);
-
-      .checkmark {
-        visibility: visible;
-      }
-    }
-  }
-
-  .checkmark {
-    z-index: 1;
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 18px;
-    height: 18px;
-    background-color: var(--color-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    visibility: hidden;
   }
 }

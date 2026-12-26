@@ -11,9 +11,11 @@ const excludedPaths = ["/cart", "/cart/checkout", "/orders/pay"];
 export default function Header({
   navsPromise,
   hotNamesPromise,
+  refreshHotNames = false,
 }: {
   navsPromise: Promise<LayoutHeaderNav[]>;
   hotNamesPromise: Promise<string[]>;
+  refreshHotNames?: boolean;
 }) {
   const pathname = usePathname();
   if (excludedPaths.includes(pathname)) {
@@ -23,7 +25,11 @@ export default function Header({
   return (
     <header>
       <TopBar />
-      <NavBar navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} />
+      <NavBar
+        navsPromise={navsPromise}
+        hotNamesPromise={hotNamesPromise}
+        refreshHotNames={refreshHotNames}
+      />
     </header>
   );
 }

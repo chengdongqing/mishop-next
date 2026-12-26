@@ -29,10 +29,13 @@ import {
   createTrackedSession,
   validateTrackedSession,
   rotateTrackedSession,
-  revokeTrackedSession,
+  revokeSignedSession,
+  migrateLegacyTrackedSession,
+  legacyDevice,
   sessionId,
   SESSION_MAX_AGE,
 } from "@/modules/auth/device-sessions";
+import { logoutState } from "@/modules/auth/logout-state";
 import { changeSocialLink } from "@/modules/auth/social-link-repository";
 
 const wechat = chinaLoginConfig("wechat");
@@ -111,9 +114,16 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
     async signOut(event) {
       if (!("token" in event) || !event.token) return;
       const id = userId(event.token.sub),
-        sid = sessionId(event.token.sid),
         version = event.token.sessionVersion;
-      if (id && sid && typeof version === "number") await revokeTrackedSession(id, version, sid);
+      if (
+        id &&
+        typeof version === "number" &&
+        !(await revokeSignedSession(id, version, event.token))
+      ) {
+        const state = logoutState.getStore();
+        if (state) state.failed = true;
+        throw Error("Session revocation unavailable");
+      }
     },
   },
   callbacks: {
@@ -200,7 +210,11 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
       // Ignore all client-supplied update data. Only the direct unlink server
       // action establishes this trusted in-process rotation context.
       const rotation = sessionRotationContext.getStore();
-      const sid = sessionId(token.sid);
+      const sid =
+        sessionId(token.sid) ??
+        (rotation && token.sid === undefined && id && typeof token.sessionVersion === "number"
+          ? (legacyDevice(id, token.sessionVersion, token)?.id ?? null)
+          : null);
       if (trigger === "update" && rotation) {
         if (
           id !== rotation.userId ||
@@ -221,6 +235,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         )
           return null;
         token.sessionVersion = rotation.nextVersion;
+        if (sid) token.sid = sid;
       }
       const version = token.sessionVersion;
       if (!id || typeof version !== "number" || !Number.isSafeInteger(version) || version < 1)
@@ -243,7 +258,11 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
           );
       } else if (token.sid !== undefined) {
         if (!sid || !(await validateTrackedSession(id, version, sid))) return null;
-      } else if (!(await sessionIsCurrent(id, version))) return null;
+      } else {
+        const migrated = await migrateLegacyTrackedSession(id, version, token);
+        if (!migrated) return null;
+        token.sid = migrated;
+      }
       return token;
     },
     session({ session, token }) {

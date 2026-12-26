@@ -3,17 +3,18 @@ import type { CartProduct } from "@/types/product";
 import type { CustomizationSnapshot } from "@/types/customization";
 import { approveCartCustomization } from "./checkout-policy";
 import { requiresNativeCustomization } from "@/modules/customization/public-product";
-import { nativeCheckoutTestConfig } from "@/modules/customization/checkout-readiness";
-import { revalidateNativeCheckoutSnapshot } from "@/modules/customization/native-checkout-selection";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
+import { revalidateNativeCheckoutSnapshotDetailed } from "@/modules/customization/native-checkout-selection";
 
 vi.mock("@/modules/customization/public-product", () => ({
   requiresNativeCustomization: vi.fn(async () => false),
 }));
 vi.mock("@/modules/customization/checkout-readiness", () => ({
-  nativeCheckoutTestConfig: vi.fn(() => null),
+  nativeCheckoutConfig: vi.fn(() => null),
 }));
 vi.mock("@/modules/customization/native-checkout-selection", () => ({
-  revalidateNativeCheckoutSnapshot: vi.fn(async () => true),
+  revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ok:true})),
+  nativeCheckoutErrorMessages:{version:"个性化设计版本已更新，请刷新重试",print_resolution:"设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家"},
 }));
 const normal: CartProduct = {
   id: 1,
@@ -43,9 +44,9 @@ const personalized: CartProduct = {
   customization: snapshot,
 };
 beforeEach(() => {
-  vi.mocked(nativeCheckoutTestConfig).mockReturnValue(null);
+  vi.mocked(nativeCheckoutConfig).mockReturnValue(null);
   vi.mocked(requiresNativeCustomization).mockResolvedValue(false);
-  vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(true);
+  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true});
   vi.clearAllMocks();
 });
 describe("内置定制结算边界", () => {
@@ -54,24 +55,25 @@ describe("内置定制结算边界", () => {
     async () => {
       const before = JSON.stringify(personalized);
       await expect(approveCartCustomization([normal, personalized])).rejects.toThrow("暂未开放");
-      expect(revalidateNativeCheckoutSnapshot).not.toHaveBeenCalled();
+      expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
       expect(JSON.stringify(personalized)).toBe(before);
       expect(await approveCartCustomization([normal])).toEqual(new Map());
     },
   );
   it("仅可信启用状态 + 当前绑定校验才能通过定制结算", async () => {
-    vi.mocked(nativeCheckoutTestConfig).mockReturnValue({
+    vi.mocked(nativeCheckoutConfig).mockReturnValue({
+      mode: "isolated_fixture",
       profileFile: "fixture",
       origin: "http://127.0.0.1:1234",
       renderSecret: "synthetic",
     });
-    vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(false);
-    await expect(approveCartCustomization([personalized])).rejects.toThrow("重新设计");
-    vi.mocked(revalidateNativeCheckoutSnapshot).mockResolvedValue(true);
+    vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:false,reason:"version"});
+    await expect(approveCartCustomization([personalized])).rejects.toThrow("版本已更新");
+    vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true});
     expect((await approveCartCustomization([normal, personalized])).has(personalized.id!)).toBe(
       true,
     );
-    expect(revalidateNativeCheckoutSnapshot).toHaveBeenCalledWith({
+    expect(revalidateNativeCheckoutSnapshotDetailed).toHaveBeenCalledWith({
       productId: personalized.productId,
       skuId: personalized.skuId,
       lineKey: personalized.lineKey,
@@ -79,7 +81,8 @@ describe("内置定制结算边界", () => {
     });
   });
   it("旧插件历史快照即使测试结算启用也不得通过", async () => {
-    vi.mocked(nativeCheckoutTestConfig).mockReturnValue({
+    vi.mocked(nativeCheckoutConfig).mockReturnValue({
+      mode: "isolated_fixture",
       profileFile: "fixture",
       origin: "http://127.0.0.1:1234",
       renderSecret: "synthetic",
@@ -89,7 +92,7 @@ describe("内置定制结算边界", () => {
       customization: { ...snapshot, production: { kind: "old-plugin" } },
     };
     await expect(approveCartCustomization([legacy])).rejects.toThrow("暂未开放");
-    expect(revalidateNativeCheckoutSnapshot).not.toHaveBeenCalled();
+    expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
   });
   it("普通绑定需要定制时，不允许绕过设计直接下单", async () => {
     vi.mocked(requiresNativeCustomization).mockResolvedValue(true);

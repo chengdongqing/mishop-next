@@ -99,3 +99,30 @@ it("默认多选保留原生 FormData，禁用项不提交，重置恢复初始�
     vi.unstubAllGlobals();
   }
 });
+
+it("多行权限说明时复选框与第一行标题对齐，而非整块文字垂直居中", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <Checkbox alignToFirstLine aria-label="查看商品">
+          <span className="block">查看商品</span>
+          <span className="block">说明</span>
+        </Checkbox>,
+      ),
+    );
+    const label = host.querySelector("label")!,
+      input = host.querySelector("input")!,
+      box = input.nextElementSibling!;
+    expect(label.classList.contains("items-start")).toBe(true);
+    expect(box.classList.contains("mt-px")).toBe(true);
+    await act(async () => input.click());
+    expect(input.checked).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

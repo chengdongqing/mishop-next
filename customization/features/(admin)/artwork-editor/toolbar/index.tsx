@@ -1,5 +1,5 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
-import { VerticalDividingLine } from "@pod/components";
+import { EditorToolbar } from "@pod/components/EditorWorkspace/EditorToolbar";
 import { ZoomControl } from "@pod/components/Controls";
 import {
   selectArtworkSize,
@@ -10,7 +10,6 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import type { IArtworkLayer } from "@pod/types/artwork";
 import { Fragment, memo } from "react";
-import { Space } from "antd";
 import AlignControl from "./controls/align-control";
 import BgColorControl from "./controls/bg-color-control";
 import CalendarControls from "./controls/calendar-controls";
@@ -19,7 +18,6 @@ import ShadowControl from "./controls/shadow-control";
 import TextControls from "./controls/text-controls";
 import TransformControl from "./controls/transform-control";
 import UndoRedoControls from "./controls/undo-redo-controls";
-import styles from "./styles.module.css";
 
 // The toolbar layout only depends on selection identity/type and interaction
 // mode, never the selected layer object or its changing geometry.
@@ -36,10 +34,7 @@ const ToolBar = memo(function ToolBar() {
     })),
   );
   return (
-    <Space
-      size={0}
-      split={<VerticalDividingLine />}
-      className={styles.ToolBar}
+    <EditorToolbar
       role="group"
       aria-label={editorT("设计工具栏")}
       onClick={(e) => {
@@ -50,7 +45,7 @@ const ToolBar = memo(function ToolBar() {
       <ToolbarZoomControl />
       <GridSnapControls />
       {renderControls(layerType, reposition, hasGroup, `${templateId}:${layerId}`)}
-    </Space>
+    </EditorToolbar>
   );
 });
 export default ToolBar;

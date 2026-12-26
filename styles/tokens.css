@@ -87,6 +87,20 @@
 :root.dark .storefront:not([data-admin-layout]) [data-shop-media-surface] {
   background-color: #fff;
 }
+/* Only opt-in neutral legacy illustrations: both existing PNGs have an opaque
+   #f5f5f5 background and contain grayscale artwork/text. Map that background to
+   black (neutral with screen blending), and brighten the remaining detail. */
+:root.dark .storefront:not([data-admin-layout]) [data-shop-neutral-illustration] {
+  filter: brightness(1.04082) invert(1) brightness(1.7);
+  mix-blend-mode: screen;
+}
+/* Blend the empty-cart art with its host even if the light surface changes.
+   Pricing artwork already matches its light page surface. */
+:root:not(.dark) .storefront:not([data-admin-layout]) [data-shop-neutral-illustration="both"] {
+  filter: brightness(1.04082);
+  mix-blend-mode: multiply;
+}
+
 :root.dark .storefront:not([data-admin-layout]) {
   --color-orange-50: #39291f;
   --color-orange-100: #4d3526;

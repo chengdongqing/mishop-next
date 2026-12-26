@@ -154,7 +154,7 @@ export class TextLayerForm implements ILayerForm {
       return;
     }
 
-    this.addInputFormItem();
+    await this.addInputFormItem();
     if (it?.inputFontChangeOn) {
       await this.addFontFormItem();
     }
@@ -163,7 +163,7 @@ export class TextLayerForm implements ILayerForm {
     }
   }
 
-  private addInputFormItem() {
+  private async addInputFormItem() {
     const form = new TextInputForm(
       this.layer,
       this.layers,
@@ -174,7 +174,9 @@ export class TextLayerForm implements ILayerForm {
       this.direction,
     );
     const formItem = form.create(this.keyPrefix + 1);
-    if (formItem) this.formItems.push(formItem);
+    if (formItem) {
+      this.formItems.push(formItem);
+    }
   }
 
   private async addFontFormItem() {

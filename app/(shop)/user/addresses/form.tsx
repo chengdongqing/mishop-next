@@ -9,8 +9,9 @@ import { submitShippingAddress } from "@/services/shipping-address";
 import { ShippingAddress } from "@/types/user";
 import { useActionState, useEffect } from "react";
 import CityPicker from "./city-picker";
+import AddressLabelField from "./address-label-field";
 
-function AddressForm({
+export function AddressForm({
   address,
   onOk,
   onCancel,
@@ -37,7 +38,7 @@ function AddressForm({
   return (
     <form action={formAction} className={"flex flex-col gap-y-5"}>
       <input type={"hidden"} name={"id"} value={address?.id} />
-      <div className={"flex gap-x-5"}>
+      <div className={"flex flex-col gap-3 sm:flex-row sm:gap-x-5"}>
         <div className={"flex-1"}>
           <Input
             placeholder={t("shopHome.name")}
@@ -91,13 +92,11 @@ function AddressForm({
         maxLength={50}
       />
       <FormErrorTips id={"address-error"} errors={errors?.address} />
-      <Input
-        name={"label"}
-        placeholder={t("shopHome.addressTag")}
-        defaultValue={address?.label ?? undefined}
-        maxLength={10}
+      <AddressLabelField
+        t={t}
+        initialLabel={address?.label}
+        disabled={isPending}
         error={!!errors?.label?.length}
-        aria-describedby={"label-error"}
       />
       <FormErrorTips id={"label-error"} errors={errors?.label} />
       <div

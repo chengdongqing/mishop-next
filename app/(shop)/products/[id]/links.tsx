@@ -4,7 +4,8 @@ import { useShopT } from "@/i18n/shop/client";
 import { isRegisteredTemplate } from "@/modules/products/presentation";
 import { ButtonLink } from "@/components/ui/button";
 import { DetailProduct } from "@/types/product";
-import Link from "next/link";
+import { PublicLink as Link, usePublicHref } from "@/contexts/public-route-locale";
+import { useHomeCommerce } from "@/contexts/home-commerce-context";
 import { usePathname } from "next/navigation";
 import { PropsWithChildren } from "react";
 
@@ -42,15 +43,20 @@ function ProductLink({ children, href }: PropsWithChildren<{ href: string }>) {
 
 function BuyNowButton({ id, available }: { id: number; available: boolean }) {
   const t = useShopT();
+  const live = useHomeCommerce();
   const pathname = usePathname();
+  const localize = usePublicHref();
 
   if (pathname.endsWith("/buy")) {
     return null;
   }
 
+  const stockAvailable = live
+    ? live.status === "ready" && live.rows.get(id)?.availability === "available"
+    : available;
   return (
-    <ButtonLink href={`/products/${id}/buy`} size={"small"} className="ms-2">
-      {available ? t("shop.buyNow") : t("shop.viewProduct")}
+    <ButtonLink href={localize(`/products/${id}/buy`)} size={"small"} className="ms-2">
+      {stockAvailable ? t("shop.buyNow") : t("shop.viewProduct")}
     </ButtonLink>
   );
 }

@@ -1,4 +1,4 @@
-import { SearchIcon } from "@pod/components/Icons/SearchIcon";
+import { SearchIcon } from "@/components/icons/customization/common/SearchIcon";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { CloseCircleFilled } from "@ant-design/icons";
 import classNames from "classnames";

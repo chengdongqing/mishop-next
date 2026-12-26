@@ -1,5 +1,6 @@
 import { it, expect, vi } from "vite-plus/test";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
 import {
   prepareRichNativePreview,
@@ -22,10 +23,17 @@ const png = Buffer.from(
   "base64",
 );
 const product = { id: 154, name: "Synthetic host product" };
-function source() {
+function source(legacyDimensions = false) {
   const artwork = JSON.parse(
     JSON.stringify(original).replaceAll("/api/media/", "/api/customization/media/"),
   );
+  if (legacyDimensions) {
+    const primary = "/api/customization/media/" + createHash("sha256").update(png).digest("hex");
+    const option = artwork.resources
+      .find((r: any) => r.id === 201)
+      .list.find((o: any) => o.id === 204);
+    Object.assign(option, { image: primary, image_url: primary, width: "100", height: "100" });
+  }
   const payload = {
     id: artwork.id,
     name: artwork.name,
@@ -176,4 +184,171 @@ it("rejects external source and missing/unapproved media rather than silently pu
     (await prepareRichNativePreview({ connection: missing.connection, product, designs: [design] }))
       .ok,
   ).toBe(false);
+});
+
+it("returns the concrete safe unsupported buyer-upload reason, not a generic preview failure", async () => {
+  const s = source();
+  const image = s.designs[0].payload.templates[0].layers.find(
+    (l: { type: string }) => l.type === "image",
+  );
+  image.property.individuation_image.option = 3;
+  const result = await prepareRichNativePreview({ ...s, product });
+  expect(result).toEqual({
+    ok: false,
+    message: "运行时预览暂不支持此上传方式、地图或外部图片服务",
+  });
+});
+
+it("prepares the actual rich native campaign with explicitly supported direct/crop buyer upload", async () => {
+  for (const type of [1, 2]) {
+    const s = source();
+    const image = s.designs[0].payload.templates[0].layers.find(
+      (l: { type: string }) => l.type === "image",
+    );
+    image.property.individuation_image.option = 3;
+    Object.assign(image.property, { imageUpload: { type, requiredOn: true } });
+    const prepared = await prepareRichNativePreview({ ...s, product });
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) throw Error(prepared.message);
+    const uploadId = "ab".repeat(16);
+    const selection = {
+      version: 1,
+      campaignId: 154,
+      podProductId: 154,
+      designRevision: prepared.snapshot.digest,
+      designs: [
+        {
+          artworkId: original.id,
+          templateId: 1,
+          answers: [
+            { layerId: 2, layerType: "option", value: { id: 101 } },
+            { layerId: 3, layerType: "image", value: { uploadId } },
+          ],
+        },
+      ],
+    };
+    expect(
+      validateRichNativeSelection(prepared.snapshot, selection).designs[0].answers[1].value,
+    ).toEqual({ uploadId });
+    for (const value of [
+      {},
+      { uploadId: "bad" },
+      { uploadId, url: "https://untrusted.example/file" },
+    ]) {
+      const changed = structuredClone(selection) as any;
+      changed.designs[0].answers[1].value = value;
+      expect(() => validateRichNativeSelection(prepared.snapshot, changed)).toThrow();
+    }
+  }
+});
+
+it("clears only imported placeholder category covers and textual additional-option metadata", async () => {
+  const placeholder = "/pod-assets/teeinblue-import-placeholder.svg";
+  const s = source();
+  // Source fixture mock captures resource records; mutate the rows used to resolve category metadata.
+  const execute = s.execute;
+  s.connection.execute = (async (sql: string, values: unknown[]) => {
+    const result = await execute(sql, values);
+    if (sql.includes("collection IN") || sql.includes("collection='custom_resource_relation'")) {
+      for (const row of result[0] as any[]) {
+        if (row.collection === "custom_additional_options") {
+          row.payload = {
+            ...row.payload,
+            type: "3",
+            thumb_image: placeholder,
+            thumb_image_url: placeholder,
+          };
+        } else if (
+          row.collection === "custom_resource_relation" &&
+          row.payload.type === "addition"
+        ) {
+          row.payload = {
+            ...row.payload,
+            image: placeholder,
+            image_url: placeholder,
+            thumb_image: placeholder,
+          };
+        }
+      }
+    }
+    return result;
+  }) as any;
+  const prepared = await prepareRichNativePreview({ ...s, product });
+  expect(prepared.ok).toBe(true);
+  if (!prepared.ok) throw Error(prepared.message);
+  expect(JSON.stringify(prepared.snapshot)).not.toContain(placeholder);
+  expect(verifyRichNativePreview(prepared.snapshot)).not.toBeNull();
+  const real = source();
+  real.designs[0].payload.templates[0].layers.find((l: any) => l.type === "image").url =
+    placeholder;
+  const result = await prepareRichNativePreview({ ...real, product });
+  expect(result.ok).toBe(false);
+  if (!result.ok) expect(result.message).toContain("设计含未授权资源或仍为导入占位图");
+});
+
+it("keeps older conservative published preview usable, without allowing false capability claims", async () => {
+  const prepared = await prepareRichNativePreview({ ...source(), product });
+  expect(prepared.ok).toBe(true);
+  if (!prepared.ok) throw Error(prepared.message);
+  const { digest: _, ...payload } = prepared.snapshot;
+  const old = { ...payload, validationAvailable: false };
+  expect(verifyRichNativePreview({ ...old, digest: runtimeRevision(old) })).not.toBeNull();
+  const invalid = structuredClone(payload);
+  const layer = invalid.designs[0].document.templates[0].layers as any[];
+  layer.find((l) => l.type === "text").property.individuation_text.inputType = 3;
+  expect(verifyRichNativePreview({ ...invalid, digest: runtimeRevision(invalid) })).toBeNull();
+});
+
+it("publishes supported fee schedule, rejects foreign option and invalid authored money", async () => {
+  const feeSource = () => {
+    const s = source(),
+      t = s.designs[0].payload.templates[0];
+    t.custom_price = 2.5;
+    const text = t.layers.find((l: any) => l.type === "text");
+    Object.assign(text.property.individuation_text, {
+      priceOn: true,
+      characterFreeLimit: 2,
+      characterPrice: "0.50",
+    });
+    const option = t.layers.find((l: any) => l.type === "option");
+    Object.assign(option.property.base_option, {
+      priceOn: true,
+      price: { value: [{ id: 101, price: "1.25" }] },
+    });
+    return { ...s, t, option };
+  };
+  const valid = feeSource();
+  const prepared = await prepareRichNativePreview({ ...valid, product });
+  expect(prepared.ok).toBe(true);
+  if (!prepared.ok) throw Error(prepared.message);
+  expect(verifyRichNativePreview(prepared.snapshot)).not.toBeNull();
+  for (const wrong of [
+    { id: 999999, price: "1.25" },
+    { id: 101, price: "-0.20" },
+    { id: 101, price: "1.234" },
+  ]) {
+    const s = feeSource();
+    s.option.property.base_option.price.value = [wrong];
+    expect((await prepareRichNativePreview({ ...s, product })).ok).toBe(false);
+  }
+  const badTemplate = feeSource();
+  badTemplate.t.custom_price = -1;
+  expect((await prepareRichNativePreview({ ...badTemplate, product })).ok).toBe(false);
+});
+
+it("freezes actual primary raster dimensions of legacy imported options without mutating source declarations", async () => {
+  const s = source(true);
+  const prepared = await prepareRichNativePreview({ ...s, product });
+  if (!prepared.ok) throw Error(prepared.message);
+  const option = (
+    prepared.snapshot.designs[0].resources.find((c) => c.id === 201)?.list as any[]
+  ).find((o) => o.id === 204);
+  expect(option).toMatchObject({ width: "1", height: "1" });
+  expect(verifyRichNativePreview(prepared.snapshot)).toEqual(prepared.snapshot);
+  const regular = await prepareRichNativePreview({ ...source(), product });
+  if (!regular.ok) throw Error(regular.message);
+  const unchanged = (
+    regular.snapshot.designs[0].resources.find((c) => c.id === 201)?.list as any[]
+  ).find((o) => o.id === 204);
+  expect(unchanged).toMatchObject({ width: "128", height: "128" });
 });

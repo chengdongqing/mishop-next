@@ -18,7 +18,7 @@ export const readNativeAddonHostSku: ReadPricingSku = async (productId, skuId) =
     name: [String(r.product_name), String(r.sku_name)].join(" "),
     price: String(r.price),
     stock: Number(r.stocks),
-    limits: r.limits == null ? null : Number(r.limits),
+    limits: r.limits == null || Number(r.limits) === 0 ? null : Number(r.limits),
     enabled: r.enabled === 1 || r.enabled === true,
     requiresCustomization: await requiresNativeCustomization(productId, skuId),
   } satisfies HostPricingSku;

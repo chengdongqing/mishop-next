@@ -76,7 +76,7 @@ export default function CategoryList({
   }
 
   return (
-    <div className={styles.category_bar}>
+    <div className={styles.category_bar} data-resource-pane="categories">
       <Input
         allowClear
         size={"large"}
@@ -86,7 +86,7 @@ export default function CategoryList({
           setKeyword(e.target.value);
         }}
       />
-      <div className={styles.category_list}>
+      <div className={styles.category_list} data-resource-category-scroll>
         {filteredCategories.map((item) => (
           <div
             key={item.id}
@@ -94,7 +94,7 @@ export default function CategoryList({
           >
             <div
               className={classNames(styles.name, "text-ellipsis")}
-              style={{ maxWidth: "300px" }}
+              title={item.name}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {

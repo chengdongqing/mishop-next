@@ -1,3 +1,4 @@
+import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useLayerEdit } from "../../layers/use-layer-edit";
 import { EditorButton, EditorPopover } from "@pod/components";
@@ -41,11 +42,7 @@ const TransformControl = function TransformControl({
       destroyOnHidden
       content={
         <>
-          <Form
-            labelAlign={"left"}
-            labelCol={{ span: 8 }}
-            style={{ width: "180px", paddingTop: "20px" }}
-          >
+          <Form labelAlign={"left"} labelCol={{ span: 8 }} className={chrome.positionPanel}>
             {layerType === "color" && (
               <>
                 <Form.Item label={editorT("宽度")}>
@@ -160,7 +157,7 @@ const TransformControl = function TransformControl({
         </>
       }
     >
-      <EditorButton>{editorT("位置")}</EditorButton>
+      <EditorButton>{editorT("图层位置")}</EditorButton>
     </EditorPopover>
   );
 };

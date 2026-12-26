@@ -188,12 +188,16 @@ export async function renderNativeMockupImage(
     ctx = out.getContext("2d");
   if (!ctx) throw Error("Canvas unavailable");
   const background = await loadImage(composition.imageUrl, composition.width, composition.height);
+  if (composition.backgroundColor) {
+    ctx.fillStyle = composition.backgroundColor;
+    ctx.fillRect(0, 0, composition.width, composition.height);
+  }
   ctx.drawImage(background, 0, 0, composition.width, composition.height);
   const artworks = new Map<number, Source>();
   const images = new Map<string, Source>();
   let pixels = out.width * out.height;
   for (const layer of composition.layers) {
-    if (!layer.opacity) continue;
+    if (!layer.opacity || layer.visible === false) continue;
     let source: Source;
     if (layer.type === "image") {
       source =

@@ -472,9 +472,9 @@ export const systemMessages = {
     "البحث عن مستخدمين حاليين",
   ],
   "system.createAdmin.searchPlaceholder": [
-    "客户昵称或手机号",
-    "客戶暱稱或手機號",
-    "Customer nickname or phone",
+    "客户昵称或邮箱",
+    "客戶暱稱或電子郵件",
+    "Customer nickname or email",
     "اسم العميل أو الهاتف",
   ],
   "system.createAdmin.noAccounts": [
@@ -538,10 +538,10 @@ export const systemMessages = {
     "البحث عن المسؤولين المخولين",
   ],
   "system.adminFilters.placeholder": [
-    "搜索管理员昵称、手机号或编号",
-    "搜尋管理員暱稱、手機號或編號",
-    "Search nickname, phone or ID",
-    "البحث بالاسم أو الهاتف أو الرقم",
+    "搜索管理员昵称、邮箱或编号",
+    "搜尋管理員暱稱、電子郵件或編號",
+    "Search nickname, email or ID",
+    "البحث بالاسم أو البريد الإلكتروني أو الرقم",
   ],
   "system.adminFilters.permission": [
     "权限筛选",

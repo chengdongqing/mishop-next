@@ -1,7 +1,7 @@
 "use client";
 import { useShopT } from "@/i18n/shop/client";
 
-import Loading from "@/components/ui/loading";
+import ShopSkeleton from "@/components/ui/shop-skeleton";
 import MiniHeader from "@/components/layout/mini-header";
 import RecommendProducts from "@/components/ui/recommend-products";
 import { useCart } from "@/contexts/cart-context";
@@ -19,7 +19,11 @@ export default function Cart() {
       <MiniHeader title={t("shop.cartTitle")} extra={!isEmpty && t("shop.cartHint")} />
       <div className={"bg-primary py-[38]"}>
         <div className={"w-primary"}>
-          {isLoading ? <Loading className={"h-[50vh]"} /> : <CartContent isEmpty={isEmpty} />}
+          {isLoading ? (
+            <ShopSkeleton variant="cart" contentOnly />
+          ) : (
+            <CartContent isEmpty={isEmpty} />
+          )}
         </div>
       </div>
     </>

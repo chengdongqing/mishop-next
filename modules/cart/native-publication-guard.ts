@@ -1,10 +1,11 @@
 import type { Transaction } from "@/infrastructure/database";
 import { sql } from "drizzle-orm";
 import type { CustomizationSnapshot } from "@/types/customization";
-import {
-  nativePresentationSchema,
-  emptyPresentation,
-} from "@/modules/customization/product-presentation-model";
+import { emptyPresentation } from "@/modules/customization/product-presentation-model";
+import { parsePublishedPresentation, type PublishedSkuRevision } from "@/modules/customization/product-presentation";
+import { publishedSkuMatches } from "@/modules/customization/public-product";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
+import { hasNativeLocalTest,parseNativeLocalTest } from "@/modules/customization/native-local-test";
 import {
   parseNativeOrderPublication,
   presentationDigest,
@@ -36,6 +37,8 @@ export async function lockNativePublicationMeta(tx: Transaction) {
 }
 type OrderPublicationLine = {
   productId: number;
+  skuId?: number;
+  attributeRevision?: number | null;
   lineKey?: string | null;
   customization?: CustomizationSnapshot | null;
 };
@@ -88,14 +91,18 @@ export async function assertNativePublication(
     )
       throw new CartError("该商品需要先完成个性化设计");
     if (
-      config.revision !== config.published_revision ||
-      !config.published_digest ||
-      !config.preview_digest
+      !config.published_digest || !config.preview_digest
     )
       throw new CartError("个性化设计已更新，请重新设计");
     const hasPublication = custom.some((line) => !!line.customization?.production?.publication);
+    // Older snapshots without the exact published artifact/presentation binding
+    // still require their original source-version proof. Modern frozen lines
+    // ignore unpublished edits and compare only the locked publication below.
+    if (!hasPublication && config.revision !== config.published_revision)
+      throw new CartError("个性化设计已更新，请重新设计");
     let expectedPresentation = emptyPresentation();
     let settingsRevision: number | null = null;
+    let skuScope: PublishedSkuRevision[] | undefined;
     if (hasPublication) {
       try {
         const [rows] = await tx.execute(
@@ -105,9 +112,9 @@ export async function assertNativePublication(
           rows as unknown as { published: unknown; published_revision: number | null }[]
         )[0];
         if (row?.published != null) {
-          expectedPresentation = nativePresentationSchema.parse(
-            typeof row.published === "string" ? JSON.parse(row.published) : row.published,
-          );
+          const parsed = parsePublishedPresentation(row.published);
+          expectedPresentation = parsed.presentation;
+          skuScope = parsed.skuScope;
           settingsRevision = Number(row.published_revision);
         }
       } catch (e) {
@@ -115,12 +122,19 @@ export async function assertNativePublication(
       }
     }
     for (const line of custom) {
+      if (hasNativeLocalTest(line.customization) && (nativeCheckoutConfig()?.mode !== "local_development" || !parseNativeLocalTest(line.customization?.production?.localTest))) throw new CartError("本地模拟定制订单不能用于正式交易");
       const p = line.customization!.production!,
         published = p.publication;
       if (published !== undefined) {
         const binding = parseNativeOrderPublication(published);
         if (!binding) throw new CartError("个性化设计已更新，请重新设计");
         if (
+          !publishedSkuMatches(
+            { presentation: expectedPresentation, skuScope },
+            line.skuId ?? 0,
+            line.attributeRevision ?? 1,
+            nativeCheckoutConfig()?.mode !== "isolated_fixture",
+          ) ||
           binding.sourceArtifactDigest !== config.preview_digest ||
           binding.revision !== config.published_revision ||
           binding.presentationDigest !== presentationDigest(expectedPresentation) ||
@@ -132,6 +146,7 @@ export async function assertNativePublication(
     }
     const product = products.find((p) => p.id === id);
     if (!product) throw new CartError("商品不存在");
+    if (hasPublication) continue;
     const [rows] = await tx.execute(
       sql`SELECT d.artwork_id,r.payload FROM product_customization_designs d INNER JOIN customization_records r ON r.collection=d.collection AND r.id=d.artwork_id WHERE d.product_id=${id} ORDER BY d.position FOR SHARE`,
     );

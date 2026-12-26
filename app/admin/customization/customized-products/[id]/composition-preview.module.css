@@ -11,7 +11,6 @@
   flex-direction: column;
   gap: 12px;
 }
-.variant,
 .actions {
   margin-block: 12px;
 }
@@ -65,23 +64,438 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.generatedImages {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
 .generated {
-  margin-block: 16px;
+  position: relative;
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
 }
 .generated img {
   display: block;
-  max-width: 100%;
-  max-height: 55vh;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  margin-inline: auto;
   background: white;
 }
-.generated figcaption {
-  margin-block: 8px;
-  text-align: center;
+.generatedSkeleton,
+.previewSkeleton:global(.ant-skeleton),
+.previewSkeleton:global(.ant-skeleton-image) {
+  display: flex;
+  width: 100% !important;
+  height: 100% !important;
+}
+.generatedDownload {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-end: 8px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--pod-admin-text);
+  background-color: var(--pod-admin-surface);
+  border: 1px solid var(--pod-admin-border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+  &:hover {
+    color: var(--pod-admin-action-text);
+    background-color: var(--pod-admin-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .previewSkeleton:global(.ant-skeleton-image),
+  .previewSkeleton :global(.ant-skeleton-image) {
+    animation: none !important;
+  }
 }
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.productHeader {
+  padding-block-end: 14px;
+  border-bottom: 1px solid var(--admin-border, #ddd);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.productHeader h4 {
+  width: 100%;
+  margin: 0 !important;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mapping {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--admin-border, #ddd);
+  min-width: 0;
+}
+.skuGroup {
+  margin-block-end: 20px;
+}
+.skuGroup strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.skuOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.skuOptions button {
+  min-width: 40px;
+  min-height: 38px;
+  padding: 3px 12px;
+  border: 1px solid var(--pod-admin-border);
+  border-radius: 3px;
+  background: var(--pod-admin-surface);
+  color: var(--pod-admin-text);
+  cursor: pointer;
+}
+.skuOptions button[aria-pressed="true"] {
+  border-color: var(--pod-admin-brand);
+  color: var(--pod-admin-brand);
+}
+.skuOptions button:hover {
+  border-color: var(--pod-admin-brand);
+}
+.productHeader {
+  border: 0;
+  padding-block-end: 12px;
+}
+.productHeader h4 {
+  font-size: 24px !important;
+  font-weight: 600 !important;
+}
+.productHeader :global(.ant-typography strong) {
+  font-size: 22px;
+  color: var(--pod-admin-brand);
+}
+/* POD campaign-details/compose-left, image-carousel, image-group, preview-form,
+   product-number styles in the host theme and normal workspace. */
+.workspace {
+  gap: 30px;
+}
+.mockup,
+.form {
+  gap: 0;
+}
+.mockup {
+  align-self: start;
+}
+.carousel {
+  position: relative !important;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 3px 1px rgb(0 0 0 / 15%);
+}
+.productImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 0;
+}
+.imageEdit {
+  position: absolute !important;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+  background: rgb(0 0 0 / 50%) !important;
+  color: #fff !important;
+  border-radius: 0 !important;
+  width: 30px;
+  height: 30px;
+}
+.imageEdit:hover {
+  background: rgb(0 0 0 / 80%) !important;
+}
+.assignButton {
+  position: absolute !important;
+  inset-inline-end: 10px;
+  inset-block-end: 10px;
+  z-index: 2;
+  background: white !important;
+  color: #333 !important;
+  border-radius: 3px !important;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
+}
+.prev,
+.next {
+  position: absolute !important;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  background: #000;
+  color: #fff;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.prev {
+  inset-inline-start: 0;
+}
+.next {
+  inset-inline-end: 0;
+}
+.carousel:hover .prev,
+.carousel:hover .next,
+.prev:focus-visible,
+.next:focus-visible {
+  opacity: 0.45;
+}
+.prev:hover,
+.next:hover {
+  opacity: 0.75;
+}
+.thumbnails {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.galleryItem {
+  position: relative;
+  width: 85px;
+  height: 85px;
+}
+.galleryItem > button:first-child {
+  width: 85px;
+  height: 85px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 0;
+  background: #e9ecef;
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+.galleryItem > button:first-child[aria-pressed="true"] {
+  border: 1px solid var(--pod-admin-brand);
+}
+.galleryItem > button:first-child:hover {
+  border-color: var(--pod-admin-brand);
+}
+
+.productHeader {
+  padding: 0;
+  margin-bottom: 25px;
+  display: block;
+}
+.productHeader h4 {
+  font-size: 24px !important;
+  font-weight: 600;
+  margin: 0 0 10px !important;
+  overflow-wrap: anywhere;
+}
+.mappingLink {
+  align-self: flex-start;
+  padding-inline: 0 !important;
+  margin-bottom: 20px;
+}
+.formTitle {
+  margin: 0 0 6px !important;
+}
+.designSource {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.formActions {
+  margin-block: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.previewButton {
+  width: 100%;
+}
+.purchaseRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  --control-height: 54px;
+  --control-height-lg: 54px;
+}
+.cartButton {
+  min-width: 140px;
+  flex: 1;
+  width: auto;
+}
+@media (max-width: 900px) {
+  .prev,
+  .next {
+    opacity: 0.65;
+  }
+}
+
+.startCustomization {
+  width: 100%;
+  height: 45px !important;
+  font-weight: 700;
+}
+.drawerImage {
+  background: white;
+}
+.drawerFields :global(.ant-form) {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+/* A real image strip, including an add slot even before model configuration. */
+.thumbnails {
+  max-height: 284px;
+  overflow-y: auto;
+  align-items: flex-start;
+  padding: 1px;
+}
+.thumbnails .addThumbnail {
+  width: 85px;
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  border: 1px dashed var(--pod-admin-border);
+  border-radius: 8px;
+  background: var(--pod-admin-surface);
+  color: var(--pod-admin-muted);
+}
+.thumbnails .addThumbnail:hover {
+  border-color: var(--pod-admin-brand);
+  color: var(--pod-admin-brand);
+}
+.thumbnails .addThumbnail:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.galleryControls {
+  visibility: hidden;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 5;
+  display: flex;
+  height: 24px;
+  width: 100%;
+  background: #00000080;
+  color: #fff;
+}
+.galleryControls[data-active="true"],
+.galleryItem:hover .galleryControls,
+.galleryItem:focus-within .galleryControls {
+  visibility: visible;
+}
+.galleryControls button {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border-radius: 0;
+  height: 24px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+.galleryControls button:hover {
+  opacity: 0.6;
+}
+.galleryControls .galleryDrag {
+  cursor: grab;
+  touch-action: none;
+}
+.galleryControls .galleryDrag:active {
+  cursor: grabbing;
+}
+.galleryControls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (hover: none) {
+  .galleryControls {
+    visibility: visible;
+  }
+}
+
+.galleryComposite {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  pointer-events: none;
+}
+
+/* This desktop-only detail page uses the document as the scroll container. The
+ * generic admin main's overflow-x:auto otherwise traps position:sticky. */
+@media (min-width: 901px) {
+  :global(main[data-admin-main]):has(.workspace) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+  .mockup {
+    --preview-edge: 16px;
+    --preview-image-height: max(160px, calc(100dvh - 180px));
+    position: sticky;
+    inset-block-start: var(--preview-edge);
+    max-block-size: calc(100dvh - 2 * var(--preview-edge));
+    overflow-y: auto;
+    align-self: start;
+    scrollbar-width: thin;
+  }
+  .carousel {
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .carousel > :global([data-native-mockup]) {
+    width: min(100%, calc(var(--preview-image-height) * var(--mockup-aspect, 1)));
+  }
+  .carousel > .productImage {
+    max-block-size: var(--preview-image-height);
+  }
+  .thumbnails {
+    min-block-size: 90px;
+  }
+}
+
+.restoreCatalogLink {
+  align-self: flex-start;
+  margin-block-start: 6px;
+  padding-inline: 0 !important;
+}
+.restoreCatalogList {
+  max-block-size: 50vh;
+  overflow-y: auto;
+}
+.restoreCatalogList :global(.ant-checkbox-group) {
+  display: grid;
+  gap: 8px;
+}
+.restoreCatalogItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.restoreCatalogItem img {
+  inline-size: 56px;
+  block-size: 56px;
+  object-fit: contain;
+  background: white;
 }

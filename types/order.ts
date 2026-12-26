@@ -26,6 +26,9 @@ export interface Order {
 export interface OrderItem {
   lineKey?: string;
   customization?: CustomizationSnapshot | null;
+  customizationFee?: string;
+  printTestOnly?: true;
+  printTestReason?: string;
 
   id: number;
   productId: number;

@@ -1,4 +1,4 @@
-import { LocationIcon } from "@pod/components/Icons/LocationIcon";
+import { LocationIcon } from "@/components/icons/customization/common/LocationIcon";
 import { MapboxSearchPlace } from "@pod/types/artwork";
 import { searchMapboxPlaces } from "@pod/utils/mapbox";
 import { useRequest } from "ahooks";

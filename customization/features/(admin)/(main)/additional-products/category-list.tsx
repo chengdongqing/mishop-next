@@ -2,7 +2,6 @@ import { useAdminT } from "@/i18n/admin/client";
 import { cloneAdditionalCategory, deleteAdditionalCategory } from "@pod/services/additionalProduct";
 import { SimpleResourceCategory } from "@pod/types/resource";
 import { CopyOutlined, DeleteOutlined, SearchOutlined } from "@ant-design/icons";
-import { useSize } from "ahooks";
 import { App, Input, Pagination, Row, Space } from "antd";
 import classNames from "classnames";
 import styles from "./styles.module.css";
@@ -70,10 +69,8 @@ export default function CategoryList({
     });
   }
 
-  const containerSize = useSize(document.body);
-
   return (
-    <div className={styles.category_bar}>
+    <div className={styles.category_bar} data-resource-pane="categories">
       <Input
         allowClear
         size={"large"}
@@ -90,12 +87,7 @@ export default function CategoryList({
           </Row>
         ) : (
           <>
-            <div
-              style={{
-                height: containerSize?.height ? containerSize.height - 268 : 0,
-                overflow: "auto",
-              }}
-            >
+            <div data-resource-category-scroll>
               {categories.map((item) => (
                 <div
                   key={item.id}
@@ -118,7 +110,7 @@ export default function CategoryList({
                     onClick={() => {
                       onSelect(item.id);
                     }}
-                    style={{ maxWidth: "300px" }}
+                    title={item.name}
                   >
                     {item.name}
                   </div>
@@ -135,7 +127,7 @@ export default function CategoryList({
                 </div>
               ))}
             </div>
-            <Row justify={"center"} style={{ padding: "10px 0" }}>
+            <Row data-resource-pagination justify={"center"} style={{ padding: "10px 0" }}>
               <Pagination size="small" {...pagination} showTotal={undefined} />
             </Row>
           </>

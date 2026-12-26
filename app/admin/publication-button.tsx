@@ -13,12 +13,16 @@ export default function PublicationButton({
   enabled,
   version,
   compact = false,
+  disabled = false,
+  disabledReason,
 }: {
   id: number;
   name: string;
   enabled: boolean;
   version?: string;
   compact?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
 }) {
   const t = useAdminT();
   const [pending, startTransition] = useTransition();
@@ -26,7 +30,7 @@ export default function PublicationButton({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const action = enabled ? t("catalog.unpublish") : t("catalog.publish");
   return (
-    <div className="max-w-48">
+    <div className="max-w-48" title={disabledReason}>
       <Button
         outlined
         gray
@@ -35,7 +39,11 @@ export default function PublicationButton({
         className={compact ? "w-[76px] rounded-md px-1" : "h-[38px] w-auto rounded-md px-4"}
         aria-label={action + name}
         loading={pending}
-        onClick={() => setConfirmOpen(true)}
+        disabled={disabled}
+        aria-description={disabledReason}
+        onClick={() => {
+          if (!disabled) setConfirmOpen(true);
+        }}
       >
         {pending ? t("catalog.submitting") : action}
       </Button>

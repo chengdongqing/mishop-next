@@ -1,3 +1,4 @@
+import { PublicAnchor } from "@/contexts/public-route-locale";
 import { getShopT } from "@/i18n/shop/server";
 import Image from "next/image";
 import Securities from "./securities";
@@ -97,14 +98,14 @@ async function Navs() {
 function NavItem({ title, href }: { title: string; href?: string }) {
   return (
     <li>
-      <a
+      <PublicAnchor
         rel={"nofollow"}
         target={"_blank"}
         href={href}
         className={"hover:text-primary cursor-pointer text-[var(--color-text-muted)]"}
       >
         {title}
-      </a>
+      </PublicAnchor>
     </li>
   );
 }

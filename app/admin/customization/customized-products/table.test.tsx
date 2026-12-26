@@ -3,6 +3,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import ProductBindingTable from "./table";
+vi.mock("./actions", () => ({
+  publishProductCustomization: vi.fn(),
+  deleteProductCustomization: vi.fn(),
+}));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
@@ -20,7 +24,8 @@ it("editable list has Add entry and selection opens same existing product; viewe
   const items = [
     {
       id: 154,
-      name: "商品示例",
+      name: "定制示例",
+      productName: "商品示例",
       enabled: true,
       revision: 0,
       designCount: 0,
@@ -33,6 +38,11 @@ it("editable list has Add entry and selection opens same existing product; viewe
   try {
     await act(async () => root.render(<ProductBindingTable {...props} editable />));
     expect(button()).toBeDefined();
+    expect(host.textContent).toContain("定制示例");
+    expect(host.textContent).toContain("商品示例");
+    expect(host.querySelectorAll("[role=tab]")).toHaveLength(4);
+    expect([...host.querySelectorAll("th")].map((th) => th.textContent)).toContain("更新时间");
+    expect(host.querySelector("[role=switch]")?.hasAttribute("disabled")).toBe(true);
     expect(button()?.getAttribute("href")).toBe("/admin/customization/customized-products/new");
     await act(async () => root.render(<ProductBindingTable {...props} editable={false} />));
     expect(button()).toBeUndefined();

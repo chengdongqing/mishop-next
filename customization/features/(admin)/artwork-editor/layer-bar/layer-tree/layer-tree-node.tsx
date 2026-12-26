@@ -7,6 +7,8 @@ import { BgColorsOutlined } from "@ant-design/icons";
 import { AnimateLayoutChanges, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Row } from "antd";
+import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { EditorLayerRow } from "@pod/components/EditorWorkspace/EditorLayerRow";
 import classNames from "classnames";
 import { CSSProperties, HTMLAttributes, memo, useMemo, useState } from "react";
 import {
@@ -17,7 +19,7 @@ import {
   MusicIcon,
   ParagraphIcon,
   TextIcon,
-} from "../icons";
+} from "@/components/icons/customization/layers";
 import { ActionGroup, Collapse, Handle, LayerTitle, Lock, Visible } from "./components";
 import styles from "./styles.module.css";
 
@@ -176,7 +178,7 @@ const Layer = (props: LayerTreeNodeProps) => {
       onClick={(e) => e.stopPropagation()}
     >
       <div ref={props.ref} style={props.style}>
-        <Row className={styles.layerItem}>
+        <EditorLayerRow className={styles.layerItem}>
           {/* 展开/收起 */}
           {onCollapse && <Collapse collapsed={!!props.collapsed} onClick={onCollapse} />}
           {/* 拖拽排序 */}
@@ -187,7 +189,12 @@ const Layer = (props: LayerTreeNodeProps) => {
           <Lock locked={!props.selectable} onClick={props.onLock} />
           <Row
             align={"middle"}
-            className={classNames(styles.layerBody, props.pid !== 0 && styles.child)}
+            className={classNames(
+              chrome.layerBody,
+              styles.layerBody,
+              props.pid !== 0 && !props.isActive && styles.child,
+              props.isActive && chrome.layerBodySelected,
+            )}
             role={isEditing ? undefined : "button"}
             tabIndex={!isEditing && props.selectable ? 0 : undefined}
             aria-label={isEditing ? undefined : editorT("选择图层") + " " + layer.title}
@@ -234,7 +241,7 @@ const Layer = (props: LayerTreeNodeProps) => {
           {props.clone && props.childCount ? (
             <span className={styles.count}>{props.childCount}</span>
           ) : null}
-        </Row>
+        </EditorLayerRow>
 
         {layer.type === "group" && props.childCount === 0 && !props.collapsed && !props.clone && (
           <div className={styles.groupEmpty}>Empty group</div>

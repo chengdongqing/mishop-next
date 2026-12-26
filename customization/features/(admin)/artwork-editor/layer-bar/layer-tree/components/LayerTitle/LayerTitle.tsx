@@ -1,9 +1,10 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import type { TreeLayer } from "../../types";
-import { Dropdown, Input, InputRef } from "antd";
+import { Dropdown } from "antd";
+import { EditorLayerTitle } from "@pod/components/EditorWorkspace/EditorLayerTitle";
 import classNames from "classnames";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useMemo } from "react";
 import styles from "../../styles.module.css";
 
 export const LayerTitle = memo(function LayerTitle({
@@ -18,30 +19,6 @@ export const LayerTitle = memo(function LayerTitle({
   const editorT = useEditorT();
 
   const { editLayer } = useEditorActions();
-  const [title, setTitle] = useState(layer.title);
-
-  function handleRename() {
-    onIsEditingChange(false);
-    if (title.trim()) {
-      // 更新图层标题
-      editLayer(layer.id, (draft) => {
-        draft.title = title;
-      });
-    } else {
-      setTitle(layer.title);
-    }
-  }
-
-  // 自动选中文本
-  const inputRef = useRef<InputRef | null>(null);
-  useEffect(() => {
-    if (isEditing) {
-      inputRef.current?.select();
-    } else {
-      setTitle(layer.title);
-    }
-  }, [isEditing, layer.title]);
-
   const menuItems = useMemo(() => {
     if (layer.type === "image") {
       return [
@@ -59,42 +36,20 @@ export const LayerTitle = memo(function LayerTitle({
 
   return (
     <Dropdown menu={{ items: menuItems }} trigger={["contextMenu"]}>
-      <div
+      <EditorLayerTitle
+        title={layer.title}
+        isEditing={isEditing}
+        onIsEditingChange={onIsEditingChange}
+        editable={layer.selectable}
+        placeholder={editorT("名称")}
         className={classNames(styles.title, "text-ellipsis")}
-        style={{
-          fontWeight: layer.type === "group" ? "bold" : undefined,
-        }}
-        onDoubleClick={() => {
-          if (layer.selectable) {
-            setTitle(layer.title);
-            onIsEditingChange(true);
-          }
-        }}
-      >
-        {!isEditing ? (
-          layer.title || "--"
-        ) : (
-          <Input
-            ref={inputRef}
-            autoFocus
-            placeholder={editorT("名称")}
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-            }}
-            onBlur={handleRename}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.stopPropagation();
-                handleRename();
-              } else if (e.key === "Escape") {
-                e.stopPropagation();
-                onIsEditingChange(false);
-              }
-            }}
-          />
-        )}
-      </div>
+        style={{ fontWeight: layer.type === "group" ? "bold" : undefined }}
+        onRename={(title) =>
+          editLayer(layer.id, (draft) => {
+            draft.title = title;
+          })
+        }
+      />
     </Dropdown>
   );
 });

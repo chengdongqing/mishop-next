@@ -1,14 +1,16 @@
 import { auth } from "@/auth";
+import StaticAuthLogout from "./static-auth-logout";
 import LanguagePicker, { AuthLanguagePicker } from "@/components/ui/language-picker";
 import MiLogo from "@/components/ui/mi-logo";
 import Space from "@/components/ui/space";
 import { AuthAppearancePicker } from "@/components/layout/admin-appearance";
 import { signOut } from "@/services/auth";
 import { getTranslations } from "next-intl/server";
-import { HTMLProps, Suspense } from "react";
+import { PublicAnchor } from "@/contexts/public-route-locale";
+import { ReactNode, Suspense } from "react";
 
-export default async function Header() {
-  const hasLogin = !!(await auth());
+export default async function Header({ staticRoute = false }: { staticRoute?: boolean } = {}) {
+  const hasLogin = staticRoute ? false : !!(await auth());
   const t = await getTranslations("LayoutHeader");
 
   return (
@@ -27,42 +29,47 @@ export default async function Header() {
             <LinkItem href={"/legal/privacy"}>{t("privacyPolicy")}</LinkItem>
             <LinkItem href={"/legal/help"}>{t("helpCenter")}</LinkItem>
           </Space>
-          <span className="auth-header-divider text-[var(--color-border)]" aria-hidden="true">|</span>
+          <span className="auth-header-divider text-[var(--color-border)]" aria-hidden="true">
+            |
+          </span>
         </nav>
         <div className="auth-header-settings flex shrink-0 items-center gap-x-1">
-        <Suspense fallback={<LanguagePicker />}>
-          <AuthLanguagePicker />
-        </Suspense>
-        <span className="auth-header-divider text-[var(--color-border)]" aria-hidden="true">|</span>
-        <Suspense fallback={null}>
-          <AuthAppearancePicker />
-        </Suspense>
-        {hasLogin && (
-          <button
-            className={"text-primary ms-2.5 cursor-pointer font-extralight"}
-            onClick={async () => {
-              "use server";
-              await signOut(true);
-            }}
-          >
-            {t("logout")}
-          </button>
-        )}
+          <Suspense fallback={<LanguagePicker />}>
+            <AuthLanguagePicker />
+          </Suspense>
+          <span className="auth-header-divider text-[var(--color-border)]" aria-hidden="true">
+            |
+          </span>
+          <Suspense fallback={null}>
+            <AuthAppearancePicker />
+          </Suspense>
+          {staticRoute && <StaticAuthLogout />}
+          {hasLogin && (
+            <button
+              className={"text-primary ms-2.5 cursor-pointer font-extralight"}
+              onClick={async () => {
+                "use server";
+                await signOut(true);
+              }}
+            >
+              {t("logout")}
+            </button>
+          )}
         </div>
       </div>
     </header>
   );
 }
 
-function LinkItem({ children, ...props }: HTMLProps<HTMLAnchorElement>) {
+function LinkItem({ children, href }: { children: ReactNode; href: string }) {
   return (
-    <a
-      {...props}
+    <PublicAnchor
+      href={href}
       target={"_blank"}
       rel="noopener noreferrer"
       className={"hover:text-primary text-[var(--color-text-secondary)] duration-200"}
     >
       {children}
-    </a>
+    </PublicAnchor>
   );
 }

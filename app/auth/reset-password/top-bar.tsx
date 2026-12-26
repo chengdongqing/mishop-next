@@ -1,5 +1,6 @@
+import { PublicAnchor } from "@/contexts/public-route-locale";
 import { getShopT } from "@/i18n/shop/server";
-import { PrivacyIcon } from "@/components/icons";
+import { PrivacyIcon } from "@/components/icons/privacy-icon";
 import LanguagePicker from "@/components/ui/language-picker";
 
 export default async function TopBar() {
@@ -12,22 +13,22 @@ export default async function TopBar() {
           "flex items-center gap-x-3 pe-2 text-[rgba(0,0,0,.5)] dark:text-[var(--color-primary)]"
         }
       >
-        <a
+        <PublicAnchor
           href={"/legal/privacy"}
           target={"_blank"}
           rel={"noreferrer"}
           className={"hover:not-dark:text-[rgba(0,0,0,.6)]"}
         >
           <PrivacyIcon className={"w-4.5"} />
-        </a>
-        <a
+        </PublicAnchor>
+        <PublicAnchor
           href={"/legal/help"}
           target={"_blank"}
           rel={"noreferrer"}
           className={"underline hover:not-dark:text-[rgba(0,0,0,.6)]"}
         >
           {t("shopHome.help")}
-        </a>
+        </PublicAnchor>
       </div>
     </div>
   );

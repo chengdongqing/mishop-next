@@ -3,6 +3,7 @@ import { useShopT } from "@/i18n/shop/client";
 
 import previewImages from "@/components/ui/image-preview";
 import Loading from "@/components/ui/loading";
+import ShopSkeleton from "@/components/ui/shop-skeleton";
 import Rate from "@/components/ui/rate";
 import { DateFormat } from "@/lib/utils";
 import { findReviews } from "@/services/product-reviews";
@@ -15,15 +16,15 @@ import UserAvatar from "@/components/ui/user-avatar";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-export default function ReviewList() {
+export default function ReviewList({ productId }: { productId?: number } = {}) {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
   const rating = Number(params.get("rating")) || undefined;
   const onlyWithPhotos = params.get("onlyWithPhotos") === "1";
   return (
     <FilteredReviews
-      key={JSON.stringify([id, rating, onlyWithPhotos])}
-      productId={Number(id)}
+      key={JSON.stringify([productId ?? id, rating, onlyWithPhotos])}
+      productId={productId ?? Number(id)}
       rating={rating}
       onlyWithPhotos={onlyWithPhotos}
     />
@@ -58,7 +59,7 @@ function FilteredReviews({
     };
   }, [productId, rating, onlyWithPhotos]);
   if (error) throw error;
-  if (!data) return <Loading className="min-h-[100px]" />;
+  if (!data) return <ShopSkeleton variant="review-list" contentOnly />;
   const { page, pages, data: reviews } = data;
   const isPending = pending;
   function loadReviews(next: number) {

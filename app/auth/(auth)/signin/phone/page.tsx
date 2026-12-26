@@ -3,33 +3,38 @@ import { useAdminT } from "@/i18n/admin/client";
 
 import { useSearchParams } from "next/navigation";
 import SignInForm from "./form";
-import Link from "next/link";
+import { PublicLink as Link, PublicAnchor } from "@/contexts/public-route-locale";
+import { Suspense } from "react";
 
 export default function SignInByPhonePage() {
   return (
     <>
       <SignInForm />
-      <Links />
+      <Suspense fallback={<Links query="" />}>
+        <QueryLinks />
+      </Suspense>
     </>
   );
 }
 
-function Links() {
+function QueryLinks() {
+  return <Links query={useSearchParams().toString()} />;
+}
+function Links({ query }: { query: string }) {
   const t = useAdminT();
-  const searchParams = useSearchParams();
 
   return (
     <div className={"mt-2.5 flex justify-between"}>
-      <a
+      <PublicAnchor
         target={"_blank"}
         rel={"noopener noreferrer"}
         href={"/legal/help#account-recovery"}
         className={"text-primary text-base hover:text-[#ff7e29]"}
       >
         {t("auth.forgotAccount")}
-      </a>
+      </PublicAnchor>
       <Link
-        href={`/auth/signin?${searchParams.toString()}`}
+        href={`/auth/signin?${query}`}
         className={"text-primary text-base hover:text-[#ff7e29]"}
         replace
       >

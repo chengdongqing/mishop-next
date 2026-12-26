@@ -10,10 +10,11 @@ export default function EmptyCart() {
   const hasLogin = !!useUserInfo();
 
   return (
-    <div className={"shop-panel my-6 mb-12 flex items-center gap-12 p-12"}>
+    <div className={"my-6 mb-12 flex items-center gap-12 p-12"}>
       <div className={"flex w-[42%] shrink-0 justify-center"}>
         <Image
           unoptimized
+          data-shop-neutral-illustration="both"
           src={"https://cdn.cnbj1.fds.api.mi-img.com/staticsfile/cart/cart-empty.png"}
           alt={""}
           width={359}

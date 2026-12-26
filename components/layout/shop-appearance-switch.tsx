@@ -1,34 +1,40 @@
 "use client";
 
-import { DesktopOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { SystemAppearanceIcon } from "@/components/icons";
 import { Radio, Switch } from "antd";
 import { useThemePreference } from "@/contexts/theme-context";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { useAdminT } from "@/i18n/admin/client";
 import HeaderSettingsPopover from "./header-settings-popover";
 
-/** Storefront disclosure only; all modes use the existing canonical preference. */
-export default function ShopAppearanceSwitch() {
+/** Shared header theme disclosure; all modes use the existing canonical preference. */
+export default function ShopAppearanceSwitch({ admin = false }: { admin?: boolean } = {}) {
   const { theme: preference, setTheme, pending } = useThemePreference();
   const resolved = useResolvedAdminAppearance();
   const t = useAdminT();
   const system = preference === "system";
   const dark = resolved === "dark";
-  const Icon = system ? DesktopOutlined : dark ? MoonOutlined : SunOutlined;
+  const Icon = system ? SystemAppearanceIcon : dark ? MoonOutlined : SunOutlined;
 
   return (
     <HeaderSettingsPopover
+      admin={admin}
       kind="theme"
       label={t("header.theme")}
-      title={system ? t("header.system") : dark ? t("header.dark") : t("header.light")}
+      title={
+        system
+          ? t("header.systemTheme")
+          : `${t("header.theme")} · ${dark ? t("header.dark") : t("header.light")}`
+      }
       icon={<Icon aria-hidden="true" />}
       initialFocus='[role="switch"]'
       content={() => (
         <div className="shop-theme-controls">
           <div className="flex items-center justify-between gap-4">
-            <span className="font-medium">{t("header.system")}</span>
+            <span className="font-medium">{t("header.systemTheme")}</span>
             <Switch
-              aria-label={t("header.system")}
+              aria-label={t("header.systemTheme")}
               checked={system}
               disabled={pending}
               onChange={(checked) => setTheme(checked ? "system" : resolved)}

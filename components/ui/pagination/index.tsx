@@ -105,7 +105,7 @@ export default function Pagination({
       >
         <ChevronLeftIcon className="size-5 rtl:rotate-180" />
       </button>
-      <div className="flex gap-2.5">
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
         {numbers.map((page) =>
           typeof page === "number" ? (
             <button

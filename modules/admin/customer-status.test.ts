@@ -1,3 +1,4 @@
+import { closeAuthCache } from "@/modules/auth/session-cache";
 import { expect, it, vi } from "vite-plus/test";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
@@ -33,9 +34,12 @@ it("登录元数据校验与缺失值", () => {
       .sourceIp,
   ).toBeNull();
 });
-it.skipIf(!process.env.TEST_DATABASE_URL)(
+it.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_REDIS_URL)(
   "封禁撤销会话、拒绝封禁账号登录、保护后台账号、记录原因",
   async () => {
+    const redis = new URL(process.env.TEST_REDIS_URL!);
+    if (redis.hostname !== "127.0.0.1" || redis.port === "6379") throw Error("only isolated Redis");
+    vi.stubEnv("REDIS_URL", redis.toString());
     const client = await mysql.createConnection(process.env.TEST_DATABASE_URL!);
     try {
       const db = drizzle({ client, schema, mode: "default" });
@@ -85,7 +89,9 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         (await db.select().from(schema.customerStatusEvents)).map((row) => row.action),
       ).toEqual(["status_change", "status_change", "force_logout"]);
     } finally {
+      await closeAuthCache();
       await client.end();
+      vi.unstubAllEnvs();
     }
   },
 );

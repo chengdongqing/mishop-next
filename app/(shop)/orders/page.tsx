@@ -1,5 +1,5 @@
 import { getShopT } from "@/i18n/shop/server";
-import Loading from "@/components/ui/loading";
+import ShopSkeleton from "@/components/ui/shop-skeleton";
 import UserLayout from "@/components/ui/user-layout";
 import type { Query } from "@/lib/query";
 import { orderQuery } from "@/modules/orders/query";
@@ -23,7 +23,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <UserLayout label={t("shop.transactionOrders")} title={t("shop.orders")} extra={<Safety />}>
       <FilterBar />
-      <Suspense key={searchKey} fallback={<Loading className={"h-[20vh]"} />}>
+      <Suspense key={searchKey} fallback={<ShopSkeleton variant="order-list" contentOnly />}>
         <SearchResult searchPromise={searchPromise} />
       </Suspense>
     </UserLayout>

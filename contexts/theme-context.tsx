@@ -43,20 +43,29 @@ function applyTheme(theme: Theme) {
       (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches),
   );
 }
+function readBrowserTheme(): Theme {
+  const value = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(THEME_COOKIE_NAME + "="))
+    ?.split("=")[1];
+  return isThemePreference(value) ? value : "system";
+}
 export function ThemeProvider({
   children,
   theme: serverTheme,
-}: PropsWithChildren<{ theme: Theme }>) {
-  const [theme, setValue] = useState(serverTheme);
+}: PropsWithChildren<{ theme?: Theme }>) {
+  const [theme, setValue] = useState(serverTheme ?? "system");
   const [pending, start] = useTransition();
-  useEffect(() => setValue(serverTheme), [serverTheme]);
+  useEffect(() => setValue(serverTheme ?? readBrowserTheme()), [serverTheme]);
   useEffect(() => {
-    applyTheme(theme);
+    const applied = serverTheme === undefined ? readBrowserTheme() : theme;
+    applyTheme(applied);
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => applyTheme(theme);
+    const sync = () => applyTheme(applied);
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
-  }, [theme]);
+  }, [theme, serverTheme]);
   function setTheme(value: Theme) {
     if (!isThemePreference(value) || pending) return;
     const previous = theme;

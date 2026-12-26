@@ -2,35 +2,42 @@
 import { useAdminT } from "@/i18n/admin/client";
 
 import clsx from "clsx";
-import Link from "next/link";
+import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { usePathname, useSearchParams } from "next/navigation";
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, Suspense } from "react";
 
 export default function MainCard({ children }: PropsWithChildren) {
   return (
     <main
       id="auth-main"
       tabIndex={-1}
-      className={"w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[#242424]"}
+      className={
+        "w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[#242424]"
+      }
     >
-      <PanelTab />
+      <Suspense fallback={<PanelTab query="" />}>
+        <QueryPanelTab />
+      </Suspense>
       <div className={"px-0.5 pt-5"}>{children}</div>
     </main>
   );
 }
 
-function PanelTab() {
+function QueryPanelTab() {
+  return <PanelTab query={useSearchParams().toString()} />;
+}
+
+function PanelTab({ query }: { query: string }) {
   const t = useAdminT();
   const pathname = usePathname();
   const isFirst = pathname.includes("signin");
-  const searchParams = useSearchParams();
 
   return (
     <div className={"relative mb-3.5 flex flex-wrap gap-x-5 gap-y-2"}>
-      <TabItem active={isFirst} href={`/auth/signin?${searchParams.toString()}`}>
+      <TabItem active={isFirst} href={`/auth/signin?${query}`}>
         {t("auth.login")}
       </TabItem>
-      <TabItem active={!isFirst} href={`/auth/signup?${searchParams.toString()}`}>
+      <TabItem active={!isFirst} href={`/auth/signup?${query}`}>
         {t("auth.register")}
       </TabItem>
     </div>

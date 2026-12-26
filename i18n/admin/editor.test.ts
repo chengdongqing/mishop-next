@@ -19,7 +19,7 @@ it("four explicit language strings for every typed admin and native editor key",
   expect(createAdminT("en")("nav.heading")).toBe("Admin modules");
   expect(createAdminT("ar")("nav.workspace")).toBe("مساحة العمل");
   expect(parseLocale("unknown")).toBe("zh-CN");
-  expect(parseLocale("ug")).toBe("ug");
+  expect(parseLocale("ug")).toBe("zh-CN");
   expect(localeDirection("ar")).toBe("rtl");
   expect(localeDirection("en")).toBe("ltr");
 });

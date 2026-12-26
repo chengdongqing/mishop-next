@@ -14,3 +14,16 @@ describe("localized quantities", () => {
     );
   });
 });
+
+it("uses the narrow CNY symbol in administrative totals without changing currency precision", () => {
+  expect(formatQuantity("en", 1234.5, "cny")).toBe("¥1,234.50");
+  for (const locale of ["zh-CN", "zh-TW", "ar"]) {
+    expect(formatQuantity(locale, 1234.5, "cny")).toBe(
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: "CNY",
+        currencyDisplay: "narrowSymbol",
+      }).format(1234.5),
+    );
+  }
+});

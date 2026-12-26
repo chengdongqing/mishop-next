@@ -1,5 +1,7 @@
 "use server";
 
+import { PUBLIC_TAGS, publicData } from "@/modules/storefront/public-cache";
+import { bannerPublicFields } from "./banners";
 import { localizeDefaultLayoutName } from "@/i18n/shop/default-layout";
 import { floorDestination, availability } from "@/modules/products/discovery";
 import { BannerType } from "@/enums/banner";
@@ -32,34 +34,67 @@ const card = {
   hasMultipleSkus: products.hasMultipleSkus,
 };
 
-export async function findHeaderNavs(locale?: string): Promise<LayoutHeaderNav[]> {
+/** Public layout relationships are cached; product visibility and commerce fields are not. */
+async function headerConfig() {
   const db = getDatabase();
-  const navs = await db.select().from(layoutHeaderNavs).orderBy(layoutHeaderNavs.id).limit(9);
+  const navs = await db
+    .select({ id: layoutHeaderNavs.id, name: layoutHeaderNavs.name, href: layoutHeaderNavs.href })
+    .from(layoutHeaderNavs)
+    .orderBy(layoutHeaderNavs.id)
+    .limit(9);
   const ids = navs.filter((nav) => !nav.href).map((nav) => nav.id);
   const rows = ids.length
     ? await db
-        .select({ parent: layoutHeaderNavItems.parentId, product: card })
+        .select({
+          parent: layoutHeaderNavItems.parentId,
+          productId: layoutHeaderNavItems.productId,
+        })
         .from(layoutHeaderNavItems)
-        .innerJoin(products, eq(layoutHeaderNavItems.productId, products.id))
-        .where(and(inArray(layoutHeaderNavItems.parentId, ids), eq(products.enabled, true)))
+        .where(inArray(layoutHeaderNavItems.parentId, ids))
         .orderBy(layoutHeaderNavItems.id)
     : [];
+  return { navs, rows };
+}
+
+async function liveCards(ids: number[]) {
+  if (!ids.length) return [];
+  return getDatabase()
+    .select(card)
+    .from(products)
+    .where(and(inArray(products.id, [...new Set(ids)]), eq(products.enabled, true)));
+}
+
+export async function findHeaderNavs(
+  locale?: string,
+  policy: "timed" | "on-demand" = "timed",
+): Promise<LayoutHeaderNav[]> {
+  const { navs, rows } = await (policy === "on-demand"
+    ? headerConfig()
+    : publicData(["header"], [PUBLIC_TAGS.header], headerConfig));
+  const cards = new Map(
+    (await liveCards(rows.map((row) => row.productId))).map((row) => [row.id, row]),
+  );
   const groups = Map.groupBy(rows, (row) => row.parent);
   return navs.map(({ id, name, href }) => ({
     id,
     name: localizeDefaultLayoutName("header", id, name, locale),
     href: href ?? undefined,
-    children: (groups.get(id) ?? []).slice(0, 6).map((row) => row.product),
+    children: (groups.get(id) ?? [])
+      .flatMap((row) => {
+        const product = cards.get(row.productId);
+        return product ? [product] : [];
+      })
+      .slice(0, 6),
   }));
 }
 
-export async function findHeroCategories(locale?: string): Promise<LayoutHeroCategory[]> {
+async function heroConfig() {
   const categories = await getDatabase()
-    .select()
+    .select({ id: layoutHeroCategories.id, name: layoutHeroCategories.name })
     .from(layoutHeroCategories)
     .orderBy(layoutHeroCategories.id)
     .limit(10);
-  if (!categories.length) return [];
+  if (!categories.length) return { categories, items: [] };
 
   const items = await getDatabase()
     .select({
@@ -72,8 +107,6 @@ export async function findHeroCategories(locale?: string): Promise<LayoutHeroCat
       pictureUrl1: productLabels.pictureUrl,
       name2: productCategories.name,
       pictureUrl2: productCategories.pictureUrl,
-      name3: products.name,
-      pictureUrl3: products.pictureUrl,
       categoryId1: productLabels.categoryId,
       categoryId2: productCategories.parentId,
     })
@@ -92,14 +125,6 @@ export async function findHeroCategories(locale?: string): Promise<LayoutHeroCat
         sql`case when ${layoutHeroCategoryItems.type} = ${LayoutHeroCategoryItemType.CATEGORY} then ${layoutHeroCategoryItems.associatedId} else ${productLabels.categoryId} end`,
       ),
     )
-    .leftJoin(
-      products,
-      and(
-        eq(layoutHeroCategoryItems.type, LayoutHeroCategoryItemType.PRODUCT),
-        eq(layoutHeroCategoryItems.associatedId, products.id),
-        eq(products.enabled, true),
-      ),
-    )
     .where(
       inArray(
         layoutHeroCategoryItems.parentId,
@@ -107,6 +132,14 @@ export async function findHeroCategories(locale?: string): Promise<LayoutHeroCat
       ),
     )
     .orderBy(layoutHeroCategoryItems.id);
+  return { categories, items };
+}
+export async function findHeroCategories(locale?: string): Promise<LayoutHeroCategory[]> {
+  const { categories, items } = await publicData(["hero"], [PUBLIC_TAGS.hero], heroConfig);
+  const productIds = items
+    .filter((item) => item.type === LayoutHeroCategoryItemType.PRODUCT)
+    .map((item) => item.associatedId);
+  const cards = new Map((await liveCards(productIds)).map((row) => [row.id, row]));
   const groups = Map.groupBy(items, (item) => item.parent);
   return categories.map(({ id, name }) => ({
     id,
@@ -115,12 +148,13 @@ export async function findHeroCategories(locale?: string): Promise<LayoutHeroCat
       .flatMap((item) => {
         const label = item.type === LayoutHeroCategoryItemType.LABEL;
         const category = item.type === LayoutHeroCategoryItemType.CATEGORY;
-        const title = label ? item.name1 : category ? item.name2 : item.name3;
+        const product = cards.get(item.associatedId);
+        const title = label ? item.name1 : category ? item.name2 : product?.name;
         const pictureUrl = label
           ? item.pictureUrl1
           : category
             ? item.pictureUrl2
-            : item.pictureUrl3;
+            : product?.pictureUrl;
         if (!title || !pictureUrl) return [];
         return [
           {
@@ -140,14 +174,18 @@ export async function findHeroCategories(locale?: string): Promise<LayoutHeroCat
   }));
 }
 
-export async function findBricks(locale?: string): Promise<LayoutBrick[]> {
+async function brickConfig() {
   const db = getDatabase();
-  const bricks = await db.select().from(layoutBricks).orderBy(layoutBricks.id).limit(10);
-  if (!bricks.length) return [];
-  const ids = bricks.map((brick) => brick.id);
-  const [promotions, rows] = await Promise.all([
+  const bricks = await db
+    .select({ id: layoutBricks.id, name: layoutBricks.name })
+    .from(layoutBricks)
+    .orderBy(layoutBricks.id)
+    .limit(10);
+  if (!bricks.length) return { bricks, promotions: [], relations: [] };
+  const ids = bricks.map((b) => b.id);
+  const [promotions, relations] = await Promise.all([
     db
-      .select()
+      .select(bannerPublicFields)
       .from(banners)
       .where(
         and(
@@ -163,24 +201,46 @@ export async function findBricks(locale?: string): Promise<LayoutBrick[]> {
         id: layoutBrickTabs.id,
         name: layoutBrickTabs.name,
         keyword: layoutBrickTabs.keyword,
-        categoryId: productCategories.id,
-        parentId: productCategories.parentId,
-        maxStock: sql<
-          number | null
-        >`(select max(${productSkus.stocks}) from ${productSkus} where ${productSkus.productId}=${products.id})`,
-        product: {
-          ...card,
-          description: products.description,
-          originalPrice: products.originalPrice,
-        },
+        productId: layoutBrickTabItems.productId,
       })
       .from(layoutBrickTabs)
-      .innerJoin(layoutBrickTabItems, eq(layoutBrickTabItems.parentId, layoutBrickTabs.id))
-      .innerJoin(products, eq(products.id, layoutBrickTabItems.productId))
-      .leftJoin(productCategories, eq(productCategories.id, products.categoryId))
-      .where(and(inArray(layoutBrickTabs.parentId, ids), eq(products.enabled, true)))
+      .innerJoin(layoutBrickTabItems, eq(layoutBrickTabs.id, layoutBrickTabItems.parentId))
+      .where(inArray(layoutBrickTabs.parentId, ids))
       .orderBy(layoutBrickTabs.id, layoutBrickTabItems.id),
   ]);
+  return { bricks, promotions, relations };
+}
+
+export async function findBricks(locale?: string): Promise<LayoutBrick[]> {
+  const { bricks, promotions, relations } = await publicData(
+    ["bricks"],
+    [PUBLIC_TAGS.bricks, PUBLIC_TAGS.banners],
+    brickConfig,
+  );
+  const ids = [...new Set(relations.map((row) => row.productId))];
+  const current = ids.length
+    ? await getDatabase()
+        .select({
+          categoryId: productCategories.id,
+          parentId: productCategories.parentId,
+          maxStock: sql<
+            number | null
+          >`(select max(${productSkus.stocks}) from ${productSkus} where ${productSkus.productId}=${products.id})`,
+          product: {
+            ...card,
+            description: products.description,
+            originalPrice: products.originalPrice,
+          },
+        })
+        .from(products)
+        .leftJoin(productCategories, eq(productCategories.id, products.categoryId))
+        .where(and(eq(products.enabled, true), inArray(products.id, ids)))
+    : [];
+  const live = new Map(current.map((row) => [row.product.id, row]));
+  const rows = relations.flatMap((relation) => {
+    const item = live.get(relation.productId);
+    return item ? [{ ...relation, ...item }] : [];
+  });
   const ads = Map.groupBy(promotions, (p) => p.associatedId);
   const groups = Map.groupBy(rows, (row) => row.parent);
   return bricks.map(({ id, name }) => {
@@ -208,16 +268,18 @@ export async function findBricks(locale?: string): Promise<LayoutBrick[]> {
 }
 
 export async function findQuickLinks() {
-  return getDatabase()
-    .select({
-      id: layoutQuickLinks.id,
-      title: layoutQuickLinks.title,
-      icon: layoutQuickLinks.icon,
-      href: layoutQuickLinks.href,
-      target: layoutQuickLinks.target,
-    })
-    .from(layoutQuickLinks)
-    .where(eq(layoutQuickLinks.enabled, true))
-    .orderBy(layoutQuickLinks.sortNo, layoutQuickLinks.id)
-    .limit(6);
+  return publicData(["quick-links"], [PUBLIC_TAGS.quickLinks], async () =>
+    getDatabase()
+      .select({
+        id: layoutQuickLinks.id,
+        title: layoutQuickLinks.title,
+        icon: layoutQuickLinks.icon,
+        href: layoutQuickLinks.href,
+        target: layoutQuickLinks.target,
+      })
+      .from(layoutQuickLinks)
+      .where(eq(layoutQuickLinks.enabled, true))
+      .orderBy(layoutQuickLinks.sortNo, layoutQuickLinks.id)
+      .limit(6),
+  );
 }

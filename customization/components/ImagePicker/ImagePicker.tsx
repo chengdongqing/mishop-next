@@ -53,6 +53,7 @@ type UploadType = "artwork" | "campaign";
 interface ImagePickerProps {
   open?: boolean;
   count?: number;
+  zIndex?: number;
   type?: UploadType;
   onCancel: () => void;
   onSelect: (images: IArtworkImage[]) => void;
@@ -60,6 +61,7 @@ interface ImagePickerProps {
 
 export const ImagePicker = memo<ImagePickerProps>(function ImagePicker({
   open,
+  zIndex,
   count = 9,
   type = "artwork",
   onCancel,
@@ -139,7 +141,7 @@ export const ImagePicker = memo<ImagePickerProps>(function ImagePicker({
   );
 
   return (
-    <Modal open={open} width={"80%"} onCancel={handleCancel} footer={footer}>
+    <Modal open={open} zIndex={zIndex} width={"80%"} onCancel={handleCancel} footer={footer}>
       <UploadButton type={type} onChange={fetchData} />
       <Spin spinning={loading}>
         <FilterableImageTable

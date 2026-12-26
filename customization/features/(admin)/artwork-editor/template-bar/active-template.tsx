@@ -14,6 +14,7 @@ import { CloseOutlined, CopyOutlined, EditOutlined } from "@ant-design/icons";
 import { useToggle } from "ahooks";
 import { Row, Space, Tooltip } from "antd";
 import classNames from "classnames";
+import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
 import { cloneDeep } from "lodash";
 import styles from "./styles.module.css";
 import TemplateForm from "./template-form";
@@ -78,7 +79,11 @@ export default function ActiveTemplate() {
 
   return (
     <>
-      <Row className={styles.ActiveTemplate} justify={"center"} align={"middle"}>
+      <Row
+        className={classNames(styles.ActiveTemplate, chrome.sectionBar)}
+        justify={"center"}
+        align={"middle"}
+      >
         <div className={classNames(styles.name, "text-ellipsis")} style={{ maxWidth: "68%" }}>
           {currentTemplate.name}
         </div>

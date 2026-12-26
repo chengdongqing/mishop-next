@@ -1,0 +1,93 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 48%) minmax(0, 52%);
+  grid-template-rows: minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  container-type: size;
+  background: transparent;
+}
+.preview > figure {
+  inline-size: min(100%, calc(100cqh * var(--native-drawer-preview-aspect, 1)));
+  flex-shrink: 0;
+}
+@media (min-width: 701px) {
+  .preview:has(> [data-native-drawer-thumbs]) > figure {
+    inline-size: min(100%, calc(max(0px, 100cqh - 68px) * var(--native-drawer-preview-aspect, 1)));
+  }
+}
+.preview > img {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--pod-admin-surface, var(--color-bg, #fff));
+}
+.fields {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 24px 40px;
+  overscroll-behavior: contain;
+}
+.footer {
+  flex: 0 0 auto;
+  padding: 24px 40px;
+  border-block-start: 1px solid var(--pod-admin-border, var(--color-border, #e5e7eb));
+  background: var(--pod-admin-surface, var(--color-bg, #fff));
+  z-index: 2;
+}
+@media (max-width: 700px) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .preview {
+    flex: 0 0 auto;
+    container-type: normal;
+  }
+  .preview > figure {
+    inline-size: min(100%, calc(260px * var(--native-drawer-preview-aspect, 1)));
+  }
+  .preview > img {
+    max-block-size: 260px;
+  }
+  .form {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .fields {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .footer {
+    position: sticky;
+    inset-block-end: 0;
+  }
+  .preview,
+  .fields,
+  .footer {
+    padding: 16px;
+  }
+}

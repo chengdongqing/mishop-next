@@ -71,28 +71,23 @@ try {
   publicPage.setDefaultNavigationTimeout(90000);
   publicPage.on("pageerror", (error: Error) => errors.push(error.message));
   await publicPage.goto(origin + "/products/100/buy");
-  const entry = publicPage.getByRole("link", { name: "开始定制", exact: true });
-  await entry.waitFor({ timeout: 45000 });
-  assert.equal(
-    await publicPage.getByRole("button", { name: "加入购物车", exact: true }).count(),
-    0,
-  );
-  await entry.click();
-  await publicPage.waitForURL("**/products/100/customize?sku=1000");
-  await publicPage.getByRole("heading", { name: "个性化定制预览", exact: true }).waitFor();
+  assert.equal(await publicPage.getByRole("link", { name: "开始定制", exact: true }).count(), 0);
+  assert.match(publicPage.url(), /\/products\/100\/buy/);
   const nativeFields = publicPage.getByPlaceholder("您的名字", { exact: true });
   const fallbackFields = publicPage.getByLabel("您的名字", { exact: true });
   await nativeFields.or(fallbackFields).first().waitFor();
   const fields = (await nativeFields.count()) ? nativeFields : fallbackFields;
   await fields.first().fill("Native MiShop");
   await publicPage.locator("svg").getByText("Native MiShop", { exact: true }).waitFor();
-  assert.equal(await publicPage.getByRole("button", { name: /加入购物车|立即购买/ }).count(), 0);
+  const checkout = publicPage.getByRole("button", { name: "加入购物车", exact: true });
+  assert.equal(await checkout.count(), 1);
+  assert.equal(await checkout.isDisabled(), true);
   await publicPage.goto(origin + "/products/101/buy");
   await publicPage.getByRole("button", { name: "加入购物车", exact: true }).waitFor();
   assert.equal(await publicPage.getByRole("link", { name: "开始定制", exact: true }).count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS one host product→two ordered designs, MySQL reload, publish native preview, actual storefront CTA/preview, ordinary product unchanged",
+    "PASS one host product→two ordered designs, MySQL reload, publish native preview, actual inline storefront preview, ordinary product unchanged",
   );
 } finally {
   await browser.close();

@@ -48,31 +48,38 @@ interface AssetChildrenPanelProps {
   extra?: ReactNode;
   options: IResource[];
   loading: boolean;
-  listHeight?: string;
+  initialLoading?: boolean;
   renderItem: (item: IResource, index: number) => ReactNode;
   onChange: (newOptions: IResource[]) => void;
 }
 
 export function ResourceChildrenPanel(props: AssetChildrenPanelProps) {
   return (
-    <>
+    <div className={styles.panel} data-resource-assets-panel>
       <Header
         title={props.title}
         count={props.loading && !props.options.length ? undefined : props.options.length}
       />
-      {props.loading && !props.options.length ? (
-        <AdminSkeleton variant="layer" contentOnly />
-      ) : (
-        <main
-          className="mt-8 rounded-md bg-[#f1f1f1] p-3"
-          aria-busy={props.loading}
-          inert={props.loading}
-        >
-          {props.extra}
-          <SortableOptionList {...props} />
-        </main>
-      )}
-    </>
+      <div className={styles.body}>
+        {props.extra && (
+          <div
+            className={styles.toolbar}
+            inert={props.initialLoading ?? (props.loading && !props.options.length)}
+          >
+            {props.extra}
+          </div>
+        )}
+        <div className={styles.listArea} aria-busy={props.loading} inert={props.loading}>
+          {props.loading && !props.options.length ? (
+            <div className={styles.loading}>
+              <AdminSkeleton variant="layer" contentOnly />
+            </div>
+          ) : (
+            <SortableOptionList {...props} />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -101,9 +108,8 @@ function Header({ title, count }: { title: string; count?: number }) {
 function SortableOptionList({
   options: originalOptions,
   renderItem,
-  listHeight = "calc(100vh - 440px)",
   onChange,
-}: Pick<AssetChildrenPanelProps, "options" | "renderItem" | "listHeight" | "onChange">) {
+}: Pick<AssetChildrenPanelProps, "options" | "renderItem" | "onChange">) {
   const t = useAdminT();
   const [options, setOptions] = useOptimistic(originalOptions || []);
 
@@ -128,7 +134,7 @@ function SortableOptionList({
   }
 
   return (
-    <ul className="overflow-y-auto" style={{ maxHeight: listHeight }}>
+    <ul className={styles.list} data-resource-assets-scroll>
       <DndContext
         onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
@@ -172,11 +178,11 @@ function OptionItem({
     <li
       ref={setNodeRef}
       style={style}
-      className={`group ${isOpen ? "bg-white" : ""} mb-3 flex rounded-lg p-1 align-middle select-none hover:bg-white`}
+      className={`group ${isOpen ? "bg-white" : ""} relative mb-3 flex min-w-0 max-w-full rounded-lg p-1 align-middle select-none hover:bg-white`}
     >
       {children}
       {/* 承载拖拽排序的元素 */}
-      <div {...listeners} className="!absolute top-0 left-0 h-full w-full cursor-move" />
+      <div {...listeners} className="!absolute inset-0 cursor-move" />
       {/* 删除按钮 */}
       <Popconfirm
         title={t("nativeLibrary.deleteConfirm")}
@@ -265,11 +271,12 @@ function OptionName({
   );
 
   return (
-    <div className="flex overflow-hidden">
+    <div className="flex min-w-0 max-w-full overflow-hidden">
       <Popover open={isOpen} trigger={"click"} onOpenChange={setIsOpen} content={editForm}>
         <div
-          className="z-1 min-h-[16px] min-w-[16px] cursor-pointer border-b-[1px] border-dashed border-[var(--pod-admin-action-text)] leading-[1.2] text-ellipsis text-[var(--pod-admin-action-text)]"
+          className="z-1 min-h-[16px] min-w-0 max-w-full cursor-pointer overflow-hidden whitespace-nowrap border-b-[1px] border-dashed border-[var(--pod-admin-action-text)] leading-[1.2] text-ellipsis text-[var(--pod-admin-action-text)]"
           role="button"
+          title={name}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {

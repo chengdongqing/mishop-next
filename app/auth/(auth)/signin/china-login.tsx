@@ -1,9 +1,9 @@
 "use client";
-import { setLoginTimezone } from "./login-timezone";
-import { useSearchParams } from "next/navigation";
+import OAuthCallbackField from "./oauth-callback-field";
+import { setOAuthLoginContext } from "./login-timezone";
 import { useAdminT } from "@/i18n/admin/client";
 import { signInWithAlipay, signInWithWechat } from "@/services/auth";
-import { AlipayIcon, WeChatIcon } from "./icons";
+import { AlipayIcon, WeChatIcon } from "@/components/icons";
 export default function ChinaLogin({
   provider,
   configured,
@@ -11,8 +11,7 @@ export default function ChinaLogin({
   provider: "wechat" | "alipay";
   configured: boolean;
 }) {
-  const t = useAdminT(),
-    params = useSearchParams();
+  const t = useAdminT();
   const label = t(
     provider === "wechat"
       ? configured
@@ -26,11 +25,11 @@ export default function ChinaLogin({
   return (
     <form
       action={provider === "wechat" ? signInWithWechat : signInWithAlipay}
-      onSubmit={setLoginTimezone}
+      onSubmit={setOAuthLoginContext}
       className="inline-flex items-center"
     >
       <input type="hidden" name="timezone" />
-      <input type="hidden" name="callback" value={params.get("callback") || "/"} />
+      <OAuthCallbackField />
       <button
         type="submit"
         aria-label={label}

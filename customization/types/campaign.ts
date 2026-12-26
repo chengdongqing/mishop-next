@@ -145,6 +145,8 @@ export interface ICampaignLayer {
   type: "print" | "image";
   url: string;
   artwork_id?: number;
+  nativeImageWidth?: number;
+  nativeImageHeight?: number;
   rect: BoundingRect;
   opacity?: number;
   mask_enabled?: boolean;

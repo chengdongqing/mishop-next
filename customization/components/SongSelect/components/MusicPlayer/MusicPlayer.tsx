@@ -6,7 +6,7 @@ import { CloseCircleFilled } from "@ant-design/icons";
 import { Row, Space } from "antd";
 import classNames from "classnames";
 import { useEffect, useRef, useState } from "react";
-import { BlackGlue } from "../Icons";
+import { BlackGlue } from "@/components/icons/customization/music";
 import { PlayButton } from "../index";
 import styles from "./MusicPlayer.module.css";
 

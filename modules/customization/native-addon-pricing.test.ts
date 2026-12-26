@@ -212,3 +212,21 @@ it("rejects invalid/negative fee configuration and missing priced text rather th
   g.selection.designs[0].answers.splice(1, 1);
   await expect(quoteNativeAddonPricing(g.source, g.selection, 1, g.read)).rejects.toThrow();
 });
+
+
+it("never charges or requires disabled or conditionally hidden priced text", async () => {
+  for (const hiddenByRule of [false, true]) {
+    const f = make();
+    const layers = f.source.designs[0].document.templates[0].layers as any[];
+    const text = layers[1];
+    if (hiddenByRule) {
+      text.property.condition = { type: 1, layer: { value: 1, valueTargetIds: [112] } };
+    } else {
+      text.property.individuation_text.layerToggleOn = true;
+    }
+    f.selection.designs[0].answers.splice(1, 1);
+    const quote = await quoteNativeAddonPricing(f.source, f.selection, 2, f.read);
+    expect(quote.feePerUnit).toBe("3.25");
+    expect(quote.fees.some((fee) => fee.kind === "text")).toBe(false);
+  }
+});

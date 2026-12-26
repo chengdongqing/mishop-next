@@ -1,4 +1,6 @@
 "use server";
+import { revalidateProductPresentation } from "@/modules/storefront/product-revalidation";
+import { PUBLIC_TAGS, expirePublicTags } from "@/modules/storefront/public-cache";
 import { previewProvidedProduct } from "@/modules/admin/product-import";
 
 import { importProductDraft, createProductDraft } from "@/modules/admin/product-create";
@@ -28,10 +30,15 @@ export async function updateCatalog(
 }
 
 function refreshCatalog(id: number) {
+  expirePublicTags([PUBLIC_TAGS.product(id), PUBLIC_TAGS.hotNames]);
   revalidatePath("/admin");
   revalidatePath("/admin/products");
   revalidatePath("/admin/products/" + id);
   revalidatePath("/(shop)", "layout");
+  revalidatePath("/[locale]", "page");
+  revalidatePath("/[locale]/category/[id]", "page");
+  revalidatePath("/[locale]/products/[id]/buy", "page");
+  revalidateProductPresentation();
 }
 
 export async function createCatalogDraft(input: unknown) {

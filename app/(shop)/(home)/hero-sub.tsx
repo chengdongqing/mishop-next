@@ -1,3 +1,4 @@
+import { PublicAnchor } from "@/contexts/public-route-locale";
 import { BannerType } from "@/enums/banner";
 import { findQuickLinks } from "@/services/layout";
 import { findBannersByType } from "@/services/banners";
@@ -28,7 +29,7 @@ async function Channels() {
     >
       {channels.map((channel) => (
         <li key={channel.id} className={styles.channelItem}>
-          <a
+          <PublicAnchor
             href={channel.href}
             target={channel.target}
             rel="noopener noreferrer nofollow"
@@ -45,7 +46,7 @@ async function Channels() {
               className={"mb-1"}
             />
             <span>{channel.title}</span>
-          </a>
+          </PublicAnchor>
         </li>
       ))}
     </ul>
@@ -64,9 +65,9 @@ async function Promotions() {
             "overflow-hidden rounded-xl cursor-pointer duration-200 hover:shadow-[var(--shadow-card)] focus-within:shadow-[var(--shadow-card)]"
           }
         >
-          <a href={promo.href} target={promo.target} rel="noopener noreferrer nofollow">
+          <PublicAnchor href={promo.href} target={promo.target} rel="noopener noreferrer nofollow">
             <Image src={promo.src} alt={""} width={317} height={170} unoptimized />
-          </a>
+          </PublicAnchor>
         </li>
       ))}
     </ul>

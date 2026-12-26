@@ -3,18 +3,28 @@ import { useState } from "react";
 import MediaUpload from "./media-upload";
 import ProductThumbnail from "@/app/admin/products/thumbnail";
 import Button from "@/components/ui/button";
+import { Button as AdminButton } from "antd";
+import { ArrowUpIcon, ArrowDownIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import AdminAntdProvider from "./antd-provider";
+import { useAdminT } from "@/i18n/admin/client";
+import styles from "./image-list-editor.module.css";
 export default function ImageListEditor({
   images,
   onChange,
   max = 30,
+  detailActions = false,
+  disabled = false,
 }: {
   images: string[];
   onChange: (next: string[]) => void;
   max?: number;
+  detailActions?: boolean;
+  disabled?: boolean;
 }) {
+  const t = useAdminT();
   const [url, setUrl] = useState("");
   function update(next: string[]) {
-    onChange(next);
+    if (!disabled) onChange(next);
   }
   function add(src: string) {
     if (src.trim() && images.length < max) update([...images, src.trim()]);
@@ -24,63 +34,159 @@ export default function ImageListEditor({
     [next[i], next[i + delta]] = [next[i + delta], next[i]];
     update(next);
   }
+  const remove = (i: number) => update(images.filter((_, j) => j !== i));
+  function addUrl() {
+    add(url);
+    setUrl("");
+  }
   return (
-    <div className="space-y-3">
+    <div className={detailActions ? `space-y-3 ${styles.detailEditor}` : "space-y-3"}>
       {images.map((image, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-md bg-neutral-50 px-3 py-2">
+        <div
+          key={i}
+          className={
+            detailActions
+              ? "flex flex-wrap items-center gap-3 rounded-md bg-[var(--admin-subtle)] px-3 py-2"
+              : "flex items-center gap-3 rounded-md bg-neutral-50 px-3 py-2"
+          }
+        >
           <ProductThumbnail src={image} />
           <input
-            aria-label={`图片 ${i + 1} 地址`}
-            className="flex-1"
+            aria-label={
+              detailActions ? t("catalog.detailImageAddress", { n: i + 1 }) : `图片 ${i + 1} 地址`
+            }
+            className="min-w-0 flex-1"
+            style={detailActions ? { marginTop: 0 } : undefined}
+            disabled={disabled}
             value={image}
             onChange={(event) => update(images.with(i, event.target.value))}
           />
-          <button type="button" aria-label="上移" disabled={i === 0} onClick={() => move(i, -1)}>
-            ↑
-          </button>
-          <button
-            type="button"
-            aria-label="下移"
-            disabled={i === images.length - 1}
-            onClick={() => move(i, 1)}
-          >
-            ↓
-          </button>
-          <button
-            type="button"
-            className="text-red-600"
-            onClick={() => update(images.filter((_, j) => j !== i))}
-          >
-            移除
-          </button>
+          {detailActions ? (
+            <AdminAntdProvider>
+              <div className="flex shrink-0 items-center gap-2">
+                <AdminButton
+                  htmlType="button"
+                  aria-label={t("catalog.moveUp")}
+                  title={t("catalog.moveUp")}
+                  disabled={disabled || i === 0}
+                  icon={<ArrowUpIcon className="size-4 pointer-events-none" aria-hidden="true" />}
+                  className="cursor-pointer disabled:cursor-not-allowed"
+                  onClick={() => move(i, -1)}
+                />
+                <AdminButton
+                  htmlType="button"
+                  aria-label={t("catalog.moveDown")}
+                  title={t("catalog.moveDown")}
+                  disabled={disabled || i === images.length - 1}
+                  icon={<ArrowDownIcon className="size-4 pointer-events-none" aria-hidden="true" />}
+                  className="cursor-pointer disabled:cursor-not-allowed"
+                  onClick={() => move(i, 1)}
+                />
+                <AdminButton
+                  htmlType="button"
+                  type="text"
+                  danger
+                  disabled={disabled}
+                  icon={<TrashIcon className="size-4 pointer-events-none" aria-hidden="true" />}
+                  className="cursor-pointer disabled:cursor-not-allowed"
+                  onClick={() => remove(i)}
+                >
+                  {t("catalog.detailRemoveImage")}
+                </AdminButton>
+              </div>
+            </AdminAntdProvider>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-label="上移"
+                disabled={disabled || i === 0}
+                onClick={() => move(i, -1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label="下移"
+                disabled={disabled || i === images.length - 1}
+                onClick={() => move(i, 1)}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                className="text-red-600"
+                disabled={disabled}
+                onClick={() => remove(i)}
+              >
+                移除
+              </button>
+            </>
+          )}
         </div>
       ))}
       {images.length < max && (
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="flex min-w-60 flex-1 items-center gap-2">
+        <div
+          className={detailActions ? styles.detailAddArea : "flex flex-wrap items-start gap-3"}
+          data-detail-image-actions={detailActions || undefined}
+        >
+          <div
+            className={
+              detailActions ? styles.detailLinkControls : "flex min-w-60 flex-1 items-center gap-2"
+            }
+          >
             <input
-              aria-label="新图片地址"
+              aria-label={detailActions ? t("catalog.detailNewImage") : "新图片地址"}
               value={url}
+              disabled={disabled}
+              className={detailActions ? "min-w-0 flex-1" : undefined}
+              style={detailActions ? { marginTop: 0 } : undefined}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="粘贴图片链接"
+              placeholder={detailActions ? t("catalog.detailPasteImage") : "粘贴图片链接"}
             />
-            <Button
-              type="button"
-              size="small"
-              outlined
-              disabled={!url.trim()}
-              className="w-auto shrink-0"
-              onClick={() => {
-                add(url);
-                setUrl("");
-              }}
-            >
-              添加
-            </Button>
+            {detailActions ? (
+              <AdminAntdProvider>
+                <AdminButton
+                  htmlType="button"
+                  size="large"
+                  color="primary"
+                  variant="outlined"
+                  icon={<PlusIcon className="size-4 pointer-events-none" aria-hidden="true" />}
+                  disabled={disabled || !url.trim()}
+                  className="shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  onClick={addUrl}
+                >
+                  {t("catalog.detailAddImage")}
+                </AdminButton>
+              </AdminAntdProvider>
+            ) : (
+              <Button
+                type="button"
+                size="small"
+                outlined
+                disabled={disabled || !url.trim()}
+                className="w-auto shrink-0"
+                onClick={addUrl}
+              >
+                添加
+              </Button>
+            )}
           </div>
           <MediaUpload
             scope="product"
             multiple
+            disabled={disabled}
+            adminAction={
+              detailActions
+                ? {
+                    upload: t("catalog.detailUploadImage"),
+                    uploading: t("catalog.detailUploading"),
+                    hint: t("catalog.detailImageHint"),
+                    tooLarge: t("catalog.detailImageTooLarge"),
+                    failed: t("catalog.detailImageUploadFailed"),
+                  }
+                : undefined
+            }
             onUploadedMany={(urls) => update([...images, ...urls].slice(0, max))}
           />
         </div>

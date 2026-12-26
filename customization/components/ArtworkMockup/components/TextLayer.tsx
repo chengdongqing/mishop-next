@@ -7,7 +7,7 @@ import { generateId, isSafariOrIOS } from "@pod/utils/common";
 import { createCurvePath } from "@pod/utils/geometry";
 import { createWrappedLines } from "@pod/utils/text";
 import { useArtworkFontReady } from "@pod/hooks/artwork/useArtworkFontReady";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 
 /**
  * 文本图层
@@ -42,9 +42,10 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
     fontSize = tools.__fontSize ?? tools.fontSize!;
 
   // 曲线路径元素的id
-  const curvePathElId = `curve-path_${layer.id}_1`;
+  const instance = useId();
+  const curvePathElId = `curve-path_${layer.id}_${instance}`;
   // 阴影滤镜id
-  const shadowFilterId = tools.shadowEnabled && `shadow-filter-${layer.id}_1`;
+  const shadowFilterId = tools.shadowEnabled && `shadow-filter-${layer.id}_${instance}`;
 
   /**
    * 彩色色值列表

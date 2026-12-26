@@ -1,3 +1,4 @@
+import { authMutation } from "./session-cache";
 import { and, eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/infrastructure/database";
 import { oauthAccounts, users } from "@/lib/schema";
@@ -76,7 +77,7 @@ export async function unlinkSocialAccount(
   provider: LinkProvider,
 ): Promise<LinkResult> {
   try {
-    return await getDatabase().transaction(async (tx) => {
+    return await authMutation(getDatabase(), async (tx, fence) => {
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
       if (!user?.enabled || user.sessionVersion !== sessionVersion) return "failed";
       const links = await tx
@@ -93,6 +94,7 @@ export async function unlinkSocialAccount(
         !links.some((row) => row.provider !== provider && availableProvider(row.provider))
       )
         return "last_method";
+      await fence(user.id);
       await tx
         .delete(oauthAccounts)
         .where(and(eq(oauthAccounts.userId, user.id), eq(oauthAccounts.provider, provider)));

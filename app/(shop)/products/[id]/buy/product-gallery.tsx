@@ -2,44 +2,163 @@
 import { useShopT } from "@/i18n/shop/client";
 
 import Carousel, { type CarouselInstance } from "@/components/ui/carousel";
+import { orderedGallery } from "@/modules/customization/presentation-gallery-order";
 import { useProduct } from "@/contexts/product-context";
 import clsx from "clsx";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { containedImage, gallerySize, zoomAt, type ImageArea } from "./gallery-zoom";
 
-export default function ProductGallery({ pictures }: { pictures: string[] }) {
+export type LiveGallerySlide = {
+  id: string;
+  label: string;
+  sourceUrl?: string;
+  slide: ReactNode;
+  thumbnail: ReactNode;
+};
+
+export default function ProductGallery({
+  pictures,
+  live = [],
+  order,
+  hiddenPictures = [],
+}: {
+  pictures: string[];
+  live?: LiveGallerySlide[];
+  order?: string[];
+  hiddenPictures?: string[];
+}) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
   const { product } = useProduct();
-  const urls = Array.from(new Set(pictures.filter((url) => url.trim())));
-  const slides = urls.map((url, index) => (
-    <GalleryPhoto key={url} url={url} name={product.name} active={current === index} />
-  ));
-  return (
+  const t = useShopT();
+  const originalUrls = Array.from(new Set(pictures.filter((url) => url.trim())));
+  const associated = new Set(live.flatMap((item) => (item.sourceUrl ? [item.sourceUrl] : [])));
+  const hidden = new Set(hiddenPictures);
+  const urls = originalUrls.filter((url) => !associated.has(url) && !hidden.has(url));
+  const liveBySource = new Map<string, LiveGallerySlide[]>();
+  for (const item of live)
+    if (item.sourceUrl) {
+      const scenes = liveBySource.get(item.sourceUrl) ?? [];
+      scenes.push(item);
+      liveBySource.set(item.sourceUrl, scenes);
+    }
+  const liveItem = (item: LiveGallerySlide) => ({
+    key: item.id,
+    name: item.label,
+    slide: (
+      <div key={item.id} className="grid size-full place-items-center overflow-hidden">
+        {item.slide}
+      </div>
+    ),
+    thumbnail: item.thumbnail,
+  });
+  const catalogItem = (url: string) => ({
+    key: "catalog:" + url,
+    name: t("shop.viewImage", { n: originalUrls.indexOf(url) + 1 }),
+    slide: null,
+    thumbnail: (
+      <Image
+        src={url}
+        alt=""
+        width={64}
+        height={64}
+        unoptimized
+        className="size-full object-contain"
+      />
+    ),
+    url,
+  });
+  // The explicit published order wins. Without it, a source-associated model
+  // occupies the original catalog image's position; unknown source models
+  // retain their configured order without destroying unrelated catalog images.
+  const fallback = [
+    ...live
+      .filter((item) => !item.sourceUrl || !originalUrls.includes(item.sourceUrl))
+      .map(liveItem),
+    ...originalUrls.flatMap<ReturnType<typeof liveItem> | ReturnType<typeof catalogItem>>((url) =>
+      liveBySource.has(url)
+        ? liveBySource.get(url)!.map(liveItem)
+        : urls.includes(url)
+          ? [catalogItem(url)]
+          : [],
+    ),
+  ];
+  const remappedOrder = order?.flatMap((key) =>
+    key.startsWith("catalog:") && liveBySource.has(key.slice(8))
+      ? liveBySource.get(key.slice(8))!.map((item) => item.id)
+      : [key],
+  );
+  const gallery = orderedGallery(fallback, remappedOrder);
+  const slides = gallery.map(
+    (item, index) =>
+      item.slide ?? (
+        <GalleryPhoto
+          key={item.key}
+          url={"url" in item ? item.url : ""}
+          name={product.name}
+          active={current === index}
+        />
+      ),
+  );
+  const frame = (
     <div
-      className="relative mx-auto size-[560px] overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white"
+      className={clsx(
+        "relative mx-auto overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white",
+        live.length
+          ? "aspect-square w-full max-w-[560px]"
+          : "size-[560px] self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static",
+      )}
       onFocusCapture={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
       onBlurCapture={() => setKeyboardFocus(false)}
     >
-      {urls.length > 1 ? (
+      {slides.length > 1 ? (
         <>
-          <Carousel ref={carouselRef} autoplay={!keyboardFocus} afterChange={setCurrent}>
+          <Carousel
+            ref={carouselRef}
+            autoplay={!live.length && !keyboardFocus}
+            afterChange={setCurrent}
+          >
             {slides}
           </Carousel>
-          <Pagination
-            pictures={urls}
-            current={current}
-            onChange={(index) => carouselRef.current?.to(index)}
-          />
+          {!live.length && (
+            <Pagination
+              pictures={urls}
+              current={current}
+              onChange={(index) => carouselRef.current?.to(index)}
+            />
+          )}
           <SwitchButton position="left" onClick={() => carouselRef.current?.prev()} />
           <SwitchButton position="right" onClick={() => carouselRef.current?.next()} />
         </>
       ) : (
         (slides[0] ?? <MissingPhoto name={product.name} />)
       )}
+    </div>
+  );
+  if (!live.length) return frame;
+  return (
+    <div
+      className="min-w-0 self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static"
+      data-live-product-gallery
+    >
+      {frame}
+      <div className="mt-3 flex flex-wrap gap-2 justify-center" data-live-gallery-thumbnails>
+        {gallery.map((item, index) => (
+          <button
+            key={item.key}
+            type="button"
+            aria-label={item.name}
+            aria-pressed={current === index}
+            className="grid size-16 shrink-0 place-items-center overflow-hidden cursor-pointer rounded-lg border border-[var(--color-border)] bg-white aria-pressed:border-[var(--action-text)]"
+            onClick={() => carouselRef.current?.to(index)}
+          >
+            {item.thumbnail}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

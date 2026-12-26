@@ -11,6 +11,11 @@ export const cartInput = z.object({
   attributeRevision: skuAttributeRevision.optional(),
   quantity: z.number().int().positive().max(2147483647),
   checked: z.boolean().optional(),
+  flashItemId: positiveId.nullish(),
+  flashUnitPrice: z
+    .string()
+    .regex(/^\d{1,8}(?:\.\d{1,2})?$/)
+    .nullish(),
 });
 export const cartPatch = z
   .object({
@@ -34,7 +39,12 @@ export const checkoutInput = z
   .array(
     cartInput
       .pick({ skuId: true, quantity: true, attributeRevision: true })
-      .extend({ id: positiveId, price: cartPrice, lineKey: lineKey.optional() }),
+      .extend({
+        id: positiveId,
+        price: cartPrice,
+        lineKey: lineKey.optional(),
+        flashItemId: positiveId.nullish(),
+      }),
   )
   .min(1);
 export type CheckoutLine = z.infer<typeof checkoutInput>[number];
@@ -49,6 +59,7 @@ export function matchesCheckout(current: CheckoutLine[], expected: CheckoutLine[
         previous?.skuId === item.skuId &&
         (previous.lineKey ?? "") === (item.lineKey ?? "") &&
         previous.quantity === item.quantity &&
+        (previous.flashItemId ?? null) === (item.flashItemId ?? null) &&
         sameSkuAttributeRevision(previous.attributeRevision, item.attributeRevision) &&
         new Decimal(item.price).eq(previous.price)
       );

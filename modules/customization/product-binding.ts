@@ -1,11 +1,16 @@
 import "server-only";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { getDatabase } from "@/infrastructure/database";
-import { nativeSourceDigest, projectNativePreview } from "./native-preview-projection";
+import {
+  nativeSourceDigest,
+  projectNativePreview,
+  freezeSimpleNativePreview,
+} from "./native-preview-projection";
 import { prepareRichNativePreview } from "./native-preview-rich";
 import {
   loadPresentation,
   loadPresentationOptions,
+  loadPresentationArtworks,
   storePresentation,
   publishPresentation,
 } from "./product-presentation";
@@ -20,6 +25,7 @@ import { customizationPermission } from "@pod/server/auth";
 import { forbidden, redirect, notFound } from "next/navigation";
 import {
   saveProductCustomizationSchema,
+  draftArtworkDetailsSchema,
   type DesignOption,
   type ProductCustomizationDraft,
 } from "./product-binding-model";
@@ -44,10 +50,23 @@ type ProductRow = RowDataPacket & {
   published_revision: number | null;
   designCount: number | string;
 };
-type DesignRow = RowDataPacket & { id: number; name: string | null };
+type DesignRow = RowDataPacket & {
+  id: number;
+  name: string | null;
+  previewUrl?: string;
+  width?: number;
+  height?: number;
+};
 const mapDesign = (row: DesignRow): DesignOption => ({
   id: Number(row.id),
   name: row.name || "设计 #" + row.id,
+  ...(row.previewUrl &&
+  /^\/api\/customization\/(?:v1\/assets|media)\/[A-Za-z0-9_-]{1,128}$/.test(row.previewUrl)
+    ? { previewUrl: row.previewUrl }
+    : {}),
+  ...(Number(row.width) > 0 && Number(row.height) > 0
+    ? { width: Number(row.width), height: Number(row.height) }
+    : {}),
 });
 export { listCustomizationProducts } from "./product-binding-read";
 
@@ -83,7 +102,7 @@ export async function readCustomizationDraft(
       )
     : { artworks: [], skus: [] };
   const published =
-    product.published_revision === null ? null : await readPublishedNativeRecord(productId);
+    product.published_revision === null ? null : await readPublishedNativeRecord(productId, true);
   return {
     product: {
       id: Number(product.id),
@@ -101,17 +120,37 @@ export async function readCustomizationDraft(
     editable: permission === "editor",
     publishable: permission === "editor" && Boolean(publisher[0]?.can_publish),
     previewState:
-      product.published_revision == null ? "draft" : published?.current ? "published" : "stale",
+      product.published_revision == null
+        ? "draft"
+        : published?.current && published.draftCurrent
+          ? "published"
+          : "stale",
   };
 }
 export async function listDesignOptions(query: string): Promise<DesignOption[]> {
   await reader();
   const q = query.trim().slice(0, 100);
   const [designs] = await getDatabase().$client.execute<DesignRow[]>(
-    "SELECT id,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.name')) AS name FROM customization_records WHERE collection='custom_template' AND (JSON_UNQUOTE(JSON_EXTRACT(payload,'$.name')) LIKE ? OR CAST(id AS CHAR)=?) ORDER BY id DESC LIMIT 100",
+    "SELECT id,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.name')) AS name,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.preview_image')) AS previewUrl,JSON_EXTRACT(payload,'$.width') AS width,COALESCE(JSON_EXTRACT(payload,'$.high'),JSON_EXTRACT(payload,'$.height')) AS height FROM customization_records WHERE collection='custom_template' AND (JSON_UNQUOTE(JSON_EXTRACT(payload,'$.name')) LIKE ? OR CAST(id AS CHAR)=?) ORDER BY id DESC LIMIT 100",
     ["%" + q + "%", q],
   );
   return designs.map(mapDesign);
+}
+
+/** Read an operator's unsaved selected designs without mutating product links. */
+export async function readDraftArtworkDetails(raw: unknown) {
+  const selection = draftArtworkDetailsSchema.safeParse(raw);
+  if (!selection.success) throw new BindingError("定制设计选择无效");
+  if ((await reader()) !== "editor") throw new BindingError("当前账号没有编辑商品定制的权限");
+  const { productId, artworkIds } = selection.data;
+  const db = getDatabase().$client;
+  const [products] = await db.execute<RowDataPacket[]>("SELECT id FROM products WHERE id=?", [
+    productId,
+  ]);
+  if (!products.length) throw new BindingError("商品不存在");
+  const artworks = await loadPresentationArtworks(db, artworkIds);
+  if (artworks.length !== artworkIds.length) throw new BindingError("所选设计不存在或已删除");
+  return artworks;
 }
 
 // Shared transaction boundary: lock customization_meta before records, matching
@@ -133,7 +172,7 @@ export async function writeCustomizationDraft(pool: Pool, actor: number, raw: un
     );
     if (actors.length !== 1) throw new BindingError("当前账号没有编辑商品定制的权限");
     const [products] = await connection.execute<RowDataPacket[]>(
-      "SELECT id FROM products WHERE id=? FOR UPDATE",
+      "SELECT id,picture_url FROM products WHERE id=? FOR UPDATE",
       [productId],
     );
     if (products.length !== 1) throw new BindingError("商品不存在");
@@ -160,7 +199,12 @@ export async function writeCustomizationDraft(pool: Pool, actor: number, raw: un
     if (storedPresentation.available) {
       try {
         const scope = await loadPresentationOptions(connection, productId, artworkIds, true);
-        rawPresentation = validatePresentation(rawPresentation, scope.artworks, scope.skus);
+        rawPresentation = validatePresentation(
+          rawPresentation,
+          scope.artworks,
+          scope.skus,
+          typeof products[0]?.picture_url === "string" ? products[0].picture_url : undefined,
+        );
         await prepareNativeMockupPublication(connection, rawPresentation.mockups);
       } catch {
         throw new BindingError("规格、设计模板或打印尺寸配置无效，请检查商品与设计关联");
@@ -233,8 +277,13 @@ export async function writeNativePreviewPublication(
     );
     if (actors.length !== 1) throw new BindingError("当前账号没有发布商品定制预览的权限");
     const [products] = await conn.execute<
-      (RowDataPacket & { id: number | string; name: string; enabled: 0 | 1 })[]
-    >("SELECT id,name,enabled FROM products WHERE id=? FOR UPDATE", [productId]);
+      (RowDataPacket & {
+        id: number | string;
+        name: string;
+        enabled: 0 | 1;
+        picture_url?: string;
+      })[]
+    >("SELECT id,name,enabled,picture_url FROM products WHERE id=? FOR UPDATE", [productId]);
     if (!products.length) throw new BindingError("商城商品不存在");
     const [configs] = await conn.execute<(RowDataPacket & { revision: number })[]>(
       "SELECT revision FROM product_customization_configs WHERE product_id=? FOR UPDATE",
@@ -243,6 +292,7 @@ export async function writeNativePreviewPublication(
     if (configs[0]?.revision !== revision) throw new BindingError("配置已有更新，请刷新");
     const presentation = await loadPresentation(conn, productId, true);
     let mockupAssets: NativeMockupAsset[] = [];
+    let publishedSkuScope: import("./product-presentation").PublishedSkuRevision[] = [];
     const next = revision + 1;
     if (publish) {
       if (!products[0].enabled) throw new BindingError("商城商品尚未上架，不能发布顾客预览");
@@ -265,7 +315,17 @@ export async function writeNativePreviewPublication(
             designs.map((d) => d.id),
             true,
           );
-          presentation.draft = validatePresentation(presentation.draft, scope.artworks, scope.skus);
+          publishedSkuScope = scope.skus.map((s) => {
+            if (!Number.isSafeInteger(s.attributeRevision) || Number(s.attributeRevision) <= 0)
+              throw Error("Invalid SKU revision");
+            return { skuId: s.id, attributeRevision: s.attributeRevision! };
+          });
+          presentation.draft = validatePresentation(
+            presentation.draft,
+            scope.artworks,
+            scope.skus,
+            products[0]?.picture_url,
+          );
           mockupAssets = (await prepareNativeMockupPublication(conn, presentation.draft.mockups))
             .assets;
         } catch {
@@ -286,14 +346,21 @@ export async function writeNativePreviewPublication(
           presentation.draft.skuRules.length ||
           presentation.draft.mockups.length ||
           presentation.draft.display.formMode !== "inline"
-        )
-          throw new BindingError("按规格关联要求完整的原生预览");
+        ) {
+          console.warn("定制商品完整原生预览发布被拒绝", {
+            productId,
+            artworkIds: designs.map((design) => design.id),
+            reason: rich.message,
+          });
+          throw new BindingError("无法发布完整原生预览：" + rich.message);
+        }
         const simple = projectNativePreview(product, designs);
         if (
           !simple.ok ||
           simple.projection.designs.some((d) => d.layers.some((l) => l.kind === "image"))
         )
           throw new BindingError("原生预览暂不可发布：" + rich.message);
+        snapshot = JSON.stringify(freezeSimpleNativePreview(product, simple.projection));
       }
       await conn.execute(
         "UPDATE product_customization_configs SET revision=?,published_revision=?,published_digest=?,published_preview=?,updated_by=? WHERE product_id=?",
@@ -306,7 +373,14 @@ export async function writeNativePreviewPublication(
       );
     }
     if (presentation.available)
-      await publishPresentation(conn, productId, publish, next, mockupAssets);
+      await publishPresentation(
+        conn,
+        productId,
+        publish,
+        next,
+        mockupAssets,
+        publish ? { presentation: presentation.draft, skuScope: publishedSkuScope } : undefined,
+      );
     await conn.commit();
     return next;
   } catch (error) {

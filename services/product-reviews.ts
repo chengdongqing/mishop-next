@@ -6,48 +6,47 @@ import { Result } from "@/lib/result";
 import { positiveId } from "@/modules/cart/rules";
 import { lockReviewOrder } from "@/modules/reviews/access";
 import { productReviewInput, reviewAuthor } from "@/modules/reviews/rules";
-import { productReviews, orderItems } from "@/lib/schema";
+import { productReviews, orderItems, products } from "@/lib/schema";
 import { createPaginationMeta } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
 import { ProductReview } from "@/types/product-review";
-import { and, desc, eq, gte, isNotNull, SQL, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, exists, SQL, sql } from "drizzle-orm";
+import { revalidateProductReviews } from "@/modules/storefront/product-revalidation";
 import { revalidatePath } from "next/cache";
+
+function publicProductReviewFilter(productId: number) {
+  return and(
+    eq(productReviews.productId, productId),
+    eq(productReviews.visible, true),
+    exists(
+      getDatabase()
+        .select({ id: products.id })
+        .from(products)
+        .where(and(eq(products.id, productId), eq(products.enabled, true))),
+    ),
+  );
+}
 
 /**
  * 统计指定商品的评价相关数量
  */
 export async function countReviews(productId: number) {
-  // 评价总数
-  const totalCount = await getDatabase().$count(
-    productReviews,
-    and(eq(productReviews.productId, productId), eq(productReviews.visible, true)),
-  );
-
-  // 每种评分的数量
+  // One SQL snapshot keeps total, rating buckets and positive rate consistent
+  // when approval/withdrawal happens concurrently, rather than reading three times.
   const groupedRatings = await getDatabase()
-    .select({
-      rating: productReviews.rating,
-      value: sql<number>`count(*)`,
-    })
+    .select({ rating: productReviews.rating, value: sql<number>`count(*)` })
     .from(productReviews)
-    .where(and(eq(productReviews.productId, productId), eq(productReviews.visible, true)))
+    .where(publicProductReviewFilter(productId))
     .groupBy(productReviews.rating);
-  const ratingsMap = groupedRatings.reduce((acc: Record<number, number>, { rating, value }) => {
-    acc[rating] = value;
-    return acc;
-  }, {});
-
-  // 好评数量
-  const positiveCount = await getDatabase().$count(
-    productReviews,
-    and(
-      eq(productReviews.productId, productId),
-      eq(productReviews.visible, true),
-      gte(productReviews.rating, 3),
-    ),
-  );
-
-  // 好评率
+  const ratingsMap: Record<number, number> = {};
+  let totalCount = 0,
+    positiveCount = 0;
+  for (const { rating, value } of groupedRatings) {
+    const count = Number(value);
+    ratingsMap[rating] = count;
+    totalCount += count;
+    if (rating >= 3) positiveCount += count;
+  }
   const positiveRate =
     totalCount > 0 ? Math.floor((positiveCount / totalCount) * 10000) / 100 : 100;
 
@@ -71,7 +70,8 @@ interface ReviewsRequest extends PageRequest {
 export async function findReviews(request: ReviewsRequest): Promise<Page<ProductReview>> {
   // 构建查询条件
   const filters: SQL[] = [];
-  filters.push(eq(productReviews.productId, request.productId), eq(productReviews.visible, true));
+  const visible = publicProductReviewFilter(request.productId);
+  if (visible) filters.push(visible);
   if (request.rating) {
     filters.push(eq(productReviews.rating, request.rating));
   }
@@ -161,6 +161,9 @@ export async function createProductReview(
       .values({ ...parsed.data, userId, orderId, productId, visible: true });
     return Result.ok<void>();
   });
-  if (result.ok) revalidatePath("/orders/reviews");
+  if (result.ok) {
+    revalidateProductReviews();
+    revalidatePath("/orders/reviews");
+  }
   return result;
 }

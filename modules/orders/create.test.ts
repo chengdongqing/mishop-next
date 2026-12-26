@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { confirmPayment } from "./confirm-payment";
 import { cancelOrderTransaction } from "./cancel";
 import { PaymentMethod, OrderStatus } from "@/enums/order";
@@ -17,7 +18,7 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
   async () => {
     const url = new URL(process.env.EMPTY_CHECKOUT_DATABASE_URL!);
     if (url.pathname !== "/mishop_test") throw new Error("需要空的 mishop_test 测试库");
-    const pool = mysql.createPool(url.href);
+    const pool = mysql.createPool({ uri: url.href, multipleStatements: true });
     try {
       const db = drizzle({ client: pool, schema, mode: "default" });
       for (const table of [
@@ -44,11 +45,14 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
         if (name === "order_items") definitions.push("UNIQUE(order_id,sku_id,line_key)");
         await pool.query(`CREATE TABLE ${name} (${definitions.join(",")}) ENGINE=InnoDB`);
       }
+      await pool.query(
+        await readFile(new URL("../../migrations/037-flash-sales.sql", import.meta.url), "utf8"),
+      );
       await pool.query("INSERT INTO users(id) VALUES (1),(2)");
       await pool.query(
         "INSERT INTO shipping_addresses(id,user_id,recipient_name,recipient_phone,city,address) VALUES (1,1,'A','1','[]','a'),(2,2,'B','2','[]','b')",
       );
-      await pool.query("INSERT INTO products(id,name,enabled) VALUES (1,'phone',0)");
+      await pool.query("INSERT INTO products(id,name,enabled) VALUES (1,'phone',1)");
       await pool.query(
         "INSERT INTO product_skus(id,product_id,name,price,picture_url,stocks,attributes) VALUES (1,1,'red',10,'a',3,JSON_ARRAY(JSON_OBJECT('name','color','value','red'))),(2,1,'blue',10,'b',1,JSON_ARRAY())",
       );
@@ -61,11 +65,12 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
         "INSERT INTO cart_items(id,user_id,product_id,sku_id,quantity,checked) VALUES (10,1,1,2,1,0),(11,2,1,1,1,1)",
       );
       const line = { id: cart.id, skuId: 1, quantity: 2, price: "10.00" };
+      await pool.query("UPDATE products SET enabled=0 WHERE id=1");
       await expect(placeOrder(db, 1, 2, [line])).rejects.toThrow("收货地址");
-      await expect(placeOrder(db, 1, 1, [{ ...line, price: "1.00" }])).rejects.toThrow("价格");
       await expect(placeOrder(db, 1, 1, [line])).rejects.toThrow("已下架");
       expect(await db.select().from(schema.orders)).toHaveLength(0);
       await pool.query("UPDATE products SET enabled=1 WHERE id=1");
+      await expect(placeOrder(db, 1, 1, [{ ...line, price: "1.00" }])).rejects.toThrow("价格");
       const submit = () => placeOrder(db, 1, 1, [line]);
       const repeated = await Promise.allSettled([submit(), submit()]);
       expect(repeated.filter((r) => r.status === "fulfilled")).toHaveLength(1);
@@ -89,7 +94,10 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
 
       const [order] = await db.select().from(schema.orders).orderBy(schema.orders.id);
       // 测试表只保留列类型，显式设置生产表的默认状态。
-      await pool.query("UPDATE orders SET status='pending_payment' WHERE id=?", [order.id]);
+      await pool.query(
+        "UPDATE orders SET status='pending_payment',created_at='2000-01-01 00:00:00' WHERE id=?",
+        [order.id],
+      );
       const [paid, canceled] = await Promise.all([
         confirmPayment(db, order.id, PaymentMethod.ALIPAY),
         cancelOrderTransaction(db, order.id, { timeout: true }),

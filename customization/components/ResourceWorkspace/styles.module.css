@@ -1,0 +1,104 @@
+.workspace {
+  container-type: inline-size;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas: "categories details assets";
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(12px, 2cqw, 24px);
+  min-inline-size: 0;
+  block-size: clamp(420px, calc(100dvh - 290px), 900px);
+}
+.grid > :global([data-resource-pane]) {
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-inline-size: 100%;
+}
+.grid > :global([data-resource-pane="categories"]) {
+  grid-area: categories;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grid > :global([data-resource-pane="categories"]) > :first-child {
+  flex: 0 0 auto;
+  min-inline-size: 0;
+}
+.grid > :global([data-resource-pane="details"]) {
+  grid-area: details;
+  overflow: auto;
+  padding-inline-end: 4px;
+}
+.grid > :global([data-resource-pane="assets"]) {
+  grid-area: assets;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.grid > :global([data-resource-pane="empty"]) {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 180px;
+}
+.grid :global([data-resource-category-scroll]) {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+}
+.grid :global([data-resource-pagination]) {
+  flex: 0 0 auto;
+}
+.grid :global([data-resource-category-scroll]) :global(.ant-tree) {
+  min-inline-size: 0;
+}
+.grid :global([data-resource-category-scroll]) :global(.ant-tree-treenode) {
+  display: flex;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.grid :global([data-resource-category-scroll]) :global(.ant-tree-node-content-wrapper) {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.grid :global([data-resource-category-scroll]) :global(.ant-tree-title) {
+  display: block;
+  min-inline-size: 0;
+}
+@container (max-width: 800px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "categories" "details" "assets";
+    grid-auto-rows: auto;
+    block-size: auto;
+    gap: 24px;
+  }
+  .grid > :global([data-resource-pane="categories"]) {
+    max-block-size: min(340px, 60dvh);
+    border: 0;
+    padding-inline-end: 0;
+  }
+  .grid > :global([data-resource-pane="details"]) {
+    overflow: visible;
+    padding-inline-end: 0;
+  }
+  .grid > :global([data-resource-pane="assets"]) {
+    overflow: visible;
+    min-block-size: 260px;
+    block-size: min(620px, 70dvh);
+  }
+  .grid:has(> :global([data-resource-pane="empty"])) {
+    grid-template-areas: "categories" "empty";
+  }
+  .grid > :global([data-resource-pane="empty"]) {
+    grid-area: empty;
+    min-block-size: 160px;
+  }
+}

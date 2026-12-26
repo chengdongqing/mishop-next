@@ -81,7 +81,7 @@ export class ParagraphLayerForm implements ILayerForm {
       return;
     }
 
-    this.addInputFormItem();
+    await this.addInputFormItem();
     if (it?.inputFontChangeOn) {
       await this.addFontFormItem();
     }
@@ -90,10 +90,12 @@ export class ParagraphLayerForm implements ILayerForm {
     }
   }
 
-  private addInputFormItem() {
+  private async addInputFormItem() {
     const form = new ParagraphInputForm(this.layer, this.layers, this.groups);
     const formItem = form.create(this.keyPrefix + 1);
-    if (formItem) this.formItems.push(formItem);
+    if (formItem) {
+      this.formItems.push(formItem);
+    }
   }
 
   private async addFontFormItem() {

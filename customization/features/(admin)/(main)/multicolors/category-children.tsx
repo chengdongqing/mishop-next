@@ -53,7 +53,7 @@ export default function CategoryChildren({ categoryId }: { categoryId: number | 
       extra={<CreateForm categoryId={categoryId} onChange={refresh} />}
       options={options}
       loading={loading}
-      listHeight={"calc(100vh - 330px)"}
+      initialLoading={loading && data === undefined}
       renderItem={(item, index) => (
         <ColorOptionItem
           key={item.id}
@@ -82,6 +82,7 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
 
   function handleCreate(e: FormEvent) {
     e.preventDefault();
+    if (isPending) return;
 
     startTransition(async () => {
       try {
@@ -92,8 +93,8 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
           color: colors.join(","),
         });
 
-        onChange();
         resetForm();
+        onChange();
       } catch (e) {
         console.error(t("nativeLibrary.createFailed"), e);
       }
@@ -106,8 +107,8 @@ function CreateForm({ categoryId, onChange }: { categoryId: number; onChange: ()
   }
 
   return (
-    <form className={"mb-8 flex align-middle"} onSubmit={handleCreate}>
-      <div style={{ flex: "0 0 60%", marginRight: "10px" }}>
+    <form className={"mb-4 flex flex-wrap items-center gap-2"} onSubmit={handleCreate}>
+      <div className="min-w-0 flex-[1_1_130px]">
         <Input
           required
           value={name}
@@ -148,6 +149,7 @@ function ColorListPopover({
       type={"primary"}
       icon={<PlusCircleFilled />}
       disabled={colors.length >= 7}
+      htmlType="button"
       className={"my-4 w-full py-6!"}
       onClick={() => {
         onChange(colors.concat(["#ffffff"]));
@@ -175,7 +177,7 @@ function ColorListPopover({
   }
 
   const colorList = (
-    <div className={"w-[300px]"}>
+    <div className={"w-[min(300px,calc(100vw-48px))]"}>
       <div className={"mb-4 text-2xl font-bold"}>{t("nativeLibrary.colors")}</div>
       <div className={"mb-4"}>
         <DndContext
@@ -189,12 +191,10 @@ function ColorListPopover({
                 id={i}
                 color={color}
                 onColorChange={(color) => {
-                  colors[i] = color;
-                  onChange([...colors]);
+                  onChange(colors.map((previous, index) => (index === i ? color : previous)));
                 }}
                 onRemove={() => {
-                  colors.splice(i, 1);
-                  onChange([...colors]);
+                  onChange(colors.filter((_, index) => index !== i));
                 }}
               />
             ))}
@@ -208,7 +208,9 @@ function ColorListPopover({
 
   return (
     <Popover trigger="click" placement="bottom" content={colorList}>
-      <div
+      <button
+        type="button"
+        aria-label={t("nativeLibrary.colors")}
         className={classNames(
           "flex h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[url('/pod-assets/transparent.png')] bg-repeat",
           !bordered && "shadow-[0_3.2px_9.6px_rgba(0,0,0,0.1)]",
@@ -224,7 +226,7 @@ function ColorListPopover({
             }}
           />
         ))}
-      </div>
+      </button>
     </Popover>
   );
 }
@@ -252,8 +254,17 @@ function ColorListItem({
   };
 
   return (
-    <div className={"my-2 flex items-center"} ref={setNodeRef} style={style}>
-      <div className={"!absolute top-0 bottom-0 left-0 z-1 w-3/5 cursor-move"} {...listeners} />
+    <div
+      className="relative my-2 flex items-center"
+      data-color-list-row
+      ref={setNodeRef}
+      style={style}
+    >
+      <div
+        className="!absolute inset-y-0 start-0 z-1 w-3/5 cursor-move"
+        data-color-drag-handle
+        {...listeners}
+      />
       <span>{t("nativeLibrary.numberedColor", { n: id + 1 })}</span>
       <span className={"flex-1 text-center"}>{color}</span>
       <ColorPicker

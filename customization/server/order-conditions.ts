@@ -251,7 +251,7 @@ export function missingRequiredConditionAnswer(
         case 2:
           return !!p.clipartGroup?.requiredOn && (!note || node.choice === undefined);
         case 3:
-          return !!p.imageUpload?.requiredOn && (!note || !filled(w.valueImageUrl));
+          return !!p.imageUpload?.requiredOn && (!note || (!filled(w.valueImageUrl) && !filled(w.uploadId)));
         case 5:
           return (
             !!p.map?.required &&

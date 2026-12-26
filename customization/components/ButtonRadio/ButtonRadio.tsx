@@ -1,9 +1,10 @@
-import { CheckIcon } from "@pod/components/Icons";
+import { CheckIcon } from "@/components/icons/customization/common";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { ISelectOption } from "@pod/types/common";
 import classNames from "classnames";
 import { memo } from "react";
 import styles from "./ButtonRadio.module.css";
+import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
 interface ButtonRadioProps<T extends ISelectOption> {
   options: T[];
@@ -28,7 +29,9 @@ export const ButtonRadio = memo(function ButtonRadio<T extends ISelectOption>({
           key={item.id}
           className={classNames(
             styles.color_item,
-            item.id === value && styles.active,
+            choiceStyles.choice,
+            choiceStyles.textChoice,
+            item.id === value && choiceStyles.selected,
             "text-ellipsis",
           )}
           style={{
@@ -37,6 +40,7 @@ export const ButtonRadio = memo(function ButtonRadio<T extends ISelectOption>({
             marginLeft: direction === "rtl" ? "10px" : undefined,
             marginRight: direction === "rtl" ? 0 : "10px",
           }}
+          aria-pressed={item.id === value}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
@@ -55,7 +59,7 @@ export const ButtonRadio = memo(function ButtonRadio<T extends ISelectOption>({
           }}
         >
           <span className={"text-ellipsis"}>{item.name}</span>
-          <div className={styles.checkmark}>
+          <div className={choiceStyles.checkmark}>
             <CheckIcon />
           </div>
         </div>

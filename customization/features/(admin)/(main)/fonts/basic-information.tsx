@@ -98,7 +98,7 @@ export default function BasicInformation({
   }
 
   return (
-    <div style={{ flex: 1, minWidth: "300px" }}>
+    <div className="min-w-0">
       <Typography.Title level={5}>{t("nativeLibrary.baseInfo")}</Typography.Title>
       {id && loading ? <AdminSkeleton variant="layer" /> : null}
       <div hidden={!!id && loading} inert={!!id && loading} aria-busy={loading}>

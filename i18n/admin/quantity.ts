@@ -25,10 +25,13 @@ export function formatQuantity(locale: string, count: number, unit: QuantityUnit
   const lang = parseLocale(locale);
   const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(count);
   if (unit === "cny")
-    return new Intl.NumberFormat(lang, { style: "currency", currency: "CNY" }).format(count);
+    return new Intl.NumberFormat(lang, {
+      style: "currency",
+      currency: "CNY",
+      currencyDisplay: "narrowSymbol",
+    }).format(count);
   const words = units[unit];
-  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ug")
-    return number + words[lang === "zh-TW" ? 1 : 0];
+  if (lang === "zh-CN" || lang === "zh-TW") return number + words[lang === "zh-TW" ? 1 : 0];
   if (lang === "en") return number + " " + words[count === 1 ? 2 : 3];
   const category = new Intl.PluralRules(lang).select(count);
   const index =

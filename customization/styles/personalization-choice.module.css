@@ -1,0 +1,43 @@
+/* Shared customer option selection, including content inside a Drawer portal.
+ * Host semantic tokens exist on the root; never depend on a .pod-native DOM ancestor. */
+.choice {
+  position: relative;
+  --choice-outline: var(--pod-admin-action-text, var(--action-text, var(--color-primary, #ae4200)));
+  --choice-marker: var(--action-bg, var(--color-primary, #be4900));
+}
+.selected {
+  border-color: var(--choice-outline) !important;
+}
+.checkmark {
+  z-index: 1;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: 18px;
+  height: 18px;
+  background-color: var(--choice-marker);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+.selected .checkmark {
+  visibility: visible;
+}
+/* Strong outline against the dark panel, plus a darker inner stroke against
+ * white thumbnail contents. Light presentation retains the existing 1px border. */
+:global(:root[data-mishop-admin-theme="dark"]) .selected,
+:global(:root.dark:not([data-mishop-admin-theme="light"])) .selected {
+  box-shadow:
+    0 0 0 1px var(--choice-outline),
+    inset 0 0 0 1px var(--choice-marker);
+}
+
+/* Text-only choices have no thumbnail edge to establish their boundary. The
+ * dark control token belongs to the root and also reaches Drawer portals.
+ * Leave the light theme and selected accent outline unchanged. */
+:global(:root[data-mishop-admin-theme="dark"]) .textChoice:not(.selected),
+:global(:root.dark:not([data-mishop-admin-theme="light"])) .textChoice:not(.selected) {
+  border-color: var(--pod-admin-control-border, var(--control-border)) !important;
+}
