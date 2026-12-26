@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import { cloneClipartCategory, deleteClipartCategory } from "@pod/services/clipart";
 import { IResourceCategory } from "@pod/types/resource";
@@ -96,10 +97,11 @@ export default function CategoryTree({
       data-resource-pane="categories"
     >
       <Input
+        className="admin-search-control"
         allowClear
         size={"large"}
         placeholder={t("nativeLibrary.enter")}
-        suffix={<SearchOutlined />}
+        suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
         onChange={(e) => {
           setKeyword(e.target.value);
           return searchKeyword(e.target.value);

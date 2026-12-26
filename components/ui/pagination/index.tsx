@@ -99,6 +99,7 @@ export default function Pagination({
         ];
   return (
     <nav
+      data-shop-pagination
       aria-label={t("common.pagination")}
       className={clsx(
         "flex flex-wrap items-center justify-center",

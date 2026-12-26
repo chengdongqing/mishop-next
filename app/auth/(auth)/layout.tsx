@@ -31,7 +31,7 @@ export default async function AuthLayout({
       <SideBar />
       <div className={"relative flex min-w-0 flex-1 flex-col"}>
         <Header staticRoute={staticRoute} />
-        <div className={"flex min-w-0 flex-1 items-center justify-center px-4 sm:px-6"}>
+        <div className={"flex min-w-0 flex-1 items-start justify-center px-4 sm:px-6"}>
           <div className={"my-6 w-full max-w-[450px] sm:my-12 xl:my-16 xl:min-h-[570px]"}>
             <MainCard>{children}</MainCard>
           </div>

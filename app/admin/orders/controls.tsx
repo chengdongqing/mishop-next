@@ -1,4 +1,5 @@
 "use client";
+import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Form from "next/form";
@@ -47,7 +48,10 @@ export function OrderSearch({
       )}
       <input type="hidden" name="sort" value={view.sort} />
       <input type="hidden" name="dir" value={view.direction} />
-      <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
+      <AdminNativeSearchField
+        submitLabel={t("common.search")}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]"
+      >
         <MagnifyingGlassIcon className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
         <span className="sr-only">{t("order.search")}</span>
         <input
@@ -60,8 +64,11 @@ export function OrderSearch({
           placeholder={t("order.search")}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
-      </label>
-      <Button type="submit" className="w-auto rounded-lg px-5 font-semibold">
+      </AdminNativeSearchField>
+      <Button
+        type="submit"
+        className="admin-search-external-submit w-auto rounded-lg px-5 font-semibold"
+      >
         {t("common.search")}
       </Button>
       <Button

@@ -10,6 +10,7 @@ export const ColorButton = memo(function ColorButton({ value, onChange }: ColorP
   return (
     <div
       className="relative w-[40px] h-[40px] rounded-[3px] shadow-[0_0_3px_#b7b7b7] flex items-center justify-center text-[18px] text-white cursor-pointer"
+      data-native-color-control=""
       style={{ backgroundColor: value }}
     >
       <PaintBrushIcon />

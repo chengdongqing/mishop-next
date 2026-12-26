@@ -1,9 +1,11 @@
 "use client";
+import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Form from "next/form";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/button";
 import Pagination from "@/components/ui/pagination";
 import type { ReviewSearch } from "@/modules/admin/reviews";
@@ -18,16 +20,25 @@ export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
       {view.visible !== undefined && (
         <input type="hidden" name="visible" value={view.visible ? "1" : "0"} />
       )}
-      <input
-        name="q"
-        ref={input}
-        key={view.keyword}
-        defaultValue={view.keyword}
-        placeholder={t("ops.review.searchPlaceholder")}
-        aria-label={t("ops.review.search")}
-        maxLength={100}
-        className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
-      />
+      <AdminNativeSearchField
+        submitLabel={t("ops.filter")}
+        className="flex min-w-0 flex-1 items-stretch"
+      >
+        <MagnifyingGlassIcon
+          aria-hidden="true"
+          className="admin-search-glass-icon hidden size-5 shrink-0"
+        />
+        <input
+          name="q"
+          ref={input}
+          key={view.keyword}
+          defaultValue={view.keyword}
+          placeholder={t("ops.review.searchPlaceholder")}
+          aria-label={t("ops.review.search")}
+          maxLength={100}
+          className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </AdminNativeSearchField>
       <AdminSelect
         name="rating"
         label={t("ops.review.rating")}
@@ -43,7 +54,7 @@ export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
           })),
         ]}
       />
-      <Button type="submit" className="w-auto px-4">
+      <Button type="submit" className="admin-search-external-submit w-auto px-4">
         {t("ops.filter")}
       </Button>
       <Button

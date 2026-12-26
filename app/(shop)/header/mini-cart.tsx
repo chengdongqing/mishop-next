@@ -43,6 +43,7 @@ export default function MiniCart() {
     >
       <Link href={"/cart"} aria-expanded={open} aria-controls={panelId}>
         <div
+          data-shop-mini-cart-trigger
           className={clsx(
             "relative z-21 flex h-full cursor-pointer items-center px-3.5",
             "hover:text-primary hover:bg-[var(--color-bg)]",
@@ -70,10 +71,11 @@ function CartPopover({ id, open, count }: { id: string; open: boolean; count: nu
   return (
     <motion.div
       id={id}
+      data-shop-mini-cart-panel
       inert={!open}
       aria-hidden={!open}
       className={
-        "absolute top-full end-0 z-20 flex max-h-[500] w-[320] flex-col overflow-hidden bg-[var(--color-bg)] shadow-[0_2px_10px_rgba(0,0,0,0.15)]"
+        "absolute top-full end-0 z-20 flex max-h-[500px] w-[320px] flex-col overflow-hidden bg-[var(--color-bg)] shadow-[0_2px_10px_rgba(0,0,0,0.15)]"
       }
       initial={{ height: 0 }}
       animate={{ height: open ? "auto" : 0 }}
@@ -86,7 +88,10 @@ function CartPopover({ id, open, count }: { id: string; open: boolean; count: nu
           <CartTotal />
         </>
       ) : (
-        <div className={"py-[40] text-center text-[var(--color-text-primary)]"}>
+        <div
+          data-shop-mini-cart-empty
+          className="py-[40px] text-center text-[var(--color-text-primary)]"
+        >
           {t("shop.emptyCart")}
         </div>
       )}
@@ -98,7 +103,7 @@ function ProductList() {
   const { products } = useCart();
 
   return (
-    <ul className={"flex-1 overflow-y-auto px-5"}>
+    <ul data-shop-mini-cart-list className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
       {products.map((product) => (
         <ProductItem key={cartLineIdentity(product)} product={product} />
       ))}
@@ -119,30 +124,33 @@ function ProductItem({ product }: { product: CartProduct }) {
 
   return (
     <li
+      data-shop-mini-cart-item
       className={
-        "border-primary group/product flex h-[80] items-center justify-between border-b-1 text-[var(--color-text-primary)] last:border-b-0"
+        "border-primary group/product flex h-[80px] items-center justify-between border-b-1 text-[var(--color-text-primary)] last:border-b-0"
       }
     >
-      <div className={"flex flex-1 items-center"}>
+      <div className={"flex min-w-0 flex-1 items-center"}>
         <Link href={linkUrl}>
           <ProductImage
             src={product.pictureUrl}
             alt={product.fullName}
             width={60}
             height={60}
-            className={"h-[60] w-[60] object-scale-down"}
+            className="size-[60px] object-scale-down"
           />
         </Link>
         <Link
           href={linkUrl}
+          title={product.fullName}
+          data-mini-cart-product-name
           className={
-            "hover:text-primary me-5 ms-2.5 max-h-[65] flex-1 overflow-hidden duration-200"
+            "hover:text-primary me-3 ms-2.5 line-clamp-2 min-w-0 flex-1 overflow-hidden whitespace-normal [text-overflow:ellipsis] [overflow-wrap:anywhere] duration-200"
           }
         >
           {product.fullName}
         </Link>
       </div>
-      <span>
+      <span className="shrink-0 whitespace-nowrap tabular-nums">
         {price(product.price)} x {product.quantity}
       </span>
       <button
@@ -176,7 +184,10 @@ function CartTotal() {
   const { totalCount, totalAmount } = useCart();
 
   return (
-    <div className={"flex items-center justify-between bg-[var(--color-bg-secondary)] p-[15_20]"}>
+    <div
+      data-shop-mini-cart-total
+      className="flex items-center justify-between gap-3 bg-[var(--color-bg-secondary)] px-5 py-[15px]"
+    >
       <div>
         <div className={"text-[var(--color-text-muted)]"}>{count(totalCount)}</div>
         <div className={"text-primary -mt-1"}>
@@ -185,7 +196,8 @@ function CartTotal() {
       </div>
       <Link
         href="/cart"
-        className="flex h-[40px] w-[130px] items-center justify-center bg-[var(--action-bg)] text-sm text-white transition-colors hover:bg-[var(--action-hover)]"
+        data-shop-mini-cart-checkout
+        className="flex h-[40px] w-[130px] shrink-0 items-center justify-center bg-[var(--action-bg)] text-sm text-white transition-colors hover:bg-[var(--action-hover)]"
       >
         {t("shop.checkoutCart")}
       </Link>

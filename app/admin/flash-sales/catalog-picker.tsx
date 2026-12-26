@@ -190,6 +190,7 @@ export default function CatalogPicker({
           <div className={styles.pickerHeader}>
             <h3>{u("productList")}</h3>
             <Input
+              className="admin-search-control"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -272,6 +273,7 @@ export default function CatalogPicker({
           <div className={styles.pickerHeader}>
             <h3 title={product?.name}>{product?.name ?? u("variantList")}</h3>
             <Input
+              className="admin-search-control"
               value={skuQuery}
               onChange={(e) => {
                 setSkuQuery(e.target.value);

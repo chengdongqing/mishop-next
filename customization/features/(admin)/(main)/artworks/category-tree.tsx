@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import { LazyContainer } from "@pod/components";
 import { useAdminSession } from "@pod/contexts/admin-session";
@@ -135,10 +136,11 @@ export default function CategoryTree({
         {t("nativeLibrary.designCategory")}
       </h2>
       <Input
+        className="admin-search-control"
         allowClear
         placeholder={t("nativeLibrary.categoryName")}
         aria-label={t("nativeLibrary.searchCategory")}
-        prefix={<SearchOutlined />}
+        prefix={<AdminSearchGlyph classic={<SearchOutlined />} />}
         onChange={(e) => {
           setKeyword(e.target.value);
         }}

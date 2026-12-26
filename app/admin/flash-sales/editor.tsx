@@ -334,7 +334,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
           <Input
             aria-label={u("searchEvents")}
             placeholder={u("searchEvents")}
-            className="w-full min-w-0"
+            className="admin-search-control w-full min-w-0"
             allowClear
             value={query}
             onChange={(e) => setQuery(e.target.value)}

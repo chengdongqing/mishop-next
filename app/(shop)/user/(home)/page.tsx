@@ -26,15 +26,18 @@ async function UserInfo() {
   const userInfo = (await getUserInfo())!;
 
   return (
-    <div className={"border-primary flex items-center justify-between border-b-1 pt-6 pb-[40]"}>
-      <div className={"flex items-center"}>
+    <div
+      data-user-center-profile
+      className="border-primary flex items-center justify-between border-b-1 pt-6 pb-[40px]"
+    >
+      <div data-user-center-identity className="flex min-w-0 items-center">
         <UserAvatar
           src={userInfo.avatarUrl}
           alt={t("shopHome.userAvatar")}
           size={160}
           className="border-primary size-[160px] border p-1"
         />
-        <div className={"ms-5"}>
+        <div className="ms-5 min-w-0">
           <h3 className={"text-2xl text-[var(--color-text-secondary)]"}>
             {userInfo.name ?? userInfo.phone}
           </h3>
@@ -45,7 +48,10 @@ async function UserInfo() {
           </Link>
         </div>
       </div>
-      <div className={"flex flex-col gap-y-[6] text-[var(--color-text-muted)]"}>
+      <div
+        data-user-center-security
+        className="flex min-w-0 flex-col gap-y-1.5 text-[var(--color-text-muted)]"
+      >
         <div>
           <span>{t("shopHome.security")}</span>
           <span className={"text-[var(--color-success)]"}>{t("shopHome.high")}</span>
@@ -69,7 +75,7 @@ async function CountInfo() {
     await countStats();
 
   return (
-    <div className={"mt-[60] grid grid-cols-2 gap-y-[60]"}>
+    <div data-user-center-stats className="mt-[60px] grid grid-cols-2 gap-y-[60px]">
       <CountItem
         iconUrl={"https://s01.mifile.cn/i/user/portal-icon-1.png"}
         title={t("shopHome.pendingPayment")}
@@ -111,7 +117,7 @@ async function CountItem({
 }) {
   const t = await getShopT();
   return (
-    <div className={"flex items-center gap-x-5"}>
+    <div data-user-center-stat className="flex min-w-0 items-center gap-x-5">
       <Image src={iconUrl} alt={""} width={100} height={100} unoptimized />
       <div className={"text-[var(--color-text-muted)]"}>
         <h4 className={"mb-1 text-lg"}>

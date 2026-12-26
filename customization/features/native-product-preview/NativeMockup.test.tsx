@@ -84,3 +84,85 @@ it("large and thumbnail render one artwork SVG source via use, each mask has its
   }
   expect(disconnect).toHaveBeenCalledOnce();
 });
+
+it("pending mockup and thumbnail are skeletons at the real aspect, never waiting messages, and invalid asset is a real alert", async () => {
+  const instances: PendingImage[] = [];
+  class PendingImage {
+    complete = false;
+    naturalWidth = 0;
+    naturalHeight = 0;
+    src = "";
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor() {
+      instances.push(this);
+    }
+    async decode() {}
+  }
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("Image", PendingImage);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const composition: NativeMockupComposition = {
+    id: 9,
+    name: "Proof",
+    imageUrl: "/actual.png",
+    width: 120,
+    height: 80,
+    skuIds: [7],
+    layers: [
+      {
+        id: 1,
+        artworkId: 9,
+        left: 0,
+        top: 0,
+        width: 20,
+        height: 20,
+        originX: "left",
+        originY: "top",
+        angle: 0,
+        opacity: 1,
+      },
+    ],
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <>
+          <NativeMockup composition={composition} skuId={7} />
+          <NativeMockup composition={composition} skuId={7} thumbnail />
+        </>,
+      ),
+    );
+    const skeletons = host.querySelectorAll<HTMLElement>("[data-native-mockup-skeleton]");
+    expect(skeletons).toHaveLength(2);
+    expect(skeletons[0].getAttribute("aria-busy")).toBe("true");
+    expect(skeletons[0].getAttribute("aria-label")).toBeTruthy();
+    expect(skeletons[0].textContent).toBe("");
+    expect(skeletons[0].parentElement?.style.aspectRatio).toBe("120 / 80");
+    expect(host.textContent).not.toContain("等待");
+    await act(async () => {
+      for (const image of instances) {
+        image.naturalWidth = 120;
+        image.naturalHeight = 80;
+        image.onload?.();
+      }
+    });
+    expect(
+      host.querySelector('[data-mockup-readiness="artwork-loading"] [data-native-mockup-skeleton]'),
+    ).not.toBeNull();
+    expect(host.textContent).not.toContain("等待实时设计");
+    await act(async () =>
+      root.render(
+        <NativeMockup composition={{ ...composition, imageUrl: "/missing.png" }} skuId={7} />,
+      ),
+    );
+    await act(async () => instances[instances.length - 1].onerror?.());
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("样机图片不可用");
+    expect(host.querySelector("[data-native-mockup-skeleton]")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

@@ -227,9 +227,12 @@ function RecommendationCard({ product }: { product: RecommendedProduct }) {
           </span>
         )}
         {product.requiresDetails ? (
-          <Link href={href}>{t("shop.viewProduct")}</Link>
+          <Link data-recommendation-cart-action href={href}>
+            {t("shop.viewProduct")}
+          </Link>
         ) : (
           <Button
+            data-recommendation-cart-action
             outlined
             size="small"
             disabled={unavailable}

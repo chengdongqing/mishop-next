@@ -32,7 +32,10 @@ import { launchT } from "@/i18n/product-launch/messages";
 import { useLocale } from "next-intl";
 import { readNativePurchase } from "@/services/customization-purchase";
 import type { InlineNativeQuote } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
-import NativePersonalizationSkeleton from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
+import NativePersonalizationSkeleton, {
+  NativePurchaseActionSkeleton,
+} from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
+import nativeFormStyles from "@pod/features/(front)/styles.module.css";
 import { nativePurchaseFavoriteButtonProps } from "@pod/features/native-product-preview/purchase-action-style";
 import { nativeGallerySlides } from "./native-gallery-slides";
 import CustomizeForm from "./customize-form";
@@ -327,14 +330,18 @@ export default function ProductContent({
               {launch?.status === "paused" ? lt("paused") : lt("blocked")}
             </Button>
           ) : nativeRequired ? (
-            <div ref={setActionTarget} className="contents" data-native-purchase-action>
-              {!rich ? (
+            <div
+              ref={setActionTarget}
+              className={`contents ${nativeFormStyles.PurchaseActionSink}`}
+              data-native-purchase-action
+            >
+              {rich || (nativeAvailable && native === undefined) ? (
+                <NativePurchaseActionSkeleton label={t("shop.livePurchaseLoading")} />
+              ) : (
                 <Button disabled className="!h-[54] !w-[300] !text-base">
-                  {nativeAvailable && native === undefined
-                    ? t("shop.livePurchaseLoading")
-                    : t("shop.addCart")}
+                  {t("shop.addCart")}
                 </Button>
-              ) : null}
+              )}
             </div>
           ) : (
             <AddToCartButton

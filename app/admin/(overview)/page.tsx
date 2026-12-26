@@ -3,6 +3,7 @@ import { formatQuantity } from "@/i18n/admin/quantity";
 import { getAdminT } from "@/i18n/admin/server";
 import type { createAdminT } from "@/i18n/admin/messages";
 import Link from "next/link";
+import SegmentedControl from "@/components/ui/segmented-control";
 import { redirect, forbidden } from "next/navigation";
 import {
   ColumnChart,
@@ -52,7 +53,9 @@ export default async function AdminPage({
           <p className="mt-2 text-neutral-600">{t("overview.intro")}</p>
         </div>
       </div>
-      <nav
+      <SegmentedControl
+        as="nav"
+        accent="primary"
         aria-label={t("overview.panel")}
         className="flex gap-2 rounded-xl border border-neutral-200 bg-white p-2"
       >
@@ -95,7 +98,7 @@ export default async function AdminPage({
             {t("overview.behavior")}
           </Link>
         )}
-      </nav>
+      </SegmentedControl>
       {showBehavior ? (
         <BehaviorPanel />
       ) : showOrders ? (
@@ -439,7 +442,11 @@ async function SalesSummary({ stats }: { stats: OrdersOverview }) {
       </div>
       <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white p-3">
         <h3 className="px-2 font-semibold">{t("overview.performance")}</h3>
-        <nav aria-label={t("overview.period")} className="flex gap-1 rounded-lg bg-neutral-100 p-1">
+        <SegmentedControl
+          as="nav"
+          aria-label={t("overview.period")}
+          className="flex gap-1 rounded-lg bg-neutral-100 p-1"
+        >
           {(Object.keys(periodLabels) as SalesPeriod[]).map((period) => (
             <Link
               key={period}
@@ -456,7 +463,7 @@ async function SalesSummary({ stats }: { stats: OrdersOverview }) {
               {periodLabels[period]}
             </Link>
           ))}
-        </nav>
+        </SegmentedControl>
       </div>
       <div className="grid grid-cols-3 gap-4">
         {compare.map((item) => (

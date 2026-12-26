@@ -14,7 +14,10 @@ export default function ProductFrame({
     <PublicShopFrame locale={locale} productIds={[product.id]} onDemand>
       <VisibilityGuard productId={product.id}>
         <ProductProvider product={product}>
-          <div className="sticky top-0 z-10 border-y border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shop-surface-shadow)]">
+          <div
+            data-shop-product-header
+            className="sticky top-0 z-10 border-y border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shop-surface-shadow)]"
+          >
             <div className="w-primary flex min-h-[65px] flex-wrap items-center justify-between gap-3 py-3">
               <h2 className="min-w-0 font-semibold text-[var(--color-text-primary)] text-lg">
                 {product.name}

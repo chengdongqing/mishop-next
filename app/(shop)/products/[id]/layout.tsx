@@ -42,6 +42,7 @@ export default async function ProductsLayout({
   return (
     <>
       <div
+        data-shop-product-header
         className={
           "sticky top-0 z-10 border-y border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shop-surface-shadow)]"
         }

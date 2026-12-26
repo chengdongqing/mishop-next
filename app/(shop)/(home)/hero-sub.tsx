@@ -7,7 +7,10 @@ import { Suspense } from "react";
 
 export default function HeroSub() {
   return (
-    <section className={"w-primary mb-5 flex gap-[var(--grid-gap)] mt-4 h-[170px]"}>
+    <section
+      data-shop-hero-sub
+      className={"w-primary mb-5 flex gap-[var(--grid-gap)] mt-4 h-[170px]"}
+    >
       <Suspense fallback={<div className="h-full w-[234px] rounded-xl bg-[#5f5750]" />}>
         <Channels />
       </Suspense>

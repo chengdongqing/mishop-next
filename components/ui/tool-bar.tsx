@@ -9,7 +9,7 @@ import Link from "next/link";
 
 export default function ToolBar({ onlyToTop }: { onlyToTop?: boolean }) {
   return (
-    <div className={"fixed end-0 bottom-[70] z-99"}>
+    <div data-shop-floating-tools className={"fixed end-0 bottom-[70] z-99"}>
       {!onlyToTop && <ToCartButton />}
       <ToTopButton />
     </div>

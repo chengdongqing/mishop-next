@@ -22,7 +22,16 @@ import { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { Empty, Form, FormInstance } from "antd";
 import classNames from "classnames";
 import { Property } from "csstype";
-import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import FormGroup from "./form-group";
 import PreviewButton from "./preview-button";
 import NativePersonalizationSkeleton from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
@@ -57,6 +66,17 @@ export default function PodForm() {
   const inlinePurchase = useContext(InlineNativePurchaseContext);
   const isMobile = useIsMobile();
   const emitter = useEventEmitter<LayerEmitValues>();
+  const [readyArtworks, setReadyArtworks] = useState<ReadonlySet<number>>(() => new Set());
+  const reportReadiness = useCallback((id: number, ready: boolean) => {
+    setReadyArtworks((previous) => {
+      if (previous.has(id) === ready) return previous;
+      const next = new Set(previous);
+      if (ready) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const formReady = !inlinePurchase || filteredArtworks.every((item) => readyArtworks.has(item.id));
 
   return (
     <div
@@ -68,6 +88,7 @@ export default function PodForm() {
     >
       <Form
         form={form}
+        data-native-buyer-form={inlinePurchase && !adminCampaign ? "" : undefined}
         size={"large"}
         layout={"vertical"}
         style={{ direction }}
@@ -98,6 +119,7 @@ export default function PodForm() {
             onChange={restoreImageIfNeed}
             skuId={skuId}
             emitter={emitter}
+            onReadinessChange={inlinePurchase ? reportReadiness : undefined}
           />
         ))}
 
@@ -127,7 +149,7 @@ export default function PodForm() {
         {previewOnly && (
           <>
             <NativeArtworkRasterBridge />
-            <RuntimeHandoffButton />
+            <RuntimeHandoffButton formReady={formReady} />
           </>
         )}
       </Form>
@@ -147,6 +169,7 @@ interface ArtworkFormItemsProps {
   onChange: () => void;
   skuId: number | null;
   emitter: EventEmitter<LayerEmitValues>;
+  onReadinessChange?: (id: number, ready: boolean) => void;
 }
 
 function ArtworkFormItems(props: ArtworkFormItemsProps) {
@@ -191,6 +214,12 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
   }, [currentTemplate]);
 
   const [{ formGroups, ready }] = useFormItems(artwork, layers, false, direction, emitter, true);
+  const onReadinessChange = props.onReadinessChange;
+  useLayoutEffect(() => {
+    if (!onReadinessChange) return;
+    onReadinessChange(artwork.id, Boolean(currentTemplate && ready));
+    return () => onReadinessChange(artwork.id, false);
+  }, [artwork.id, currentTemplate, ready, onReadinessChange]);
   const session = usePreviewSession(layers, formGroups);
   const previousPreview = useRef<
     { templateId: number | null; session: PreviewSession } | undefined

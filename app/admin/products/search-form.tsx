@@ -1,4 +1,5 @@
 "use client";
+import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import CategoryFilter, { type CategoryFilterHandle } from "./category-filter";
 import { useAdminT } from "@/i18n/admin/client";
 
@@ -66,7 +67,10 @@ export default function CatalogSearchForm({
           )
         }
       />
-      <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
+      <AdminNativeSearchField
+        submitLabel={t("common.search")}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]"
+      >
         <MagnifyingGlassIcon className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
         <span className="sr-only">{t("catalog.searchProduct")}</span>
         <input
@@ -79,8 +83,11 @@ export default function CatalogSearchForm({
           placeholder={t("catalog.searchProduct")}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
-      </label>
-      <Button type="submit" className="w-auto rounded-lg px-5 font-semibold">
+      </AdminNativeSearchField>
+      <Button
+        type="submit"
+        className="admin-search-external-submit w-auto rounded-lg px-5 font-semibold"
+      >
         {t("common.search")}
       </Button>
       <Button type="button" outlined gray className="w-auto rounded-lg px-4" onClick={reset}>

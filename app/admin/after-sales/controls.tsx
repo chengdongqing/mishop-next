@@ -1,4 +1,5 @@
 "use client";
+import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import { useRef } from "react";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
@@ -16,7 +17,10 @@ export function AfterSaleSearch({ view }: { view: AfterSaleSearch }) {
     <Form action="/admin/after-sales" scroll={false} className="flex gap-3">
       {view.state && <input type="hidden" name="state" value={view.state} />}
       {view.orderId && <input type="hidden" name="orderId" value={view.orderId} />}
-      <label className="flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 flex-1 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
+      <AdminNativeSearchField
+        submitLabel={t("common.search")}
+        className="flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 flex-1 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]"
+      >
         <MagnifyingGlassIcon aria-hidden className="size-5 text-neutral-500" />
         <span className="sr-only">{t("order.afterSaleSearchA11y")}</span>
         <input
@@ -28,8 +32,8 @@ export function AfterSaleSearch({ view }: { view: AfterSaleSearch }) {
           maxLength={100}
           placeholder={t("order.afterSaleSearchPlaceholder")}
         />
-      </label>
-      <Button type="submit" className="w-auto px-5">
+      </AdminNativeSearchField>
+      <Button type="submit" className="admin-search-external-submit w-auto px-5">
         {t("common.search")}
       </Button>
       <Button

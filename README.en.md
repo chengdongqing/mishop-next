@@ -65,7 +65,7 @@ docker run --name mysql \
 docker run --name redis -p 6379:6379 -d redis
 ```
 
-For a manual MySQL installation, create an **empty database** (default name `mishop`; other names are supported). Initialization targets only the database in `DATABASE_URL`. Use a dedicated least-privilege database user in production.
+For a manual MySQL installation, start the service. The initializer can create the configured local database (default `mishop`) if the connection user has CREATE DATABASE permission; you may also create an empty database first. Use a dedicated least-privilege database user in production.
 
 ### 3. Configure `.env.local`
 
@@ -84,6 +84,7 @@ AUTH_SECRET=REPLACE_WITH_YOUR_RANDOM_SECRET
 AUTH_URL=http://localhost:3000
 MISHOP_SEED_ADMIN_EMAIL=YOUR_LOCAL_ADMIN_EMAIL
 MISHOP_SEED_ADMIN_PASSWORD=YOUR_UNIQUE_12_TO_20_CHARACTER_ALPHANUMERIC_PASSWORD
+MISHOP_SEED_DEMO_DATA=true
 PAYMENT_TIMEOUT=30
 ```
 
@@ -96,9 +97,20 @@ vp run db:init
 # or, after dependencies are installed: pnpm run db:init
 ```
 
-Wait until MySQL is ready. The initializer applies the baseline and all numbered SQL migrations in order. It also creates sample products and SKUs, menus and content, the owner account and administrator roles, plus the customization design, media, print-job, payment and OAuth schema. It does not create fake users, orders, reviews, addresses, or verified payment records. Create customization designs in the dashboard or import assets from authorized sources.
+Wait until MySQL is ready. The initializer applies the baseline and all numbered SQL migrations in order. It prepares products and SKUs, menus and content, administrator roles, legal documents, customization design/media/print schema, orders, payment ledger, OAuth, flash sales, product launches and reviews. Redis indexes, caches and queues are created on demand by the normal services; there is no need to copy or clear Redis data.
 
-- A successful run prints `initialized`; a repeat prints `already_initialized` and preserves all data.
+By default, it also creates unmistakably labeled local synthetic examples. Set `MISHOP_SEED_DEMO_DATA=false` before the first initialization to skip the extra test records and retain only the baseline catalog, content and administrator.
+
+| Feature                         | Ready-to-use examples                                                                                                                                                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cart, favorites and checkout    | Sign into the storefront as the initialized administrator; an ordinary product, favorite and fictitious shipping address are ready (do not ship)                                                                                                          |
+| Orders, after-sales and reviews | Six historical `DEMO-` orders, plus one unpaid example when all real payment channels are disabled (expires under the normal payment timeout)                                                                                                             |
+| Flash sale and product launch   | `demo-flash-sale` (active for approximately seven days), `demo-product-launch` (launches approximately seven days later); edit them in the dashboard                                                                                                      |
+| Personalization                 | `demo-personalized-mug`, with an associated name design, SKU, print region and real local PNG mockup draft; initially disabled, unpublished and out of stock. Use the regular dashboard workflow to configure, enable and publish it before buyer testing |
+
+Synthetic paid orders use separate `SIMULATED-DEMO-` references, without real provider transaction IDs, verified receipts, notifications or print jobs. Initialization sends no email, accesses no OAuth provider, makes no payment calls and downloads no external assets. Continuing simulated payments or fulfillment still requires the existing local simulation and permission gates. Cancel any synthetic unpaid order before enabling real payment. These samples are for development, never a live trading database.
+
+- A successful run prints `initialized`; a repeat prints `already_initialized` and preserves all data. It does not renew expired flash sales, recreate deleted samples or change the demo setting.
 - Existing, old, partially initialized or version-mismatched databases are rejected. No tables are automatically deleted or overwritten and unknown migrations are not replayed. MySQL DDL is not atomic; preserve a failed database for diagnosis, then use a new empty development database.
 - This initial admin is for local development only. Its email is explicitly provisioned by the operator, not independently verified by an external mail provider. Remove `MISHOP_SEED_ADMIN_PASSWORD` from `.env.local` after initialization and keep the password securely yourself.
 - The legacy GET `/seed` no longer writes data. Prefer the CLI. If you need HTTP initialization, set a random `MISHOP_SEED_TOKEN` of at least 32 characters in development only, start the Web service and call `POST /seed` with `Authorization: Bearer <token>`. It is disabled without the token. Never store the token in URLs, logs or Git.

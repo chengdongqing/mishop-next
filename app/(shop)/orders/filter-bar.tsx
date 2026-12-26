@@ -3,7 +3,7 @@ import { useShopT } from "@/i18n/shop/client";
 
 import { OrderStatus, OrderStatusMap } from "@/enums/order";
 import { orderQuery } from "@/modules/orders/query";
-import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment } from "react";
@@ -99,6 +99,8 @@ function SearchBar() {
 
   return (
     <form
+      data-shop-search
+      data-order-search
       action={formAction}
       className="group flex h-[42px] w-full shrink-0 items-center rounded-[var(--control-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-primary)] transition-[border-color,box-shadow] duration-200 hover:border-[var(--control-border)] focus-within:border-[var(--color-focus)] focus-within:shadow-[0_0_0_1px_var(--color-focus)] sm:w-[220px]"
     >

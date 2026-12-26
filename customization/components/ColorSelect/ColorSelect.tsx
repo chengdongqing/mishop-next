@@ -47,7 +47,11 @@ export const ColorSelect = memo(function ColorSelect<T extends BasicColorSelectO
               onChange(item);
             }}
           >
-            <div className="size-full" style={{ backgroundColor: item.color }} />
+            <div
+              data-native-color-swatch=""
+              className="size-full"
+              style={{ backgroundColor: item.color }}
+            />
             <div className={choiceStyles.checkmark}>
               <CheckIcon />
             </div>

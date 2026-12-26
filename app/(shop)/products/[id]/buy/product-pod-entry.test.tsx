@@ -450,3 +450,22 @@ it("shares the same favorite state across native SKU changes without duplicating
   expect(mocks.removeFavorite).toHaveBeenCalledExactlyOnceWith(1);
   expect(favorite().getAttribute("aria-pressed")).toBe("false");
 });
+
+it("pending published customization shows an accessible skeleton instead of a text-disabled purchase button, actual missing design still fails closed", async () => {
+  let finish: (value: null) => void = () => {};
+  mocks.readNativePurchase.mockReturnValueOnce(
+    new Promise<null>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await render({ nativeRequired: true, nativeAvailable: true });
+  const gate = host.querySelector("[data-native-purchase-action]")!;
+  const pending = gate.querySelector("[data-native-action-skeleton]");
+  expect(pending?.getAttribute("aria-busy")).toBe("true");
+  expect(pending?.textContent).toBe("");
+  expect(gate.querySelector("button")).toBeNull();
+  await act(async () => finish(null));
+  expect(gate.querySelector("[data-native-action-skeleton]")).toBeNull();
+  expect(button("加入购物车")?.disabled).toBe(true);
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+});

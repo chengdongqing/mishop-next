@@ -102,6 +102,7 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
   return (
     <form
       action={searchAction}
+      data-shop-search
       role="search"
       aria-label={t("shop.searchShop")}
       className={clsx(

@@ -43,7 +43,7 @@ function ProductItem({ product }: { product: CartProduct }) {
           <Link
             href={createProductUrl({ id: product.productId, slug: product.productSlug })}
             target="_blank"
-            className="hover:text-primary break-words cursor-pointer duration-200"
+            className="hover:text-primary cursor-pointer [overflow-wrap:anywhere] duration-200"
           >
             {product.fullName}
           </Link>
@@ -59,7 +59,7 @@ function ProductItem({ product }: { product: CartProduct }) {
           )}
         </div>
       </div>
-      <div className={"w-[200] text-end"}>
+      <div className={"w-[200px] shrink-0 text-end"}>
         {price(product.price)} x {product.quantity}
         {product.ordinaryPrice && product.flashItemId && (
           <del className="block text-xs text-[var(--color-text-muted)]">
@@ -67,7 +67,9 @@ function ProductItem({ product }: { product: CartProduct }) {
           </del>
         )}
       </div>
-      <div className={"text-primary w-[300] text-end shop-price"}>{price(product.subtotal)}</div>
+      <div className={"text-primary w-[300px] shrink-0 text-end shop-price"}>
+        {price(product.subtotal)}
+      </div>
     </li>
   );
 }

@@ -14,6 +14,7 @@ import { headers } from "next/headers";
 import { supportedLocales, parseLocale } from "@/i18n/locales";
 import { PublicRouteLocaleProvider } from "@/contexts/public-route-locale";
 import { getLangDir } from "rtl-detect";
+import { VISUAL_PREVIEW_BOOTSTRAP } from "./visual-preview";
 
 export const rootMetadata: Metadata = {
   title: "小米商城 - Xiaomi 15、REDMI K80、MIX Fold 4，小米电视官方网站",
@@ -42,7 +43,11 @@ export default async function DynamicRootDocument({ children }: PropsWithChildre
   return (
     <html dir={dir} lang={locale} data-theme={theme} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: ADMIN_APPEARANCE_BOOTSTRAP }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: ADMIN_APPEARANCE_BOOTSTRAP + ";" + VISUAL_PREVIEW_BOOTSTRAP,
+          }}
+        />
         <NextIntlClientProvider>
           <LocalePreferenceProvider preference={preference}>
             <ThemeProvider theme={theme}>

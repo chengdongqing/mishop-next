@@ -69,7 +69,7 @@ export default function CustomerPicker({
   return (
     <AdminSelect
       label={t("order.customerPicker.label")}
-      className="shrink-0"
+      className="admin-search-select shrink-0"
       style={{ width: 224, maxWidth: "100%" }}
       size="large"
       placeholder={t("order.customerPicker.all")}

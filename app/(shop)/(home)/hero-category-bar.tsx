@@ -16,6 +16,7 @@ export default function CategoryBar({ categories }: { categories: LayoutHeroCate
   const category = categories.find((c) => c.id === current);
   return (
     <nav
+      data-shop-hero-categories
       aria-label={t("shopHome.productCategories")}
 
       onKeyDown={(e) => {

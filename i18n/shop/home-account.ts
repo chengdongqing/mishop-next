@@ -317,7 +317,6 @@ export const homeAccountMessages = {
     "اتفاقية مستخدم متجر شاومي",
   ],
   "shopHome.feedback": ["问题反馈", "問題回饋", "Feedback", "الملاحظات"],
-  "shopHome.selectLocation": ["Select Location", "選擇地區", "Select location", "اختر الموقع"],
   "shopHome.beijingCourt": [
     "北京互联网法院法律服务工作站",
     "北京網際網路法院法律服務工作站",

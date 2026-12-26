@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { act } from "react";
+import { runInNewContext } from "node:vm";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import { ThemeProvider } from "@/contexts/theme-context";
 import ShopAppearanceSwitch from "./shop-appearance-switch";
+import { VISUAL_PREVIEW_BOOTSTRAP, subscribeVisualStyle } from "./visual-preview";
 
 const { setUserTheme } = vi.hoisted(() => ({ setUserTheme: vi.fn(async () => {}) }));
 vi.mock("@/services/theme", () => ({ setUserTheme }));
@@ -40,7 +42,17 @@ it("opens real RTL AntD Popover on click, changes shared theme, closes with Esca
     expect(shop.querySelector(".ant-popover")).not.toBeNull();
     expect(shop.querySelector(".ant-popover-rtl")).not.toBeNull();
     expect(control().getAttribute("aria-checked")).toBe("true");
-    expect(shop.querySelector('input[type="radio"]')).toBeNull();
+    expect(shop.querySelector('input[type="radio"][value="dark"]')).toBeNull();
+    const glass = shop.querySelector<HTMLInputElement>('input[type="radio"][value="glass"]')!;
+    const classic = shop.querySelector<HTMLInputElement>('input[type="radio"][value="classic"]')!;
+    await act(async () => glass.click());
+    expect(document.documentElement.dataset.mishopVisualPreview).toBe("glass");
+    expect(localStorage.getItem("mishop.visual-style")).toBe("glass");
+    expect(control().getAttribute("aria-checked")).toBe("true");
+    expect(setUserTheme).not.toHaveBeenCalled();
+    await act(async () => classic.click());
+    expect(document.documentElement.dataset.mishopVisualPreview).toBeUndefined();
+    expect(localStorage.getItem("mishop.visual-style")).toBe("classic");
     await act(async () => control().click());
     expect(setUserTheme).toHaveBeenCalledWith("light");
     expect(control().getAttribute("aria-checked")).toBe("false");
@@ -62,6 +74,9 @@ it("opens real RTL AntD Popover on click, changes shared theme, closes with Esca
     shop.remove();
     document.documentElement.className = previous;
     delete document.documentElement.dataset.theme;
+    delete document.documentElement.dataset.mishopVisualPreview;
+    localStorage.removeItem("mishop.visual-style");
+    sessionStorage.removeItem("mishop.visual-preview");
     document.cookie = "theme=; Path=/; Max-Age=0";
     vi.unstubAllGlobals();
   }
@@ -119,7 +134,49 @@ it("admin theme uses the shared arrowless AntD popup and canonical theme prefere
     host.remove();
     document.documentElement.className = previous;
     delete document.documentElement.dataset.theme;
+    delete document.documentElement.dataset.mishopVisualPreview;
+    localStorage.removeItem("mishop.visual-style");
+    sessionStorage.removeItem("mishop.visual-preview");
     document.cookie = "theme=; Path=/; Max-Age=0";
     vi.unstubAllGlobals();
+  }
+});
+
+it("preserves a single visual style across newly opened routes and tabs", () => {
+  const key = "mishop.visual-style";
+  const root = document.documentElement;
+  const boot = () =>
+    runInNewContext(VISUAL_PREVIEW_BOOTSTRAP, {
+      document,
+      localStorage,
+      sessionStorage,
+      URL,
+      URLSearchParams,
+      location,
+      history,
+    });
+  const before = location.href;
+  const unsubscribe = subscribeVisualStyle(() => {});
+  try {
+    history.replaceState(null, "", "/?ui=glass&q=demo");
+    boot();
+    expect(root.dataset.mishopVisualPreview).toBe("glass");
+    expect(localStorage.getItem(key)).toBe("glass");
+    expect(location.search).toBe("?q=demo");
+    // Another page in the same browser has its own DOM and tab storage.
+    delete root.dataset.mishopVisualPreview;
+    sessionStorage.clear();
+    history.replaceState(null, "", "/account/profile");
+    boot();
+    expect(root.dataset.mishopVisualPreview).toBe("glass");
+    localStorage.setItem(key, "classic");
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue: "classic" }));
+    expect(root.dataset.mishopVisualPreview).toBeUndefined();
+  } finally {
+    unsubscribe();
+    localStorage.removeItem(key);
+    sessionStorage.removeItem("mishop.visual-preview");
+    delete root.dataset.mishopVisualPreview;
+    history.replaceState(null, "", before);
   }
 });

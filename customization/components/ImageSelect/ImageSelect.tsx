@@ -12,7 +12,9 @@ import { Loading3QuartersOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { App, Row, Select, Tooltip } from "antd";
 import classNames from "classnames";
-import { memo, useMemo, useEffect, useState } from "react";
+import { memo, useContext, useMemo, useEffect, useState } from "react";
+import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
+import buyerStyles from "@pod/features/(front)/styles.module.css";
 const choiceTile =
   "mb-2.5 me-2.5 flex cursor-pointer items-center justify-center rounded-[3px] border border-transparent shadow-[0_0_3px_rgba(0,0,0,0.2)] [&_img]:size-full [&_img]:object-contain";
 // This is an artwork preview backing, not a themed UI panel. The legacy
@@ -254,6 +256,7 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
   placeholder,
 }: ImageSelectProps<T>) {
   const { direction } = useFormContext();
+  const buyer = useContext(InlineNativePurchaseContext);
 
   return (
     <Select
@@ -266,6 +269,7 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
       options={options}
       fieldNames={{ label: "name", value: "id" }}
       virtual={false}
+      classNames={buyer ? { popup: { root: buyerStyles.BuyerDropdown } } : undefined}
       optionRender={(option) => {
         const item = option.data as T;
         const thumbnail = resourceThumbnail(item);
@@ -294,7 +298,11 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
           >
             {direction === "rtl" && name}
             {hasThumbnail && (
-              <div className={imageTile + " my-[5px]!"} dir={direction}>
+              <div
+                className={imageTile + " my-[5px]!"}
+                data-native-option-preview=""
+                dir={direction}
+              >
                 {item.type === "font" ? (
                   fontThumbnail(item) ? (
                     <img

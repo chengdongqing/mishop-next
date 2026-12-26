@@ -103,3 +103,30 @@ it("uses AntD RTL controls, prevents repeated pending approvals and restores foc
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps account dialogs within their shared appearance scope", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const account = document.body.appendChild(document.createElement("div"));
+  account.dataset.accountLayout = "";
+  let close = () => {};
+  try {
+    await act(async () => {
+      close = shopDialog.alert("Account appearance");
+    });
+    expect(account.querySelector(".ant-modal-content")?.textContent).toContain(
+      "Account appearance",
+    );
+    await act(async () => close());
+  } finally {
+    await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    account.remove();
+    vi.unstubAllGlobals();
+  }
+});

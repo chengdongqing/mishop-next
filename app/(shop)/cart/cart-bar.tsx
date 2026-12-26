@@ -25,6 +25,7 @@ export default function CartBar() {
   return (
     <div
       ref={footerRef}
+      data-shop-cart-bar
       className={clsx(
         "shop-panel sticky bottom-0 mt-5 mb-[60] z-10 flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-3",
         fixed

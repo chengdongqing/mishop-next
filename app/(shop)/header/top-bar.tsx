@@ -6,7 +6,7 @@ import UserNavs from "@/components/layout/user-navs";
 
 export default function TopBar() {
   return (
-    <section className={"h-[40px] bg-[#333]"}>
+    <section data-shop-topbar className={"h-[40px] bg-[#333]"}>
       <div className={"w-primary flex justify-between gap-3 text-xs text-[#b0b0b0]"}>
         <Left />
         <Right />

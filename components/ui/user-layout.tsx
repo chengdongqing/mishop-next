@@ -20,7 +20,7 @@ export default function UserLayout({
   return (
     <>
       <Breadcrumb value={label} />
-      <div className={"bg-primary"}>
+      <div data-shop-user-layout className="bg-primary">
         <div className={"w-primary flex gap-x-3.5 pb-[40]"}>
           <NavBar />
           <section className={"shop-panel flex min-w-0 flex-1 flex-col p-8"}>
@@ -57,7 +57,10 @@ export function Empty({ children }: PropsWithChildren) {
 function NavBar() {
   const t = useShopT();
   return (
-    <nav className={"shop-panel self-start flex w-[234px] shrink-0 flex-col gap-4 p-4"}>
+    <nav
+      data-shop-user-nav
+      className="shop-panel self-start flex w-[234px] shrink-0 flex-col gap-4 p-4"
+    >
       <dl>
         <DT>{t("shopHome.orderCenter")}</DT>
         <DD href={"/orders"}>{t("shopHome.myOrders")}</DD>

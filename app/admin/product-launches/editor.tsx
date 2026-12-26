@@ -326,7 +326,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
             aria-label={t("search")}
             placeholder={t("search")}
             prefix={<MagnifyingGlassIcon className="size-4" />}
-            className="w-full min-w-0"
+            className="admin-search-control w-full min-w-0"
           />
         </OperationsListToolbar>
         {listError && (
@@ -446,6 +446,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
                 <label className={styles.field}>
                   <span>{t("product")}</span>
                   <Select<number>
+                    className="admin-search-select"
                     aria-label={t("choose")}
                     showSearch
                     filterOption={false}

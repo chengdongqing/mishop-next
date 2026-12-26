@@ -41,6 +41,7 @@ it("keeps the live preview separate from scrollable fields and footer in one sha
     const preview = host.querySelector<HTMLElement>("[data-native-drawer-preview]")!,
       fields = host.querySelector<HTMLElement>("[data-native-drawer-fields]")!,
       footer = host.querySelector<HTMLElement>("[data-native-drawer-footer]")!;
+    expect(host.querySelector("[data-native-buyer-drawer]")).toBeNull();
     expect(preview.querySelector("#live-proof")).not.toBeNull();
     expect(preview.style.getPropertyValue("--native-drawer-preview-aspect")).toBe("0.75");
     expect(fields.querySelector("input")).not.toBeNull();
@@ -50,6 +51,20 @@ it("keeps the live preview separate from scrollable fields and footer in one sha
     expect(host.querySelector("[data-body-overflow]")?.getAttribute("data-body-overflow")).toBe(
       "hidden",
     );
+    await act(async () =>
+      root.render(
+        <NativePurchaseDrawer
+          open
+          title="Buyer"
+          onClose={() => {}}
+          buyerAppearance
+          preview={<figure />}
+        >
+          <input />
+        </NativePurchaseDrawer>,
+      ),
+    );
+    expect(host.querySelector("[data-native-buyer-drawer]")).not.toBeNull();
   } finally {
     await act(() => root.unmount());
     host.remove();

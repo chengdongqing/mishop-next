@@ -5,7 +5,7 @@ import { ReactNode } from "react";
 
 export default function MiniHeader({ title, extra }: { title: ReactNode; extra?: ReactNode }) {
   return (
-    <header className={"border-b-2 border-[var(--color-primary)]"}>
+    <header data-shop-mini-header className={"border-b-2 border-[var(--color-primary)]"}>
       <div className={"w-primary flex h-[100] items-center justify-between"}>
         <div className={"flex items-center"}>
           <div className={"w-[93]"}>

@@ -1,4 +1,5 @@
 "use client";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import { localizeBindingError } from "@/i18n/admin/binding-errors";
 import type { CustomizationListStatus } from "@/modules/customization/product-binding-read";
@@ -7,7 +8,6 @@ import { useRouter } from "next/navigation";
 import {
   Alert,
   Button,
-  Input,
   Space,
   Table,
   Tag,
@@ -382,7 +382,7 @@ export default function ProductBindingTable({
         />
       )}
       <div className={campaignListSurfaceClass(selecting)}>
-        <Input.Search
+        <AdminSubmitSearch
           aria-label={t("binding.searchProduct")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -390,7 +390,7 @@ export default function ProductBindingTable({
           size="large"
           allowClear
           placeholder={t("binding.searchName")}
-          className={campaignSearchClass}
+          className={`admin-search-control ${campaignSearchClass}`}
         />
         <Table
           style={{ marginTop: 20 }}

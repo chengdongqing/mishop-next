@@ -75,7 +75,15 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-function Harness({ canBuy = true, checkout = true }: { canBuy?: boolean; checkout?: boolean }) {
+function Harness({
+  canBuy = true,
+  checkout = true,
+  formReady = true,
+}: {
+  canBuy?: boolean;
+  checkout?: boolean;
+  formReady?: boolean;
+}) {
   const [quote, onQuote] = useState<InlineNativeQuote | null>(null);
   return (
     <RuntimeHandoffContext.Provider value={binding}>
@@ -95,7 +103,7 @@ function Harness({ canBuy = true, checkout = true }: { canBuy?: boolean; checkou
             onQuote,
           }}
         >
-          <RuntimeHandoffButton />
+          <RuntimeHandoffButton formReady={formReady} />
         </InlineNativePurchaseContext.Provider>
       </NativeCheckoutContext.Provider>
     </RuntimeHandoffContext.Provider>
@@ -188,4 +196,13 @@ it("suppresses a synchronous duplicate purchase click while the first request is
     button().click();
   });
   expect(mocks.checkout).toHaveBeenCalledTimes(1);
+});
+
+it("does not show or quote a purchase action before the actual current personalization form is ready", async () => {
+  await act(async () => root.render(<Harness formReady={false} />));
+  expect(target.querySelector("[data-native-purchase-action-ready]")).toBeNull();
+  expect(mocks.quote).not.toHaveBeenCalled();
+  expect(mocks.checkout).not.toHaveBeenCalled();
+  await act(async () => root.render(<Harness formReady />));
+  expect(target.querySelector("[data-native-purchase-action-ready] button")).not.toBeNull();
 });

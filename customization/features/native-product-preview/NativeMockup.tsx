@@ -12,6 +12,7 @@ import {
   verifyMockupImage,
 } from "@/modules/customization/native-mockup-readiness";
 import { observeNativeArtworkReadiness } from "./native-artwork-readiness";
+import { NativeMockupSkeleton } from "./NativePersonalizationSkeleton";
 
 function Mask({ layer, id }: { layer: NativeMockupLayer; id: string }) {
   return layer.mask ? (
@@ -162,6 +163,7 @@ export default function NativeMockup({
     scale,
   });
   const show = readiness === "ready";
+  const failed = readiness === "asset-invalid" || readiness === "perspective-unsupported";
   const Container = thumbnail ? "div" : "figure";
   return (
     <Container
@@ -267,20 +269,25 @@ export default function NativeMockup({
             })}
           </div>
         )}
-        {!show && !thumbnail && (
+        {!show && !failed && (
+          <NativeMockupSkeleton
+            label={
+              readiness === "artwork-loading"
+                ? (labels?.artworkLoading ?? "加载定制设计")
+                : readiness === "layout-loading"
+                  ? (labels?.layoutLoading ?? "加载样机布局")
+                  : (labels?.imageLoading ?? "加载样机图片")
+            }
+          />
+        )}
+        {failed && !thumbnail && (
           <div
-            role="status"
+            role="alert"
             className="absolute! inset-x-0 bottom-0 bg-white/90 p-2 text-center text-[12px] text-[#262626]"
           >
             {readiness === "asset-invalid"
               ? (labels?.assetInvalid ?? "样机图片不可用或尺寸不匹配")
-              : readiness === "perspective-unsupported"
-                ? (labels?.perspectiveUnsupported ?? "此设备不支持透视样机")
-                : readiness === "artwork-loading"
-                  ? (labels?.artworkLoading ?? "等待实时设计…")
-                  : readiness === "layout-loading"
-                    ? (labels?.layoutLoading ?? "等待样机布局…")
-                    : (labels?.imageLoading ?? "等待样机图片加载…")}
+              : (labels?.perspectiveUnsupported ?? "此设备不支持透视样机")}
           </div>
         )}
       </div>

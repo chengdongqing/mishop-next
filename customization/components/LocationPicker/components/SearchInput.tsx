@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { LocationIcon } from "@/components/icons/customization/common/LocationIcon";
 import { MapboxSearchPlace } from "@pod/types/artwork";
 import { searchMapboxPlaces } from "@pod/utils/mapbox";
@@ -53,10 +54,10 @@ export default function SearchInput({
       value={query}
       onChange={setQuery}
       options={options}
-      className={"w-full"}
+      className={"admin-search-control w-full"}
       prefix={
         <div className={"flex items-center"}>
-          <LocationIconColored />
+          <AdminSearchGlyph classic={<LocationIconColored />} />
         </div>
       }
       allowClear

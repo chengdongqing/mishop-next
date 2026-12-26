@@ -1,4 +1,5 @@
 "use client";
+import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
 import Form from "next/form";
@@ -20,7 +21,10 @@ export function AdministratorFilters({ view }: { view: AdministratorSearch }) {
       scroll={false}
       className="flex flex-wrap items-center gap-3"
     >
-      <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]">
+      <AdminNativeSearchField
+        submitLabel={t("common.search")}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-[var(--color-focus)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus)]"
+      >
         <MagnifyingGlassIcon className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
         <input
           ref={input}
@@ -32,7 +36,7 @@ export function AdministratorFilters({ view }: { view: AdministratorSearch }) {
           maxLength={100}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
-      </label>
+      </AdminNativeSearchField>
       <AdminSelect
         label={t("system.adminFilters.permission")}
         style={{ minWidth: 150 }}
@@ -55,7 +59,7 @@ export function AdministratorFilters({ view }: { view: AdministratorSearch }) {
           ...permissions.map((p) => ({ value: p.key, label: t(`permission.${p.key}`) })),
         ]}
       />
-      <Button type="submit" className="w-auto rounded-lg px-5">
+      <Button type="submit" className="admin-search-external-submit w-auto rounded-lg px-5">
         {t("common.search")}
       </Button>
       <Button

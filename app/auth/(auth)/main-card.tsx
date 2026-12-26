@@ -2,6 +2,7 @@
 import { useAdminT } from "@/i18n/admin/client";
 
 import clsx from "clsx";
+import SegmentedControl from "@/components/ui/segmented-control";
 import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { usePathname, useSearchParams } from "next/navigation";
 import { PropsWithChildren, Suspense } from "react";
@@ -33,14 +34,14 @@ function PanelTab({ query }: { query: string }) {
   const isFirst = pathname.includes("signin");
 
   return (
-    <div className={"relative mb-3.5 flex flex-wrap gap-x-5 gap-y-2"}>
+    <SegmentedControl data-auth-tabs className={"relative mb-3.5 flex flex-wrap gap-x-5 gap-y-2"}>
       <TabItem active={isFirst} href={`/auth/signin?${query}`}>
         {t("auth.login")}
       </TabItem>
       <TabItem active={!isFirst} href={`/auth/signup?${query}`}>
         {t("auth.register")}
       </TabItem>
-    </div>
+    </SegmentedControl>
   );
 }
 

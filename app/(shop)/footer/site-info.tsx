@@ -77,7 +77,6 @@ async function Navs() {
         <NavItem title={t("shopHome.shopPrivacy")} href="/legal/privacy" />
         <NavItem title={t("shopHome.shopTerms")} href="/legal/terms" />
         <NavItem title={t("shopHome.feedback")} href={"https://static.mi.com/feedback/"} />
-        <NavItem title={t("shopHome.selectLocation")} />
         <NavItem title={t("shopHome.beijingCourt")} href={"https://www.mi.com/beihu"} />
         <NavItem title={t("shopHome.consumersAssociation")} href={"https://www.cca.org.cn/"} />
         <NavItem title={t("shopHome.beijingConsumers")} href={"https://www.bj315.org/"} />

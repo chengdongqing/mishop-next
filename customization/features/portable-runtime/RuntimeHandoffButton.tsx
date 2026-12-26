@@ -42,7 +42,7 @@ export const RuntimeHandoffContext = createContext<Omit<RuntimeSelection, "desig
 
 /** Opt-in local file handoff; only canonical buyer answers, never client image,
  * credentials, price or order JSON. Server validation remains mandatory. */
-export function RuntimeHandoffButton() {
+export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean } = {}) {
   const binding = useContext(RuntimeHandoffContext);
   const validateNative = useContext(NativePreviewValidationContext);
   const checkoutNative = useContext(NativeCheckoutContext);
@@ -107,6 +107,7 @@ export function RuntimeHandoffButton() {
   useEffect(() => {
     if (
       !binding ||
+      !formReady ||
       !checkoutNative ||
       !canBuy ||
       !productId ||
@@ -144,6 +145,7 @@ export function RuntimeHandoffButton() {
     };
   }, [
     binding,
+    formReady,
     checkoutNative,
     canBuy,
     productId,
@@ -156,7 +158,7 @@ export function RuntimeHandoffButton() {
     buildSelection,
     onQuote,
   ]);
-  if (!binding) return null;
+  if (!binding || !formReady) return null;
   async function download() {
     if (!binding || busyRef.current) return;
     busyRef.current = true;
@@ -253,7 +255,7 @@ export function RuntimeHandoffButton() {
   if (inline) {
     if (!inline.actionTarget) return null;
     return createPortal(
-      <div className="min-w-0">
+      <div className="min-w-0" data-native-purchase-action-ready="">
         {checkoutNative && inline.signinHref ? (
           <ButtonLink href={inline.signinHref} {...nativePurchaseCartButtonProps}>
             {t("shop.signinCustomize")}

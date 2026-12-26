@@ -74,9 +74,9 @@ try {
       document.documentElement.dataset.theme === "light" &&
       document.documentElement.dataset.mishopAdminTheme === "light",
   );
-  const panel = page.locator(".mishop-admin-appearance-panel").first();
+  const panel = page.locator(".mishop-header-settings-popover:visible").first();
   if (await panel.isVisible()) {
-    const opts = panel.locator(".mishop-admin-appearance-option");
+    const opts = panel.locator("label:has(input[value=light]), label:has(input[value=dark])");
     const a = await opts.nth(0).boundingBox(),
       b = await opts.nth(1).boundingBox();
     assert.ok(a && b && Math.abs(a.y - b.y) < 2, "POD horizontal segmented options");

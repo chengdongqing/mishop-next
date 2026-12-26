@@ -1,4 +1,5 @@
 "use client";
+import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
@@ -15,7 +16,10 @@ export function RoleFilters({ q }: { q: string }) {
     input = useRef<HTMLInputElement>(null);
   return (
     <Form action={path} scroll={false} className="flex items-center gap-3">
-      <label className="flex flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-primary">
+      <AdminNativeSearchField
+        submitLabel={t("common.search")}
+        className="flex flex-1 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-2.5 focus-within:border-primary"
+      >
         <MagnifyingGlassIcon aria-hidden className="size-5 text-neutral-500" />
         <input
           key={q}
@@ -27,8 +31,8 @@ export function RoleFilters({ q }: { q: string }) {
           aria-label={t("system.roleSearch")}
           className="flex-1 outline-none"
         />
-      </label>
-      <Button type="submit" className="w-auto px-5">
+      </AdminNativeSearchField>
+      <Button type="submit" className="admin-search-external-submit w-auto px-5">
         {t("common.search")}
       </Button>
       <Button

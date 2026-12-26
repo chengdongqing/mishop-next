@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import {
   ImportJobsButton,
@@ -225,6 +226,7 @@ function SearchableArtworkGrid({
 }) {
   const t = useAdminT();
   const [previewItem, setPreviewItem] = useState<IBasicArtwork | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [storedViewMode, setViewMode] = useLocalStorageState<ArtworkViewMode>(
     "artworks_view_mode",
     { defaultValue: "grid" },
@@ -265,10 +267,10 @@ function SearchableArtworkGrid({
             </Button>
             <Input
               allowClear
-              className="min-w-0 max-w-[300px] flex-1"
+              className="admin-search-control min-w-0 max-w-[300px] flex-1"
               placeholder={t("nativeLibrary.designName")}
               aria-label={t("nativeLibrary.searchDesign")}
-              prefix={<SearchOutlined />}
+              prefix={<AdminSearchGlyph classic={<SearchOutlined />} />}
               defaultValue={typeof params.name === "string" ? params.name : undefined}
               onChange={(e) => {
                 handleSearch(e.target.value);
@@ -328,7 +330,10 @@ function SearchableArtworkGrid({
                   artwork={artwork}
                   viewMode={viewMode}
                   onRefresh={fetchData}
-                  onPreview={setPreviewItem}
+                  onPreview={(artwork) => {
+                    setPreviewItem(artwork);
+                    setPreviewOpen(true);
+                  }}
                 />
               ))}
             </div>
@@ -348,46 +353,67 @@ function SearchableArtworkGrid({
         )}
       </section>
 
-      <LazyContainer open={!!previewItem}>
+      {previewItem && (
         <PreviewModal
           artwork={previewItem}
-          onClose={() => {
-            setPreviewItem(null);
-          }}
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
         />
-      </LazyContainer>
+      )}
     </>
   );
 }
 
-function PreviewModal(props: { artwork: IBasicArtwork | null; open?: boolean; onClose(): void }) {
+function PreviewModal({
+  artwork,
+  open,
+  onClose,
+}: {
+  artwork: IBasicArtwork;
+  open: boolean;
+  onClose(): void;
+}) {
   const t = useAdminT();
-  const { artwork } = props;
-
-  const { width } = useMemo(() => {
-    return artwork ? adjustImageSize(artwork.width, artwork.high) : { width: undefined };
+  // Retain the same selected artwork through the closing animation; destroy
+  // only the modal contents once hidden rather than replacing its props with null.
+  const width = useMemo(() => {
+    if (
+      !Number.isFinite(artwork.width) ||
+      !Number.isFinite(artwork.high) ||
+      artwork.width <= 0 ||
+      artwork.high <= 0
+    )
+      return undefined;
+    return Math.min(artwork.width, adjustImageSize(artwork.width, artwork.high).width);
   }, [artwork]);
 
   return (
     <Modal
-      open={props.open}
-      title={artwork?.name}
-      width={artwork && width ? Math.min(artwork.width, width) : undefined}
+      open={open}
+      destroyOnHidden
+      title={artwork.name}
+      width={width}
       okText={t("nativeLibrary.previewImage")}
+      okButtonProps={{ disabled: !artwork.preview_image }}
       onOk={() => {
-        window.open(artwork!.preview_image);
+        if (artwork.preview_image)
+          window.open(artwork.preview_image, "_blank", "noopener,noreferrer");
       }}
-      onCancel={props.onClose}
+      onCancel={onClose}
     >
       <div
         className="mt-[20px] bg-[#fff]! shadow-[0_3px_10px_rgb(0_0_0/10%)]"
         data-artwork-preview-surface=""
       >
-        <img
-          alt={artwork?.name}
-          src={artwork?.preview_image}
-          className={"m-auto max-w-full object-scale-down"}
-        />
+        {artwork.preview_image ? (
+          <img
+            alt={artwork.name}
+            src={artwork.preview_image}
+            className="m-auto max-w-full object-scale-down"
+          />
+        ) : (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("nativeLibrary.noPreview")} />
+        )}
       </div>
     </Modal>
   );

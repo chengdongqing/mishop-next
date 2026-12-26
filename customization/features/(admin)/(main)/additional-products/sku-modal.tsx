@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import { SearchIcon } from "@/components/icons/customization/common";
 import { useTable } from "@pod/hooks/useTable";
@@ -43,8 +44,8 @@ export default function SkuModal({
       <Input
         size={"large"}
         placeholder={t("nativeLibrary.searchSku")}
-        className={"!mb-5 !w-[300px]"}
-        prefix={<SearchIcon className={"!text-gray-500"} />}
+        className={"admin-search-control !mb-5 !w-[300px]"}
+        prefix={<AdminSearchGlyph classic={<SearchIcon className={"!text-gray-500"} />} />}
         onPressEnter={(e) => {
           const value = (e.target as HTMLInputElement).value;
           setParams({ name: value });

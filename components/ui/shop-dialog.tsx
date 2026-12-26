@@ -43,21 +43,25 @@ function appearance() {
   return (
     document.documentElement.lang +
     "|" +
-    (document.documentElement.classList.contains("dark") ? "dark" : "light")
+    (document.documentElement.classList.contains("dark") ? "dark" : "light") +
+    "|" +
+    (document.documentElement.dataset.mishopVisualPreview ?? "classic")
   );
 }
 function subscribeAppearance(notify: () => void) {
   const observer = new MutationObserver(notify);
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class", "lang", "dir", "data-theme"],
+    attributeFilter: ["class", "lang", "dir", "data-theme", "data-mishop-visual-preview"],
   });
   return () => observer.disconnect();
 }
 
 function workspace() {
   return (
-    document.querySelector<HTMLElement>(".storefront:not([data-admin-layout])") ?? document.body
+    document.querySelector<HTMLElement>(
+      ".storefront:not([data-admin-layout]), [data-account-layout], [data-auth-layout], [data-reset-layout]",
+    ) ?? document.body
   );
 }
 
@@ -86,7 +90,7 @@ export function ShopDialog({
   const busyRef = useRef(false);
   const pending = busy || confirmLoading;
   const appearanceKey = useSyncExternalStore(subscribeAppearance, appearance, () => "zh-CN|light");
-  const [language, mode] = appearanceKey.split("|");
+  const [language, mode, visualStyle] = appearanceKey.split("|");
   const locale = parseLocale(language);
   const direction = localeDirection(locale);
   const t = createShopT(locale);
@@ -162,10 +166,14 @@ export function ShopDialog({
         onCancel={cancel}
         afterClose={afterClose}
         styles={{
-          content: {
-            border: "1px solid " + token("--color-border", "#e0e0e0"),
-            boxShadow: "0 24px 72px rgb(0 0 0 / 22%)",
-          },
+          ...(visualStyle === "glass"
+            ? {}
+            : {
+                content: {
+                  border: "1px solid " + token("--color-border", "#e0e0e0"),
+                  boxShadow: "0 24px 72px rgb(0 0 0 / 22%)",
+                },
+              }),
           ...(!title ? { header: { marginBottom: 0, padding: 0 } } : {}),
           body: { paddingTop: 8 },
         }}

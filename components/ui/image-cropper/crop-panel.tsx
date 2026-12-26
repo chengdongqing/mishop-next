@@ -157,14 +157,22 @@ export default function CropPanel({
       </div>
 
       <div className={"mt-[30] flex gap-x-5"}>
-        <Button className={"!h-[50] flex-1 rounded-sm !bg-[#bbb] !text-base"} onClick={onReset}>
+        <Button
+          data-avatar-crop-action
+          gray
+          size="large"
+          className="flex-1 rounded-[var(--control-radius)]"
+          onClick={onReset}
+        >
           {t("shopHome.reupload")}
         </Button>
         <Button
+          data-avatar-crop-action
+          size="large"
           disabled={!src}
           loading={isPending}
           onClick={handleCrop}
-          className={"!h-[50] flex-1 rounded-sm !text-base"}
+          className="flex-1 rounded-[var(--control-radius)]"
         >
           {t("shopHome.confirm")}
         </Button>

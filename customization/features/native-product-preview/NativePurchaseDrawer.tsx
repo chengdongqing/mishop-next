@@ -2,6 +2,7 @@
 import { Drawer } from "antd";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./NativePurchaseDrawer.module.css";
+import nativeFormStyles from "@pod/features/(front)/styles.module.css";
 
 export interface NativePurchaseDrawerProps {
   open: boolean;
@@ -12,6 +13,7 @@ export interface NativePurchaseDrawerProps {
   footer?: ReactNode;
   previewAspect?: number;
   forceRender?: boolean;
+  buyerAppearance?: boolean;
 }
 /** One native preview/form shell for admin draft simulation and customer purchase.
  * Keep the image centered within the visible viewport; the form owns its scroll. */
@@ -24,6 +26,7 @@ export default function NativePurchaseDrawer({
   footer,
   previewAspect,
   forceRender = true,
+  buyerAppearance = false,
 }: NativePurchaseDrawerProps) {
   const aspect =
     previewAspect && Number.isFinite(previewAspect) && previewAspect > 0 ? previewAspect : 1;
@@ -40,9 +43,11 @@ export default function NativePurchaseDrawer({
       <div
         className={
           styles.layout +
+          (buyerAppearance ? " " + nativeFormStyles.BuyerDrawer : "") +
           " grid h-full min-h-0 grid-cols-[minmax(0,48%)_minmax(0,52%)] grid-rows-[minmax(0,1fr)] overflow-hidden"
         }
         data-native-drawer-layout
+        data-native-buyer-drawer={buyerAppearance ? "" : undefined}
       >
         <section
           className={

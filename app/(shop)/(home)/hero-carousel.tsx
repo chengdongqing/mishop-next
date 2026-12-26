@@ -82,6 +82,7 @@ function CarouselControls({
     <>
       <button
         type="button"
+        data-shop-hero-arrow="previous"
         aria-label={t("shopHome.heroPrev")}
         className={clsx(
           carouselArrow,
@@ -94,6 +95,7 @@ function CarouselControls({
       />
       <button
         type="button"
+        data-shop-hero-arrow="next"
         aria-label={t("shopHome.heroNext")}
         className={clsx(
           carouselArrow,

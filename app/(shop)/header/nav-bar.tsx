@@ -27,6 +27,7 @@ export default function NavBar({
 
   return (
     <section
+      data-shop-navigation
       onKeyDown={(e) => {
         if (e.key === "Escape") setProducts([]);
       }}

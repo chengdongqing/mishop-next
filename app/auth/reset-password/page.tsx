@@ -27,6 +27,7 @@ export default async function ResetPasswordPage() {
         className={"flex min-w-0 flex-1 items-center justify-center py-5 sm:py-8"}
       >
         <div
+          data-reset-card
           className={
             "w-full min-w-0 max-w-[450px] rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[var(--color-bg-secondary)]"
           }

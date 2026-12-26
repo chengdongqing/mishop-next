@@ -24,7 +24,7 @@ export default function ProfileForm() {
   const avatar = (src: string) => (
     <UserAvatar src={src} alt={t("shopHome.userAvatar")} size={60} className="size-[60px]" />
   );
-  const btnClass = "-ms-5 !h-[60] !w-[360] rounded-sm !text-lg";
+  const btnClass = "w-full max-w-[358px]";
 
   const [state, formAction, isPending] = useActionState(
     async (prev: Parameters<typeof modifyProfile>[0], data: FormData) => {
@@ -55,7 +55,7 @@ export default function ProfileForm() {
           />
         )}
       </FormItem>
-      <div className="ms-[180]">
+      <div className="mx-5 sm:ms-[160px]">
         <FormErrorTips
           id="avatar-error"
           errors={errors?.avatarUrl?.map(() => t("shopHome.avatarInvalidReference"))}
@@ -76,7 +76,7 @@ export default function ProfileForm() {
           />
         )}
       </FormItem>
-      <div className={"ms-[180]"}>
+      <div className="mx-5 sm:ms-[160px]">
         <FormErrorTips id={"name-error"} errors={errors?.name} />
       </div>
       <FormItem label={t("shopHome.gender")}>
@@ -96,12 +96,22 @@ export default function ProfileForm() {
       <FormItem label={t("shopHome.countryRegion")}>{t("shopHome.china")}</FormItem>
       <FormItem>
         {isEdit ? (
-          <Button type={"submit"} loading={isPending} className={btnClass}>
+          <Button
+            type="submit"
+            size="large"
+            storefrontStyle
+            loading={isPending}
+            className={btnClass}
+            data-profile-action
+          >
             {t("shopHome.save")}
           </Button>
         ) : (
           <Button
+            size="large"
+            storefrontStyle
             className={btnClass}
+            data-profile-action
             onClick={(e) => {
               e.preventDefault();
 
@@ -198,9 +208,15 @@ function GenderRadioGroup({
 
 function FormItem({ children, label }: PropsWithChildren<{ label?: string }>) {
   return (
-    <div className={"m-5 flex h-[80] items-center gap-x-5 text-base"}>
-      <h4 className={"w-[120] text-end"}>{label}</h4>
-      <div className={"w-[358] ps-5"}>{children}</div>
+    <div className="mx-5 my-4 flex min-h-20 flex-col justify-center gap-2 text-base sm:flex-row sm:items-center sm:justify-start sm:gap-5">
+      <h4
+        className={
+          label ? "shrink-0 sm:w-[120px] sm:text-end" : "hidden shrink-0 sm:block sm:w-[120px]"
+        }
+      >
+        {label}
+      </h4>
+      <div className="w-full min-w-0 sm:max-w-[358px]">{children}</div>
     </div>
   );
 }

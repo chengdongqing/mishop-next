@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useLocale } from "next-intl";
 import { useAdminT } from "@/i18n/admin/client";
 import { Grid, Scaffold } from "@pod/components";
@@ -99,11 +100,12 @@ export default function FontUploadPage() {
     >
       <Space direction={"vertical"} size={"large"} style={{ width: "100%" }}>
         <Input
+          className="admin-search-control"
           allowClear
           size={"large"}
           placeholder={t("nativeLibrary.enter")}
           style={{ width: "250px" }}
-          suffix={<SearchOutlined />}
+          suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
           onChange={(e) => {
             setParams({
               name: e.target.value,

@@ -9,6 +9,7 @@ import { PublicRouteLocaleProvider } from "@/contexts/public-route-locale";
 import { ThemeProvider } from "@/contexts/theme-context";
 import { ADMIN_APPEARANCE_BOOTSTRAP } from "@/modules/admin/appearance/model";
 import { rootViewport } from "@/components/layout/dynamic-root-document";
+import { VISUAL_PREVIEW_BOOTSTRAP } from "@/components/layout/visual-preview";
 export const viewport = rootViewport;
 // Supported locales are validated below; allow long-tail product and category ISR.
 export const dynamicParams = true;
@@ -33,7 +34,10 @@ export default async function LocaleRoot({
     <html lang={locale} dir={localeDirection(locale)} data-theme="system" suppressHydrationWarning>
       <head>
         <script
-          dangerouslySetInnerHTML={{ __html: themeBootstrap + ";" + ADMIN_APPEARANCE_BOOTSTRAP }}
+          dangerouslySetInnerHTML={{
+            __html:
+              themeBootstrap + ";" + ADMIN_APPEARANCE_BOOTSTRAP + ";" + VISUAL_PREVIEW_BOOTSTRAP,
+          }}
         />
       </head>
       <body>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import { CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import { Input, Pagination, Row, Space } from "antd";
@@ -138,10 +139,11 @@ export default function ResourceCategoryList({
       data-resource-pane="categories"
     >
       <Input
+        className="admin-search-control"
         allowClear
         size="large"
         placeholder={t("nativeLibrary.enter")}
-        suffix={<SearchOutlined />}
+        suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
         onChange={(e) => onSearch(e.target.value)}
       />
       {pagination ? (

@@ -22,7 +22,7 @@ export default async function Hero({
   }
 
   return (
-    <section className={"w-primary relative h-[460px]"}>
+    <section data-shop-hero className={"w-primary relative h-[460px]"}>
       <div className="h-[460px] overflow-hidden rounded-[var(--shop-card-radius)]">
         <HeroCarousel banners={banners} />
       </div>

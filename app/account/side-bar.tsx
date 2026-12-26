@@ -44,6 +44,7 @@ function NavItem({
   return (
     <li>
       <Link
+        aria-current={isActive ? "page" : undefined}
         href={href}
         target={target}
         className={clsx(
@@ -65,6 +66,7 @@ function UserInfo() {
 
   return (
     <div
+      data-account-avatar-panel
       className={clsx(
         'bg-[url("https://cdn.web-global.fds.api.mi-img.com/mcfe--mi-account/static/static/media/background.fdf39507..png")] bg-cover p-[40_20] text-center',
         "dark:filter-[invert(1)_hue-rotate(180deg)]",

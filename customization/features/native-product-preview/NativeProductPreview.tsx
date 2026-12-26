@@ -6,7 +6,9 @@ import { validateNativePreviewAction } from "@/services/customization-preview";
 import { createPortal } from "react-dom";
 import ShopButton from "@/components/ui/button";
 import NativePurchaseDrawer from "./NativePurchaseDrawer";
-import NativePersonalizationSkeleton from "./NativePersonalizationSkeleton";
+import NativePersonalizationSkeleton, {
+  NativePurchaseActionSkeleton,
+} from "./NativePersonalizationSkeleton";
 import NativePreviewImages from "./NativePreviewImages";
 import NativePurchaseActions from "./NativePurchaseActions";
 import { nativePurchaseButtonProps, nativePurchaseCartButtonProps } from "./purchase-action-style";
@@ -285,7 +287,9 @@ export default function NativeProductPreview({
       favorite={inline?.favorite}
       actionRef={setPurchaseActionTarget}
       fallback={
-        !binding && (
+        binding ? (
+          <NativePurchaseActionSkeleton label={t("shop.livePurchaseLoading")} compact />
+        ) : (
           <ShopButton disabled {...nativePurchaseCartButtonProps}>
             {t("shop.addCart")}
           </ShopButton>
@@ -357,6 +361,7 @@ export default function NativeProductPreview({
                             createPortal(
                               <ShopButton
                                 {...nativePurchaseButtonProps}
+                                data-native-purchase-action-ready=""
                                 onClick={() => setDrawerOpen(true)}
                               >
                                 {t("shop.customize")}
@@ -364,6 +369,7 @@ export default function NativeProductPreview({
                               inline.actionTarget,
                             )}
                           <NativePurchaseDrawer
+                            buyerAppearance
                             open={drawerOpen}
                             onClose={() => setDrawerOpen(false)}
                             title={t("shop.customize")}

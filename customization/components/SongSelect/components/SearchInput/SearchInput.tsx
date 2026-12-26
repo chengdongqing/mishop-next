@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { SearchIcon } from "@/components/icons/customization/common/SearchIcon";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { CloseCircleFilled } from "@ant-design/icons";
@@ -22,25 +23,31 @@ export function SearchInput(props: SearchInputProps) {
     <div
       dir={direction}
       className={classNames(
-        "flex h-14 w-full items-center rounded-lg border bg-[var(--color-bg,#fff)] px-3 text-[16px] leading-[1.5] transition-all duration-200 hover:border-[var(--color-focus,#1350de)]",
+        "admin-search-control flex h-14 w-full items-center rounded-lg border bg-[var(--color-bg,#fff)] px-3 text-[16px] leading-[1.5] transition-all duration-200 hover:border-[var(--color-focus,#1350de)]",
         focused ? "border-[var(--color-focus,#1350de)]" : "border-[var(--color-border,#d9d9d9)]",
       )}
     >
       {props.onConfirm ? (
         <button
           type="button"
-          className="cursor-pointer border-0 bg-transparent p-0"
+          className="admin-search-song-submit cursor-pointer border-0 bg-transparent p-0"
           aria-label="Search songs"
           onClick={props.onConfirm}
         >
-          <SearchIcon className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]" />
+          <AdminSearchGlyph
+            classic={
+              <SearchIcon className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]" />
+            }
+          />
         </button>
       ) : (
-        <SearchIcon
-          className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]"
-          style={{
-            cursor: props.readOnly ? "pointer" : undefined,
-          }}
+        <AdminSearchGlyph
+          classic={
+            <SearchIcon
+              className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]"
+              style={{ cursor: props.readOnly ? "pointer" : undefined }}
+            />
+          }
         />
       )}
       <input

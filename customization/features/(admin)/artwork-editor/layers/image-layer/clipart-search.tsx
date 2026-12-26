@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useTable } from "@pod/hooks/useTable";
 import { fetchClipartCategoryTreeLazy } from "@pod/services/clipart";
@@ -40,8 +41,8 @@ export default function ClipartSearch({
           <Input
             allowClear
             size={"large"}
-            className={"mt-6"}
-            prefix={<SearchOutlined />}
+            className={"admin-search-control mt-6"}
+            prefix={<AdminSearchGlyph classic={<SearchOutlined />} />}
             placeholder={editorT("请输入类别名称")}
             onChange={(e) => {
               setParams({

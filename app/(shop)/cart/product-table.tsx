@@ -24,7 +24,7 @@ export default function ProductTable() {
   return (
     <CartFlashClock products={products} refresh={refreshQuotes}>
       <div className="shop-panel overflow-x-auto">
-        <table className="w-full bg-[var(--color-bg)]">
+        <table className="w-full table-fixed bg-[var(--color-bg)]">
           <TableHeader />
           <tbody>
             {products.map((product, index) => (
@@ -46,8 +46,8 @@ function TableHeader() {
 
   return (
     <thead>
-      <tr className={"h-[64] bg-[var(--shop-surface-soft)]"}>
-        <th className={"w-[110] ps-6 font-medium text-[var(--color-text-primary)]"}>
+      <tr className={"h-[64px] bg-[var(--shop-surface-soft)]"}>
+        <th className={"w-[110px] ps-6 font-medium text-[var(--color-text-primary)]"}>
           <Checkbox
             checked={allChecked}
             disabled={isPending}
@@ -67,20 +67,20 @@ function TableHeader() {
             {t("shop.selectAll")}
           </Checkbox>
         </th>
-        <th className={"w-[120]"} aria-hidden={true} />
-        <th className={"w-[380] text-start font-medium text-[var(--color-text-primary)]"}>
+        <th className={"w-[120px]"} aria-hidden={true} />
+        <th className={"w-[380px] text-start font-medium text-[var(--color-text-primary)]"}>
           {t("shop.productName")}
         </th>
-        <th className={"w-[140] font-normal text-[var(--color-text-primary)]"}>
+        <th className={"w-[140px] font-normal text-[var(--color-text-primary)]"}>
           {t("shop.unitPrice")}
         </th>
-        <th className={"w-[150] font-normal text-[var(--color-text-primary)]"}>
+        <th className={"w-[150px] font-normal text-[var(--color-text-primary)]"}>
           {t("shop.quantity")}
         </th>
-        <th className={"w-[120] font-normal text-[var(--color-text-primary)]"}>
+        <th className={"w-[120px] font-normal text-[var(--color-text-primary)]"}>
           {t("shop.subtotal")}
         </th>
-        <th className={"w-[80] font-normal text-[var(--color-text-primary)]"}>
+        <th className={"w-[80px] font-normal text-[var(--color-text-primary)]"}>
           {t("shop.actions")}
         </th>
       </tr>
@@ -103,11 +103,11 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
   const subtotal = new Decimal(product.price).mul(product.quantity).toString();
 
   return (
-    <tr className={"border-primary h-[116] border-t-1"}>
-      <td className={"w-[110] ps-6"}>
+    <tr className={"border-primary h-[116px] border-t-1"}>
+      <td className={"w-[110px] ps-6"}>
         <ProductCheckbox product={product} />
       </td>
-      <td className={"w-[120]"}>
+      <td className={"w-[120px]"}>
         <Link href={linkUrl}>
           <ProductImage
             src={product.pictureUrl}
@@ -119,14 +119,26 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
         </Link>
       </td>
       <td
+        data-cart-product-name
         className={
-          "w-[380] max-w-[380] py-4 text-base font-medium break-words text-[var(--color-text-primary)]"
+          "w-[380px] max-w-[380px] py-4 text-base font-medium [overflow-wrap:anywhere] text-[var(--color-text-primary)]"
         }
       >
         {product.enabled === false ? (
-          product.fullName
+          <span
+            className="line-clamp-2 whitespace-normal [text-overflow:ellipsis] [overflow-wrap:anywhere]"
+            title={product.fullName}
+          >
+            {product.fullName}
+          </span>
         ) : (
-          <Link href={linkUrl}>{product.fullName}</Link>
+          <Link
+            href={linkUrl}
+            className="line-clamp-2 whitespace-normal [text-overflow:ellipsis] [overflow-wrap:anywhere]"
+            title={product.fullName}
+          >
+            {product.fullName}
+          </Link>
         )}
         {product.customization && (
           <CustomizationSummary
@@ -175,7 +187,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
           </p>
         )}
       </td>
-      <td className={"w-[140] text-center text-base text-[var(--color-text-primary)]"}>
+      <td className={"w-[140px] text-center text-base text-[var(--color-text-primary)]"}>
         {price(product.price)}
         {product.ordinaryPrice &&
           product.flashItemId &&
@@ -186,15 +198,15 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
           )}
         <CartFlashCountdown product={product} />
       </td>
-      <td className={"w-[150] text-center"}>
+      <td className={"w-[150px] text-center"}>
         {product.enabled === false || product.stocks === 0 || product.flashReprice ? (
           product.quantity
         ) : (
           <ProductQuantity product={product} />
         )}
       </td>
-      <td className={"text-primary w-[120] text-center text-base"}>{price(subtotal)}</td>
-      <td className={"w-[80] text-center"}>
+      <td className={"text-primary w-[120px] text-center text-base"}>{price(subtotal)}</td>
+      <td className={"w-[80px] text-center"}>
         <CloseIcon
           aria-label={t("shop.removeProduct", { name: product.fullName })}
           size={24}

@@ -149,7 +149,12 @@ export default function HostImageUpload({
   if (!isNativeBuyerUploadLayer(layer)) return <div role="alert">此图片处理方式暂未开放</div>;
   return (
     <div>
-      <div className={styles.image_wrapper} dir={direction}>
+      <div
+        className={styles.image_wrapper}
+        dir={direction}
+        data-native-upload-preview=""
+        data-has-image={!!layer.__uploaded_url}
+      >
         {layer.__uploaded_url ? (
           <img src={layer.__uploaded_url} alt="" />
         ) : (

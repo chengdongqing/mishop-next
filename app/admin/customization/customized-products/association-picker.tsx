@@ -1,6 +1,7 @@
 "use client";
 
-import { Empty, Input, Modal, Pagination, Spin } from "antd";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
+import { Empty, Modal, Pagination, Spin } from "antd";
 import { PictureOutlined } from "@ant-design/icons";
 
 export type AssociationItem = { id: number; name: string; imageUrl?: string; description?: string };
@@ -49,7 +50,8 @@ export default function AssociationPicker({
       footer={null}
       destroyOnHidden
     >
-      <Input.Search
+      <AdminSubmitSearch
+        className="admin-search-control"
         size="large"
         allowClear
         placeholder={placeholder}

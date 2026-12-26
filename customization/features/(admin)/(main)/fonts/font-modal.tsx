@@ -1,3 +1,4 @@
+import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useLocale } from "next-intl";
 import { useAdminT } from "@/i18n/admin/client";
 import { Grid } from "@pod/components";
@@ -45,9 +46,10 @@ export default function FontModal({
     >
       <Spin spinning={loading}>
         <Input
+          className="admin-search-control"
           size={"large"}
           placeholder={t("nativeLibrary.enter")}
-          suffix={<SearchOutlined />}
+          suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
           defaultValue={params.name as string}
           style={{ width: "250px", margin: "20px 0" }}
           onChange={(e) => {

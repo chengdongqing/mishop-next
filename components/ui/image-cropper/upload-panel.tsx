@@ -29,7 +29,7 @@ export default function UploadPanel({
   }
 
   return (
-    <div className={"h-[180]"}>
+    <div className="min-h-[180px]">
       <label className="relative block">
         <input
           type="file"
@@ -43,7 +43,10 @@ export default function UploadPanel({
             }
           }}
         />
-        <span className="flex h-[60px] w-full items-center justify-center rounded-sm bg-[var(--action-bg)] text-lg text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)]">
+        <span
+          data-avatar-upload-action
+          className="flex h-[60px] w-full items-center justify-center rounded-sm bg-[var(--action-bg)] text-lg text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)]"
+        >
           {t("shopHome.uploadAvatar")}
         </span>
       </label>

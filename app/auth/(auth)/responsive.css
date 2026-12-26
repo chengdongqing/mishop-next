@@ -1,6 +1,10 @@
 /* The storefront retains its desktop canvas; only authentication routes are fluid. */
-body:has([data-auth-layout]) { min-width: 0; }
-[data-auth-layout] main form > * { min-width: 0; }
+body:has([data-auth-layout]) {
+  min-width: 0;
+}
+[data-auth-layout] main form > * {
+  min-width: 0;
+}
 [data-auth-layout] main form label:has(> input[type="checkbox"]) {
   align-items: flex-start;
 }
@@ -16,9 +20,6 @@ body:has([data-auth-layout]) { min-width: 0; }
   inset-inline-start: 20px;
   inset-inline-end: auto;
 }
-[data-auth-layout] .mishop-admin-appearance-panel {
-  max-width: calc(100vw - 32px);
-}
 @media (max-width: 639px) {
   [data-auth-layout] header {
     display: grid;
@@ -27,21 +28,43 @@ body:has([data-auth-layout]) { min-width: 0; }
     align-items: center;
     gap: 12px 8px;
   }
-  .auth-header-actions { display: contents; }
-  .auth-header-brand { grid-area: brand; justify-self: start; }
-  .auth-header-brand > span:first-child { flex-shrink: 0; }
-  .auth-header-brand > span:last-child { min-width: 0; }
-  .auth-header-settings { grid-area: settings; justify-self: end; }
+  .auth-header-actions {
+    display: contents;
+  }
+  .auth-header-brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+  .auth-header-brand > span:first-child {
+    flex-shrink: 0;
+  }
+  .auth-header-brand > span:last-child {
+    min-width: 0;
+  }
+  .auth-header-settings {
+    grid-area: settings;
+    justify-self: end;
+  }
   .auth-header-links {
     grid-area: links;
     justify-content: center;
     width: 100%;
     padding-block: 4px;
   }
-  .auth-header-link-list { justify-content: center; row-gap: 8px !important; }
-  .auth-header-divider { display: none; }
-  [data-auth-layout] header h2 { overflow-wrap: anywhere; }
-  [data-auth-layout] header .mishop-admin-appearance-trigger { width: 40px; height: 40px; }
+  .auth-header-link-list {
+    justify-content: center;
+    row-gap: 8px !important;
+  }
+  .auth-header-divider {
+    display: none;
+  }
+  [data-auth-layout] header h2 {
+    overflow-wrap: anywhere;
+  }
+  [data-auth-layout] header .mishop-admin-appearance-trigger {
+    width: 40px;
+    height: 40px;
+  }
   [data-auth-layout] main form input:not([type="checkbox"]):not([type="hidden"]) {
     padding-inline: 14px;
   }
