@@ -6,6 +6,9 @@ import { useState } from "react";
 import clsx from "clsx";
 import styles from "./styles.module.css";
 
+const adjustClass =
+  "flex h-full flex-1 cursor-pointer items-center justify-center text-[var(--color-text-secondary)] transition-all duration-300 enabled:hover:bg-[var(--color-border)] disabled:cursor-not-allowed disabled:bg-[var(--control-disabled-bg)] disabled:text-[var(--control-disabled-text)]";
+
 interface NumberInputProps {
   value?: number;
   min?: number;
@@ -33,9 +36,16 @@ export default function NumberInput({
   }
 
   return (
-    <div className={clsx(styles.container, storefrontStyle && styles.storefrontControl)}>
+    <div
+      className={clsx(
+        "flex h-[var(--control-height)] w-[150px] items-center border border-[var(--color-border)] bg-[var(--color-bg)] focus-within:outline-[length:var(--focus-width)] focus-within:outline-[var(--color-focus)] focus-within:outline-offset-1",
+        styles.container,
+        storefrontStyle && styles.storefrontControl,
+      )}
+    >
       <button
         type="button"
+        className={adjustClass}
         aria-label={labels?.decrease ?? t("shopHome.decrease")}
         disabled={value <= min}
         onClick={() => {
@@ -51,7 +61,10 @@ export default function NumberInput({
         max={max}
         value={empty ? "" : value}
         onBlur={() => setEmpty(false)}
-        className={styles.input}
+        className={clsx(
+          styles.input,
+          "h-full w-[72px] border-0 text-center text-[16px] text-[var(--color-text-primary)] outline-none",
+        )}
         onChange={(e) => {
           setEmpty(e.target.value === "");
           if (!e.target.value) return;
@@ -63,6 +76,7 @@ export default function NumberInput({
       />
       <button
         type="button"
+        className={adjustClass}
         aria-label={labels?.increase ?? t("shopHome.increase")}
         disabled={value >= max}
         onClick={() => {

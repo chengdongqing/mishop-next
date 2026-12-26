@@ -13,9 +13,9 @@ import { formatNumber } from "@pod/utils/format";
 import { BgColorsOutlined } from "@ant-design/icons";
 import { ColorPicker, Form, InputNumber, Space, Switch } from "antd";
 import { memo, useState } from "react";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 
-const ToolBar = memo(function () {
+const ToolBar = memo(function MockupToolbar() {
   const { value: context, history, canUndo, canRedo } = useMockupEditorContext();
   const { currentLayer } = useMockupComputedContext();
   const { productImageSize, containerSize } = useMockupCanvasContext();
@@ -80,8 +80,9 @@ function GridSnapControls() {
 function TransformControl() {
   const t = useAdminT();
   const { currentLayer } = useMockupComputedContext();
-  const rect = currentLayer?.rect!;
   const { history } = useMockupEditorContext();
+  if (!currentLayer) return null;
+  const rect = currentLayer.rect;
 
   return (
     <EditorPopover

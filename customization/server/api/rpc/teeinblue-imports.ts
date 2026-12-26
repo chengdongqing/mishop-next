@@ -1,14 +1,11 @@
 import "server-only";
 import { ApiError } from "@pod/server/api/request-policy";
-import { defineProcedure } from "./policy";
-import { bool, integer, keys, numericString, object, string } from "@pod/server/api/validation";
+import { bool, integer, keys, object, string } from "@pod/server/api/validation";
 import { SourceError } from "@pod/server/imports/teeinblue-source";
 import {
   clearTeeinblueJobHistory,
-  getTeeinblueJob,
   listTeeinblueJobs,
   startTeeinblueJob,
-  startTeeinblueRepair,
 } from "@pod/server/imports/teeinblue-jobs";
 import type { ApiErrorCode } from "@pod/contracts/api/v1";
 function sourceFailure(error: unknown): never {
@@ -29,8 +26,8 @@ function sourceFailure(error: unknown): never {
   }
   throw error;
 }
-export const startTeeinblueImport = defineProcedure(async ({ body }) => {
-  const input = object(body);
+export async function startTeeinblueImport(raw: unknown) {
+  const input = object(raw);
   keys(input, ["sourceUrl", "categoryId", "downloadAssets"]);
   try {
     return await startTeeinblueJob({
@@ -42,25 +39,20 @@ export const startTeeinblueImport = defineProcedure(async ({ body }) => {
   } catch (error) {
     sourceFailure(error);
   }
-});
-export const listTeeinblueImports = defineProcedure(() => listTeeinblueJobs());
-export const getTeeinblueImport = defineProcedure(({ params }) =>
-  getTeeinblueJob(numericString(params.id, "id")),
-);
+}
 
-export const repairTeeinblueImport = defineProcedure(async ({ params }) => {
+export async function listTeeinblueImports() {
+  return listTeeinblueJobs();
+}
+
+export async function clearTeeinblueImports() {
+  return clearTeeinblueJobHistory();
+}
+
+export async function deleteTeeinblueImport(id: number) {
   try {
-    return await startTeeinblueRepair(numericString(params.id, "id"));
+    return await clearTeeinblueJobHistory(integer(id, "id"));
   } catch (error) {
     sourceFailure(error);
   }
-});
-
-export const clearTeeinblueImports = defineProcedure(() => clearTeeinblueJobHistory());
-export const deleteTeeinblueImport = defineProcedure(async ({ params }) => {
-  try {
-    return await clearTeeinblueJobHistory(numericString(params.id, "id"));
-  } catch (error) {
-    sourceFailure(error);
-  }
-});
+}

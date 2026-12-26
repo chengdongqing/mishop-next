@@ -1,5 +1,4 @@
-import ShopLanguageDialog from "./shop-language-dialog";
-import ShopAppearanceSwitch from "./shop-appearance-switch";
+import ShopHeaderSettings from "./shop-header-settings";
 import UserNavs from "./user-navs";
 import MiLogo from "@/components/ui/mi-logo";
 import { ReactNode } from "react";
@@ -17,12 +16,7 @@ export default function MiniHeader({ title, extra }: { title: ReactNode; extra?:
         </div>
 
         <ul className={"flex items-center text-xs"}>
-          <li>
-            <ShopAppearanceSwitch />
-          </li>
-          <li className="ms-1">
-            <ShopLanguageDialog />
-          </li>
+          <ShopHeaderSettings />
           <UserNavs isCartHeader />
         </ul>
       </div>

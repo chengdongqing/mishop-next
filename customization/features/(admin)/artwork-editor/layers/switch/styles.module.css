@@ -1,8 +1,0 @@
-.question_icon {
-  opacity: 0.6;
-  cursor: pointer;
-
-  &:hover {
-    opacity: 0.8;
-  }
-}

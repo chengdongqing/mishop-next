@@ -6,12 +6,13 @@ import type { RecommendedProduct, SearchProduct } from "@/types/product";
 const mock = vi.hoisted(() => ({ add: vi.fn(async () => {}), alert: vi.fn() }));
 vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
 vi.mock("@/contexts/cart-context", () => ({ useCart: () => ({ addToCart: mock.add }) }));
-vi.mock("@/components/ui/popup", () => ({ default: { alert: mock.alert } }));
-vi.mock("@/services/products", () => ({ findRecommendedProducts: vi.fn() }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: { alert: mock.alert } }));
+vi.mock("@/services/product-recommendations", () => ({ findRecommendedProducts: vi.fn() }));
 vi.mock("@/contexts/home-commerce-context", () => ({ useHomeCommerce: () => null }));
 import { ProductGrid, ProductCarousel } from "./recommend-products";
 import ProductList from "@/app/(shop)/search/product-list";
 import styles from "./storefront-product-card.module.css";
+import { productCardStyles } from "./storefront-product-card";
 const p: RecommendedProduct = {
   productId: 1,
   productName: "Phone",
@@ -125,9 +126,13 @@ it("search result retains links, thumbnails and selected state, shares visual cl
         />,
       ),
     );
-    expect(host.querySelector("[data-search-results]")?.classList.contains(styles.searchGrid)).toBe(
-      true,
-    );
+    expect(
+      host
+        .querySelector("[data-search-results]")
+        ?.classList.contains(
+          productCardStyles.searchGrid.split(" ").find((value) => value.includes("208px"))!,
+        ),
+    ).toBe(true);
     const first = host.querySelector("[data-search-results] > li")!;
     expect(first.classList.contains(styles.card)).toBe(true);
     expect(first.classList.contains(styles.recommendCard)).toBe(false);

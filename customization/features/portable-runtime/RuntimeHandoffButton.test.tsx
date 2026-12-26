@@ -39,7 +39,7 @@ vi.mock("@pod/contexts/front/FrontContext", () => {
   return { useFrontContext: () => context };
 });
 vi.mock("@pod/hooks/front/usePreviewJson", () => ({ createCustomizationForm: () => [] }));
-vi.mock("@/services/native-customization-price", () => ({
+vi.mock("@/services/customization-quote", () => ({
   quoteNativeCustomizationPrice: mocks.quote,
 }));
 
@@ -113,6 +113,7 @@ it("allows a valid ready purchase before a background quote resolves, and sends 
   expect(mocks.checkout).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ designs: [{ artworkId: 7, templateId: 8, answers: [] }] }),
     "5.00",
+    expect.any(Function),
   );
 });
 it("focuses the required field without duplicate summary and still shows backend errors", async () => {
@@ -149,7 +150,11 @@ it("requires a second explicit click after a changed authoritative quote", async
   expect(target.querySelector("[role=alert]")?.textContent).toContain("定制价格已更新");
   expect(mocks.checkout).not.toHaveBeenCalled();
   await act(async () => button().click());
-  expect(mocks.checkout).toHaveBeenCalledExactlyOnceWith(expect.anything(), "7.00");
+  expect(mocks.checkout).toHaveBeenCalledExactlyOnceWith(
+    expect.anything(),
+    "7.00",
+    expect.any(Function),
+  );
 });
 it("still disables genuinely unavailable checkout and stock", async () => {
   await act(() => root.render(<Harness canBuy={false} />));
@@ -174,4 +179,13 @@ it("shows the precise localized print rejection from the real checkout call, wit
   expect(target.querySelector("[role=alert]")?.textContent).toBe(
     "Customization is temporarily unavailable. Try again later.",
   );
+});
+
+it("suppresses a synchronous duplicate purchase click while the first request is pending", async () => {
+  await act(() => root.render(<Harness />));
+  await act(async () => {
+    button().click();
+    button().click();
+  });
+  expect(mocks.checkout).toHaveBeenCalledTimes(1);
 });

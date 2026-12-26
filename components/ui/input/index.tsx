@@ -47,7 +47,15 @@ export default function Input({
   const isPwdType = type === "password";
 
   return (
-    <div style={style} className={clsx(className, styles.container, error && styles.error)}>
+    <div
+      style={style}
+      className={clsx(
+        className,
+        "relative flex h-[var(--control-height-xl)] items-center rounded-[var(--control-radius)] border border-transparent bg-[var(--color-field)] transition-all duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]",
+        styles.container,
+        error && styles.error,
+      )}
+    >
       {prefix}
       <input
         {...rest}
@@ -60,9 +68,14 @@ export default function Input({
         disabled={disabled}
         autoComplete={rest.autoComplete ?? "off"}
         type={isPwdType && showPwd ? undefined : type}
-        className={clsx(styles.input, !!placeholder && styles.with_label, {
-          "cursor-pointer": clickable,
-        })}
+        className={clsx(
+          styles.input,
+          "h-full min-w-0 flex-1 border-0 bg-transparent px-5 text-[17px] text-[var(--color-text-primary)] outline-none [&[type=password]]:tracking-[10px]",
+          placeholder ? "pt-[30px] pb-2.5" : "py-5",
+          {
+            "cursor-pointer": clickable,
+          },
+        )}
         onChange={(e) => {
           const { value } = e.target;
           setInnerValue(value);
@@ -81,9 +94,11 @@ export default function Input({
         <label
           htmlFor={inputId}
           className={clsx(
-            "rtl:right-5",
+            "absolute start-5 cursor-text font-normal text-[var(--color-text-secondary)] transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]",
             styles.label,
-            (String(value).length > 0 || (focused && !disabled && !readOnly)) && styles.active,
+            String(value).length > 0 || (focused && !disabled && !readOnly)
+              ? "top-1.5 text-[12px]"
+              : "top-1/2 -translate-y-1/2 text-[17px]",
           )}
         >
           {placeholder}
@@ -96,7 +111,7 @@ export default function Input({
           disabled={disabled}
           aria-label={showPwd ? "隐藏密码" : "显示密码"}
           aria-pressed={showPwd}
-          className={styles.icon_eye}
+          className="flex h-full w-[52px] shrink-0 cursor-pointer items-center justify-center text-[18px] text-[var(--color-text-secondary)] transition-all duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)] hover:text-[var(--color-text-primary)]"
           onClick={() => {
             toggleShowPwd();
           }}

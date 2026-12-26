@@ -8,7 +8,7 @@ import { cartIssue, cartLineIdentity } from "@/modules/cart/state";
 import Checkbox from "@/components/ui/checkbox";
 import CloseIcon from "@/components/ui/close-icon";
 import NumberInput from "@/components/ui/number-input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { createProductUrl } from "@/lib/utils";
 import { CartProduct } from "@/types/product";
@@ -58,7 +58,7 @@ function TableHeader() {
                   await setAllChecked(checked);
                 } catch (e) {
                   if (e instanceof Error) {
-                    popup.alert(localizeShopError(t, e.message, locale));
+                    shopDialog.alert(localizeShopError(t, e.message, locale));
                   }
                 }
               });
@@ -131,11 +131,11 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
         {product.customization && (
           <CustomizationSummary
             display={product.customization.display}
+            photoIds={product.customizationPhotoIds}
+            effectPreviewUrl={product.customizationEffectPreviewUrl}
             feePerUnit={product.customizationFee}
             quantity={product.quantity}
             locale={locale}
-            printTestOnly={product.printTestOnly}
-            printTestReason={product.printTestReason}
           />
         )}
         {product.flashReprice && (
@@ -159,7 +159,8 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
                   try {
                     await acceptPrice(product);
                   } catch (e) {
-                    if (e instanceof Error) popup.alert(localizeShopError(t, e.message, locale));
+                    if (e instanceof Error)
+                      shopDialog.alert(localizeShopError(t, e.message, locale));
                   }
                 })
               }
@@ -219,7 +220,7 @@ function ProductCheckbox({ product }: { product: CartProduct }) {
             await setChecked(product, checked);
           } catch (e) {
             if (e instanceof Error) {
-              popup.alert(localizeShopError(t, e.message, locale));
+              shopDialog.alert(localizeShopError(t, e.message, locale));
             }
           }
         });
@@ -244,7 +245,7 @@ function ProductQuantity({ product }: { product: CartProduct }) {
               await modifyCount(product, quantity);
             } catch (e) {
               if (e instanceof Error) {
-                popup.alert(localizeShopError(t, e.message, locale));
+                shopDialog.alert(localizeShopError(t, e.message, locale));
               }
             }
           } else {
@@ -261,14 +262,14 @@ function remove(
   product: CartProduct,
   message: string,
 ) {
-  popup.confirm(message, {
+  shopDialog.confirm(message, {
     async onOk() {
       try {
         await removeFromCart(product);
       } catch (e) {
         if (e instanceof Error) {
           setTimeout(() => {
-            popup.alert(e.message);
+            shopDialog.alert(e.message);
           }, 600);
         }
       }

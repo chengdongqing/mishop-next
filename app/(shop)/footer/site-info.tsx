@@ -6,16 +6,20 @@ import Securities from "./securities";
 export default async function SiteInfo() {
   const t = await getShopT();
   return (
-    <section className={"bg-primary py-[30px]"}>
-      <div className={"w-primary flex"}>
+    <section className={"bg-primary border-t border-[var(--color-border)] py-8"}>
+      <div
+        className={
+          "mx-auto flex w-full max-w-[var(--width-primary)] items-start gap-5 px-4 @container"
+        }
+      >
         <Image
           src={"/logo.png"}
           alt={t("shopHome.xiaomi")}
           width={192}
           height={192}
-          className={"mr-5 h-[56] w-[56]"}
+          className={"size-14 shrink-0"}
         />
-        <div className={"text-xs"}>
+        <div className="min-w-0 flex-1 space-y-3 text-xs leading-relaxed">
           <Navs />
           <Remarks />
           <Securities />
@@ -33,7 +37,7 @@ async function Slogan() {
       role="img"
       aria-label={t("shopHome.slogan")}
       className={
-        'mt-[30px] h-[19px] w-full bg-[url("https://cdn.cnbj1.fds.api.mi-img.com/staticsfile/global/slogan2020.png")] bg-center bg-no-repeat'
+        'mt-6 h-[19px] w-full bg-[url("https://cdn.cnbj1.fds.api.mi-img.com/staticsfile/global/slogan2020.png")] bg-center bg-no-repeat'
       }
     />
   );
@@ -58,37 +62,24 @@ async function Navs() {
   const t = await getShopT();
   return (
     <nav>
-      <ul className={"flex flex-wrap items-center"}>
+      <ul className={"flex flex-wrap items-center gap-x-3 gap-y-1.5"}>
         <NavItem title={t("shopHome.homeTitle")} href={"https://www.mi.com/shop"} />
-        <Sep />
         <NavItem title={t("shopHome.hyperOS")} href={"https://hyperos.mi.com/"} />
-        <Sep />
         <NavItem title={t("shopHome.mijia")} href={"https://home.mi.com/index.html"} />
-        <Sep />
         <NavItem title={t("shopHome.duokan")} href={"https://www.duokan.com/"} />
-        <Sep />
         <NavItem title={t("shopHome.games")} href={"https://game.xiaomi.com/"} />
-        <Sep />
         <NavItem title={t("shopHome.music")} href={"https://www.mi.com/music"} />
-        <Sep />
         <NavItem
           title={t("shopHome.enterprise")}
           href={"https://b.mi.com/?client_id=180100031058&amp;masid=17409.0358"}
         />
-        <Sep />
         <NavItem title={t("shopHome.tmall")} href={"https://xiaomi.tmall.com/"} />
-        <Sep />
         <NavItem title={t("shopHome.shopPrivacy")} href="/legal/privacy" />
-        <Sep />
         <NavItem title={t("shopHome.shopTerms")} href="/legal/terms" />
-        <Sep />
         <NavItem title={t("shopHome.feedback")} href={"https://static.mi.com/feedback/"} />
-        <Sep />
         <NavItem title={t("shopHome.selectLocation")} />
         <NavItem title={t("shopHome.beijingCourt")} href={"https://www.mi.com/beihu"} />
-        <Sep />
         <NavItem title={t("shopHome.consumersAssociation")} href={"https://www.cca.org.cn/"} />
-        <Sep />
         <NavItem title={t("shopHome.beijingConsumers")} href={"https://www.bj315.org/"} />
       </ul>
     </nav>
@@ -102,14 +93,12 @@ function NavItem({ title, href }: { title: string; href?: string }) {
         rel={"nofollow"}
         target={"_blank"}
         href={href}
-        className={"hover:text-primary cursor-pointer text-[var(--color-text-muted)]"}
+        className={
+          "hover:text-primary inline-block rounded-sm text-[var(--color-text-secondary)] transition-colors duration-200"
+        }
       >
         {title}
       </PublicAnchor>
     </li>
   );
-}
-
-function Sep() {
-  return <div className={"mx-1 text-xs text-[var(--color-text-secondary)]"}>|</div>;
 }

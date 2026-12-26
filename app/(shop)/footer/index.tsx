@@ -4,7 +4,7 @@ import SiteInfo from "./site-info";
 
 export default function Footer() {
   return (
-    <footer>
+    <footer className="border-t border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-primary)]">
       <section>
         <Services />
         <Links />

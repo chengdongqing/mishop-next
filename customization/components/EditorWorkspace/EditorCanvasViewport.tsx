@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import classNames from "classnames";
-import chrome from "./EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "./editor-chrome-classes";
 type Props = {
   containerRef: RefObject<HTMLDivElement | null>;
   className?: string;

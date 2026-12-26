@@ -126,10 +126,71 @@ it("访客购物车不能把旧规格和新规格静默合并", () => {
   ).toThrow("规格已变化");
 });
 
-it("buyer-facing local marker and fee summary never include frozen production or opaque selection IDs",()=>{
-  const native={...snapshot,production:{kind:"mishop.native-checkout",localTest:{v:1,printStatus:"blocked",reason:"clipart_dimensions"},pricing:{v:1,currency:"CNY",feePerUnit:"2.50",fees:[{kind:"template",artworkId:1,templateId:2,label:"Test",perUnit:"2.50",total:"2.50"}]}}};
-  const projected=buyerCustomization({customization:native});
-  expect(projected).toMatchObject({printTestOnly:true,printTestReason:"clipart_dimensions",customizationFee:"2.50",customization:{selections:{},display:native.display}});
+it("buyer-facing local marker and fee summary never include frozen production or opaque selection IDs", () => {
+  const native = {
+    ...snapshot,
+    production: {
+      kind: "mishop.native-checkout",
+      localTest: { v: 1, printStatus: "blocked", reason: "clipart_dimensions" },
+      pricing: {
+        v: 1,
+        currency: "CNY",
+        feePerUnit: "2.50",
+        fees: [
+          {
+            kind: "template",
+            artworkId: 1,
+            templateId: 2,
+            label: "Test",
+            perUnit: "2.50",
+            total: "2.50",
+          },
+        ],
+      },
+    },
+  };
+  const projected = buyerCustomization({ customization: native });
+  expect(projected).toMatchObject({
+    printTestOnly: true,
+    printTestReason: "clipart_dimensions",
+    customizationFee: "2.50",
+    customization: { selections: {}, display: native.display },
+  });
   expect(projected.customization).not.toHaveProperty("production");
   expect(native.selections).not.toEqual({});
+});
+
+it("projects only private photo IDs matching the immutable native selection", () => {
+  const id = "ab".repeat(16),
+    digest = "cd".repeat(32);
+  const photo = {
+    uploadId: id,
+    productId: 2,
+    skuId: 3,
+    designRevision: digest,
+    artworkId: 6,
+    templateId: 7,
+    layerId: 8,
+    originalSha256: "ef".repeat(32),
+    printSha256: "12".repeat(32),
+    width: 600,
+    height: 900,
+  };
+  const native: CustomizationSnapshot = {
+    ...snapshot,
+    designRevision: digest,
+    selections: { "6:7:8": JSON.stringify({ uploadId: id }) },
+    display: [{ label: "Photo", value: "已上传图片" }],
+    production: {
+      kind: "mishop.native-checkout",
+      hostProductId: 2,
+      hostSkuId: 3,
+      uploads: [photo, photo, { ...photo, uploadId: "aa".repeat(16) }, { ...photo, skuId: 99 }],
+    },
+  };
+  const result = buyerCustomization({ customization: native });
+  expect(result.customizationPhotoIds).toEqual([id]);
+  expect(result.customization.selections).toEqual({});
+  expect(result.customization).not.toHaveProperty("production");
+  expect(JSON.stringify(result)).not.toContain(photo.originalSha256);
 });

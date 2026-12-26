@@ -5,7 +5,7 @@ import { useShopT } from "@/i18n/shop/client";
 import openAddressFormPopup from "@/app/(shop)/user/addresses/form";
 import type { CartProduct } from "@/types/product";
 import Button from "@/components/ui/button";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { displayAddress } from "@/lib/utils";
 import { createOrder } from "@/services/orders";
@@ -58,7 +58,7 @@ export default function CheckoutBar({
           loading={isPending}
           onClick={() => {
             if (!address) {
-              popup.alert(t("shop.selectAddress"));
+              shopDialog.alert(t("shop.selectAddress"));
               return;
             }
 
@@ -81,7 +81,7 @@ export default function CheckoutBar({
                 void reloadCart();
                 router.replace(`/orders/pay?id=${res.data}`);
               } else {
-                popup.alert(
+                shopDialog.alert(
                   localizeShopError(t, res.error, locale),
                   needsCartReconfirmation(res.error)
                     ? () => {

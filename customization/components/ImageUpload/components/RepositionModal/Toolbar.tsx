@@ -1,6 +1,5 @@
 import { BoundingRect } from "@pod/types/common";
 import { Row, Space } from "antd";
-import styles from "./RepositionModal.module.css";
 import toolbarSvgIcons from "@/components/icons/customization/reposition-toolbar";
 
 export default function Toolbar({
@@ -34,11 +33,11 @@ export default function Toolbar({
   ];
 
   return (
-    <Row justify={"center"} className={styles.toolbar}>
+    <Row justify={"center"} className="mt-2.5 mb-5">
       <Space size={5}>
         {actions.map(({ icon, action }, index) => (
           <button
-            className={styles.btn}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-[#444] text-[#ddd] shadow-[0_-1px_3px_0_rgba(0,0,0,0.15)] transition-all duration-200 hover:bg-[#222] hover:text-white [&_svg]:size-[18px] [&_svg]:fill-current"
             onClick={() => {
               handleAction(action);
             }}

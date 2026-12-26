@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Decimal from "decimal.js";
 import { useShopFormats } from "@/i18n/shop/client";
-import styles from "./storefront-product-card.module.css";
+import { productCardStyles as styles } from "./storefront-product-card";
 
 export default function StorefrontProductPrice({
   amount,

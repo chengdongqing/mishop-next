@@ -14,7 +14,7 @@ import {
 const path = "clipart-categories";
 export function fetchClipartCategoryTree() {
   return requestRpc<{ items: ResourceRecord[] }, IResourceCategory[]>(
-    () => rpc.listClipartTree({}),
+    () => rpc.listClipartTree(),
     (v) => v.items.map(legacyResource<IResourceCategory>),
   );
 }
@@ -26,7 +26,7 @@ export function fetchClipartCategoryTreeLazy(
 }
 export function findParentIds(id: number) {
   return requestRpc<{ ids: number[] }, number[]>(
-    () => rpc.listClipartAncestors({ params: { id: id } }),
+    () => rpc.listClipartAncestors(id),
     (v) => v.ids,
   );
 }

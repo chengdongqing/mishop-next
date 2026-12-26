@@ -19,51 +19,11 @@
       inset-inline-end: -8px;
       transform: none;
     }
-
-    .footer {
-      .btn {
-        flex: 1;
-      }
-    }
   }
 }
 
 .rtlPreviewModal {
   :global(.ant-modal-close) {
     transform: translate(-100%, -100%);
-  }
-}
-
-.previewImage {
-  display: block !important;
-  object-fit: scale-down;
-  max-width: 100%;
-  margin: auto;
-}
-
-.footer {
-  margin-top: 30px;
-  display: flex;
-  justify-content: end;
-  gap: 18px;
-
-  .btn {
-    border: none;
-    height: 42px;
-    font-size: 16px;
-
-    &.close {
-      color: #79787c;
-      background: #f0f0f0;
-
-      &:hover {
-        color: #000;
-        background: #f0f0f0;
-      }
-    }
-
-    &.primary {
-      font-weight: bold;
-    }
   }
 }

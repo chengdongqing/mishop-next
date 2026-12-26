@@ -5,27 +5,50 @@ import {
   findCartItems,
   removeFromCart,
 } from "@/services/cart";
-import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-mode";
 import {
   resolveNativeCheckoutSnapshotDetailed,
   revalidateNativeCheckoutSnapshotDetailed,
-} from "@/modules/customization/native-checkout-selection";
+} from "@/modules/customization/customization-checkout";
 import { readCart } from "./read";
 import { deleteCartItems, writeCart } from "./write";
 import type { CartProduct } from "@/types/product";
+vi.mock("@/modules/customization/effect-preview-repository", () => ({
+  admitEffectPreview: vi.fn(async () => true),
+  effectPreviewUnavailable: "preview invalid",
+  effectPreviewRateLimited: "preview rate",
+  effectPreviewUrls: vi.fn(async () => new Map()),
+  attachEffectPreview: (line: unknown) => line,
+}));
+const image = vi.hoisted(() => ({
+  bytes: Buffer.from("image"),
+  sha256: "fixture",
+  width: 10,
+  height: 10,
+}));
+vi.mock("@/modules/customization/effect-preview-image", () => ({
+  readEffectPreviewForm: vi.fn(async (form: FormData | undefined) => {
+    if (!form) throw Error("missing");
+    return image;
+  }),
+}));
 vi.mock("@/modules/auth/session", () => ({ requireUserId: vi.fn(async () => 7) }));
 vi.mock("@/infrastructure/database", () => ({ getDatabase: vi.fn(() => ({})) }));
 vi.mock("@/modules/analytics/behavior", () => ({ recordCartAddition: vi.fn(async () => {}) }));
-vi.mock("@/modules/customization/public-product", () => ({
+vi.mock("@/modules/customization/published-customization", () => ({
   requiresNativeCustomization: vi.fn(async () => false),
 }));
-vi.mock("@/modules/customization/checkout-readiness", () => ({
+vi.mock("@/modules/customization/checkout-mode", () => ({
   nativeCheckoutConfig: vi.fn(() => null),
 }));
-vi.mock("@/modules/customization/native-checkout-selection", () => ({
-  resolveNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ok:false,reason:"selection"})),
-  nativeCheckoutErrorMessages: {version:"个性化设计版本已更新，请刷新重试",selection:"请核对必填项、文字长度或可选资源",print_resolution: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家"},
-  revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ok:false,reason:"version"})),
+vi.mock("@/modules/customization/customization-checkout", () => ({
+  resolveNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ ok: false, reason: "selection" })),
+  nativeCheckoutErrorMessages: {
+    version: "个性化设计版本已更新，请刷新重试",
+    selection: "请核对必填项、文字长度或可选资源",
+    print_resolution: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家",
+  },
+  revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ ok: false, reason: "version" })),
 }));
 vi.mock("./read", () => ({
   readCart: vi.fn(async () => []),
@@ -129,11 +152,16 @@ it("native add trusts only server line and host product/SKU, strips production f
     origin: "http://127.0.0.1:1234",
     renderSecret: "synthetic",
   });
-  vi.mocked(resolveNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true,line:{
-    lineKey: native.lineKey!,
-    snapshot: native.customization,
-  }});
-  expect((await addNativeCustomizedToCart(nativeRequest)).ok).toBe(true);
+  vi.mocked(resolveNativeCheckoutSnapshotDetailed).mockResolvedValue({
+    ok: true,
+    line: {
+      lineKey: native.lineKey!,
+      snapshot: native.customization,
+    },
+  });
+  expect((await addNativeCustomizedToCart(nativeRequest)).ok).toBe(false);
+  expect(writeCart).not.toHaveBeenCalled();
+  expect((await addNativeCustomizedToCart(nativeRequest, new FormData())).ok).toBe(true);
   expect(resolveNativeCheckoutSnapshotDetailed).toHaveBeenCalledWith({
     productId: 2,
     skuId: 3,
@@ -150,23 +178,39 @@ it("native add trusts only server line and host product/SKU, strips production f
         quantity: 2,
         trustedProductId: 2,
         trustedCustomization: { lineKey: native.lineKey, snapshot: native.customization },
+        trustedExpectedUnitPrice: undefined,
+        trustedEffectPreview: image,
       },
     ],
     "add",
   );
   vi.mocked(readCart).mockResolvedValue([ordinary, native]);
-  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true});
+  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ ok: true });
   const rows = await findCartItems();
   expect(rows[1].customizationIssue).toBeUndefined();
   expect(rows[1].customization?.production).toBeUndefined();
   expect(native.customization.production.privatePlan.synthetic).toBe(true);
-  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:false,reason:"version"});
+  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({
+    ok: false,
+    reason: "version",
+  });
   expect((await findCartItems())[1].customizationIssue).toContain("版本已更新");
 });
 
 it("native add exposes safe printer quality reason without writing cart", async () => {
-  vi.mocked(nativeCheckoutConfig).mockReturnValue({mode:"isolated_fixture",profileFile:"fixture",origin:"http://127.0.0.1:1234",renderSecret:"synthetic"});
-  vi.mocked(resolveNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:false,reason:"print_resolution"});
-  expect(await addNativeCustomizedToCart(nativeRequest)).toEqual({ok:false,error:"设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家"});
+  vi.mocked(nativeCheckoutConfig).mockReturnValue({
+    mode: "isolated_fixture",
+    profileFile: "fixture",
+    origin: "http://127.0.0.1:1234",
+    renderSecret: "synthetic",
+  });
+  vi.mocked(resolveNativeCheckoutSnapshotDetailed).mockResolvedValue({
+    ok: false,
+    reason: "print_resolution",
+  });
+  expect(await addNativeCustomizedToCart(nativeRequest)).toEqual({
+    ok: false,
+    error: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家",
+  });
   expect(writeCart).not.toHaveBeenCalled();
 });

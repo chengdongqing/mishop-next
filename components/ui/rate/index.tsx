@@ -4,7 +4,6 @@ import Space from "@/components/ui/space";
 import { StarIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { ReactNode, useState } from "react";
-import styles from "./styles.module.css";
 
 interface RateProps {
   value?: number;
@@ -42,7 +41,7 @@ export default function Rate({
       {!!name && <input name={name} key={value} type={"hidden"} defaultValue={value} />}
       <Space>
         {!!prefix && (
-          <div className={styles.prefix}>
+          <div className="mt-1 pe-4 text-[16px]">
             {typeof prefix === "function" ? prefix(tempValue) : prefix}
           </div>
         )}
@@ -63,9 +62,11 @@ export default function Rate({
                 aria-pressed={value === index + 1}
                 disabled={disabled}
                 className={clsx(
-                  styles.item,
-                  tempValue > index && styles.active,
-                  disabled && styles.disabled,
+                  "text-[20px]",
+                  tempValue > index
+                    ? "text-[var(--color-primary)]"
+                    : "text-[rgba(0,0,0,0.06)] dark:text-[var(--color-border)]",
+                  disabled ? "cursor-default" : "cursor-pointer",
                 )}
                 onMouseEnter={() => {
                   if (!disabled) {
@@ -85,7 +86,7 @@ export default function Rate({
             ))}
         </Space>
         {!!suffix && (
-          <div className={styles.suffix}>
+          <div className="mt-1 ms-4 text-[14px] text-[#666] dark:text-[var(--color-text-secondary)]">
             {typeof suffix === "function" ? suffix(tempValue) : suffix}
           </div>
         )}

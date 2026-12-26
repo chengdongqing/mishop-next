@@ -12,17 +12,19 @@ import {
 export default async function Services() {
   const t = await getShopT();
   return (
-    <nav>
+    <nav className="mx-auto w-full max-w-[var(--width-primary)] @container">
       <ul
-        className={"w-primary flex h-[80px] items-center border-b-1 border-b-[var(--color-border)]"}
+        className={
+          "grid grid-cols-5 items-center gap-y-3 border-b border-[var(--color-border)] py-6 @max-[760px]:grid-cols-3 @max-[480px]:grid-cols-2"
+        }
       >
         {services.map((service, index) => {
           const Icon = service.icon;
           return (
             <li
-              key={t(service.title)}
-              className={clsx("flex flex-1 justify-center", {
-                "border-r-1 border-r-[var(--color-border)]": index < services.length - 1,
+              key={service.title}
+              className={clsx("flex min-w-0 items-center justify-center px-3", {
+                "border-s border-[var(--color-border)] @max-[760px]:border-s-0": index > 0,
               })}
             >
               <PublicAnchor
@@ -30,10 +32,10 @@ export default async function Services() {
                 rel={"nofollow"}
                 target={"_blank"}
                 className={
-                  "hover:text-primary flex items-center text-base text-[var(--color-text-secondary)] duration-200"
+                  "hover:text-primary flex min-w-0 items-center gap-2 rounded-sm text-sm font-medium text-[var(--color-text-secondary)] transition-colors duration-200"
                 }
               >
-                <Icon className={"mr-1 h-8 w-8"} />
+                <Icon className={"size-7 shrink-0"} />
                 {t(service.title)}
               </PublicAnchor>
             </li>

@@ -14,7 +14,6 @@ import { GatewayOutlined, PictureOutlined } from "@ant-design/icons";
 import { useLatest, useToggle } from "ahooks";
 import { Button, Dropdown, Row, Space } from "antd";
 import { useMemo } from "react";
-import styles from "./styles.module.css";
 
 export default function ActionBar() {
   const t = useAdminT();
@@ -149,11 +148,11 @@ export default function ActionBar() {
       return {
         key: artwork.id,
         label: (
-          <div className={styles.artworkOption}>
-            <span className={styles.artworkName} title={artwork.name}>
+          <div className="flex items-center gap-[6px] min-w-0 text-inherit">
+            <span className="min-w-0 flex-1 truncate" title={artwork.name}>
               {artwork.name}
             </span>
-            <span className={styles.artworkSize}>
+            <span className="flex-none whitespace-nowrap text-inherit">
               ({artwork.width}x{artwork.high})
             </span>
           </div>
@@ -168,7 +167,7 @@ export default function ActionBar() {
   return (
     <Row
       justify={"center"}
-      className={styles.ActionGroup}
+      className="py-[20px] px-[10px] text-center"
       onClick={(e) => {
         e.stopPropagation();
       }}

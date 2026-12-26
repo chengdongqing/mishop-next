@@ -26,7 +26,7 @@ export type SkuPrice = Pick<IProductSkuPrice, "id" | "price" | "image" | "sn"> &
 
 export function fetchProducts(params?: PageRequest & { name?: string }) {
   return requestRpc<PageResult<Product>, Page<Product>>(
-    () => rpc.productSkuOptions({ query: pageParams(params) }),
+    () => rpc.productSkuOptions(pageParams(params)),
     (v) => ({ rows: v.items, total: v.total }),
   );
 }

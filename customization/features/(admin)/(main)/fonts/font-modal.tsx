@@ -11,10 +11,9 @@ import { loadFont } from "@pod/utils/text";
 import { SearchOutlined } from "@ant-design/icons";
 import { useMount } from "ahooks";
 import { Button, Empty, Input, Modal, Pagination, Row, Spin } from "antd";
-import classNames from "classnames";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import styles from "./styles.module.css";
+import { FontPreviewCard, FontPreviewSample } from "@pod/components/ResourceFontPreview";
 
 export default function FontModal({
   open,
@@ -149,14 +148,14 @@ function FontItem({
   }
 
   return (
-    <div className={styles.font_item}>
-      <div className={classNames(styles.name, "text-ellipsis")}>{font.name}</div>
+    <FontPreviewCard variant="library">
+      <div className="truncate font-bold">{font.name}</div>
       {useMemo(() => {
         return (
-          <div
+          <FontPreviewSample
+            variant="library"
             ref={ref}
             contentEditable
-            className={styles.content}
             style={{
               fontFamily: `'${[font.name, font.id].join("_")}'`,
             }}
@@ -173,12 +172,12 @@ function FontItem({
           type={"primary"}
           loading={isPending}
           disabled={innerSelected}
-          className={styles.btn}
+          className="h-[28px] px-[12px]"
           onClick={handleAdd}
         >
           {innerSelected ? t("nativeLibrary.added") : t("nativeLibrary.add")}
         </Button>
       </Row>
-    </div>
+    </FontPreviewCard>
   );
 }

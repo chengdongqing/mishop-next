@@ -13,7 +13,7 @@ import CustomShapes from "./custom-shapes";
 import UploadStyleSettings from "./upload-style-settings";
 import { ensureImageUploadSettings } from "./image-upload-defaults";
 import ImageEffects from "./image-effects";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function ImageUploadSettings() {
   const editorT = useEditorT();
@@ -97,7 +97,7 @@ function UploadType({ imageUpload }: { imageUpload: Partial<ImageUploadOption> |
                   "客户的图片直接上传，不支持裁剪，系统会根据原图，对上传的图片进行拉伸填充",
                 )}
               >
-                <QuestionCircleOutlined className={styles.question_icon} />
+                <QuestionCircleOutlined className={styles.helpIcon} />
               </Tooltip>
             </Radio>
             <Radio value={2}>
@@ -107,7 +107,7 @@ function UploadType({ imageUpload }: { imageUpload: Partial<ImageUploadOption> |
                 placement={"bottom"}
                 src={PhotoCropperTooltipJpg}
                 tips={editorT("显示一个裁剪图片的弹窗")}
-                iconClassName={styles.question_icon}
+                iconClassName={styles.helpIcon}
               />
             </Radio>
             <Radio value={3}>
@@ -117,14 +117,14 @@ function UploadType({ imageUpload }: { imageUpload: Partial<ImageUploadOption> |
                 placement={"bottom"}
                 src={PhotoRepositionTooltipJpg}
                 tips={editorT("显示一个调整图片位置的弹窗，包括模型的实时预览。")}
-                iconClassName={styles.question_icon}
+                iconClassName={styles.helpIcon}
               />
             </Radio>
           </Space>
         </Radio.Group>
       </Form.Item>
       {imageUpload?.type === 1 && (
-        <div className={styles.upload_tips}>
+        <div className={styles.uploadTips}>
           {editorT("客户上传的图片如果比例不同可能会导致失真。")}
           <br />
           {editorT("建议选择图片裁剪或图片重新定位。")}
@@ -155,12 +155,12 @@ function MinimumSize({ imageUpload }: { imageUpload: Partial<ImageUploadOption> 
             label={editorT("限制图片的最小尺寸")}
           />
           <Tooltip title={editorT("设置客户图片的最小宽度与高度")}>
-            <QuestionCircleOutlined className={styles.question_icon} />
+            <QuestionCircleOutlined className={styles.helpIcon} />
           </Tooltip>
         </Space>
       </Form.Item>
       {imageUpload?.minimumSize?.enabled && (
-        <div className={styles.brown_panel}>
+        <div className={styles.insetPanel}>
           <Form.Item label={editorT("最小宽(px):")}>
             <InputNumber
               min={1}
@@ -237,7 +237,7 @@ function ImageUploadRemark() {
               "客户可能无法在 Facebook 浏览器上上传照片，应添加说明文字来引导他们通过Chrome浏览器或Safari浏览器 打开链接。",
             )}
           >
-            <QuestionCircleOutlined className={styles.question_icon} />
+            <QuestionCircleOutlined className={styles.helpIcon} />
           </Tooltip>
         </Space>
       }

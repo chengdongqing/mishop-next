@@ -1,6 +1,6 @@
 "use client";
 import { uploadMockupAsset } from "./mockup-upload";
-import { importCatalogMockupAction } from "../actions";
+import { importCustomizationCatalogMockup } from "@/services/customization-bindings";
 import {
   allowedCatalogCdn,
   catalogMockupByteLimit,
@@ -92,7 +92,7 @@ async function browserCatalogRaster(source: string) {
 
 export async function adoptCatalogMockup(productId: number, source: string) {
   if (source.startsWith("/")) return localRaster(source);
-  const result = await importCatalogMockupAction(productId, source);
+  const result = await importCustomizationCatalogMockup(productId, source);
   if (result.ok) return result.image;
   if (!result.browserFallback) throw new CatalogMockupAdoptionError("source");
   try {

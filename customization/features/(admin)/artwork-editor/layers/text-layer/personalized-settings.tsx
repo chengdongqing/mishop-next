@@ -28,7 +28,7 @@ import ColorFormModal from "../resource-edits/color-form";
 import EditButton from "../resource-edits/edit-button";
 import FontFormModal from "../resource-edits/font-form";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function PersonalizedSettings() {
   const editorT = useEditorT();
@@ -174,7 +174,7 @@ function PersonalizedItems() {
           </Space>
         </Radio.Group>
         {ivt.inputType === TextInputType.DATE && (
-          <div className={styles.description} style={{ paddingBottom: 0 }}>
+          <div className={styles.warningDescription} style={{ paddingBottom: 0 }}>
             {editorT("默认文本的内容必须是 YYYY-MM-DD 格式的日期（如：2022-04-30）")}
           </div>
         )}
@@ -555,7 +555,7 @@ function ColorControl() {
         label={editorT("允许用户更改颜色")}
       />
       {ivt.inputColorChangeOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("颜色选项:")}>
             <Radio.Group
               value={ivt.colorOption}
@@ -575,7 +575,7 @@ function ColorControl() {
                   <Tooltip
                     title={<img src={ColorPickerTipsPng} style={{ width: "100%" }} alt={""} />}
                   >
-                    <QuestionCircleOutlined className={styles.question_icon} />
+                    <QuestionCircleOutlined className={styles.helpIcon} />
                   </Tooltip>
                 </Radio>
               </Space>
@@ -945,7 +945,7 @@ function FontControl() {
         label={editorT("允许用户更改字体")}
       />
       {ivt.inputFontChangeOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={ivt.fontTitle}
@@ -1099,7 +1099,7 @@ function AffixControl() {
         label={editorT("启用前后缀")}
       />
       {individuation_text.presuffixAuto && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("前缀:")}>
             <Input
               value={individuation_text.frontText}
@@ -1157,7 +1157,7 @@ function PriceControl() {
         label={editorT("启用定制费用")}
       />
       {ivt.priceOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("免费字符")}>
             <InputNumber
               style={{ width: "100%" }}

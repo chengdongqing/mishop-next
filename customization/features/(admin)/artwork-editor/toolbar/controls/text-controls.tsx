@@ -1,7 +1,7 @@
 import { VerticalDividingLine } from "@pod/components";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { Space } from "antd";
-import styles from "../styles.module.css";
+import { toolbarClasses as styles } from "../toolbar-classes";
 import { AutoScaleControl } from "./auto-scale-control";
 import FontColorControl from "./font-color-control";
 import FontFamilyControl from "./font-family-control";

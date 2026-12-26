@@ -18,14 +18,13 @@ import {
 } from "@/lib/schema";
 import { maskEmail, maskPhone } from "@/lib/utils";
 import { consumeCode } from "@/modules/auth/verification-code";
+import { resolveAvatarReference } from "@/modules/media/avatar";
 import { accountChange } from "@/modules/auth/schemas";
 import { ActionState } from "@/types/common";
 import { User } from "@/types/user";
 import bcrypt from "bcryptjs";
-import { and, eq, ne, notInArray, or, sql } from "drizzle-orm";
-import { unlink } from "fs/promises";
+import { and, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import path from "path";
 import { z } from "zod";
 
 /**
@@ -84,7 +83,7 @@ export async function getUserInfo(): Promise<User | null> {
   };
 }
 
-type ModifyProfileState = ActionState<{ name?: string[] }>;
+type ModifyProfileState = ActionState<{ name?: string[]; avatarUrl?: string[] }>;
 
 /**
  * 修改个人信息
@@ -97,7 +96,7 @@ export async function modifyProfile(
 
   const name = formData.get("name") as string;
   const gender = formData.get("gender") as GenderType;
-  const avatarUrl = formData.get("avatarUrl") as string;
+  const avatarUrl = formData.get("avatarUrl");
 
   // 校验用户名格式
   if (!name || !USERNAME_REGEX.test(name)) {
@@ -113,7 +112,9 @@ export async function modifyProfile(
     },
     where: eq(users.id, userId),
   });
-  const oldAvatar = userInfo && avatarUrl !== userInfo.avatarUrl ? userInfo.avatarUrl : null;
+  if (!userInfo) return { errors: { avatarUrl: ["avatar_invalid_reference"] } };
+  const avatar = await resolveAvatarReference(userId, userInfo.avatarUrl, avatarUrl);
+  if (!avatar.ok) return { errors: { avatarUrl: ["avatar_invalid_reference"] } };
 
   // 执行更新
   await getDatabase()
@@ -121,19 +122,12 @@ export async function modifyProfile(
     .set({
       name,
       gender,
-      avatarUrl,
+      avatarUrl: avatar.value,
     })
     .where(eq(users.id, userId));
 
-  // 如果头像换了，则删除原头像，释放空间
-  if (oldAvatar) {
-    const oldFilePath = path.join(process.cwd(), "public", oldAvatar);
-    try {
-      await unlink(oldFilePath);
-    } catch (err) {
-      console.error("删除旧头像失败", err);
-    }
-  }
+  // Existing files may still be referenced by accounts or historical commerce
+  // data. Deletion needs a separate owner-aware retention/cleanup policy.
 
   revalidatePath("/account");
 
@@ -356,7 +350,15 @@ export async function countStats() {
 }
 
 function countOrderByStatus(userId: number, status: OrderStatus) {
-  return getDatabase().$count(orders, and(eq(orders.userId, userId), eq(orders.status, status)));
+  return getDatabase().$count(
+    orders,
+    and(
+      eq(orders.userId, userId),
+      eq(orders.status, status),
+      isNull(orders.buyerHiddenAt),
+      status === OrderStatus.COMPLETED ? eq(orders.isReviewed, false) : undefined,
+    ),
+  );
 }
 
 /**

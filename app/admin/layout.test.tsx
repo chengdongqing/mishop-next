@@ -8,7 +8,11 @@ import AdminLayout from "./layout";
 const mocks = vi.hoisted(() => ({ database: vi.fn(), user: vi.fn(async () => undefined) }));
 vi.mock("@/modules/auth/session", () => ({ currentUserId: mocks.user }));
 vi.mock("@/infrastructure/database", () => ({ getDatabase: mocks.database }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin", forbidden: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin",
+  forbidden: vi.fn(),
+  useServerInsertedHTML: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "zh-CN" }));
 vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
@@ -64,7 +68,7 @@ it("uses the installed shared shell while retaining MiShop header/footer and aut
   expect(markup).toContain('href="#admin-main"');
   expect(markup).toContain("小米商城");
   const footer = markup.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0];
-  expect(footer).toContain(`<bdi>© ${new Date().getFullYear()} 小米</bdi>`);
+  expect(footer).toContain(`<bdi>© ${new Date().getFullYear()} 小米科技</bdi>`);
   expect(footer).not.toContain("<img");
   expect(footer).not.toContain("运营工作台");
 
@@ -76,12 +80,12 @@ it("uses the installed shared shell while retaining MiShop header/footer and aut
 it("shared footer renders one plain text label with RTL direction", () => {
   const markup = renderToStaticMarkup(
     <div dir="rtl">
-      <AdminFooter details={<bdi>© 2026 小米</bdi>} />
+      <AdminFooter details={<bdi>© 2026 小米科技</bdi>} />
     </div>,
   );
   expect(markup.match(/<footer\b/g)).toHaveLength(1);
   expect(markup).toContain('dir="rtl"');
-  expect(markup).toContain("<bdi>© 2026 小米</bdi>");
+  expect(markup).toContain("<bdi>© 2026 小米科技</bdi>");
   expect(markup.match(/<p\b/g)).toHaveLength(1);
   expect(markup).not.toContain("<img");
   expect(markup).not.toContain("<a ");

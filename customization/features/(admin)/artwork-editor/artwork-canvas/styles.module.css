@@ -1,8 +1,4 @@
-.rootSvg {
-  display: block;
-  overflow: hidden;
-}
-
+/* Retained SVG layer outline: actual selected state and stroke are renderer-specific. */
 .layerItem {
   cursor: pointer;
 

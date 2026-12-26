@@ -6,7 +6,6 @@ import { CityItem } from "@/types/user";
 import clsx from "clsx";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import cities, { City } from "./cities";
-import styles from "./styles.module.css";
 
 interface CitySelectorProps {
   t?: ReturnType<typeof createShopT>;
@@ -84,9 +83,9 @@ export default function CityPicker({
         aria-controls={panelId}
         aria-describedby={describedBy ?? ariaDescribedby}
         className={clsx(
-          "h-[60px] w-full cursor-pointer rounded-sm border text-left px-5 text-[17px] bg-[var(--color-field)] dark:bg-[#333] dark:text-[#ddd]",
+          "h-[60px] w-full cursor-pointer rounded-sm border px-5 text-start text-[17px] bg-[var(--color-field)]",
           error ? "border-[var(--color-error)]" : "border-transparent",
-          value.length ? "text-[var(--color-text-primary)]" : "text-neutral-500",
+          value.length ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]",
           open && "!border-[var(--color-primary)]",
         )}
         onClick={() => {
@@ -104,16 +103,16 @@ export default function CityPicker({
         id={panelId}
         role="group"
         aria-label={t("shopHome.chooseCity")}
-        className={styles.picker}
+        className="absolute inset-x-0 top-full z-1 mt-2.5 rounded-[4px] border border-[var(--color-primary)] bg-[var(--color-bg)] p-4 shadow-[0_0_0_2px_rgba(255,92,0,0.2)]"
         hidden={!open}
       >
-        <div className={styles.header}>
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3 text-[14px] text-[var(--color-text-muted)]">
           <div className="flex gap-2">
             {draft.map((item, index) => (
               <button
                 key={item.code}
                 type="button"
-                className={styles.active}
+                className="cursor-pointer text-[var(--color-primary)]"
                 aria-label={t("shopHome.reselect", { name: item.name })}
                 onClick={() => setDraft(draft.slice(0, index))}
               >
@@ -129,14 +128,14 @@ export default function CityPicker({
             onClick={close}
           />
         </div>
-        <div className={styles.options}>
+        <div className="cursor-pointer pt-3.5 text-[14px] leading-5 text-[var(--color-text-primary)]">
           <div className="flex flex-wrap gap-3.5">
             {options.map((item) => (
               <button
                 key={item.code}
                 type="button"
                 data-city-choice
-                className={styles.item}
+                className="transition-all duration-200 hover:text-[var(--color-primary)]"
                 onClick={() => choose(item)}
               >
                 {item.name}

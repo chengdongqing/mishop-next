@@ -15,7 +15,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { Row } from "antd";
 import classNames from "classnames";
 import { CSSProperties, HTMLAttributes } from "react";
-import styles from "./styles.module.css";
 
 export default function TemplateRow(props: { onDragEnd: (e: DragEndEvent) => void }) {
   const currentTemplateId = useEditor((state) => state.currentTemplateId);
@@ -30,7 +29,7 @@ export default function TemplateRow(props: { onDragEnd: (e: DragEndEvent) => voi
   );
 
   return (
-    <Row className={styles.TemplateRow} wrap={false}>
+    <Row className="overflow-x-auto overflow-y-hidden" wrap={false}>
       <DndContext
         sensors={sensors}
         onDragEnd={props.onDragEnd}
@@ -80,7 +79,12 @@ type TemplateItemProps = SortableTemplateItemProps &
 export const TemplateItem = ({ handleProps, ...props }: TemplateItemProps) => {
   return (
     <div
-      className={classNames(styles.TemplateItem, props.isActive && styles.active)}
+      className={classNames(
+        "flex items-center h-[40px] shrink-0 p-[8px] shadow-[inset_-1px_0_var(--editor-border)] cursor-pointer",
+        props.isActive
+          ? "opacity-100 bg-[var(--editor-active)] text-[color:var(--editor-action)]"
+          : "opacity-[0.85]",
+      )}
       style={props.style}
       {...handleProps.listeners}
       ref={handleProps.setNodeRef}
@@ -99,8 +103,8 @@ export const TemplateItem = ({ handleProps, ...props }: TemplateItemProps) => {
         handleProps.listeners?.onPointerDown?.(e);
       }}
     >
-      <HolderOutlined className={styles.draggable_icon} />
-      <span className={styles.name}>{props.template.name}</span>
+      <HolderOutlined />
+      <span className="ms-[8px]">{props.template.name}</span>
     </div>
   );
 };

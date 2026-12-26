@@ -1,6 +1,6 @@
 import "server-only";
 import { getDatabase } from "@/infrastructure/database";
-import { requiresNativeCustomization } from "@/modules/customization/public-product";
+import { requiresNativeCustomization } from "@/modules/customization/published-customization";
 import type { RowDataPacket } from "mysql2/promise";
 import type { HostPricingSku, ReadPricingSku } from "./native-addon-pricing";
 /** Read-only quote-time catalog lookup. The eventual order transaction must re-run

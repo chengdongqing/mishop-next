@@ -1,278 +1,415 @@
 "use server";
-import { invokeRpc, type RpcArgs } from "@pod/server/api/rpc/policy";
+import { invokeBusinessRpc } from "@pod/server/api/rpc/policy";
 import * as artworks from "@pod/server/api/rpc/artworks";
 import * as assets from "@pod/server/api/rpc/assets";
 import * as resources from "@pod/server/api/rpc/resources";
 import * as extras from "@pod/server/api/rpc/resource-extras";
 import * as jobs from "@pod/server/api/rpc/teeinblue-imports";
+import type {
+  ArtworkInput,
+  ArtworkListInput,
+  CategoryInput,
+  ListInput,
+  MusicSearchInput,
+} from "@pod/contracts/api/v1";
+import type {
+  CategoryInput as ResourceCategoryInput,
+  CategoryListInput,
+  ResourceRelationInput,
+  RelationListInput,
+  FontInput,
+  PlanImageInput,
+  PlanImageListInput,
+} from "@pod/contracts/api/resources";
+import type { TeeinblueJobInput } from "@pod/contracts/api/imports";
 
-export async function cloneAdditionalOptions(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_options").clone, "edit", args);
-}
-export async function getAdditionalOptions(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_options").get, "read", args);
-}
-export async function updateAdditionalOptions(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_options").update, "edit", args);
-}
-export async function removeAdditionalOptions(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_options").remove, "edit", args);
-}
-export async function listAdditionalOptions(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_options").list, "read", args);
-}
-export async function createAdditionalOptions(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_options").create, "edit", args);
-}
-export async function cloneAdditionalProducts(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_products").clone, "edit", args);
-}
-export async function getAdditionalProducts(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_products").get, "read", args);
-}
-export async function updateAdditionalProducts(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_products").update, "edit", args);
-}
-export async function removeAdditionalProducts(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_products").remove, "edit", args);
-}
-export async function listAdditionalProducts(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_products").list, "read", args);
-}
-export async function createAdditionalProducts(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_additional_products").create, "edit", args);
-}
-export async function getArtworkCategory(args: RpcArgs = {}) {
-  return invokeRpc(artworks.getArtworkCategory, "read", args);
-}
-export async function updateArtworkCategory(args: RpcArgs = {}) {
-  return invokeRpc(artworks.updateArtworkCategory, "edit", args);
-}
-export async function deleteArtworkCategory(args: RpcArgs = {}) {
-  return invokeRpc(artworks.deleteArtworkCategory, "edit", args);
-}
-export async function listArtworkCategories(args: RpcArgs = {}) {
-  return invokeRpc(artworks.listArtworkCategories, "read", args);
-}
-export async function createArtworkCategory(args: RpcArgs = {}) {
-  return invokeRpc(artworks.createArtworkCategory, "edit", args);
-}
-export async function cloneArtwork(args: RpcArgs = {}) {
-  return invokeRpc(artworks.cloneArtwork, "edit", args);
-}
-export async function getArtworkExport(args: RpcArgs = {}) {
-  return invokeRpc(artworks.getArtworkExport, "read", args);
-}
-export async function getArtwork(args: RpcArgs = {}) {
-  return invokeRpc(artworks.getArtwork, "read", args);
-}
-export async function updateArtwork(args: RpcArgs = {}) {
-  return invokeRpc(artworks.updateArtwork, "edit", args);
-}
-export async function deleteArtwork(args: RpcArgs = {}) {
-  return invokeRpc(artworks.deleteArtwork, "edit", args);
-}
-export async function artworkImportStatus(args: RpcArgs = {}) {
-  return invokeRpc(artworks.artworkImportStatus, "read", args);
-}
-export async function createArtworkImport(args: RpcArgs = {}) {
-  return invokeRpc(artworks.createArtworkImport, "edit", args);
-}
-export async function listArtworks(args: RpcArgs = {}) {
-  return invokeRpc(artworks.listArtworks, "read", args);
-}
-export async function createArtwork(args: RpcArgs = {}) {
-  return invokeRpc(artworks.createArtwork, "edit", args);
-}
-export async function uploadAdminAsset(args: RpcArgs = {}) {
-  return invokeRpc(assets.uploadAdminAsset, "edit", args);
-}
-export async function listClipartAncestors(args: RpcArgs = {}) {
-  return invokeRpc(resources.listClipartAncestors, "read", args);
-}
-export async function cloneClipartCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_cli_part_category").clone, "edit", args);
-}
-export async function getClipartCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_cli_part_category").get, "read", args);
-}
-export async function updateClipartCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_cli_part_category").update, "edit", args);
-}
-export async function removeClipartCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_cli_part_category").remove, "edit", args);
-}
-export async function listClipartTreeResources(args: RpcArgs = {}) {
-  return invokeRpc(resources.listClipartTreeResources, "read", args);
-}
-export async function listClipartCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_cli_part_category").list, "read", args);
-}
-export async function createClipartCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_cli_part_category").create, "edit", args);
-}
-export async function listClipartTree(args: RpcArgs = {}) {
-  return invokeRpc(resources.listClipartTree, "read", args);
-}
-export async function cloneColorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_color_category").clone, "edit", args);
-}
-export async function getColorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_color_category").get, "read", args);
-}
-export async function updateColorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_color_category").update, "edit", args);
-}
-export async function removeColorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_color_category").remove, "edit", args);
-}
-export async function listColorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_color_category").list, "read", args);
-}
-export async function createColorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_color_category").create, "edit", args);
-}
-export async function updateFont(args: RpcArgs = {}) {
-  return invokeRpc(resources.updateFont, "edit", args);
-}
-export async function deleteFont(args: RpcArgs = {}) {
-  return invokeRpc(resources.deleteFont, "edit", args);
-}
-export async function listAllFonts(args: RpcArgs = {}) {
-  return invokeRpc(resources.listAllFonts, "read", args);
-}
-export async function listFonts(args: RpcArgs = {}) {
-  return invokeRpc(resources.listFonts, "read", args);
-}
-export async function createFont(args: RpcArgs = {}) {
-  return invokeRpc(resources.createFont, "edit", args);
-}
-export async function cloneFontCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_font_category").clone, "edit", args);
-}
-export async function getFontCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_font_category").get, "read", args);
-}
-export async function updateFontCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_font_category").update, "edit", args);
-}
-export async function removeFontCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_font_category").remove, "edit", args);
-}
-export async function listFontCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_font_category").list, "read", args);
-}
-export async function createFontCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_font_category").create, "edit", args);
-}
-export async function getGoogleFont(args: RpcArgs = {}) {
-  return invokeRpc(assets.getGoogleFont, "read", args);
-}
-export async function listGoogleFonts(args: RpcArgs = {}) {
-  return invokeRpc(assets.listGoogleFonts, "read", args);
-}
-export async function applyImageEffects(args: RpcArgs = {}) {
-  return invokeRpc(extras.applyImageEffects, "edit", args);
-}
-export async function listImageEffects(args: RpcArgs = {}) {
-  return invokeRpc(extras.listImageEffects, "read", args);
-}
-export async function repairTeeinblueImport(args: RpcArgs = {}) {
-  return invokeRpc(jobs.repairTeeinblueImport, "edit", args);
-}
-export async function getTeeinblueImport(args: RpcArgs = {}) {
-  return invokeRpc(jobs.getTeeinblueImport, "edit", args);
-}
-export async function deleteTeeinblueImport(args: RpcArgs = {}) {
-  return invokeRpc(jobs.deleteTeeinblueImport, "edit", args);
-}
-export async function startTeeinblueImport(args: RpcArgs = {}) {
-  return invokeRpc(jobs.startTeeinblueImport, "edit", args);
-}
-export async function listTeeinblueImports(args: RpcArgs = {}) {
-  return invokeRpc(jobs.listTeeinblueImports, "edit", args);
-}
-export async function clearTeeinblueImports(args: RpcArgs = {}) {
-  return invokeRpc(jobs.clearTeeinblueImports, "edit", args);
-}
-export async function languages(args: RpcArgs = {}) {
-  return invokeRpc(extras.languages, "read", args);
-}
-export async function cloneMapStyles(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_map_styles").clone, "edit", args);
-}
-export async function getMapStyles(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_map_styles").get, "read", args);
-}
-export async function updateMapStyles(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_map_styles").update, "edit", args);
-}
-export async function removeMapStyles(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_map_styles").remove, "edit", args);
-}
-export async function listMapStyles(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_map_styles").list, "read", args);
-}
-export async function createMapStyles(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_map_styles").create, "edit", args);
-}
-export async function cloneMulticolorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_multicolor_category").clone, "edit", args);
-}
-export async function getMulticolorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_multicolor_category").get, "read", args);
-}
-export async function updateMulticolorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_multicolor_category").update, "edit", args);
-}
-export async function removeMulticolorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_multicolor_category").remove, "edit", args);
-}
-export async function listMulticolorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_multicolor_category").list, "read", args);
-}
-export async function createMulticolorCategories(args: RpcArgs = {}) {
-  return invokeRpc(resources.categoryEndpoints("custom_multicolor_category").create, "edit", args);
-}
-export async function musicRecommendations(args: RpcArgs = {}) {
-  return invokeRpc(extras.musicRecommendations, "read", args);
-}
-export async function musicSearch(args: RpcArgs = {}) {
-  return invokeRpc(extras.musicSearch, "read", args);
-}
-export async function updatePlanImage(args: RpcArgs = {}) {
-  return invokeRpc(resources.updatePlanImage, "edit", args);
-}
-export async function deletePlanImage(args: RpcArgs = {}) {
-  return invokeRpc(resources.deletePlanImage, "edit", args);
-}
-export async function listPlanImages(args: RpcArgs = {}) {
-  return invokeRpc(resources.listPlanImages, "read", args);
-}
-export async function createPlanImage(args: RpcArgs = {}) {
-  return invokeRpc(resources.createPlanImage, "edit", args);
-}
-export async function productSkuOptions(args: RpcArgs = {}) {
-  return invokeRpc(extras.productSkuOptions, "read", args);
-}
-export async function updateRelation(args: RpcArgs = {}) {
-  return invokeRpc(resources.updateRelation, "edit", args);
-}
-export async function deleteRelation(args: RpcArgs = {}) {
-  return invokeRpc(resources.deleteRelation, "edit", args);
-}
-export async function orderRelations(args: RpcArgs = {}) {
-  return invokeRpc(resources.orderRelations, "edit", args);
-}
-export async function listRelations(args: RpcArgs = {}) {
-  return invokeRpc(resources.listRelations, "read", args);
-}
-export async function createRelation(args: RpcArgs = {}) {
-  return invokeRpc(resources.createRelation, "edit", args);
-}
-export async function shopConfig(args: RpcArgs = {}) {
-  return invokeRpc(extras.shopConfig, "read", args);
-}
-export async function translations(args: RpcArgs = {}) {
-  return invokeRpc(extras.translations, "read", args);
+export async function cloneAdditionalOptions(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_options").clone,
+    "edit",
+    id,
+  );
+}
+export async function getAdditionalOptions(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_options").get,
+    "read",
+    id,
+  );
+}
+export async function updateAdditionalOptions(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_options").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeAdditionalOptions(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_options").remove,
+    "edit",
+    id,
+  );
+}
+export async function listAdditionalOptions(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_options").list,
+    "read",
+    filters,
+  );
+}
+export async function createAdditionalOptions(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_options").create,
+    "edit",
+    input,
+  );
+}
+export async function cloneAdditionalProducts(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_products").clone,
+    "edit",
+    id,
+  );
+}
+export async function getAdditionalProducts(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_products").get,
+    "read",
+    id,
+  );
+}
+export async function updateAdditionalProducts(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_products").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeAdditionalProducts(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_products").remove,
+    "edit",
+    id,
+  );
+}
+export async function listAdditionalProducts(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_products").list,
+    "read",
+    filters,
+  );
+}
+export async function createAdditionalProducts(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_additional_products").create,
+    "edit",
+    input,
+  );
+}
+export async function updateArtworkCategory(id: number, input: Partial<CategoryInput>) {
+  return invokeBusinessRpc(artworks.updateArtworkCategory, "edit", id, input);
+}
+export async function deleteArtworkCategory(id: number) {
+  return invokeBusinessRpc(artworks.deleteArtworkCategory, "edit", id);
+}
+export async function listArtworkCategories() {
+  return invokeBusinessRpc(artworks.listArtworkCategories, "read");
+}
+export async function createArtworkCategory(input: CategoryInput) {
+  return invokeBusinessRpc(artworks.createArtworkCategory, "edit", input);
+}
+export async function cloneArtwork(id: number) {
+  return invokeBusinessRpc(artworks.cloneArtwork, "edit", id);
+}
+export async function getArtworkExport(id: number) {
+  return invokeBusinessRpc(artworks.getArtworkExport, "read", id);
+}
+export async function getArtwork(id: number) {
+  return invokeBusinessRpc(artworks.getArtwork, "read", id);
+}
+export async function updateArtwork(id: number, input: Partial<ArtworkInput>) {
+  return invokeBusinessRpc(artworks.updateArtwork, "edit", id, input);
+}
+export async function deleteArtwork(id: number) {
+  return invokeBusinessRpc(artworks.deleteArtwork, "edit", id);
+}
+export async function listArtworks(filters: ArtworkListInput = {}) {
+  return invokeBusinessRpc(artworks.listArtworks, "read", filters);
+}
+export async function createArtwork(input: ArtworkInput) {
+  return invokeBusinessRpc(artworks.createArtwork, "edit", input);
+}
+export async function uploadAdminAsset(form: FormData) {
+  return invokeBusinessRpc(assets.uploadAdminAsset, "edit", form);
+}
+export async function listClipartAncestors(id: number) {
+  return invokeBusinessRpc(resources.listClipartAncestors, "read", id);
+}
+export async function cloneClipartCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_cli_part_category").clone,
+    "edit",
+    id,
+  );
+}
+export async function getClipartCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_cli_part_category").get,
+    "read",
+    id,
+  );
+}
+export async function updateClipartCategories(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_cli_part_category").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeClipartCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_cli_part_category").remove,
+    "edit",
+    id,
+  );
+}
+export async function listClipartTreeResources(id: number) {
+  return invokeBusinessRpc(resources.listClipartTreeResources, "read", id);
+}
+export async function listClipartCategories(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_cli_part_category").list,
+    "read",
+    filters,
+  );
+}
+export async function createClipartCategories(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_cli_part_category").create,
+    "edit",
+    input,
+  );
+}
+export async function listClipartTree() {
+  return invokeBusinessRpc(resources.listClipartTree, "read");
+}
+export async function cloneColorCategories(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_color_category").clone, "edit", id);
+}
+export async function getColorCategories(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_color_category").get, "read", id);
+}
+export async function updateColorCategories(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_color_category").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeColorCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_color_category").remove,
+    "edit",
+    id,
+  );
+}
+export async function listColorCategories(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_color_category").list,
+    "read",
+    filters,
+  );
+}
+export async function createColorCategories(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_color_category").create,
+    "edit",
+    input,
+  );
+}
+export async function updateFont(id: number, input: FontInput) {
+  return invokeBusinessRpc(resources.updateFont, "edit", id, input);
+}
+export async function deleteFont(id: number) {
+  return invokeBusinessRpc(resources.deleteFont, "edit", id);
+}
+export async function listAllFonts() {
+  return invokeBusinessRpc(resources.listAllFonts, "read");
+}
+export async function listFonts(filters: ListInput = {}) {
+  return invokeBusinessRpc(resources.listFonts, "read", filters);
+}
+export async function createFont(input: FontInput) {
+  return invokeBusinessRpc(resources.createFont, "edit", input);
+}
+export async function cloneFontCategories(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_font_category").clone, "edit", id);
+}
+export async function getFontCategories(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_font_category").get, "read", id);
+}
+export async function updateFontCategories(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_font_category").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeFontCategories(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_font_category").remove, "edit", id);
+}
+export async function listFontCategories(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_font_category").list,
+    "read",
+    filters,
+  );
+}
+export async function createFontCategories(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_font_category").create,
+    "edit",
+    input,
+  );
+}
+export async function getGoogleFont(family: string) {
+  return invokeBusinessRpc(assets.getGoogleFont, "read", family);
+}
+export async function listGoogleFonts(search = "") {
+  return invokeBusinessRpc(assets.listGoogleFonts, "read", search);
+}
+export async function applyImageEffects(form: FormData) {
+  return invokeBusinessRpc(extras.applyImageEffects, "edit", form);
+}
+export async function listImageEffects() {
+  return invokeBusinessRpc(extras.listImageEffects, "read");
+}
+export async function deleteTeeinblueImport(id: number) {
+  return invokeBusinessRpc(jobs.deleteTeeinblueImport, "edit", id);
+}
+export async function startTeeinblueImport(input: TeeinblueJobInput) {
+  return invokeBusinessRpc(jobs.startTeeinblueImport, "edit", input);
+}
+export async function listTeeinblueImports() {
+  return invokeBusinessRpc(jobs.listTeeinblueImports, "edit");
+}
+export async function clearTeeinblueImports() {
+  return invokeBusinessRpc(jobs.clearTeeinblueImports, "edit");
+}
+export async function languages(scope: "all" | "available" = "available") {
+  return invokeBusinessRpc(extras.languages, "read", scope);
+}
+export async function cloneMapStyles(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_map_styles").clone, "edit", id);
+}
+export async function getMapStyles(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_map_styles").get, "read", id);
+}
+export async function updateMapStyles(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_map_styles").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeMapStyles(id: number) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_map_styles").remove, "edit", id);
+}
+export async function listMapStyles(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_map_styles").list, "read", filters);
+}
+export async function createMapStyles(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(resources.categoryOperations("custom_map_styles").create, "edit", input);
+}
+export async function cloneMulticolorCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_multicolor_category").clone,
+    "edit",
+    id,
+  );
+}
+export async function getMulticolorCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_multicolor_category").get,
+    "read",
+    id,
+  );
+}
+export async function updateMulticolorCategories(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_multicolor_category").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function removeMulticolorCategories(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_multicolor_category").remove,
+    "edit",
+    id,
+  );
+}
+export async function listMulticolorCategories(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_multicolor_category").list,
+    "read",
+    filters,
+  );
+}
+export async function createMulticolorCategories(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_multicolor_category").create,
+    "edit",
+    input,
+  );
+}
+export async function musicRecommendations() {
+  return invokeBusinessRpc(extras.musicRecommendations, "read");
+}
+export async function musicSearch(filters: MusicSearchInput = {}) {
+  return invokeBusinessRpc(extras.musicSearch, "read", filters);
+}
+export async function updatePlanImage(id: number, input: PlanImageInput) {
+  return invokeBusinessRpc(resources.updatePlanImage, "edit", id, input);
+}
+export async function deletePlanImage(id: number) {
+  return invokeBusinessRpc(resources.deletePlanImage, "edit", id);
+}
+export async function listPlanImages(filters: PlanImageListInput = {}) {
+  return invokeBusinessRpc(resources.listPlanImages, "read", filters);
+}
+export async function createPlanImage(input: PlanImageInput) {
+  return invokeBusinessRpc(resources.createPlanImage, "edit", input);
+}
+export async function productSkuOptions(filters: ListInput = {}) {
+  return invokeBusinessRpc(extras.productSkuOptions, "read", filters);
+}
+export async function updateRelation(id: number, input: ResourceRelationInput) {
+  return invokeBusinessRpc(resources.updateRelation, "edit", id, input);
+}
+export async function deleteRelation(id: number) {
+  return invokeBusinessRpc(resources.deleteRelation, "edit", id);
+}
+export async function orderRelations(ids: number[]) {
+  return invokeBusinessRpc(resources.orderRelations, "edit", ids);
+}
+export async function listRelations(filters: RelationListInput = {}) {
+  return invokeBusinessRpc(resources.listRelations, "read", filters);
+}
+export async function createRelation(input: ResourceRelationInput) {
+  return invokeBusinessRpc(resources.createRelation, "edit", input);
+}
+export async function shopConfig() {
+  return invokeBusinessRpc(extras.shopConfig, "read");
+}
+export async function translations() {
+  return invokeBusinessRpc(extras.translations, "read");
 }

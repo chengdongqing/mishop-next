@@ -2,12 +2,12 @@ import { notification } from "@pod/utils/notification";
 import { LazyContainer } from "@pod/components";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { handleImageEffect } from "@pod/services/artwork";
-import { uploadStorefrontFile } from "@pod/services/common";
 import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
 import { BoundingRect, Size } from "@pod/types/common";
 import libraryUpload from "@pod/features/(admin)/artwork-editor/layers/image-layer/library-upload.ts";
 import {
   AcceptedImageFormats,
+  blobToBase64,
   blobToFile,
   compressImage,
   file2Png,
@@ -26,7 +26,7 @@ import { CropModal, PhotoIcon, RepositionModal } from "./components";
 import { filterDependentLayers } from "./components/RepositionModal/filterDependentLayers";
 import { handleSharedUploadReposition } from "./components/RepositionModal/handleSharedUploadReposition";
 import { useSetupDimensions } from "./components/RepositionModal/useSetupDimensions";
-import styles from "./ImageUpload.module.css";
+import { imageUploadStyles as styles } from "./image-upload-classes";
 
 interface ImageUploadProps {
   layer: IArtworkLayer;
@@ -36,7 +36,7 @@ interface ImageUploadProps {
   onFileChange: (type?: string) => void;
 }
 
-function LegacyImageUpload({
+function ArtworkPreviewImageUpload({
   layer,
   cropEnabled,
   repositionEnabled,
@@ -113,9 +113,18 @@ function LegacyImageUpload({
     }
 
     try {
-      const res = await (effects
-        ? handleImageEffect(await buildEffectParams())
-        : uploadStorefrontFile(file));
+      // An editor's unsaved personalization preview is local/transient. No
+      // buyer ID or public storage is created; explicit image-effect requests
+      // keep the real catalog-editor authorization boundary.
+      const res = effects
+        ? await handleImageEffect(await buildEffectParams())
+        : {
+            data: {
+              fullurl: await blobToBase64(file),
+              img_url: undefined,
+              original_img_url: undefined,
+            },
+          };
 
       const url = effects ? res.data?.img_url : res.data?.fullurl;
       if (effects) {
@@ -139,15 +148,6 @@ function LegacyImageUpload({
 
           // 显示弹窗
           toggleRepositionOpen();
-        }
-      }
-      // 当图片处理服务未开通、停用、余额不够时，需要后台提示，前台不做提示
-      if (res.code === 0) {
-        if (!window.phpData) {
-          notification?.error({
-            message: "错误",
-            description: res.msg,
-          });
         }
       }
       layer.__upload_error = undefined;
@@ -319,7 +319,10 @@ function LegacyImageUpload({
   async function compressImgSize(file: File) {
     const imageEffectList = property.imageUpload?.imageEffectSet?.imageEffectList;
     // 当前文件的尺寸
-    const { width, height } = await loadImage(URL.createObjectURL(file));
+    const objectUrl = URL.createObjectURL(file);
+    const { width, height } = await loadImage(objectUrl).finally(() =>
+      URL.revokeObjectURL(objectUrl),
+    );
 
     // 上传的尺寸
     let w = width;
@@ -395,7 +398,7 @@ function LegacyImageUpload({
   }
 
   return (
-    <div>
+    <div className="relative">
       {isDefaultStyle && (
         <div className={`${styles.image_wrapper}`} dir={direction}>
           {imageContainer}
@@ -414,7 +417,7 @@ function LegacyImageUpload({
 
       {!isDefaultStyle && (
         <div
-          className={`${styles.image_wrapper_upload} ${layer.__uploaded_url ? styles.image_wrapper_upload_border : ""}`}
+          className={`${styles.image_wrapper_upload} ${layer.__uploaded_url ? styles.image_wrapper_upload_border : "border-[#0866ff]"}`}
           dir={direction}
         >
           <Upload
@@ -432,7 +435,7 @@ function LegacyImageUpload({
             >
               {imageContainer}
               <UploadOutlined
-                className={`${styles.upload_outlined} ${layer.__uploaded_url ? styles.upload_outlined_black : ""}`}
+                className={`${styles.upload_outlined} ${layer.__uploaded_url ? styles.upload_outlined_black : "bg-[#0866ff]"}`}
               />
             </button>
           </Upload>
@@ -557,8 +560,9 @@ function LegacyImageUpload({
 async function checkMinimumSizeIfEnable(property: Partial<IArtworkLayerProperty>, file: File) {
   const minimumSize = property.imageUpload?.minimumSize;
   if (minimumSize?.enabled) {
+    const url = URL.createObjectURL(file);
     try {
-      const image = await loadImage(URL.createObjectURL(file));
+      const image = await loadImage(url);
       if (
         (minimumSize.minWidth && image.width < minimumSize.minWidth) ||
         (minimumSize.minHeight && image.height < minimumSize.minHeight)
@@ -567,6 +571,8 @@ async function checkMinimumSizeIfEnable(property: Partial<IArtworkLayerProperty>
       }
     } catch (e) {
       console.error("图片大小检测失败", e);
+    } finally {
+      URL.revokeObjectURL(url);
     }
   }
 
@@ -577,6 +583,9 @@ async function checkMinimumSizeIfEnable(property: Partial<IArtworkLayerProperty>
 function ImageUpload(props: ImageUploadProps) {
   const buyer = useContext(NativeBuyerUploadContext);
   const admin = useContext(AdminCampaignPreviewContext);
-  return buyer || admin ? <HostImageUpload {...props} buyer={buyer} /> : <LegacyImageUpload {...props} />;
+  const { adminArtworkPreview } = useFormContext();
+  if (buyer || admin) return <HostImageUpload {...props} buyer={buyer} />;
+  if (adminArtworkPreview) return <ArtworkPreviewImageUpload {...props} />;
+  return <div role="alert">当前图片上传不可用</div>;
 }
 export default memo(ImageUpload);

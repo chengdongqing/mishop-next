@@ -37,7 +37,7 @@ import DateSelection from "./date-selection";
 import IconSelection from "./icon-selection";
 import LocaleSelection from "./locale-selection";
 import { resetCalendarLayerState } from "./reset";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 function ColorControl() {
   const editorT = useEditorT();
@@ -163,7 +163,7 @@ function ColorControl() {
         label={editorT("允许用户更改颜色")}
       />
       {calendar.inputColorChangeOn && (
-        <div className={classNames(styles.brown_panel)} style={{ marginTop: "10px" }}>
+        <div className={classNames(styles.insetPanel)} style={{ marginTop: "10px" }}>
           <Form.Item label={editorT("颜色选项:")}>
             <Radio.Group
               value={calendar.colorOption}
@@ -182,7 +182,7 @@ function ColorControl() {
                   <Tooltip
                     title={<img src={ColorPickerTipsPng} style={{ width: "100%" }} alt={""} />}
                   >
-                    <QuestionCircleOutlined className={styles.question_icon} />
+                    <QuestionCircleOutlined className={styles.helpIcon} />
                   </Tooltip>
                 </Radio>
               </Space>
@@ -440,7 +440,7 @@ function FontControl() {
         }
       />
       {calendar.inputFontChangeOn && (
-        <div className={classNames(styles.brown_panel)} style={{ marginTop: "10px" }}>
+        <div className={classNames(styles.insetPanel)} style={{ marginTop: "10px" }}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={calendar.fontTitle || ""}
@@ -621,7 +621,7 @@ export function CalendarLayerCollapse() {
                 <Radio value={1}>
                   {editorT("创建一个新选项")}{" "}
                   <Tooltip title={editorT("在表单中添加一个新的选项，不与其它图层关联")}>
-                    <QuestionCircleOutlined className={styles.question_icon} />
+                    <QuestionCircleOutlined className={styles.helpIcon} />
                   </Tooltip>
                 </Radio>
                 <Radio value={2}>
@@ -631,7 +631,7 @@ export function CalendarLayerCollapse() {
                       "共享另一个日历图层的日期、语言、图标等设置，但文本颜色、描边和阴影将保持独立。源图层的布局和内容更改会应用到此图层。",
                     )}
                   >
-                    <QuestionCircleOutlined className={styles.question_icon} />
+                    <QuestionCircleOutlined className={styles.helpIcon} />
                   </Tooltip>
                 </Radio>
               </Space>

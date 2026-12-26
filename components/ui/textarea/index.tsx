@@ -1,7 +1,6 @@
 import { PencilIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { TextareaHTMLAttributes, useState } from "react";
-import styles from "./styles.module.css";
 
 interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> {
   value?: string;
@@ -43,7 +42,9 @@ export default function Textarea({
 
   return (
     <div className={"relative flex"}>
-      {withPrefix && <PencilIcon className={styles.prefix_icon} />}
+      {withPrefix && (
+        <PencilIcon className="pointer-events-none absolute start-[18px] top-[18px] z-1 w-4 text-[var(--color-text-muted)]" />
+      )}
       <textarea
         {...rest}
         aria-invalid={error || rest["aria-invalid"]}
@@ -57,11 +58,15 @@ export default function Textarea({
         placeholder={placeholder}
         maxLength={maxLength}
         className={clsx(
-          styles.textarea,
-          showCount && styles.counted,
-          withPrefix && styles.indent,
-          gray && styles.gray,
-          error && styles.error,
+          "w-full min-h-20 resize-y border p-4 text-[16px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-1 disabled:text-[var(--control-disabled-text)]",
+          showCount && "pb-9",
+          withPrefix && "indent-[30px]",
+          gray && "rounded-[var(--control-radius)]",
+          error
+            ? "border-[var(--color-error)] bg-[var(--color-field-error)]"
+            : gray
+              ? "border-transparent bg-[var(--color-field)]"
+              : "border-[var(--color-border)] disabled:bg-[var(--control-disabled-bg)]",
           className,
         )}
         style={style}
@@ -72,7 +77,9 @@ export default function Textarea({
         }}
       />
       {showCount && (
-        <div className={styles.limits}>{[value?.length || 0, maxLength].join("/")}</div>
+        <div className="pointer-events-none absolute end-4 bottom-2 text-[14px] text-[var(--color-text-secondary)]">
+          {[value?.length || 0, maxLength].join("/")}
+        </div>
       )}
     </div>
   );

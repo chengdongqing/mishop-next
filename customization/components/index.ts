@@ -3,7 +3,6 @@ import { lazy } from "react";
 export { CanvasGrid } from "./CanvasGrid/CanvasGrid";
 export { EditorButton } from "./EditorButton/EditorButton";
 export { EditorPopover } from "./EditorPopover/EditorPopover";
-export { FullScreenModal } from "./FullScreenModal/FullScreenModal";
 export { Grid } from "./Grid/Grid";
 export { ImageTooltip } from "./ImageTooltip/ImageTooltip";
 export { LazyContainer } from "./LazyContainer/LazyContainer";

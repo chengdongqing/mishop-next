@@ -30,7 +30,7 @@ import ImageTextSettings from "./image-text-settings";
 import ImageUploadSettings from "./image-upload-settings";
 import { ensureImageUploadSettings } from "./image-upload-defaults";
 import MapSettings from "./map-settings";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export function ImageLayerCollapse() {
   const items = useCollapseItems();
@@ -254,7 +254,7 @@ function PersonalizationSettings() {
                 placement={"bottom"}
                 src={ClipartTipsPng}
                 tips={editorT("显示单个类别中的剪贴画以替换原始图层")}
-                iconClassName={styles.question_icon}
+                iconClassName={styles.helpIcon}
               />
             </Radio>
             <Radio value={ImageLayerOption.CLIPART_GROUP}>
@@ -264,7 +264,7 @@ function PersonalizationSettings() {
                 placement={"bottom"}
                 src={ClipartGroupTipsPng}
                 tips={editorT("选择父类别以显示其子类别的列表以替换原始图层")}
-                iconClassName={styles.question_icon}
+                iconClassName={styles.helpIcon}
               />
             </Radio>
             <Radio value={ImageLayerOption.UPLOAD_PHOTO}>{editorT("图片上传")}</Radio>

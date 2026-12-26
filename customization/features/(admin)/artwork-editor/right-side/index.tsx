@@ -7,7 +7,7 @@ import { Radio, Space } from "antd";
 import { memo, useState } from "react";
 import PreviewPanel from "../preview-panel";
 import ReorderPanel from "../reorder-panel";
-import styles from "./styles.module.css";
+import { editorSideClasses as styles } from "./editor-side-classes";
 
 export default function RightSide() {
   const editorT = useEditorT();
@@ -18,7 +18,7 @@ export default function RightSide() {
 
   return (
     <aside
-      className={styles.RightBar}
+      className={styles.bar}
       style={{
         transform: `translateX(${showPreview ? 0 : direction === "rtl" ? "-100%" : "100%"})`,
       }}
@@ -26,7 +26,7 @@ export default function RightSide() {
       <button
         type="button"
         aria-expanded={showPreview}
-        className={styles.stickyBar}
+        className={styles.toggle}
         onClick={() => {
           updateSettings({
             showPreview: !showPreview,

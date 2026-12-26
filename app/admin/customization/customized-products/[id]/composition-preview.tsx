@@ -151,7 +151,7 @@ export default function CompositionPreview({
           designs.push(cached.data);
           continue;
         }
-        const payload = await getArtwork({ params: { id: choice.artworkId } });
+        const payload = await getArtwork(choice.artworkId);
         if (abort.signal.aborted) return;
         if (!payload.ok || payload.data.id !== choice.artworkId) throw Error("Unavailable artwork");
         cachedDesigns.current.set(choice.artworkId, { version, data: payload.data });
@@ -654,11 +654,9 @@ export default function CompositionPreview({
                     onSelect={() => selectGallery(item.key)}
                     onOpenEditor={() => {
                       selectGallery(item.key);
-                      "image" in item && item.image
-                        ? onEditMockup(item.image.id)
-                        : "candidate" in item && item.candidate
-                          ? void editCatalog(item.candidate)
-                          : undefined;
+                      if ("image" in item && item.image) onEditMockup(item.image.id);
+                      else if ("candidate" in item && item.candidate)
+                        void editCatalog(item.candidate);
                     }}
                     catalogCandidate={"candidate" in item && Boolean(item.candidate)}
                     onRemove={

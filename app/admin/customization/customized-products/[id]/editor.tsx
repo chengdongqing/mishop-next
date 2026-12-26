@@ -47,15 +47,20 @@ import ProductAssociationModal from "./product-association-modal";
 import { hasProductSpecificDraft, retargetDraftPresentation } from "./draft-product-switch";
 import { useDraftArtworkDetails } from "./draft-artwork-details";
 import styles from "./campaign-detail.module.css";
+
+const noticeClass = "m-0 [@media(max-width:768px)]:mx-[12px] [@media(max-width:768px)]:mt-[12px]";
+const basicFieldClass = "mb-[20px] flex flex-col items-start gap-[10px] [&_label]:font-medium";
+const thumbnailTextClass =
+  "flex min-w-0 flex-1 flex-col gap-[4px] px-[12px] [&_strong]:truncate [&_strong]:font-medium [&_small]:text-[12px] [&_small]:text-[var(--pod-admin-muted)]";
 import { storefrontPreviewUrl } from "./storefront-preview";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
-  findDesignOptions,
-  openAvailableProductDraft,
+  findCustomizationDesignOptions,
+  openCustomizationProductDraft,
   saveProductCustomization,
   publishProductCustomization,
-} from "../actions";
+} from "@/services/customization-bindings";
 import {
   maxProductDesigns,
   type ProductCustomizationDraft,
@@ -140,7 +145,7 @@ export default function ProductBindingEditor({
   function search(value: string) {
     const version = ++searchVersion.current;
     setSearching(true);
-    void findDesignOptions(value)
+    void findCustomizationDesignOptions(value)
       .then((result) => {
         if (searchVersion.current !== version) return;
         setOptions((prev) =>
@@ -246,7 +251,7 @@ export default function ProductBindingEditor({
     productChangeInFlight.current = true;
     setChangingProduct(true);
     try {
-      const result = await openAvailableProductDraft(productId);
+      const result = await openCustomizationProductDraft(productId);
       if (!result.ok) {
         message.error(t("binding.productSelectionFailed"));
         return;
@@ -415,9 +420,9 @@ export default function ProductBindingEditor({
         </Space>
       }
     >
-      <div className={styles.main} inert={editingArtworkId !== undefined}>
+      <div className="flex min-w-0 flex-col gap-[20px]" inert={editingArtworkId !== undefined}>
         {status && (
-          <div className={styles.notice}>
+          <div className={noticeClass}>
             <Alert
               showIcon
               type={
@@ -440,12 +445,12 @@ export default function ProductBindingEditor({
           </div>
         )}
         {!model.editable && (
-          <div className={styles.notice}>
+          <div className={noticeClass}>
             <Alert type="info" message={t("binding.readOnly")} />
           </div>
         )}
         <StepCard title={t("binding.basicInfo")}>
-          <div className={styles.basicField}>
+          <div className={basicFieldClass}>
             <label>{t("binding.campaignName")}</label>
             <Input
               aria-label={t("binding.campaignName")}
@@ -464,14 +469,14 @@ export default function ProductBindingEditor({
                 setPresentation((previous) => ({ ...previous, configurationName }));
               }}
               size="large"
-              className={styles.nameInput}
+              className="w-[min(100%,480px)]!"
             />
           </div>
-          <div className={styles.basicField}>
+          <div className={basicFieldClass}>
             <label>{t("binding.linkProduct")}</label>
             <div className={styles.thumbnailBlock}>
               {model.product.imageUrl && <img src={model.product.imageUrl} alt="" />}
-              <div className={styles.thumbnailText}>
+              <div className={thumbnailTextClass}>
                 <strong>{model.product.name}</strong>
                 <small>
                   #{model.product.id} · {model.skus.length} SKU
@@ -493,7 +498,7 @@ export default function ProductBindingEditor({
               </Button>
             )}
           </div>
-          <div className={styles.basicField}>
+          <div className={basicFieldClass}>
             <div className={styles.designAssociationHeader}>
               <label>{t("binding.designs")}</label>
               <Button
@@ -514,7 +519,7 @@ export default function ProductBindingEditor({
             </div>
             <DndContext sensors={sensors} onDragEnd={dragEnd}>
               <SortableContext items={selected} strategy={verticalListSortingStrategy}>
-                <div className={styles.designRows}>
+                <div className="flex max-w-full flex-col gap-0 [@media(max-width:768px)]:w-full">
                   {selected.map((id) => {
                     const option = options.find((d) => d.id === id),
                       detail = designDetails.artworks.find((a) => a.id === id);
@@ -760,7 +765,7 @@ function DesignRow({
       </button>
       <div className={styles.thumbnailBlock}>
         {image && <img src={image} alt="" />}
-        <div className={styles.thumbnailText}>
+        <div className={thumbnailTextClass}>
           <strong>{name}</strong>
           <small>{width && height ? width + " × " + height : "#" + id}</small>
         </div>

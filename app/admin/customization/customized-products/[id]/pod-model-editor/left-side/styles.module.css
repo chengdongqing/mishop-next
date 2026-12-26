@@ -1,6 +1,0 @@
-.LeftSide {
-  width: 25%;
-  min-width: min(300px, 45vw);
-  height: 100%;
-  overflow-y: auto;
-}

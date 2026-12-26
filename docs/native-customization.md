@@ -4,7 +4,7 @@
 
 ## 数据与入口
 
-- `/admin/customization/customized-products`：关联当前商城商品和一个或多个设计，调整设计顺序并保存草稿；明确发布后，商品选购页面根据已发布设置直接展示定制字段，或从购买页面打开定制弹窗。撤回后回到草稿。已发布设计陈旧时，前台禁止继续购买，避免绕开必选定制。
+- `/admin/customization/customized-products`：关联当前商城商品和一个或多个设计，调整设计顺序并保存草稿；明确发布后，商品选购页面根据已发布设置直接展示定制字段，或从购买页面打开定制弹窗。保存草稿不会影响当前已发布快照；顾客始终使用冻结发布版本。撤回后回到草稿。新发布、商品下架、规格归属或属性版本变化会阻止继续使用无效旧配置，避免绕开必选定制。
 - `/admin/customization/artworks`：设计库、全屏原生设计编辑器。其他原生素材管理页面由同组导航进入，使用 MiShop 当前语言、外观和权限。
 - `/products/<productId>/buy?sku=<skuId>`：同域原生买家表单与实时样机；旧独立定制页面已删除；服务端重新验证配置、设计修订及已批准资源。未支持的字段、资源、设计特效不会被伪装成完整可交付印刷设计。
 - `migrations/027-customization-store.sql`：设计资源及二进制媒体表。
@@ -18,7 +18,7 @@
 
 购物车和订单统一要求 migration 024 后的定制字段与复合唯一索引；不再需要环境变量手工声明就绪。旧数据库须先完成迁移，字段缺失会拒绝读写。
 
-目前实际商城仅开放配置后的原生预览。模拟加购、订单事务、像素/实际 DPI 输出验证仅能在 `development/test` 且 `MISHOP_NATIVE_CHECKOUT_TEST=1`、独立的 `127.0.0.1` 非 3306 端口 `/mishop_test` 数据库、明确的 `/tmp/mishop-native-*/profile.json` 匹配印刷区域、独立渲染密钥及测试同域地址同时满足时运行；不能在真实本地商店数据库开启。真实收款、出货、印厂 API、支付回调不由这项测试触发。已有订单的定制快照仍保存，不因旧插件 UI 移除而丢弃。
+真实收款与真实履约尚未开放。隔离印刷证明仅能在 `development/test` 且 `MISHOP_NATIVE_CHECKOUT_TEST=1`、独立的 `127.0.0.1` 非 3306 端口 `/mishop_test` 数据库、明确的 `/tmp/mishop-native-*/profile.json` 匹配印刷区域、独立渲染密钥及测试同域地址同时满足时运行；真实本地开发库另有下述模拟结算模式，永远不运行该印刷工人。已有订单的定制快照仍保存，不因旧插件 UI 移除而丢弃。
 
 隔离回归文件：`scripts/test-native-customization-fixture.ts`、`scripts/test-native-customization-ui-browser.ts`、`scripts/test-native-product-binding-browser.ts`、`scripts/test-native-rich-fixture.ts`、`scripts/test-native-rich-preview-browser.ts`、`scripts/test-native-print-profile.ts`、`scripts/test-native-checkout-browser.ts`、`modules/customization/native-checkout-db.test.ts`。这些脚本要求隔离测试数据库或明确合成会话，禁止对真实商店数据使用。
 
@@ -28,7 +28,7 @@
 
 已迁移：商城商品关联多个有序设计；模板、条件、原生文字/图片资源；针对主商品规格选择设计/固定模板；实体毫米尺寸和 DPI 配置；样机底图上传、多个设计层、平移/缩放/角度/透明度/矩形裁剪/锚点/层序；默认平铺或可选同域弹出表单和样机预览；配置草稿、明确发布、当前修订验证。
 
-待继续：原营销样机透视变换与额外普通图片图层（未审批资源不得渲染）、旧预览图质量调整（没有独立买家预览栅格导出时不造假）、收费选项及附加商品的商城原子价格库存/结算/退货流程、同一设计多实体区域或复杂动态资源的生产完整性。真实定制结算仍关闭；不能将测试成功等同真实交易上线。旧项目保留，不能在功能对照、备份和独立运行验证完成前删除。
+已补充：样机透视显示及预览导出质量、授权买家 PNG/JPEG/WebP 原图及服务器裁剪保留（042）、普通文字及已批准字体/颜色选择、模板/文字超额字符/选项定制附加费的服务器重新核价和订单冻结摘要。完全不支持的独立附加商品库存联动及复杂生产渲染仍拒绝；买家照片原图只能经授权订单独立下载。真实定制支付与履约仍关闭；不能将模拟成功等同真实交易上线。旧项目保留，不能在功能对照、备份和独立运行验证完成前删除。
 
 2026-12-25：本机开发库 029/030 已在独立真实 MySQL/Chromium 通过后追加应用，事前私有备份并验证原 47 张表、3,478 行不变。唯一示例配置为已存在的零库存测试商品 #154 / SKU #103，关联已导入马克杯设计 #4（原设计 500×400 像素），**草稿**明确用测试物理尺寸约 42.333×33.867 mm @300 DPI，无样机、未发布、未产生订单或修改商品价格库存。实际商品印刷尺寸应由真实供货方确认。
 
@@ -38,4 +38,4 @@ See [native production parity and verified candidate](native-production-parity.m
 
 `MISHOP_NATIVE_CHECKOUT_LOCAL=1` explicitly enables local checkout only when the development database is loopback `/mishop` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, with all real payment provider enable switches off. This never enables external payment or the real production print worker. Cross-site mutation requests are rejected. The existing disposable `/mishop_test` fixture is unchanged.
 
-For a product, select the designs and SKU-specific mappings, configure physical print-region width and height in millimetres and 300–600 DPI for every selected design, save and publish the current revision. The local mode requires verified current publication, complete physical print regions and validated selection/assets; it cannot fall back to a temporary fixture profile. A logged-in buyer can then customize, add to cart, place an order using current trusted prices/stock, and use the explicitly simulated payment action. If Next does not reload environment changes automatically, restart the development server. Keep this option disabled for deployments.
+For a product, select the designs and SKU-specific mappings, configure physical print-region width and height in millimetres and 300–600 DPI for every selected design, save and publish the current revision. The local mode requires verified current publication, complete physical print regions and validated selection/assets; it cannot fall back to a temporary fixture profile. A logged-in buyer can then customize, add to cart, place an order using current trusted prices/stock, and use the explicitly simulated payment action. Every local native checkout line carries an immutable server-generated `localTest` marker. After verified canonical inputs, approved resources and ownership, only explicit known unsupported geometry/print-quality failures may be retained as a blocked print status for local business-flow testing; missing/changed/unapproved assets and unknown failures remain rejected. All marked lines are permanently barred from production printing and fulfillment, even with a future configuration change. A simulated receipt is never a genuine provider payment. If Next does not reload environment changes automatically, restart the development server. Keep this option disabled for deployments.

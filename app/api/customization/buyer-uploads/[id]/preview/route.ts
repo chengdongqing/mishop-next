@@ -1,6 +1,6 @@
 import { currentUserId } from "@/modules/auth/session";
 import { uploadIdSchema } from "@/modules/customization/buyer-upload-image";
-import { readBuyerPreview } from "@/modules/customization/buyer-upload-server";
+import { readBuyerPreview } from "@/modules/customization/buyer-upload-repository";
 export const runtime = "nodejs";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

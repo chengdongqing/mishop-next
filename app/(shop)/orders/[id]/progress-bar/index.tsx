@@ -6,7 +6,6 @@ import { OrderStatus } from "@/enums/order";
 import { orderEvents } from "@/lib/schema";
 import clsx from "clsx";
 import { useMemo } from "react";
-import styles from "./styles.module.css";
 
 type OrderEvent = typeof orderEvents.$inferSelect;
 
@@ -35,20 +34,24 @@ export default function ProgressBar({
   }, [status]);
 
   return (
-    <div className={styles.container}>
-      <div className={styles.wrapper}>
+    <div className="mb-[15px] h-[55px]">
+      <div className="flex h-5 rounded-[20px] bg-[var(--color-bg-secondary)] text-[12px]">
         {eventOptions.map((item, index) => (
-          <div
-            key={item.timeCode}
-            className={clsx(
-              styles.time_node,
-              index <= currentStep && styles.active,
-              index === currentStep && styles.last,
-            )}
-          >
-            <div className={styles.step}>{t(item.label)}</div>
+          <div key={item.timeCode} className="h-5 flex-1 text-center leading-5">
+            <div
+              className={clsx(
+                "h-5",
+                index === 0 && "rounded-s-[20px]",
+                (index === eventOptions.length - 1 || index === currentStep) && "rounded-e-[20px]",
+                index <= currentStep
+                  ? "bg-[var(--color-success)] text-white"
+                  : "text-[var(--color-text-primary)]",
+              )}
+            >
+              {t(item.label)}
+            </div>
             {!!item.datetime && (
-              <div className={styles.datetime}>
+              <div className="mt-[15px] text-[var(--color-text-muted)]">
                 {new Intl.DateTimeFormat(locale, {
                   month: "short",
                   day: "numeric",

@@ -3,7 +3,7 @@ import { useDebounce } from "ahooks";
 import { useEffect, useState } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import AssociationPicker, { type AssociationItem } from "../association-picker";
-import { listAvailableDraftProducts } from "../actions";
+import { listAvailableCustomizationProducts } from "@/services/customization-bindings";
 
 /** Same original thumbnail picker, mounted in the existing unsaved editor. */
 export default function ProductAssociationModal({
@@ -36,7 +36,7 @@ export default function ProductAssociationModal({
     let ignore = false;
     setLoading(true);
     setError(false);
-    void listAvailableDraftProducts(page, term)
+    void listAvailableCustomizationProducts(page, term)
       .then((result) => {
         if (ignore) return;
         if (!result.ok) {

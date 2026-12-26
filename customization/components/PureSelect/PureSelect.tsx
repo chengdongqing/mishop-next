@@ -3,7 +3,6 @@ import { ISelectOption } from "@pod/types/common";
 import { findResourceOption } from "@pod/utils/resource-selection";
 import { Select } from "antd";
 import { memo } from "react";
-import styles from "../ImageSelect/ImageSelect.module.css";
 
 interface PureSelectProps<T extends ISelectOption> {
   options: T[];
@@ -34,7 +33,7 @@ export const PureSelect = memo(function PureSelect<T extends ISelectOption>({
       virtual={false}
       classNames={{
         popup: {
-          root: direction === "rtl" ? styles.rtl_select : "",
+          root: direction === "rtl" ? "[direction:rtl]!" : "",
         },
       }}
     />

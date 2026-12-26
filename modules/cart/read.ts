@@ -19,7 +19,7 @@ import { checkoutRowIssue, type CheckoutIssue, type CheckoutRead } from "./check
 import { cartIssue } from "./state";
 
 // 保留缺失的关联行，以免结算时静默漏掉已勾选商品。
-async function rows(db: Database, userId: number, selected: boolean) {
+async function readOwnedCartRows(db: Database, userId: number, selectedOnly: boolean) {
   await assertLineSchema(db, "cart_items");
   // MySQL filesort buffers full JSON projections; a single frozen native
   // customization can exceed the common 256 KiB sort buffer. Fetch only
@@ -56,11 +56,18 @@ async function rows(db: Database, userId: number, selected: boolean) {
     .from(cartItems)
     .leftJoin(products, eq(products.id, cartItems.productId))
     .leftJoin(productSkus, eq(productSkus.id, cartItems.skuId))
-    .where(and(eq(cartItems.userId, userId), selected ? eq(cartItems.checked, true) : undefined));
-  return result.sort((a,b)=>a.id-b.id);
+    .where(
+      and(eq(cartItems.userId, userId), selectedOnly ? eq(cartItems.checked, true) : undefined),
+    );
+  return result.sort((a, b) => a.id - b.id);
 }
-function toProduct(
-  { product, sku, originalSkuId: _originalSkuId, ...line }: Awaited<ReturnType<typeof rows>>[number],
+function projectCartProduct(
+  {
+    product,
+    sku,
+    originalSkuId: _originalSkuId,
+    ...line
+  }: Awaited<ReturnType<typeof readOwnedCartRows>>[number],
   checkout: boolean,
 ): CartProduct | null {
   if (!product || !sku || product.id !== sku.productId) return null;
@@ -114,7 +121,7 @@ function toProduct(
 /** Pin a server-authoritative displayed promotion so expiry or edits cannot silently
  * turn a previously quoted cart into an ordinary-price checkout. Only unquoted ordinary
  * lines may be changed. Concurrent writes trigger a read retry, not an overwrite. */
-async function pinQuotes(db: Database, userId: number, products: CartProduct[]) {
+async function pinActiveFlashQuotes(db: Database, userId: number, products: CartProduct[]) {
   const quoted = await quoteCartProducts(db, userId, products);
   let conflict = false;
   const conflictIds: number[] = [];
@@ -144,48 +151,69 @@ async function pinQuotes(db: Database, userId: number, products: CartProduct[]) 
           isNull(cartItems.flashUnitPrice),
         ),
       );
-    if (write.affectedRows !== 1) { conflict = true; conflictIds.push(old.id); }
+    if (write.affectedRows !== 1) {
+      conflict = true;
+      conflictIds.push(old.id);
+    }
   }
   return { quoted, conflict, conflictIds };
 }
 export async function readCart(db: Database, userId: number) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const items = await rows(db, userId, false);
-    const products = items.map((item) => toProduct(item, false)).filter((item) => item !== null);
-    const { quoted, conflict } = await pinQuotes(db, userId, products);
+    const items = await readOwnedCartRows(db, userId, false);
+    const products = items
+      .map((item) => projectCartProduct(item, false))
+      .filter((item) => item !== null);
+    const { quoted, conflict } = await pinActiveFlashQuotes(db, userId, products);
     if (!conflict) return quoted;
   }
   throw new Error("购物车商品已变化，请刷新后重试");
 }
 export async function readCheckoutDetailed(db: Database, userId: number): Promise<CheckoutRead> {
-  const items = await rows(db, userId, true);
-  if (!items.length) return {ok:false,issues:[{reason:"请选择要结算的商品"}]};
+  const items = await readOwnedCartRows(db, userId, true);
+  if (!items.length) return { ok: false, issues: [{ reason: "请选择要结算的商品" }] };
   const issues: CheckoutIssue[] = [];
   const products: CartProduct[] = [];
-  const totals = skuQuantities(items.map((item) => ({ skuId:item.originalSkuId, quantity:item.quantity })));
+  const totals = skuQuantities(
+    items.map((item) => ({ skuId: item.originalSkuId, quantity: item.quantity })),
+  );
   for (const item of items) {
-    const product = toProduct(item, false);
+    const product = projectCartProduct(item, false);
     if (!product || !item.sku) {
-      issues.push({lineId:item.id, skuId:item.originalSkuId, productName:item.product?.name, skuName:item.sku?.name, reason:"商品不存在"});
+      issues.push({
+        lineId: item.id,
+        skuId: item.originalSkuId,
+        productName: item.product?.name,
+        skuName: item.sku?.name,
+        reason: "商品不存在",
+      });
       continue;
     }
-    const reason = cartIssue(product) || quantityError(totals.get(item.sku.id) ?? 0,item.sku);
+    const reason = cartIssue(product) || quantityError(totals.get(item.sku.id) ?? 0, item.sku);
     if (reason) {
-      issues.push(checkoutRowIssue(product,reason));
+      issues.push(checkoutRowIssue(product, reason));
       continue;
     }
-    const checkoutProduct = toProduct(item,true);
-    if (!checkoutProduct) issues.push(checkoutRowIssue(product,"结算商品已变化，请刷新后重试"));
+    const checkoutProduct = projectCartProduct(item, true);
+    if (!checkoutProduct) issues.push(checkoutRowIssue(product, "结算商品已变化，请刷新后重试"));
     else products.push(checkoutProduct);
   }
   // Never silently skip a selected line or change its quantity/check state.
-  if (issues.length) return {ok:false,issues};
-  const { quoted, conflict, conflictIds } = await pinQuotes(db,userId,products);
-  if (conflict) return {ok:false,issues:products.filter(p=>p.id!==undefined && conflictIds.includes(p.id)).map(p=>checkoutRowIssue(p,"结算商品已变化，请刷新后重试"))};
-  for (const p of quoted) if (p.flashIssue) issues.push(checkoutRowIssue(p,p.flashIssue));
-  return issues.length ? {ok:false,issues} : {ok:true,data:{products:quoted,summary:calcOrderSummary(quoted)}};
+  if (issues.length) return { ok: false, issues };
+  const { quoted, conflict, conflictIds } = await pinActiveFlashQuotes(db, userId, products);
+  if (conflict)
+    return {
+      ok: false,
+      issues: products
+        .filter((p) => p.id !== undefined && conflictIds.includes(p.id))
+        .map((p) => checkoutRowIssue(p, "结算商品已变化，请刷新后重试")),
+    };
+  for (const p of quoted) if (p.flashIssue) issues.push(checkoutRowIssue(p, p.flashIssue));
+  return issues.length
+    ? { ok: false, issues }
+    : { ok: true, data: { products: quoted, summary: calcOrderSummary(quoted) } };
 }
 export async function readCheckout(db: Database, userId: number): Promise<CartCheckout | null> {
-  const result = await readCheckoutDetailed(db,userId);
+  const result = await readCheckoutDetailed(db, userId);
   return result.ok ? result.data : null;
 }

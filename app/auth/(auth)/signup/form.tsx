@@ -9,7 +9,7 @@ import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { signup } from "@/services/auth";
 import { sendEmailVerificationCode } from "@/services/verification-code";
@@ -26,11 +26,11 @@ export default function SignUpForm() {
 
   useEffect(() => {
     if (success) {
-      popup.alert(t("shopHome.signupSuccess"), () => {
+      shopDialog.alert(t("shopHome.signupSuccess"), () => {
         router.replace(localize(`/auth/signin${location.search}`));
       });
     } else if (message) {
-      popup.alert(message);
+      shopDialog.alert(message);
     }
   }, [message, router, success, t, localize]);
 

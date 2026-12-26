@@ -1,4 +1,3 @@
-import { CustomizationInformation } from "@pod/hooks/front/usePreviewJson";
 import { PreviewButtonInstance } from "@pod/features/(front)/preview-button";
 import { IArtwork, IArtworkLayer, IArtworkTemplate } from "@pod/types/artwork";
 import { ICampaign, ICampaignProduct, ICampaignProductImage } from "@pod/types/campaign";
@@ -31,7 +30,6 @@ interface ContextDescriptor {
   skuId: number | null;
   unavailable: boolean;
   showPreviewBtn: boolean;
-  createPreviewJson: () => Promise<CustomizationInformation | null>;
   restoreImageIfNeed: () => void;
   previewButtonRef: NullableRef<PreviewButtonInstance>;
   openByDrawer: boolean;

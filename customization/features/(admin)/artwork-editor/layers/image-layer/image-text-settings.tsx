@@ -7,7 +7,7 @@ import { ImageTextDirection } from "@pod/enums/layer";
 import { ResourceCategory, ResourceType } from "@pod/enums/resource";
 import ImageGroup from "@pod/features/(admin)/artwork-editor/layers/image-group";
 import ClipartSearch from "@pod/features/(admin)/artwork-editor/layers/image-layer/clipart-search";
-import styles from "@pod/features/(admin)/artwork-editor/layers/image-layer/styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 import { AddButton1 } from "@pod/features/(admin)/artwork-editor/layers/resource-edits/add-button";
 import ClipartFormModal from "@pod/features/(admin)/artwork-editor/layers/resource-edits/clipart-form";
 import EditButton from "@pod/features/(admin)/artwork-editor/layers/resource-edits/edit-button";
@@ -418,7 +418,7 @@ function PreviewPanel({
   onEdit: () => void;
 }) {
   return (
-    <div className={classNames(styles.reposition_panel, styles.brown_panel)}>
+    <div className={classNames(styles.repositionPanel, styles.insetPanel)}>
       <div className={"flex justify-between gap-x-10 overflow-hidden"}>
         <div className={"flex-1 overflow-hidden"}>
           <span className={"text-[12px] font-bold break-words text-[var(--editor-text)]"}>
@@ -427,7 +427,7 @@ function PreviewPanel({
           <EditButton onClick={onEdit} />
         </div>
       </div>
-      <Row className={styles.cliparts}>
+      <Row className={styles.clipartOptions}>
         <ImageGroup options={cliparts} />
       </Row>
     </div>

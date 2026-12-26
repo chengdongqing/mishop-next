@@ -2,7 +2,7 @@ import { expect, it, vi } from "vite-plus/test";
 import mysql, { type RowDataPacket } from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "@/lib/schema";
-import { readLiveCommerce } from "./public-commerce";
+import { readLiveCommerce } from "./live-catalog-commerce";
 import { findHotProductNames } from "@/modules/products/read";
 import { PUBLIC_TAGS, expirePublicTags } from "@/modules/storefront/public-cache";
 

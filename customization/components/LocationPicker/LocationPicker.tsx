@@ -6,7 +6,6 @@ import { memo, useMemo, useState } from "react";
 import { preinit } from "react-dom";
 import MapModal from "./components/MapModal";
 import { LocationIconColored } from "./components/SearchInput";
-import styles from "./LocationPicker.module.css";
 
 const MapboxJsUrl = "https://api.mapbox.com/mapbox-gl-js/v3.15.0/mapbox-gl.js";
 const MapboxCssUrl = "https://api.mapbox.com/mapbox-gl-js/v3.15.0/mapbox-gl.css";
@@ -46,7 +45,7 @@ function LocationPicker({ layer, onChange }: LocationPickerProps) {
         disabled={!MAPBOX_ACCESS_TOKEN}
         readOnly
         value={value}
-        className={styles.input}
+        className="[&_.ant-input]:cursor-pointer!"
         prefix={<LocationIconColored />}
         placeholder={map.placeholder}
         onClick={() => MAPBOX_ACCESS_TOKEN && setModalOpen(true)}
@@ -55,7 +54,11 @@ function LocationPicker({ layer, onChange }: LocationPickerProps) {
         }}
       />
       {!MAPBOX_ACCESS_TOKEN && <p role="status">地图服务未配置（可选）。</p>}
-      {!!remark && <div className={styles.remark}>{remark}</div>}
+      {!!remark && (
+        <div className="mt-2 whitespace-pre-line font-normal italic text-[var(--color-text-muted,#767676)] [word-break:break-word]">
+          {remark}
+        </div>
+      )}
 
       <LazyContainer open={modalOpen} destroyOnHidden>
         <MapModal

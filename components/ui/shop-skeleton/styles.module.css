@@ -1,17 +1,9 @@
+/* Only theme-derived pulse, localized hidden labels, and scoped responsive child rules. */
 .skeleton {
   --sk-bg: var(--color-bg, #fff);
   --sk-border: var(--color-border, #e5e7eb);
   --sk-block: color-mix(in srgb, var(--color-text-muted, #737373) 14%, var(--sk-bg));
   --sk-pulse: color-mix(in srgb, var(--color-text-muted, #737373) 22%, var(--sk-bg));
-  min-inline-size: 0;
-}
-.content {
-  inline-size: min(100% - 32px, 1226px);
-  margin-inline: auto;
-  padding-block: 20px;
-  display: grid;
-  gap: 16px;
-  min-inline-size: 0;
 }
 .inner,
 .contentOnly .content {
@@ -19,156 +11,12 @@
   padding: 0;
 }
 .block {
-  display: block;
-  max-inline-size: 100%;
-  border-radius: 6px;
-  background: var(--sk-block);
   animation: pulse 1.4s ease-in-out infinite;
-  flex-shrink: 0;
 }
 @keyframes pulse {
   50% {
     background: var(--sk-pulse);
   }
-}
-.card {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  padding: 20px;
-  border: 1px solid var(--sk-border);
-  border-radius: 12px;
-  background: var(--sk-bg);
-  min-inline-size: 0;
-}
-.inline,
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-inline-size: 0;
-  flex-wrap: wrap;
-}
-.identity > div {
-  flex: 1;
-  display: grid;
-  gap: 10px;
-  min-inline-size: 0;
-}
-.spacer {
-  flex: 1;
-}
-.field {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  min-inline-size: 0;
-}
-.equalCols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.reviewCols,
-.hero,
-.userLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 16px;
-}
-.hero,
-.userLayout {
-  grid-template-columns: minmax(130px, 20%) minmax(0, 1fr);
-}
-.productGrid,
-.videoGrid,
-.addressGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-.addressGrid,
-.videoGrid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.image {
-  inline-size: 100%;
-  aspect-ratio: 1;
-}
-.wideImage {
-  inline-size: 100%;
-  aspect-ratio: 16/9;
-}
-.productImage {
-  inline-size: 100%;
-  aspect-ratio: 1;
-}
-.heroImage {
-  inline-size: 100%;
-  aspect-ratio: 3/1;
-  min-block-size: 160px;
-}
-.thumb {
-  inline-size: 74px;
-  block-size: 74px;
-}
-.productRow {
-  display: grid;
-  grid-template-columns: 74px minmax(0, 1.6fr) 0.5fr 0.7fr 0.5fr;
-  gap: 16px;
-  align-items: center;
-  min-block-size: 100px;
-  border-block-end: 1px solid var(--sk-border);
-}
-.productRow > div {
-  display: grid;
-  gap: 10px;
-}
-.summary {
-  display: grid;
-  gap: 10px;
-  inline-size: min(250px, 100%);
-}
-.roundIcon,
-.profileAvatar {
-  inline-size: 52px;
-  block-size: 52px;
-  border-radius: 50%;
-}
-.profileAvatar {
-  inline-size: 100px;
-  block-size: 100px;
-}
-.accountRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-block-size: 66px;
-  border-block-end: 1px solid var(--sk-border);
-}
-.paper {
-  inline-size: min(100%, 860px);
-  margin-inline: auto;
-  display: grid;
-  gap: 18px;
-  padding: 32px;
-  background: var(--sk-bg);
-}
-.topNav,
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px max(16px, calc((100% - 1226px) / 2));
-  background: var(--sk-bg);
-  border-block-end: 1px solid var(--sk-border);
-}
-.topNav {
-  min-block-size: 40px;
-}
-.header {
-  min-block-size: 92px;
 }
 .zh,
 .tw,
@@ -183,31 +31,9 @@
 :global(html:not([lang])) .en {
   display: inline;
 }
-@media (max-width: 900px) {
-  .productGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .videoGrid,
-  .addressGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .equalCols,
-  .reviewCols,
-  .hero,
-  .userLayout {
-    grid-template-columns: 1fr;
-  }
-  .userLayout > aside {
-    display: none;
-  }
-}
 @media (max-width: 520px) {
-  .card {
-    padding: 12px;
-  }
-  .productRow {
-    grid-template-columns: 52px minmax(0, 1fr) 60px;
-    gap: 8px;
+  .singleColumnOnMobile {
+    grid-template-columns: 1fr;
   }
   .productRow > .thumb {
     inline-size: 52px;
@@ -215,10 +41,6 @@
   }
   .productRow > .block:nth-last-child(-n + 2) {
     display: none;
-  }
-  .addressGrid,
-  .videoGrid {
-    grid-template-columns: 1fr;
   }
   .header > .block:last-child {
     display: none;

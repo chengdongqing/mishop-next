@@ -4,7 +4,7 @@ import { DeploymentUnitOutlined, SettingOutlined } from "@ant-design/icons";
 import { Collapse, Space } from "antd";
 import ConditionSettings from "../condition-settings";
 import PersonalizedSettings from "./personalized-settings";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export function ColorLayerCollapse() {
   return (

@@ -13,10 +13,8 @@ import { generateId } from "@pod/utils/common";
 import { CloseOutlined, CopyOutlined, EditOutlined } from "@ant-design/icons";
 import { useToggle } from "ahooks";
 import { Row, Space, Tooltip } from "antd";
-import classNames from "classnames";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { cloneDeep } from "lodash";
-import styles from "./styles.module.css";
 import TemplateForm from "./template-form";
 
 export default function ActiveTemplate() {
@@ -79,19 +77,15 @@ export default function ActiveTemplate() {
 
   return (
     <>
-      <Row
-        className={classNames(styles.ActiveTemplate, chrome.sectionBar)}
-        justify={"center"}
-        align={"middle"}
-      >
-        <div className={classNames(styles.name, "text-ellipsis")} style={{ maxWidth: "68%" }}>
+      <Row className={chrome.sectionBar} justify={"center"} align={"middle"}>
+        <div className={"text-[13px] me-[18px] text-ellipsis"} style={{ maxWidth: "68%" }}>
           {currentTemplate.name}
         </div>
         <Space>
           <Tooltip title={editorT("编辑")}>
             <button
               type="button"
-              className={styles.actionItem}
+              className="w-[16px] leading-[30px] text-[12px] text-center cursor-pointer"
               onClick={toggleModal}
               aria-label={editorT("编辑模板")}
             >
@@ -101,7 +95,7 @@ export default function ActiveTemplate() {
           <Tooltip title={editorT("复制")}>
             <button
               type="button"
-              className={styles.actionItem}
+              className="w-[16px] leading-[30px] text-[12px] text-center cursor-pointer"
               onClick={handleClone}
               aria-label={editorT("复制模板")}
             >
@@ -112,7 +106,7 @@ export default function ActiveTemplate() {
             <Tooltip title={editorT("删除")}>
               <button
                 type="button"
-                className={styles.actionItem}
+                className="w-[16px] leading-[30px] text-[12px] text-center cursor-pointer"
                 onClick={handleRemove}
                 aria-label={editorT("删除模板")}
               >

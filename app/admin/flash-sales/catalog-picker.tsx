@@ -18,6 +18,9 @@ import { shopPrice } from "@/i18n/shop/messages";
 import ProductThumbnail from "../products/thumbnail";
 import { findFlashProducts, findFlashSkus } from "./actions";
 import styles from "./flash-admin.module.css";
+
+const pickerPaneClass =
+  "flex min-w-0 flex-col overflow-hidden rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg)]";
 import { eligibilityForEvent } from "./model";
 const eligibilityKey = {
   unpublished: "unpublished",
@@ -68,7 +71,7 @@ function Paged({
 }) {
   const { u } = flashAdminLabels(useLocale());
   return (
-    <div className={styles.pager}>
+    <div className="mt-auto flex items-center justify-center gap-[12px] border-t border-[var(--color-border)] px-[12px] py-[8px] text-[12px] text-[var(--color-text-secondary)]">
       <Button
         size="small"
         aria-label={u("previous")}
@@ -168,7 +171,7 @@ export default function CatalogPicker({
               </Button>
             )}
           </div>
-          <div className={styles.footerActions}>
+          <div className="flex items-center justify-end gap-[8px]">
             <Button onClick={onCancel}>{t("cancel")}</Button>
             <Button
               type="primary"
@@ -183,7 +186,7 @@ export default function CatalogPicker({
     >
       <p className={styles.help}>{u("chooseHint")}</p>
       <div className={styles.pickerGrid}>
-        <section className={styles.pickerPane} aria-label={u("productList")}>
+        <section className={pickerPaneClass} aria-label={u("productList")}>
           <div className={styles.pickerHeader}>
             <h3>{u("productList")}</h3>
             <Input
@@ -265,7 +268,7 @@ export default function CatalogPicker({
             onPage={setProductPage}
           />
         </section>
-        <section className={styles.pickerPane} aria-label={u("variantList")}>
+        <section className={pickerPaneClass} aria-label={u("variantList")}>
           <div className={styles.pickerHeader}>
             <h3 title={product?.name}>{product?.name ?? u("variantList")}</h3>
             <Input
@@ -281,7 +284,7 @@ export default function CatalogPicker({
               prefix={<MagnifyingGlassIcon className="size-4" />}
             />
           </div>
-          <div className={styles.selectAll}>
+          <div className="border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-[12px] py-[8px] text-[12px]">
             <Checkbox
               disabled={
                 !eligible.length || skuSearch.loading || (!checked && selection.size >= maximum)

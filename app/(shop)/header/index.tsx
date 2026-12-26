@@ -2,11 +2,24 @@
 
 import { LayoutHeaderNav } from "@/types/layout";
 import { usePathname } from "next/navigation";
+import MiniHeader from "@/components/layout/mini-header";
+import { useCart } from "@/contexts/cart-context";
+import { useShopT } from "@/i18n/shop/client";
 
 import NavBar from "./nav-bar";
 import TopBar from "./top-bar";
 
-const excludedPaths = ["/cart", "/cart/checkout", "/orders/pay"];
+/** These two pages share a real, persistent header while their body streams. */
+function CartHeader({ checkout }: { checkout: boolean }) {
+  const t = useShopT();
+  const { products } = useCart();
+  return (
+    <MiniHeader
+      title={t(checkout ? "shop.confirmOrder" : "shop.cartTitle")}
+      extra={!checkout && products.length > 0 && t("shop.cartHint")}
+    />
+  );
+}
 
 export default function Header({
   navsPromise,
@@ -18,9 +31,10 @@ export default function Header({
   refreshHotNames?: boolean;
 }) {
   const pathname = usePathname();
-  if (excludedPaths.includes(pathname)) {
-    return null;
+  if (pathname === "/cart" || pathname === "/cart/checkout") {
+    return <CartHeader checkout={pathname === "/cart/checkout"} />;
   }
+  if (pathname === "/orders/pay") return null;
 
   return (
     <header>

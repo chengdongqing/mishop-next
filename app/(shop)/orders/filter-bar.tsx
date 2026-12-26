@@ -6,7 +6,7 @@ import { orderQuery } from "@/modules/orders/query";
 import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 export default function FilterBar() {
   return (
@@ -81,7 +81,6 @@ function StatusItem({ label, status }: { label: string; status?: OrderStatus }) 
 
 function SearchBar() {
   const t = useShopT();
-  const [focused, setFocused] = useState(false);
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -99,33 +98,24 @@ function SearchBar() {
   }
 
   return (
-    <form action={formAction} className="group flex w-full shrink-0 sm:w-[220px]">
+    <form
+      action={formAction}
+      className="group flex h-[42px] w-full shrink-0 items-center rounded-[var(--control-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-primary)] transition-[border-color,box-shadow] duration-200 hover:border-[var(--control-border)] focus-within:border-[var(--color-focus)] focus-within:shadow-[0_0_0_1px_var(--color-focus)] sm:w-[220px]"
+    >
       <input
         aria-label={t("shop.productOrOrder")}
         name={"q1"}
         autoComplete={"off"}
         defaultValue={searchParams.get("q1") as string}
         placeholder={t("shop.enterProductOrder")}
-        className={clsx(
-          "h-[42px] min-w-0 flex-1 border-1 px-2.5 text-xs duration-300 placeholder:text-[var(--color-text-secondary)]",
-          focused
-            ? "border-[var(--color-primary)]"
-            : "border-primary group-hover:border-[var(--control-border)]",
-        )}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        className="h-full min-w-0 flex-1 rounded-s-[calc(var(--control-radius)-1px)] border-0 bg-transparent px-2.5 text-xs outline-none focus-visible:outline-none placeholder:text-[var(--color-text-muted)]"
       />
       <button
+        type="submit"
         aria-label={t("shop.searchOrder")}
-        className={clsx(
-          "-ms-[1px] flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center border-1 text-[var(--color-text-secondary)]",
-          "duration-300 hover:border-[var(--color-primary)] hover:bg-[var(--action-bg)] hover:text-white",
-          focused
-            ? "border-[var(--color-primary)]"
-            : "border-primary group-hover:border-[var(--control-border)]",
-        )}
+        className="flex h-full w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-e-[calc(var(--control-radius)-1px)] border-s border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors duration-200 group-focus-within:border-[var(--color-focus)] hover:bg-[var(--action-bg)] hover:text-white focus-visible:bg-[var(--color-bg-secondary)] focus-visible:text-[var(--action-text)] focus-visible:outline-none"
       >
-        <MagnifyingGlassIcon className={"w-5"} />
+        <MagnifyingGlassIcon className="size-5" aria-hidden="true" />
       </button>
     </form>
   );

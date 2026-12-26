@@ -9,9 +9,15 @@ import {
 } from "@pod/contracts/api/native-buyer-upload";
 import { NativeBuyerUploadContext } from "@pod/features/native-product-preview/NativeBuyerUploadContext";
 import type { IArtworkLayer } from "@pod/types/artwork";
-import { blobToBase64, canvasToBlob, createCanvas, loadImage } from "@pod/utils/file";
+import {
+  blobToBase64,
+  buyerImagePreview,
+  canvasToBlob,
+  createCanvas,
+  loadImage,
+} from "@pod/utils/file";
 import { CropModal, PhotoIcon } from "./components";
-import styles from "./ImageUpload.module.css";
+import { imageUploadStyles as styles } from "./image-upload-classes";
 
 type Props = {
   layer: IArtworkLayer;
@@ -24,7 +30,7 @@ type Props = {
 /** Admin-only draft image is local and transient. Actual buyer images always use
  * the authenticated upload action; only the issued opaque identity is submitted. */
 async function localPreview(file: File, crop?: NativeUploadCrop) {
-  const url = await blobToBase64(file),
+  const url = await buyerImagePreview(file),
     image = await loadImage(url);
   if (
     !image.naturalWidth ||

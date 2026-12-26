@@ -3,7 +3,9 @@ import { useAdminT } from "@/i18n/admin/client";
 
 import { ListBulletIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
-import styles from "./collection-view.module.css";
+
+const switchButtonClass =
+  "inline-grid size-[38px] cursor-pointer place-items-center bg-[var(--admin-surface,#fff)] text-[var(--admin-muted,#616161)] hover:bg-[var(--admin-hover,#f5f5f5)] hover:text-[var(--admin-accent,#ae4200)] aria-pressed:bg-[var(--admin-active,#fff7ed)] aria-pressed:text-[var(--admin-accent,#ae4200)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--admin-focus,#b54700)] [&>svg]:size-[20px]";
 
 type View = "list" | "grid";
 const changed = "mishop:collection-view";
@@ -57,10 +59,10 @@ export default function AdminCollectionView({
           filters ? "border-b border-neutral-200 px-5 pt-5" : "border-b border-neutral-200 p-5"
         }
       >
-        <div className={styles.toolbar}>
+        <div className="flex flex-wrap items-center justify-between gap-[12px]">
           <div className="min-w-0 flex-1">{search}</div>
           <div
-            className={styles.switch}
+            className="inline-flex shrink-0 items-center overflow-hidden rounded-[8px] border border-[var(--admin-border,#e5e5e5)]"
             role="group"
             aria-label={
               collection === "products" ? t("catalog.productMode") : t("catalog.customerMode")
@@ -68,6 +70,7 @@ export default function AdminCollectionView({
           >
             <button
               type="button"
+              className={switchButtonClass}
               title={t("catalog.grid")}
               aria-label={t("catalog.grid")}
               aria-pressed={view === "grid"}
@@ -77,6 +80,7 @@ export default function AdminCollectionView({
             </button>
             <button
               type="button"
+              className={`${switchButtonClass} border-s border-[var(--admin-border,#e5e5e5)]`}
               title={t("catalog.list")}
               aria-label={t("catalog.list")}
               aria-pressed={view === "list"}

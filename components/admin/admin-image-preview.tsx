@@ -15,7 +15,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import { localeDirection, parseLocale } from "@/i18n/locales";
-import { downloadFileAsync } from "@/lib/utils";
+import { downloadImage } from "@/lib/utils";
 import AdminModal from "./admin-modal";
 
 export default function AdminImagePreview({
@@ -137,7 +137,7 @@ export default function AdminImagePreview({
                   setDownloadError(false);
                   startDownload(async () => {
                     try {
-                      await downloadFileAsync(urls[current]);
+                      await downloadImage(urls[current]);
                     } catch {
                       setDownloadError(true);
                     }

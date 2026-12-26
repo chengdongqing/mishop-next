@@ -2,12 +2,17 @@
 
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 import { Icon, type NavigationIcon } from "@/components/icons/navigation";
-import styles from "./navigation.module.css";
 
 export type { NavigationIcon } from "@/components/icons/navigation";
 export type NavLink = { href: string; label: string; icon?: NavigationIcon; exact?: boolean };
 export type NavGroup = { id: string; label: string; icon: NavigationIcon; children: NavEntry[] };
 export type NavEntry = NavLink | NavGroup;
+const navRowClass =
+  "group/nav-row box-border flex min-h-[44px] w-full cursor-pointer items-center rounded-[8px] border-0 bg-transparent py-[12px] text-start text-[14px] leading-[20px] font-medium text-[#525252] no-underline hover:bg-[#f5f5f5] hover:text-[#171717] aria-[current=page]:bg-[#fff7ed] aria-[current=page]:text-[#ae4200] data-[current=true]:bg-[#fff7ed] data-[current=true]:text-[#ae4200] focus-visible:outline-2 focus-visible:outline-offset-[2px] focus-visible:outline-[#b54700]";
+const iconClass = "size-[20px] flex-[0_0_20px]";
+const labelClass = "min-w-0 flex-1 truncate";
+const childrenClass =
+  "mt-[4px] flex flex-col gap-[4px] border-s border-dotted border-[var(--color-border,#e5e5e5)] [&[hidden]]:hidden";
 type LinkProps = { href: string; className: string; "aria-current"?: "page"; children: ReactNode };
 
 export function isNavigationActive(pathname: string, item: NavLink) {
@@ -35,17 +40,19 @@ export function AdminNavigation({
   label?: string;
   heading?: string;
 }) {
-  const renderLink = (item: NavLink, child = false) => {
+  const renderLink = (item: NavLink, depth = 0) => {
     const active = isNavigationActive(pathname, item);
     return (
       <Link
         key={item.href}
         href={item.href}
-        className={styles.row}
+        className={
+          depth > 1 ? `${navRowClass} gap-[12px] px-[8px]` : `${navRowClass} gap-[12px] px-[12px]`
+        }
         aria-current={active ? "page" : undefined}
       >
-        {!child && item.icon && <Icon name={item.icon} className={styles.icon} />}
-        <span className={styles.label}>{item.label}</span>
+        {depth === 0 && item.icon && <Icon name={item.icon} className={iconClass} />}
+        <span className={labelClass}>{item.label}</span>
       </Link>
     );
   };
@@ -60,12 +67,21 @@ export function AdminNavigation({
         {item.children.map((child) => renderEntry(child, depth + 1))}
       </Group>
     ) : (
-      renderLink(item, depth > 0)
+      renderLink(item, depth)
     );
   return (
-    <aside className={[styles.sidebar, className].filter(Boolean).join(" ")}>
-      <p className={styles.heading}>{heading}</p>
-      <nav aria-label={label} className={styles.nav}>
+    <aside
+      className={[
+        "box-border w-[200px] min-w-0 overflow-x-hidden overflow-y-auto border-e border-[#e5e5e5] bg-white px-[16px] py-[32px] text-[#525252]",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <p className="m-0 mb-[16px] px-[12px] text-[12px] leading-[16px] font-semibold tracking-[0.05em] text-[#737373]">
+        {heading}
+      </p>
+      <nav aria-label={label} className="flex flex-col gap-[4px]">
         {entries.map((item) => renderEntry(item))}
       </nav>
     </aside>
@@ -86,20 +102,31 @@ function Group({
   const id = useId();
   const [open, setOpen] = useState(current);
   return (
-    <div className={depth > 0 ? styles.nestedGroup : undefined}>
+    <div>
       <button
         type="button"
-        className={styles.row}
+        className={
+          depth > 0 ? `${navRowClass} gap-[6px] px-[8px]` : `${navRowClass} gap-[12px] px-[12px]`
+        }
         data-current={current ? "true" : undefined}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
       >
-        <Icon name={group.icon} className={styles.icon} />
-        <span className={styles.label}>{group.label}</span>
-        <Icon name="chevron" className={styles.chevron} />
+        <Icon name={group.icon} className={depth > 0 ? "size-[16px] flex-[0_0_16px]" : iconClass} />
+        <span className={labelClass}>{group.label}</span>
+        <Icon
+          name="chevron"
+          className="ms-auto size-[16px] flex-[0_0_16px] transition-transform duration-150 group-aria-expanded/nav-row:rotate-180 motion-reduce:transition-none"
+        />
       </button>
-      <div hidden={!open} id={id} className={styles.children}>
+      <div
+        hidden={!open}
+        id={id}
+        className={
+          depth > 0 ? `${childrenClass} ms-[8px] ps-[5px]` : `${childrenClass} ms-[20px] ps-[12px]`
+        }
+      >
         {children}
       </div>
     </div>

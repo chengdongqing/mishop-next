@@ -1,90 +1,26 @@
+/* Scope native browser pseudo-elements and retain the original state precedence:
+   focus outline stays visible when the field is invalid, disabled fill wins. */
 .container {
-  display: flex;
-  align-items: center;
-  position: relative;
-  height: var(--control-height-xl);
-  background-color: var(--color-field);
-  border: 1px solid transparent;
-  border-radius: var(--control-radius);
-  transition: 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
-
   &:focus-within {
     background-color: var(--color-bg);
     border-color: var(--color-focus);
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: 1px;
   }
-
   &.error {
     background-color: var(--color-field-error);
     border-color: var(--color-error);
-
     .label {
       color: var(--color-error);
     }
   }
-
   &:has(.input:disabled) {
     background: var(--control-disabled-bg);
   }
-
   .input {
-    min-width: 0;
-    flex: 1;
-    height: 100%;
-    border: none;
-    padding: 20px;
-    color: var(--color-text-primary);
-    font-size: 17px;
-    background-color: transparent;
-    outline: none;
-
-    &[type="password"] {
-      letter-spacing: 10px;
-    }
-
-    &.with_label {
-      padding: 30px 20px 10px;
-    }
-
     &::-webkit-outer-spin-button,
     &::-webkit-inner-spin-button {
       -webkit-appearance: none !important;
-    }
-  }
-
-  .label {
-    position: absolute;
-    top: 50%;
-    left: 20px;
-    transform: translateY(-50%);
-    color: var(--color-text-secondary);
-    font-size: 17px;
-    font-weight: 400;
-    transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-    cursor: text;
-
-    &.active {
-      top: 6px;
-      font-size: 12px;
-      transform: none;
-    }
-  }
-
-  .icon_eye {
-    flex-shrink: 0;
-    width: 52px;
-    height: 100%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    color: var(--color-text-secondary);
-    transition: 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
-
-    &:hover {
-      color: var(--color-text-primary);
     }
   }
 }

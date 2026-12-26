@@ -3,7 +3,7 @@ import { useShopT } from "@/i18n/shop/client";
 
 import openAccountModifyPopup from "@/app/account/(home)/account-modify";
 import openPasswordModifyPopup from "@/app/account/(home)/password-modify";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { useEffect } from "react";
 import SettingItem from "./setting-item";
@@ -30,7 +30,7 @@ export default function AccountLinks({ action }: { action?: "password" }) {
           openAccountModifyPopup(
             "phoneNumber",
             () => {
-              popup.alert(t("shopHome.phoneChanged"));
+              shopDialog.alert(t("shopHome.phoneChanged"));
             },
             t,
           )
@@ -44,7 +44,7 @@ export default function AccountLinks({ action }: { action?: "password" }) {
           openAccountModifyPopup(
             "email",
             () => {
-              popup.alert(t("shopHome.emailChanged"));
+              shopDialog.alert(t("shopHome.emailChanged"));
             },
             t,
           )

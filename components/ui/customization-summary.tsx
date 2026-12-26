@@ -1,6 +1,13 @@
+"use client";
+
 import Decimal from "decimal.js";
 import clsx from "clsx";
 import { createShopT, shopPrice } from "@/i18n/shop/messages";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { ImagePreview } from "@/components/ui/image-preview";
+import ProductImage from "@/components/ui/product-image";
+import { nativeUploadIdValid } from "@pod/contracts/api/native-buyer-upload";
 
 type DisplayEntry = { label: string; value: string };
 
@@ -52,6 +59,7 @@ export function formatCustomizationDisplay(
         label: safeLabel,
         value: safeValue || t("shop.customBlank"),
         color: color && /^#[0-9a-f]{6}$/i.test(rawValue) ? rawValue : undefined,
+        photo,
       },
     ];
   });
@@ -74,6 +82,10 @@ export default function CustomizationSummary({
   locale,
   printTestOnly = false,
   printTestReason,
+  photoIds,
+  adminOrderId,
+  adminOriginalDownloadLabels,
+  effectPreviewUrl,
   className,
 }: {
   display?: readonly DisplayEntry[];
@@ -82,11 +94,66 @@ export default function CustomizationSummary({
   locale: string;
   printTestOnly?: boolean;
   printTestReason?: string;
+  photoIds?: readonly string[];
+  adminOrderId?: number;
+  adminOriginalDownloadLabels?: Readonly<Record<string, string>>;
+  effectPreviewUrl?: string;
   className?: string;
 }) {
   const t = createShopT(locale);
   const entries = formatCustomizationDisplay(display, locale);
   const fee = feeAmount(feePerUnit, quantity);
+  const ids = [...new Set((photoIds ?? []).filter(nativeUploadIdValid))].slice(0, 10);
+  const adminPhotoScope = adminOrderId && Number.isSafeInteger(adminOrderId) && adminOrderId > 0;
+  const urls = ids.map((id) =>
+    adminPhotoScope
+      ? `/api/admin/orders/${adminOrderId}/buyer-uploads/${id}?preview=1`
+      : `/api/customization/buyer-uploads/${id}/preview`,
+  );
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const effectUrl =
+    effectPreviewUrl &&
+    /^\/api\/(?:customization\/effect-previews\/(?:cart|orders)\/[1-9]\d*|admin\/orders\/[1-9]\d*\/effect-preview\/[1-9]\d*)$/.test(
+      effectPreviewUrl,
+    )
+      ? effectPreviewUrl
+      : undefined;
+  const previewUrls = effectUrl ? [...urls, effectUrl] : urls;
+  const photoRows = entries.flatMap((entry, index) => (entry.photo ? [index] : []));
+  // A normal frozen native snapshot records its upload descriptors in the same
+  // order as its visible answers. Do not guess labels for malformed old records.
+  const mapPhotos = urls.length > 0 && photoRows.length === urls.length;
+  function photoButton(index: number) {
+    const src = urls[index];
+    const label = t("shop.customPhotoPreview", { index: index + 1 });
+    const originalLabel = adminPhotoScope ? adminOriginalDownloadLabels?.[ids[index]] : undefined;
+    const thumbnail = (
+      <button
+        key={src}
+        type="button"
+        aria-label={label}
+        className="cursor-pointer overflow-hidden rounded-md border border-[var(--color-border)] bg-[#fff] hover:border-[var(--action-text)]"
+        onClick={() => setPreviewIndex(index)}
+      >
+        <ProductImage src={src} alt={label} width={48} height={48} loading="lazy" />
+      </button>
+    );
+    if (!originalLabel) return thumbnail;
+    return (
+      <span
+        key={src}
+        className="inline-flex min-w-0 max-w-full flex-col items-start gap-1 align-top"
+      >
+        {thumbnail}
+        <a
+          href={`/api/admin/orders/${adminOrderId}/buyer-uploads/${ids[index]}`}
+          className="text-xs text-[var(--action-text)] underline-offset-2 hover:underline focus-visible:underline"
+        >
+          {originalLabel}
+        </a>
+      </span>
+    );
+  }
   return (
     <section
       aria-label={t("shop.customDetails")}
@@ -99,7 +166,7 @@ export default function CustomizationSummary({
       <h4 className="font-medium text-[var(--color-text-primary)]">{t("shop.customDetails")}</h4>
       {entries.length ? (
         <dl className="space-y-1.5">
-          {entries.map(({ label, value, color }, index) => (
+          {entries.map(({ label, value, color, photo }, index) => (
             <div key={index} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
               <dt className="break-words">
                 <bdi>{label}</bdi>
@@ -112,7 +179,14 @@ export default function CustomizationSummary({
                     style={{ backgroundColor: color }}
                   />
                 )}
-                <bdi>{value}</bdi>
+                {photo && mapPhotos ? (
+                  <>
+                    {photoButton(photoRows.indexOf(index))}
+                    <bdi className="sr-only">{value}</bdi>
+                  </>
+                ) : (
+                  <bdi>{value}</bdi>
+                )}
               </dd>
             </div>
           ))}
@@ -120,6 +194,46 @@ export default function CustomizationSummary({
       ) : (
         <p>{t("shop.customNoRecordedOptions")}</p>
       )}
+      {urls.length > 0 && !mapPhotos && (
+        <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
+          <dt>{t("shop.customUploadedPhoto")}</dt>
+          <dd className="flex flex-wrap gap-2">{urls.map((_, index) => photoButton(index))}</dd>
+        </dl>
+      )}
+      {effectUrl && (
+        <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 border-t border-[var(--color-border)] pt-2">
+          <dt className="break-words font-medium text-[var(--color-text-primary)]">
+            {t("shop.customEffectImage")}
+          </dt>
+          <dd className="min-w-0">
+            <button
+              type="button"
+              aria-label={t("shop.effectPreview")}
+              className="block max-w-full cursor-pointer overflow-hidden rounded-md border border-[var(--color-border)] bg-[#fff] hover:border-[var(--action-text)]"
+              onClick={() => setPreviewIndex(urls.length)}
+            >
+              <ProductImage
+                src={effectUrl}
+                alt={t("shop.customEffectImage")}
+                width={104}
+                height={104}
+                loading="lazy"
+                className="max-w-full"
+              />
+            </button>
+          </dd>
+        </dl>
+      )}
+      {previewIndex !== null &&
+        previewUrls[previewIndex] &&
+        createPortal(
+          <ImagePreview
+            urls={previewUrls}
+            index={previewIndex}
+            onClose={() => setPreviewIndex(null)}
+          />,
+          document.getElementById("popup") ?? document.body,
+        )}
       {fee && (
         <p className="flex flex-wrap justify-between gap-1 border-t border-[var(--color-border)] pt-2">
           <span>{t("shop.customFeeIncluded")}</span>

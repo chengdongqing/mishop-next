@@ -1,4 +1,4 @@
-import * as fileService from "@/services/file";
+import { mediaLimit, mediaType } from "@/modules/media/media-types";
 import { PageRequest } from "@/types/common";
 import { CityItem } from "@/types/user";
 
@@ -28,28 +28,75 @@ export function formatAmount(value: unknown = 0) {
     : EmptyValue;
 }
 
-/**
- * 下载文件
- */
-export function downloadFile(src: string, filename?: string) {
-  const a = document.createElement("a");
-  a.download = filename || "";
-  a.href = src;
-  a.click();
-}
+/** Download an image in the browser. Never proxy a user-supplied URL through the server. */
+export async function downloadImage(src: string) {
+  if (typeof window === "undefined") throw new Error("Browser required");
+  const source = new URL(src, window.location.href);
+  if (!["http:", "https:"].includes(source.protocol) || source.username || source.password)
+    throw new Error("Unsupported image URL");
 
-/**
- * 下载文件
- * 服务端获取后再下载，可以避免跨域等不能下载的问题
- */
-export async function downloadFileAsync(src: string, filename?: string) {
-  const res = await fileService.downloadFile(src);
-  if (res.ok) {
-    const url = URL.createObjectURL(res.data);
-    downloadFile(url, filename);
-    URL.revokeObjectURL(url);
-  } else {
-    throw new Error(res.error);
+  const response = await fetch(source.href, {
+    credentials: source.origin === window.location.origin ? "same-origin" : "omit",
+    mode: "cors",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    signal: AbortSignal.timeout(30_000),
+  });
+  const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+  const format = mediaType(mime, "image");
+  const limit = mediaLimit("image");
+  if (
+    !response.ok ||
+    !format ||
+    !response.body ||
+    Number(response.headers.get("content-length")) > limit
+  ) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error("Invalid image response");
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) throw new Error("Image too large");
+      chunks.push(value);
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  if (!format.signature(bytes)) throw new Error("Invalid image bytes");
+
+  const stem =
+    (source.pathname.split("/").pop() || "image")
+      .replace(/\.[a-zA-Z0-9]+$/, "")
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .slice(0, 100) || "image";
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  const link = document.createElement("a");
+  link.download = `${stem}.${format.ext}`;
+  link.href = url;
+  link.hidden = true;
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    // Allow the browser to start writing before releasing the Blob.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 

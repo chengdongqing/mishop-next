@@ -65,13 +65,40 @@ export function blobToBase64(blob: Blob) {
   });
 }
 
+/** For animated WebP only, use the default/first frame as the crop surface.
+ * The original File is kept separately and sent to the server unchanged. */
+export async function buyerImagePreview(file: File): Promise<string> {
+  if (file.type !== "image/webp") return blobToBase64(file);
+  const header = new Uint8Array(await file.slice(0, 21).arrayBuffer());
+  const ascii = (start: number, end: number) => String.fromCharCode(...header.slice(start, end));
+  const animated =
+    header.length === 21 &&
+    ascii(0, 4) === "RIFF" &&
+    ascii(8, 12) === "WEBP" &&
+    ascii(12, 16) === "VP8X" &&
+    (header[20] & 2) !== 0;
+  if (!animated) return blobToBase64(file);
+  const bitmap = await createImageBitmap(file);
+  try {
+    if (bitmap.width * bitmap.height > 20_000_000) throw Error("Image dimensions exceed limit");
+    const canvas = createCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw Error("Image decoding failed");
+    ctx.drawImage(bitmap, 0, 0);
+    return blobToBase64(await canvasToBlob(canvas, "image/png"));
+  } finally {
+    bitmap.close();
+  }
+}
+
 /**
  * 获取资源文件并转为base64
  *
  * @param url 资源地址
  */
-export async function fetchFileAsBase64(url: string) {
+export async function fetchFileAsBase64(url: string, strict = false) {
   const response = await fetch(url);
+  if (strict && !response.ok) throw Error("Artwork resource unavailable");
   const blob = await response.blob();
   return blobToBase64(blob);
 }

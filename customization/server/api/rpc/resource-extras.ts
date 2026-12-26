@@ -2,46 +2,48 @@ import { and, asc, count, desc, eq, inArray, like } from "drizzle-orm";
 import { getDatabase } from "@/infrastructure/database";
 import { products, productSkus } from "@/lib/schema";
 import "server-only";
+import type { ListInput, MusicSearchInput } from "@pod/contracts/api/v1";
 import { runDomain, recommendedMusic, searchMusic } from "@pod/server/api/operations";
-import { defineProcedure, readRpcForm } from "./policy";
+import { readRpcForm } from "./policy";
 import { uploadMedia } from "@pod/server/api/media-operations";
-import { enumValue, invalid, numericString, string } from "@pod/server/api/validation";
-import { listQuery, normalSorts, row } from "./shared";
+import { enumValue, integer, invalid, keys, object, string } from "@pod/server/api/validation";
+import { businessListQuery, normalSorts, row, rows, str, num } from "./shared";
 
-function allowedQuery(q: URLSearchParams, allowed: readonly string[]) {
-  for (const key of q.keys())
-    if (!allowed.includes(key) || q.getAll(key).length !== 1)
-      invalid(key, "不支持或重复的查询参数");
-  return q;
-}
-export const shopConfig = defineProcedure(async () => {
+export const shopConfig = async () => {
   const r = row(await runDomain("common", "getShopConfig", {}, false));
   return { domain: r.domain, logoUrl: r.shoplogo, name: r.shopname };
-});
-export const languages = defineProcedure(async ({ query }) => {
-  const q = allowedQuery(query, ["scope"]);
+};
+export const languages = async (scope: "all" | "available" = "available") => {
+  const all = enumValue(scope, "scope", ["all", "available"]) === "all";
   return {
-    items: await runDomain(
-      "lang",
-      "getList",
-      {
-        is_all:
-          q.has("scope") && enumValue(q.get("scope"), "scope", ["all", "available"]) === "all"
-            ? 1
-            : undefined,
-      },
-      false,
-    ),
+    items: rows(
+      await runDomain(
+        "lang",
+        "getList",
+        {
+          is_all: all ? 1 : undefined,
+        },
+        false,
+      ),
+    ).map((item) => ({ lang: str(item.lang), name: str(item.name) })),
   };
-});
-export const translations = defineProcedure(async () => {
+};
+export const translations = async () => {
   const r = row(await runDomain("custom", "transltion", {}, false));
   return { language: r.lang_back, font: r.lang_font, strings: r.translate };
+};
+export const listImageEffects = async () => ({
+  items: rows(await runDomain("img_make", "list", {}, false)).map((item) => ({
+    id: str(item.id),
+    name: str(item.name),
+    status: num(item.status),
+    price: num(item.price),
+    action: str(item.action),
+    typeCode: str(item.typeCode),
+    loadTime: num(item.loadTime),
+  })),
 });
-export const listImageEffects = defineProcedure(async () => ({
-  items: await runDomain("img_make", "list", {}, false),
-}));
-export const applyImageEffects = defineProcedure(async ({ form: data, admin }) => {
+export const applyImageEffects = async (data: FormData) => {
   const form = readRpcForm(data);
   for (const key of form.keys())
     if (!["file", "actions"].includes(key)) invalid(key, "不支持的字段");
@@ -49,25 +51,26 @@ export const applyImageEffects = defineProcedure(async ({ form: data, admin }) =
   if (form.getAll("actions").length > 5) invalid("actions", "最多五种效果");
   for (const action of form.getAll("actions"))
     enumValue(action, "actions", ["grayscale", "mirror", "rotate90"]);
-  const media = await uploadMedia(form, admin, true);
+  const media = await uploadMedia(form, true, true);
   return {
-    key: media.url.split("/").pop(),
+    key: media.key,
     name: media.name,
     url: media.url,
     originalUrl: media.originalUrl,
   };
-});
-export const musicRecommendations = defineProcedure(() => {
+};
+export const musicRecommendations = () => {
   const r = recommendedMusic();
   return { items: r.list, catalog: r.catalog };
-});
-export const musicSearch = defineProcedure(async ({ query }) => {
-  const q = allowedQuery(query, ["search", "page", "pageSize"]);
+};
+export const musicSearch = async (filters: MusicSearchInput) => {
+  const q = object(filters, "filters");
+  keys(q, ["search", "page", "pageSize"], "filters");
   const r = await searchMusic(
     {
-      search: string(q.get("search") || "", "search", 160, true),
-      page: q.has("page") ? numericString(q.get("page")!, "page", 1, 1000) : 1,
-      page_size: q.has("pageSize") ? numericString(q.get("pageSize")!, "pageSize", 1, 25) : 10,
+      search: string(q.search ?? "", "search", 160, true),
+      page: q.page === undefined ? 1 : integer(q.page, "page", 1, 1000),
+      page_size: q.pageSize === undefined ? 10 : integer(q.pageSize, "pageSize", 1, 25),
     },
     new AbortController().signal,
   );
@@ -78,11 +81,11 @@ export const musicSearch = defineProcedure(async ({ query }) => {
     pageSize: r.tracks.page_size,
     catalog: r.catalog,
   };
-});
+};
 /** Additional-product design choices read actual MiShop catalog/SKUs.
  * This is a selection projection only; order prices remain host-authoritative. */
-export const productSkuOptions = defineProcedure(async ({ query }) => {
-  const { domainInput, page, pageSize } = listQuery(query, {
+export const productSkuOptions = async (filters: ListInput) => {
+  const { domainInput, page, pageSize } = businessListQuery(filters, {
     sorts: { ...normalSorts, name: "title" },
   });
   const db = getDatabase();
@@ -143,7 +146,7 @@ export const productSkuOptions = defineProcedure(async ({ query }) => {
         id: item.id,
         title: item.title,
         image: item.image,
-        is_sku: item.multiple || skuByProduct[item.id].length > 1 ? 1 : 0,
+        is_sku: item.multiple || skuByProduct[item.id].length > 1 ? (1 as const) : (0 as const),
         sku_price: skuByProduct[item.id].map((sku) => ({
           id: sku.id,
           price: sku.price,
@@ -153,4 +156,4 @@ export const productSkuOptions = defineProcedure(async ({ query }) => {
         })),
       })),
   };
-});
+};

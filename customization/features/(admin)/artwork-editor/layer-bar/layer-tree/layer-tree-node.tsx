@@ -7,7 +7,7 @@ import { BgColorsOutlined } from "@ant-design/icons";
 import { AnimateLayoutChanges, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Row } from "antd";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { EditorLayerRow } from "@pod/components/EditorWorkspace/EditorLayerRow";
 import classNames from "classnames";
 import { CSSProperties, HTMLAttributes, memo, useMemo, useState } from "react";
@@ -163,11 +163,12 @@ const Layer = (props: LayerTreeNodeProps) => {
       inert={props.clone || undefined}
       className={classNames(
         styles.LayerTreeNode,
+        "border-b border-[var(--editor-border)]",
         props.isActive && styles.active,
         (!props.selectable || isEditing) && styles.disabled,
         props.clone && styles.clone,
         props.ghost && styles.ghost,
-        props.disableInteraction && styles.disableInteraction,
+        props.disableInteraction && "pointer-events-none",
       )}
       style={{
         paddingLeft: props.depth && !props.clone ? props.indentationWidth * props.depth : undefined,
@@ -192,7 +193,7 @@ const Layer = (props: LayerTreeNodeProps) => {
             className={classNames(
               chrome.layerBody,
               styles.layerBody,
-              props.pid !== 0 && !props.isActive && styles.child,
+              props.pid !== 0 && !props.isActive && "bg-[var(--editor-subtle)]",
               props.isActive && chrome.layerBodySelected,
             )}
             role={isEditing ? undefined : "button"}
@@ -239,12 +240,14 @@ const Layer = (props: LayerTreeNodeProps) => {
           />
           {/* 子级数量，组拖拽时显示 */}
           {props.clone && props.childCount ? (
-            <span className={styles.count}>{props.childCount}</span>
+            <span className="absolute! -top-[10px] -right-[10px] flex items-center justify-center size-[24px] rounded-full bg-[var(--editor-action)] text-[10px] font-semibold text-white">
+              {props.childCount}
+            </span>
           ) : null}
         </EditorLayerRow>
 
         {layer.type === "group" && props.childCount === 0 && !props.collapsed && !props.clone && (
-          <div className={styles.groupEmpty}>Empty group</div>
+          <div className="p-[10px] text-center text-[12px]">Empty group</div>
         )}
       </div>
     </div>

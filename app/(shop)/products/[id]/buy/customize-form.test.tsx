@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vite-plus/test";
-import type { PodProjection } from "@/modules/pod/adapter";
+import type { PodProjection } from "@/modules/pod/simple-customization-preview";
 import CustomizeForm from "./customize-form";
 
 const mocks = vi.hoisted(() => ({

@@ -8,7 +8,7 @@ vi.mock("@/contexts/user-info-context", () => ({
   useUserInfoStatus: () => (state.user ? "authenticated" : "guest"),
 }));
 vi.mock("@/i18n/shop/client", () => ({ useShopT: () => (key: string) => key }));
-vi.mock("@/components/ui/popup", () => ({ default: {} }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: {} }));
 vi.mock("@/services/auth", () => ({ signOut: vi.fn() }));
 vi.mock("@/hooks/useAuthCallback", () => ({ default: () => "" }));
 const buyer = { id: 1, name: "Buyer", phone: "", avatarUrl: "/avatar.webp" };
@@ -21,6 +21,9 @@ it("只向实际有后台权限的已登录用户显示入口", () => {
   const html = renderToStaticMarkup(<UserNavs />);
   expect(html).toContain('href="/admin"');
   expect(html).toContain("shop.enterAdmin");
+  const adminLink = html.match(/<a[^>]*>shop\.enterAdmin<\/a>/)?.[0];
+  expect(adminLink).toContain('target="_blank"');
+  expect(adminLink).toContain('rel="noopener noreferrer"');
 });
 
 it("leaves a logical start gap before sign in only in the guest mini header", () => {

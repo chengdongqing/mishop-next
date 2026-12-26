@@ -22,7 +22,9 @@ export default function Section7() {
           className={"w-full"}
         />
         <div className={styles.content}>
-          <div className={styles.badge}>Camera</div>
+          <div className="inline-block h-[26px] w-[88px] rounded-[20px] border-2 border-[#e10019] text-center text-[16px] leading-[22px] text-[#e10019]">
+            Camera
+          </div>
           <div className={styles.slogan}>
             忘情一刻
             <br />

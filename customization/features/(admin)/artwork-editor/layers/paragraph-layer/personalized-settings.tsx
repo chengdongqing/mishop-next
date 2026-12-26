@@ -23,7 +23,7 @@ import ColorFormModal from "../resource-edits/color-form";
 import EditButton from "../resource-edits/edit-button";
 import FontFormModal from "../resource-edits/font-form";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function PersonalizedSettings() {
   const editorT = useEditorT();
@@ -361,7 +361,7 @@ function ColorControl() {
         label={editorT("允许用户更改颜色")}
       />
       {ivp.inputColorChangeOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("颜色选项:")}>
             <Radio.Group
               value={ivp.colorOption}
@@ -380,7 +380,7 @@ function ColorControl() {
                   <Tooltip
                     title={<img src={ColorPickerTipsPng} style={{ width: "100%" }} alt={""} />}
                   >
-                    <QuestionCircleOutlined className={styles.question_icon} />
+                    <QuestionCircleOutlined className={styles.helpIcon} />
                   </Tooltip>
                 </Radio>
               </Space>
@@ -639,7 +639,7 @@ function FontControl() {
         label={editorT("允许用户更改字体")}
       />
       {ivp.inputFontChangeOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={ivp.fontTitle}
@@ -794,7 +794,7 @@ function AffixControl() {
         <div style={{ paddingTop: "4px" }}>{editorT("启用前后缀")}</div>
       </Space>
       {individuation_paragraph.presuffixAuto && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("前缀:")}>
             <Input
               value={individuation_paragraph.frontText}

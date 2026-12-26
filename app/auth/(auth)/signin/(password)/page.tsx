@@ -38,12 +38,12 @@ function Links({ query }: { query: string }) {
 
   return (
     <div className={"mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-2"}>
-      <Link href={"/auth/reset-password"} className={"text-primary text-base hover:text-[#ff7e29]"}>
+      <Link href={"/auth/reset-password"} className={"text-primary text-base hover:underline"}>
         {t("auth.forgotPassword")}
       </Link>
       <Link
         href={`/auth/signin/email?${query}`}
-        className={"text-primary text-base hover:text-[#ff7e29]"}
+        className={"text-primary text-base hover:underline"}
         replace
       >
         {t("auth.emailLogin")}

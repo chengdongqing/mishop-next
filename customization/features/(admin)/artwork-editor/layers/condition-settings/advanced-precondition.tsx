@@ -16,7 +16,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { Action } from "../../layer-bar/layer-tree/components";
 import ImageGroup from "../image-group";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function AdvancedPrecondition() {
   const editorT = useEditorT();
@@ -261,7 +261,7 @@ function ConditionItem({
           }}
         >
           <Space direction={"vertical"} style={{ flex: 1, overflow: "hidden" }}>
-            <Space className={styles.advanced_condition_item_space}>
+            <Space className={styles.advancedCondition}>
               <div style={{ whiteSpace: "nowrap" }}>{editorT("当图层")}</div>
               <Select
                 allowClear
@@ -306,7 +306,7 @@ function ConditionItem({
               ([LayerType.IMAGE, LayerType.OPTION, LayerType.PRODUCT, LayerType.COLOR].includes(
                 targetLayer?.type,
               ) ? (
-                <Space className={styles.advanced_condition_item_space}>
+                <Space className={styles.advancedCondition}>
                   <div style={{ whiteSpace: "nowrap" }}>{editorT("选择了")}</div>
                   <Space direction={"vertical"} style={{ width: "100%" }}>
                     {Array.isArray(condition.desired_value) &&
@@ -368,7 +368,7 @@ function ConditionItem({
                   </Space>
                 </Space>
               ) : targetLayer?.type === LayerType.TEXT ? (
-                <Space className={styles.advanced_condition_item_space}>
+                <Space className={styles.advancedCondition}>
                   {editorT("输入了")}
                   <Input
                     value={condition.desired_value as string}
@@ -385,7 +385,7 @@ function ConditionItem({
                   />
                 </Space>
               ) : (
-                <Space className={styles.advanced_condition_item_space}>
+                <Space className={styles.advancedCondition}>
                   {editorT("输入了")}
                   <Input.TextArea
                     value={condition.desired_value as string}

@@ -15,7 +15,7 @@ export default function PresentationError({ error }: { error: Error & { digest?:
   return (
     <div role="status" className="w-primary py-12 text-center">
       {t("shop.detailUnavailable")}
-      <Link className="ml-3 underline" href={fallback}>
+      <Link className="ms-3 underline" href={fallback}>
         {t("shop.viewProduct")}
       </Link>
     </div>

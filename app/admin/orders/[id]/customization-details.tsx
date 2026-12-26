@@ -12,6 +12,7 @@ export default function OrderCustomizationDetails({
   lineKey,
   orderId,
   canDownloadOriginals = false,
+  customizationEffectPreviewUrl,
   quantity = 1,
   locale = "zh-CN",
   t = createAdminT(locale),
@@ -20,6 +21,7 @@ export default function OrderCustomizationDetails({
   lineKey?: string | null;
   orderId?: number;
   canDownloadOriginals?: boolean;
+  customizationEffectPreviewUrl?: string;
   quantity?: number;
   locale?: string;
   t?: ReturnType<typeof createAdminT>;
@@ -56,6 +58,12 @@ export default function OrderCustomizationDetails({
     <div className="mt-3 min-w-0 space-y-2">
       <CustomizationSummary
         display={snapshot.display}
+        photoIds={[...uploads]}
+        adminOrderId={orderId}
+        adminOriginalDownloadLabels={Object.fromEntries(
+          [...uploads].map((uploadId) => [uploadId, t("order.buyerOriginal")]),
+        )}
+        effectPreviewUrl={customizationEffectPreviewUrl}
         feePerUnit={feePerUnit}
         quantity={quantity}
         locale={locale}
@@ -65,19 +73,6 @@ export default function OrderCustomizationDetails({
         <p role="status" className="text-xs text-neutral-500">
           {t("order.customFeeUnavailable")}
         </p>
-      )}
-      {uploads.size > 0 && (
-        <div className="flex flex-wrap gap-x-3 gap-y-2 text-xs">
-          {[...uploads].map((uploadId, index) => (
-            <a
-              key={uploadId}
-              href={`/api/admin/orders/${orderId}/buyer-uploads/${uploadId}`}
-              className="text-[var(--action-text)] underline-offset-2 hover:underline focus-visible:underline"
-            >
-              {t("order.buyerOriginal", { index: index + 1 })}
-            </a>
-          ))}
-        </div>
       )}
     </div>
   );

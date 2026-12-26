@@ -4,9 +4,9 @@ import {
   loadVerifiedRichNativePreview,
   previewId,
   validatePreviewSku,
-} from "@/modules/customization/native-preview-public";
+} from "@/modules/customization/published-preview-access";
 import { currentUserId } from "@/modules/auth/session";
-import { resolveBuyerUploadDescriptors } from "@/modules/customization/buyer-upload-server";
+import { resolveBuyerUploadDescriptors } from "@/modules/customization/buyer-upload-repository";
 import { validateRichNativeSelection } from "@/modules/customization/native-preview-rich";
 /** Anonymous public preview validation only; never writes orders or production. */
 export async function validateNativePreviewAction(

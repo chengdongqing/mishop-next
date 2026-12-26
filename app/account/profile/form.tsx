@@ -5,12 +5,12 @@ import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import ImageCropper from "@/components/ui/image-cropper";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import Radio from "@/components/ui/radio";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { GenderType } from "@/enums/user";
 import useSetState from "@/hooks/useSetState";
-import { uploadFile } from "@/services/file";
+import { uploadAvatar } from "@/services/avatar-upload";
 import { modifyProfile } from "@/services/users";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import UserAvatar from "@/components/ui/user-avatar";
@@ -55,6 +55,12 @@ export default function ProfileForm() {
           />
         )}
       </FormItem>
+      <div className="ms-[180]">
+        <FormErrorTips
+          id="avatar-error"
+          errors={errors?.avatarUrl?.map(() => t("shopHome.avatarInvalidReference"))}
+        />
+      </div>
       <FormItem label={t("shopHome.nickname")}>
         {!isEdit ? (
           userInfo.name
@@ -126,14 +132,25 @@ function EditableAvatar({
       <button
         type="button"
         aria-label={t("shopHome.changeAvatar")}
+        aria-describedby="avatar-error"
         className={"flex w-full cursor-pointer items-center justify-between"}
         onClick={() =>
           openImageCropper(async (file) => {
-            const res = await uploadFile(file);
-            if (res.ok) {
-              onChange(res.data);
-            } else {
-              popup.alert(res.error);
+            try {
+              const res = await uploadAvatar(file);
+              if (res.ok) onChange(res.data);
+              else
+                shopDialog.alert(
+                  t(
+                    res.error === "avatar_auth_required"
+                      ? "shopHome.avatarAuthRequired"
+                      : res.error === "avatar_invalid_image"
+                        ? "shopHome.avatarInvalidImage"
+                        : "shopHome.avatarUploadFailed",
+                  ),
+                );
+            } catch {
+              shopDialog.alert(t("shopHome.avatarUploadFailed"));
             }
           }, t)
         }
@@ -192,7 +209,7 @@ function openImageCropper(
   onChange: (file: File) => void,
   t: ReturnType<typeof import("@/i18n/shop/messages").createShopT>,
 ) {
-  const close = popup.open({
+  const close = shopDialog.open({
     width: 450,
     footer: null,
     content: (

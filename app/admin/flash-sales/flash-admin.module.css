@@ -1,74 +1,8 @@
-.page {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-}
-.hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  background: var(--color-bg);
-  padding: 24px;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.025);
-}
-.eyebrow {
-  font-size: 12px;
-  color: var(--action-text);
-  font-weight: 650;
-  margin-bottom: 8px;
-}
-.hero h1 {
-  font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 650;
-  line-height: 1.25;
-  margin: 0;
-}
 .help {
   font-size: 13px;
   line-height: 1.65;
   color: var(--color-text-secondary);
   margin: 5px 0;
-}
-.summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-.stat {
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-bg);
-  padding: 18px;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-width: 0;
-}
-.statIcon {
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  width: 44px;
-  height: 44px;
-  background: color-mix(in srgb, var(--color-primary) 11%, var(--color-bg));
-  color: var(--action-text);
-  flex-shrink: 0;
-}
-.stat p {
-  font-size: 13px;
-  color: var(--color-text-muted);
-  margin: 0 0 3px;
-  line-height: 1.4;
-}
-.stat strong {
-  font-size: 25px;
-  font-weight: 680;
-  color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
 }
 .section {
   background: var(--color-bg);
@@ -77,53 +11,9 @@
   overflow: hidden;
   min-width: 0;
 }
-.toolbar {
-  padding: 12px 20px;
-  display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(0, 386px);
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--color-border);
-}
-.toolbar > div {
-  min-width: 0;
-}
-.toolbar h2,
-.panelTitle {
-  font-size: 16px;
-  font-weight: 650;
-  margin: 0;
-  color: var(--color-text-primary);
-}
-.toolbarActions {
-  display: grid;
-  grid-template-columns: minmax(112px, 144px) minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.filterSelect,
-.searchInput {
-  width: 100%;
-  min-width: 0;
-}
 /* Match the available content width, not the browser viewport with its sidebar. */
 .section {
   container-type: inline-size;
-}
-@container (max-width: 490px) {
-  .toolbar {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .toolbarActions {
-    grid-template-columns: minmax(112px, 144px) minmax(0, 1fr);
-  }
-}
-@container (max-width: 270px) {
-  .toolbarActions {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .eventList {
   display: grid;
@@ -147,23 +37,6 @@
 .eventCard:hover {
   border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.04);
-}
-.eventTitle {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 6px;
-  font-size: 17px;
-  font-weight: 650;
-  color: var(--color-text-primary);
-  overflow-wrap: anywhere;
-}
-.period {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 .thumbnails {
   display: flex;
@@ -195,27 +68,11 @@
   justify-content: flex-end;
   flex-wrap: wrap;
 }
-.empty {
-  padding: 44px 16px;
-  text-align: center;
-}
-.drawerBody {
-  display: grid;
-  gap: 18px;
-}
 .drawerPanel {
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: var(--color-bg);
   padding: 20px;
-}
-.panelHead {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  align-items: flex-start;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
 }
 .basicGrid {
   display: grid;
@@ -232,8 +89,7 @@
   color: var(--color-text-primary);
   line-height: 1.5;
 }
-.field label,
-.fieldLabel {
+.field label {
   font-weight: 550;
   font-size: 13px;
   color: var(--color-text-primary);
@@ -241,16 +97,6 @@
 .field :global(.ant-input-number),
 .field :global(.ant-picker) {
   width: 100%;
-}
-.fieldHelp {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-.error {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-error, #d4380d);
 }
 .enableBox {
   display: flex;
@@ -265,10 +111,6 @@
   font-weight: 600;
   color: var(--color-text-primary);
   font-size: 13px;
-}
-.selectedList {
-  display: grid;
-  gap: 10px;
 }
 .skuHead,
 .selectedRow {
@@ -330,12 +172,6 @@
   white-space: normal;
   line-height: 17px;
 }
-.rowMetric {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
-}
 .mobileLabel {
   display: none;
   font-size: 12px;
@@ -348,12 +184,6 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-.footerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: flex-end;
 }
 .selectionCount {
   font-size: 13px;
@@ -369,15 +199,6 @@
   gap: 14px;
   margin: 14px 0;
   min-width: 0;
-}
-.pickerPane {
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-  background: var(--color-bg);
 }
 .pickerHeader {
   padding: 13px 12px 11px;
@@ -475,23 +296,6 @@
   line-height: 17px;
   margin: 2px 0 0;
 }
-.selectAll {
-  padding: 8px 12px;
-  background: var(--color-bg-secondary);
-  font-size: 12px;
-  border-bottom: 1px solid var(--color-border);
-}
-.pager {
-  border-top: 1px solid var(--color-border);
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin-top: auto;
-}
 .pickerFooter {
   display: flex;
   align-items: center;
@@ -519,30 +323,8 @@
   .mobileLabel {
     display: block;
   }
-  .summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 680px) {
-  .hero {
-    padding: 17px;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .stat {
-    padding: 12px;
-    gap: 8px;
-  }
-  .statIcon {
-    width: 34px;
-    height: 34px;
-  }
-  .stat strong {
-    font-size: 21px;
-  }
-  .toolbar {
-    padding: 12px 14px;
-  }
   .eventList {
     padding: 12px;
   }

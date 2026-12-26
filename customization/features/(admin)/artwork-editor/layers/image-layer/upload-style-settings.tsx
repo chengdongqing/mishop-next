@@ -7,7 +7,7 @@ import libraryUpload from "./library-upload";
 import UploadImageGroup from "../upload-image-group";
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { ImageUploadOption } from "@pod/types/artwork";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 interface UploadStyleSettingsProps {
   imageUpload: Partial<ImageUploadOption> | undefined;
@@ -35,12 +35,12 @@ export default function UploadStyleSettings(props: UploadStyleSettingsProps) {
             label={editorT("设置上传样式")}
           />
           <Tooltip title={editorT("设置上传样式")}>
-            <QuestionCircleOutlined className={styles.question_icon} />
+            <QuestionCircleOutlined className={styles.helpIcon} />
           </Tooltip>
         </Space>
       </Form.Item>
       {imageUpload?.uploadStyle?.enabled && (
-        <div className={styles.brown_panel} style={{ padding: "12px", marginBottom: "16px" }}>
+        <div className={styles.insetPanel} style={{ padding: "12px", marginBottom: "16px" }}>
           <ConfigProvider theme={{}}>
             <Segmented
               options={[

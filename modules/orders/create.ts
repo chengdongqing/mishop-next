@@ -1,3 +1,4 @@
+import { linkOrderEffectPreviews } from "@/modules/customization/effect-preview-repository";
 import { nativeUnitPrice } from "@/modules/customization/native-fee-snapshot";
 import { lockAndLinkBuyerUploads } from "@/modules/customization/buyer-upload-link";
 import { buyerUploadDescriptorSchema } from "@/modules/customization/buyer-upload-image";
@@ -91,7 +92,7 @@ export async function placeOrder(
       // lockCart already serializes all operations for this owner. Avoid
       // sorting huge JSON snapshots in MySQL; downstream SKU locks still
       // use ascending IDs and the line order is deterministic.
-      selected.sort((a,b)=>a.skuId-b.skuId || a.id-b.id);
+      selected.sort((a, b) => a.skuId - b.skuId || a.id - b.id);
       if (!selected.length) throw new CartError("待支付商品为空");
       const skus = await tx
         .select({
@@ -189,6 +190,7 @@ export async function placeOrder(
         throw new CartError("购物车或价格已变化，请返回购物车重新结算");
       for (const quote of reservations) await reserveFlashQuote(tx, quote);
       const orderId = await persistReservedOrder(tx, userId, address, catalog, lines);
+      if (lines.some((line) => line.lineKey)) await linkOrderEffectPreviews(tx, userId, orderId);
       if (
         lines.some(
           (line) =>

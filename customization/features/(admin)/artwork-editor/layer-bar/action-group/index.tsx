@@ -35,7 +35,6 @@ import {
   SearchIcon,
   TextIcon,
 } from "@/components/icons/customization/layers";
-import styles from "./styles.module.css";
 
 export default function ActionGroup() {
   const editorT = useEditorT();
@@ -125,7 +124,7 @@ export default function ActionGroup() {
   }
 
   return (
-    <div className={styles.ActionGroup}>
+    <div className="pt-[20px] px-[10px] pb-[200px] text-center">
       <Space>
         <Button
           type={"primary"}

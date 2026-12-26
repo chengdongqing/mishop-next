@@ -17,11 +17,6 @@
   gap: 18px;
   padding: 12px 0 8px;
 }
-.heading {
-  display: grid;
-  gap: 10px;
-  min-inline-size: 0;
-}
 .block {
   display: block;
   max-inline-size: 100%;
@@ -55,9 +50,6 @@
   gap: 10px;
   min-inline-size: 0;
 }
-.spacer {
-  flex: 1;
-}
 .tableHead,
 .row {
   display: grid;
@@ -89,30 +81,16 @@
   gap: 12px;
   margin-block-start: 14px;
 }
-.preview {
-  inline-size: 100%;
-  aspect-ratio: 4/3;
-}
 .detail {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   gap: 14px;
-}
-.field {
-  display: grid;
-  gap: 8px;
-  padding-block: 3px;
 }
 .resources {
   display: grid;
   grid-template-columns: minmax(150px, 28%) minmax(0, 1fr);
   gap: 16px;
   min-height: 360px;
-}
-.resourceGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
 }
 .metrics {
   display: grid;
@@ -307,10 +285,6 @@
   gap: 7px;
   align-items: center;
 }
-.tinyThumb {
-  inline-size: 34px;
-  block-size: 34px;
-}
 .equalCols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -330,21 +304,11 @@
   border: 1px solid var(--sk-border);
   border-radius: 6px;
 }
-.pair {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 5px;
-}
 .fontGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 16px;
   margin-block-start: 16px;
-}
-.fontPreview {
-  inline-size: 100%;
-  block-size: 84px;
 }
 .filters {
   flex-wrap: wrap;

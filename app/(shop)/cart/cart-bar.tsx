@@ -3,7 +3,7 @@ import { useShopT } from "@/i18n/shop/client";
 import { cartIssue } from "@/modules/cart/state";
 import Button from "@/components/ui/button";
 import toast from "@/components/ui/toast";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { useUserInfo } from "@/contexts/user-info-context";
 import useElementVisible from "@/hooks/useElementVisible";
@@ -43,15 +43,18 @@ export default function CartBar() {
               disabled={isSaving}
               className={"cursor-pointer hover:text-[var(--color-error)] disabled:cursor-wait"}
               onClick={() => {
-                popup.confirm(t("shop.removeSelectedConfirm", { n: selectedProducts.length }), {
-                  onOk: async () => {
-                    try {
-                      await removeSelected();
-                    } catch {
-                      toast.error(t("shop.removeFailed"));
-                    }
+                shopDialog.confirm(
+                  t("shop.removeSelectedConfirm", { n: selectedProducts.length }),
+                  {
+                    onOk: async () => {
+                      try {
+                        await removeSelected();
+                      } catch {
+                        toast.error(t("shop.removeFailed"));
+                      }
+                    },
                   },
-                });
+                );
               }}
             >
               {t("shop.removeSelected")}

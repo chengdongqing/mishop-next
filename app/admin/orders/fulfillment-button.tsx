@@ -14,11 +14,13 @@ export default function FulfillmentButton({
   number,
   status,
   compact = false,
+  simulation = false,
 }: {
   id: number;
   number: string;
   status: OrderStatus;
   compact?: boolean;
+  simulation?: boolean;
 }) {
   const t = useAdminT();
   const [open, setOpen] = useState(false);
@@ -34,7 +36,13 @@ export default function FulfillmentButton({
     return null;
   const closing = status === OrderStatus.PENDING_PAYMENT;
   const shipping = status === OrderStatus.PENDING_SHIPPING;
-  const label = closing ? t("order.close") : shipping ? t("order.ship") : t("order.pack");
+  const label = closing
+    ? t("order.close")
+    : simulation
+      ? t(shipping ? "order.simulateShip" : "order.simulatePack")
+      : shipping
+        ? t("order.ship")
+        : t("order.pack");
   const inputClass =
     "mt-1 block h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 outline-none focus:border-[#ff6700]";
   return (
@@ -91,8 +99,13 @@ export default function FulfillmentButton({
                       ? await closeUnpaidOrder(id)
                       : await completeFulfillment(
                           shipping
-                            ? { id, action: "ship", company, tracking }
-                            : { id, action: "pack" },
+                            ? {
+                                id,
+                                action: simulation ? "simulate-ship" : "ship",
+                                company,
+                                tracking,
+                              }
+                            : { id, action: simulation ? "simulate-pack" : "pack" },
                         );
                     if (!result.ok) setError(orderError(result.error, t));
                     else setOpen(false);
@@ -115,7 +128,7 @@ export default function FulfillmentButton({
             <p>{t("order.closeNote")}</p>
           ) : shipping ? (
             <>
-              <p>{t("order.shipNote")}</p>
+              <p>{t(simulation ? "order.simulatedFulfillmentNote" : "order.shipNote")}</p>
               {compact && (
                 <Link
                   href={`/admin/orders/${id}`}
@@ -146,10 +159,10 @@ export default function FulfillmentButton({
                   disabled={pending}
                 />
               </label>
-              <p className="text-xs text-neutral-500">{t("order.shipAfter")}</p>
+              {!simulation && <p className="text-xs text-neutral-500">{t("order.shipAfter")}</p>}
             </>
           ) : (
-            <p>{t("order.packNote")}</p>
+            <p>{t(simulation ? "order.simulatedFulfillmentNote" : "order.packNote")}</p>
           )}
           {error && (
             <p role="alert" className="text-red-600">

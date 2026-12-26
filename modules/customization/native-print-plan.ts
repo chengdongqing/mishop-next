@@ -3,9 +3,13 @@ import {
   parseNativeOrderPublication,
   type NativeOrderPublication,
 } from "./product-presentation-digest";
-import { hasNativeLocalTest, parseNativeLocalTest, type NativeLocalTest } from "./native-local-test";
+import {
+  hasNativeLocalTest,
+  parseNativeLocalTest,
+  type NativeLocalTest,
+} from "./native-local-test";
 import { buyerUploadDescriptorSchema, type BuyerUploadDescriptor } from "./buyer-upload-image";
-import { readFrozenBuyerPrint } from "./buyer-upload-server";
+import { readFrozenBuyerPrint } from "./buyer-upload-repository";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import {
@@ -81,7 +85,8 @@ export function readNativeCheckoutProduction(
     p.hostProductId !== snapshot.campaignId
   )
     throw Error("invalid production binding");
-  if (hasNativeLocalTest(snapshot) && !parseNativeLocalTest(p.localTest)) throw Error("invalid local test marker");
+  if (hasNativeLocalTest(snapshot) && !parseNativeLocalTest(p.localTest))
+    throw Error("invalid local test marker");
   if (p.publication !== undefined && !parseNativeOrderPublication(p.publication))
     throw Error("invalid publication binding");
   const artifact = verifyRichNativePreview(p.artifact);
@@ -154,7 +159,8 @@ export async function materializeNativePrintPlan(
   readAsset: AssetReader = serveRichNativeAsset,
   readUpload: typeof readFrozenBuyerPrint = readFrozenBuyerPrint,
 ) {
-  if (hasNativeLocalTest(snapshot)) throw Error("local simulated customization is permanently ineligible for print");
+  if (hasNativeLocalTest(snapshot))
+    throw Error("local simulated customization is permanently ineligible for print");
   const p = readNativeCheckoutProduction(snapshot);
   if (
     event.hostProductId !== p.hostProductId ||

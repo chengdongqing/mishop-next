@@ -6,9 +6,10 @@ import { Result } from "@/lib/result";
 import { fulfillOrder } from "@/modules/admin/fulfillment";
 import { searchCustomerOptions } from "@/modules/admin/customers";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 export async function completeFulfillment(input: unknown) {
-  const result = await fulfillOrder(input);
+  const result = await fulfillOrder(input, await headers());
   if (result.ok) {
     revalidatePath("/admin");
     revalidatePath("/admin/orders");

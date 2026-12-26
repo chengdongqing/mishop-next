@@ -40,10 +40,6 @@ it.skipIf(process.env.MISHOP_TIMELINE_BROWSER_TEST !== "1")(
     const browserPackage = process.env.MISHOP_TEST_BROWSER_PACKAGE;
     if (!browserPackage) throw Error("Set MISHOP_TEST_BROWSER_PACKAGE to Playwright package.json");
     const { chromium } = createRequire(browserPackage)("playwright-core");
-    const styles = (await import("./order-timeline.module.css")).default;
-    let css = readFileSync("app/admin/orders/[id]/order-timeline.module.css", "utf8");
-    for (const name of ["timeline", "event", "marker", "connector", "content", "label", "time"])
-      css = css.replaceAll("." + name, "." + styles[name]);
     const theme = readFileSync("styles/admin-appearance.css", "utf8");
     const date = new Date("2026-01-02T06:00:00Z");
     const events = [
@@ -51,6 +47,16 @@ it.skipIf(process.env.MISHOP_TIMELINE_BROWSER_TEST !== "1")(
       ["支付成功，测试一个非常长的多行标签，用于验证窄屏时连线和下一节点不会错位", date],
       ["订单完成", date],
     ] as const;
+    const markup = renderToStaticMarkup(<OrderTimeline events={events} />);
+    // Build the actual component utility classes with the Tailwind compiler.
+    const mounted = document.createElement("div");
+    mounted.innerHTML = markup;
+    const classes = [...mounted.querySelectorAll("[class]")].flatMap((node) => [...node.classList]);
+    const { compile } = await import("tailwindcss");
+    const compiler = await compile(
+      "@theme { --spacing: .25rem; --font-weight-medium: 500; } @tailwind utilities;",
+    );
+    const css = compiler.build(classes);
     const browser = await chromium.launch({
       headless: true,
       executablePath:
@@ -62,35 +68,37 @@ it.skipIf(process.env.MISHOP_TIMELINE_BROWSER_TEST !== "1")(
     try {
       for (const mode of ["light", "dark"]) {
         for (const width of [320, 120]) {
-          await page.setContent(
-            `<html data-mishop-admin-theme="${mode}"><style>*{box-sizing:border-box}html{font-family:Arial,sans-serif}${theme}\n${css}</style><body><main style="width:${width}px">${renderToStaticMarkup(<OrderTimeline events={events} />)}</main></body></html>`,
-          );
-          const result = await page.evaluate(() => {
-            const rect = (el: Element) => {
-              const box = el.getBoundingClientRect();
-              return { x: box.x, y: box.y, w: box.width, h: box.height };
-            };
-            const markers = [...document.querySelectorAll("[data-timeline-marker]")].map(rect);
-            const connectors = [...document.querySelectorAll("[data-timeline-connector]")].map(
-              (el) => ({ ...rect(el), color: getComputedStyle(el).backgroundColor }),
+          for (const dir of ["ltr", "rtl"]) {
+            await page.setContent(
+              `<html dir="${dir}" data-mishop-admin-theme="${mode}"><style>*{box-sizing:border-box}html{font-family:Arial,sans-serif}${theme}\n${css}</style><body><main style="width:${width}px">${markup}</main></body></html>`,
             );
-            return { markers, connectors };
-          });
-          expect(result.markers).toHaveLength(3);
-          expect(result.connectors).toHaveLength(2);
-          for (const [i, connector] of result.connectors.entries()) {
-            const from = result.markers[i],
-              to = result.markers[i + 1];
-            expect(connector.w).toBe(1);
-            expect(connector.x + connector.w / 2).toBeCloseTo(from.x + from.w / 2, 5);
-            expect(connector.x + connector.w / 2).toBeCloseTo(to.x + to.w / 2, 5);
-            expect(connector.y).toBeCloseTo(from.y + from.h / 2, 5);
-            expect(connector.y + connector.h).toBeCloseTo(to.y + to.h / 2, 5);
-            expect(connector.color).toBe(
-              mode === "dark" ? "rgb(67, 72, 81)" : "rgb(229, 229, 229)",
-            );
+            const result = await page.evaluate(() => {
+              const rect = (el: Element) => {
+                const box = el.getBoundingClientRect();
+                return { x: box.x, y: box.y, w: box.width, h: box.height };
+              };
+              const markers = [...document.querySelectorAll("[data-timeline-marker]")].map(rect);
+              const connectors = [...document.querySelectorAll("[data-timeline-connector]")].map(
+                (el) => ({ ...rect(el), color: getComputedStyle(el).backgroundColor }),
+              );
+              return { markers, connectors };
+            });
+            expect(result.markers).toHaveLength(3);
+            expect(result.connectors).toHaveLength(2);
+            for (const [i, connector] of result.connectors.entries()) {
+              const from = result.markers[i],
+                to = result.markers[i + 1];
+              expect(connector.w).toBe(1);
+              expect(connector.x + connector.w / 2).toBeCloseTo(from.x + from.w / 2, 5);
+              expect(connector.x + connector.w / 2).toBeCloseTo(to.x + to.w / 2, 5);
+              expect(connector.y).toBeCloseTo(from.y + from.h / 2, 5);
+              expect(connector.y + connector.h).toBeCloseTo(to.y + to.h / 2, 5);
+              expect(connector.color).toBe(
+                mode === "dark" ? "rgb(67, 72, 81)" : "rgb(229, 229, 229)",
+              );
+            }
+            console.log("timeline geometry", mode, width, dir, JSON.stringify(result));
           }
-          console.log("timeline geometry", mode, width, JSON.stringify(result));
         }
       }
     } finally {

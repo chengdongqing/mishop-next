@@ -10,7 +10,7 @@ import {
 } from "@/modules/cart/customization";
 import type { CustomizationSnapshot } from "@/types/customization";
 import { hasNativeLocalTest } from "./native-local-test";
-import { nativeCheckoutTestConfig } from "./checkout-readiness";
+import { nativeCheckoutTestConfig } from "./checkout-mode";
 import {
   prepareNativeOrderPrintPlan,
   nativeSelectionDigest,

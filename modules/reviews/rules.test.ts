@@ -8,6 +8,15 @@ it("评价表单不能指定身份、订单或商品", () => {
     orderReviewInput.parse({ ...data, speedRating: 5, packagingRating: 4, serviceRating: 3 }),
   ).toEqual({ isAnonymous: true, speedRating: 5, packagingRating: 4, serviceRating: 3 });
 });
+it("商品评价不能把任意外部或私有链接作为晒单照片提交", () => {
+  expect(
+    productReviewInput.parse({
+      rating: 5,
+      isAnonymous: false,
+      photoUrls: ["https://example.invalid/private", "/files/not-owned.webp"],
+    }),
+  ).toEqual({ rating: 5, isAnonymous: false });
+});
 it.each([0, 1.5, 6, NaN])("拒绝无效评分 %s", (rating) => {
   expect(productReviewInput.safeParse({ rating, isAnonymous: false }).success).toBe(false);
 });

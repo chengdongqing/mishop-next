@@ -32,7 +32,7 @@ vi.mock("@/contexts/user-info-context", () => ({
 }));
 vi.mock("@/hooks/useElementVisible", () => ({ default: () => false }));
 vi.mock("@/components/ui/toast", () => ({ default: { error: mocks.toast } }));
-vi.mock("@/components/ui/popup", () => ({ default: { confirm: vi.fn() } }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: { confirm: vi.fn() } }));
 vi.mock("@/contexts/cart-context", () => ({
   useCart: () => ({
     selectedCount: mocks.products.length,

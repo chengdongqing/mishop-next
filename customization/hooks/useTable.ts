@@ -1,4 +1,4 @@
-import { ApiResponse, Page, PageRequest } from "@pod/utils/request";
+import { ActionData, Page, PageRequest } from "@pod/utils/request";
 import { useRequest, useUpdateEffect } from "ahooks";
 import { useMemo } from "react";
 import { useSetState } from "./useSetState";
@@ -15,7 +15,7 @@ interface TableOptions<T> {
 }
 
 export function useTable<T>(
-  service: (params: PageRequest) => Promise<ApiResponse<Page<T>>>,
+  service: (params: PageRequest) => Promise<ActionData<Page<T>>>,
   {
     manual = false,
     defaultParams = {},

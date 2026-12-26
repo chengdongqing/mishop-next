@@ -1,7 +1,7 @@
 "use client";
 
 import { useShopT } from "@/i18n/shop/client";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useUserInfo, useUserInfoStatus } from "@/contexts/user-info-context";
 import { signOut } from "@/services/auth";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
@@ -100,13 +100,14 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
         >
           <ul className={"py-2"}>
             {(userInfo.canAccessAdmin
-              ? [...menus, { label: "shop.enterAdmin" as const, href: "/admin", target: undefined }]
+              ? [...menus, { label: "shop.enterAdmin" as const, href: "/admin", target: "_blank" }]
               : menus
             ).map((item) => (
               <li key={item.label}>
                 <Link
                   href={item.href}
                   target={item.target}
+                  rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
                   className={
                     "hover:text-primary inline-block w-full cursor-pointer text-xs leading-[30px] text-[var(--color-text-primary)] duration-200 hover:bg-[var(--color-bg-secondary)]"
                   }
@@ -121,13 +122,13 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
                   "w-full cursor-pointer text-xs leading-[30px] text-[var(--color-text-primary)] duration-200 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-error)]"
                 }
                 onClick={() => {
-                  popup.confirm(t("shop.confirmLogout"), {
+                  shopDialog.confirm(t("shop.confirmLogout"), {
                     async onOk() {
                       try {
                         await signOut();
                         window.location.reload();
                       } catch {
-                        popup.alert(t("shopHome.deviceRevokeFailed"));
+                        shopDialog.alert(t("shopHome.deviceRevokeFailed"));
                       }
                     },
                   });

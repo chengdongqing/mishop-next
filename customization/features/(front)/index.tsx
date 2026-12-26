@@ -5,7 +5,6 @@ import {
   useComputedStates,
   useExternalData,
   useImageSkuChange,
-  usePreviewJson,
 } from "@pod/hooks/front";
 import { useIsMobile } from "@pod/hooks/useMobile";
 import { fetchLanguagePack } from "@pod/services/common";
@@ -143,21 +142,6 @@ export default function PodFront({
   const additionalProductFees = useReactive<Record<number, number>>({});
   const filteredArtworksRef = useRef<IArtwork[]>([]);
 
-  const createPreviewJson = usePreviewJson({
-    previewOnly,
-    campaign,
-    form,
-    images,
-    skuId,
-    artworks,
-    filteredArtworks: filteredArtworksRef.current,
-    productImage: currentImage,
-    layersRef: layersRef.current,
-    formGroupsRef: formGroupsRef.current,
-    filteredGroupsRef: filteredGroupsRef.current,
-    templatesRef: templatesRef.current,
-  });
-
   const artworkSkuConnections = useMemo(() => {
     return (
       product?.print.reduce<Record<number, number[]>>((acc, curr) => {
@@ -281,7 +265,6 @@ export default function PodFront({
             skuId={skuId}
             unavailable={unavailable}
             showPreviewBtn={showPreviewBtn}
-            createPreviewJson={createPreviewJson}
             previewButtonRef={previewButtonRef}
             restoreImageIfNeed={restoreImageIfNeed}
             openByDrawer={openByDrawer}

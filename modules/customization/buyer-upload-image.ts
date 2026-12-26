@@ -1,29 +1,14 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
-export const uploadIdSchema = z.string().regex(/^[a-f0-9]{32}$/);
-export const shaSchema = z.string().regex(/^[a-f0-9]{64}$/);
-export const buyerUploadScopeSchema = z
-  .object({
-    productId: z.number().int().positive().safe(),
-    skuId: z.number().int().positive().safe(),
-    designRevision: shaSchema,
-    artworkId: z.number().int().positive().safe(),
-    templateId: z.number().int().positive().safe(),
-    layerId: z.number().int().positive().safe(),
-  })
-  .strict();
-export const buyerUploadDescriptorSchema = buyerUploadScopeSchema
-  .extend({
-    uploadId: uploadIdSchema,
-    originalSha256: shaSchema,
-    printSha256: shaSchema,
-    width: z.number().int().positive().max(10000),
-    height: z.number().int().positive().max(10000),
-  })
-  .strict();
-export type BuyerUploadDescriptor = z.infer<typeof buyerUploadDescriptorSchema>;
-export type BuyerUploadScope = z.infer<typeof buyerUploadScopeSchema>;
+export {
+  uploadIdSchema,
+  shaSchema,
+  buyerUploadScopeSchema,
+  buyerUploadDescriptorSchema,
+  type BuyerUploadDescriptor,
+  type BuyerUploadScope,
+} from "@pod/contracts/api/native-buyer-upload";
 export const cropSchema = z
   .object({
     left: z.number().int().nonnegative(),
@@ -39,17 +24,29 @@ const MAX_BYTES = 8 * 1024 * 1024,
  * uploaded original bytes separately; output normalized PNG from same original. */
 export async function normalizeBuyerUpload(bytes: Buffer, crop?: unknown) {
   if (!bytes.length || bytes.length > MAX_BYTES) throw Error("Image size exceeds limit");
-  const input = sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS });
-  const meta = await input.metadata();
+  // Decode the first composited animation frame only (the print artwork is
+  // static). Keep the complete original bytes separately for order download.
+  const input = sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS, page: 0, pages: 1 });
+  const meta = await input.metadata().catch((error: unknown) => {
+    if (error instanceof Error && error.message.includes("pixel limit"))
+      throw Error("Image dimensions exceed limit");
+    throw Error("Invalid raster image");
+  });
   if (
     !meta.format ||
     !["png", "jpeg", "webp"].includes(meta.format) ||
     !meta.width ||
     !meta.height ||
-    (meta.pages ?? 1) !== 1
+    ((meta.pages ?? 1) !== 1 && meta.format !== "webp")
   )
     throw Error("Unsupported image format");
-  const oriented = await input.rotate().png().toBuffer({ resolveWithObject: true });
+  const oriented = await input
+    .rotate()
+    .png()
+    .toBuffer({ resolveWithObject: true })
+    .catch(() => {
+      throw Error("Invalid raster image");
+    });
   if (
     oriented.info.width > 10000 ||
     oriented.info.height > 10000 ||
@@ -58,7 +55,9 @@ export async function normalizeBuyerUpload(bytes: Buffer, crop?: unknown) {
     throw Error("Image dimensions exceed limit");
   let print = oriented;
   if (crop !== undefined) {
-    const c = cropSchema.parse(crop);
+    const parsed = cropSchema.safeParse(crop);
+    if (!parsed.success) throw Error("Invalid crop rectangle");
+    const c = parsed.data;
     if (c.left + c.width > oriented.info.width || c.top + c.height > oriented.info.height)
       throw Error("Invalid crop rectangle");
     print = await sharp(oriented.data, { limitInputPixels: MAX_PIXELS })

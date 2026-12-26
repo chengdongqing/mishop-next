@@ -19,7 +19,7 @@ MiShop 采用 Next.js 16 App Router 的混合渲染。公共页面使用按语�
 
 定时 ISR 页面默认更新间隔为 300 秒；商品模板介绍、规格和评价统计仅在实际内容变更后失效，登录等页面为纯 SSG。最热门三个商品及三个根分类的各语言页面在构建时生成，长尾有效路径首次访问后缓存。后台修改公共内容、商品、分类及文档成功后，调用对应标签或路由失效；库存、价格及上下架在实际请求和购买操作中重新检查，不依赖 300 秒倒计时。未确认身份不等同于游客；订单或购物车身份状态与公共缓存隔离。
 
-`modules/storefront/public-cache.ts` 为公共数据缓存入口，`app/[locale]` 为公开 ISR 路由，`contexts/home-commerce-context.tsx` 为公共商品实时展示，`services/public-purchase.ts` 为实时购买数据。真实下单仍走原有权限、库存、SKU 修订和事务检查。
+`modules/storefront/public-cache.ts` 为公共数据缓存入口，`app/[locale]` 为公开 ISR 路由，`contexts/home-commerce-context.tsx` 为公共商品实时展示，`services/product-purchase.ts` 为实时购买数据。真实下单仍走原有权限、库存、SKU 修订和事务检查。
 
 ## 首页查询性能
 

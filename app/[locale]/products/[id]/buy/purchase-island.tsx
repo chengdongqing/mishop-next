@@ -4,7 +4,7 @@ import type { DetailProduct } from "@/types/product";
 import { ProductProvider } from "@/contexts/product-context";
 import { useUserInfoStatus } from "@/contexts/user-info-context";
 import { useShopT } from "@/i18n/shop/client";
-import { readPublicPurchase } from "@/services/public-purchase";
+import { readPublicPurchase } from "@/services/product-purchase";
 import ProductContent from "@/app/(shop)/products/[id]/buy/product-content";
 import ProductGallery from "@/app/(shop)/products/[id]/buy/product-gallery";
 import { PublicLink } from "@/contexts/public-route-locale";

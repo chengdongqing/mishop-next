@@ -229,10 +229,6 @@
   inset-inline-end: 10px;
   inset-block-end: 10px;
   z-index: 2;
-  background: white !important;
-  color: #333 !important;
-  border-radius: 3px !important;
-  box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
 }
 .prev,
 .next {

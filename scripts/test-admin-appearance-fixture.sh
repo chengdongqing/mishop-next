@@ -27,10 +27,10 @@ s=s[:start]+'''  const userId = 1;
   const roles: {name:string}[] = [];
 '''+s[end:];p.write_text(s)
 Path('proxy.ts').unlink()
-Path('app/admin/page.tsx').write_text('''"use client";
+Path('app/admin/(overview)/page.tsx').write_text('''"use client";
 import Link from "next/link";
 import { useState } from "react";
-import Popup from "@/components/ui/popup";
+import AdminModal from "@/components/admin/admin-modal";
 import Button from "@/components/ui/button";
 export default function AppearanceFixture(){
  const [open,setOpen]=useState(false);
@@ -44,7 +44,7 @@ export default function AppearanceFixture(){
     <Button data-testid="primary">保存</Button>
   </section>
   <button type="button" onClick={()=>setOpen(true)}>打开弹窗</button>
-  <Popup open={open} title="主题弹窗测试" onCancel={()=>setOpen(false)}><div className="bg-white">弹窗内容</div></Popup>
+  <AdminModal open={open} title="主题弹窗测试" onCancel={()=>setOpen(false)}><div className="bg-white">弹窗内容</div></AdminModal>
   <Link href="/appearance-shop-fixture">测试商城</Link>
  </div>
 }

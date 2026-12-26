@@ -86,3 +86,26 @@ it("uses original product image URL and renders a controlled placeholder if load
   expect(host.querySelector("img")).toBeNull();
   expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("示例 黑色");
 });
+
+it.each(["en", "ar"])(
+  "order search uses shared theme focus and preserves form submission in %s",
+  async (locale) => {
+    mocks.locale = locale;
+    await act(async () => root.render(<FilterBar />));
+    const input = host.querySelector<HTMLInputElement>('input[name="q1"]')!;
+    const form = input.form!;
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(input.value).toBe("sample");
+    expect(form.classList.contains("focus-within:border-[var(--color-focus)]")).toBe(true);
+    expect(form.classList.contains("focus-within:shadow-[0_0_0_1px_var(--color-focus)]")).toBe(
+      true,
+    );
+    expect(submit.classList.contains("border-s")).toBe(true);
+    expect(submit.className).toContain("focus-visible:bg-[var(--color-bg-secondary)]");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    input.value = "new order";
+    await act(async () => form.requestSubmit(submit));
+    expect(mocks.replace).toHaveBeenCalledWith("/orders?q1=new+order");
+  },
+);

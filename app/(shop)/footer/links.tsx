@@ -2,14 +2,14 @@ import { PublicAnchor } from "@/contexts/public-route-locale";
 import type { ShopKey } from "@/i18n/shop/messages";
 import { getShopT } from "@/i18n/shop/server";
 import { ChatBubbleLeftEllipsisIcon } from "@heroicons/react/24/solid";
-import clsx from "clsx";
 
 export default function Links() {
   return (
-    <div className={"w-primary flex py-10"}>
-      <Left />
-      <div className={"h-[80px] border-r-1 border-r-[var(--color-border)]"} />
-      <Right />
+    <div className={"mx-auto w-full max-w-[var(--width-primary)] @container"}>
+      <div className="flex items-start gap-8 py-10 @max-[900px]:flex-col @max-[900px]:px-4">
+        <Left />
+        <Right />
+      </div>
     </div>
   );
 }
@@ -17,17 +17,29 @@ export default function Links() {
 async function Left() {
   const t = await getShopT();
   return (
-    <nav className={"flex flex-1 justify-center"}>
+    <nav
+      className={
+        "grid min-w-0 flex-1 grid-cols-5 gap-6 ps-4 @max-[900px]:w-full @max-[900px]:ps-0 @max-[650px]:grid-cols-3 @max-[420px]:grid-cols-2"
+      }
+    >
       {links.map((link) => (
-        <dl key={link.title} className={"w-[160px]"}>
-          <dt className={"mb-[26px] text-[var(--color-text-primary)]"}>{t(link.title)}</dt>
+        <dl key={link.title} className={"min-w-0"}>
+          <dt
+            className={
+              "mb-4 text-sm font-semibold leading-relaxed text-[var(--color-text-primary)]"
+            }
+          >
+            {t(link.title)}
+          </dt>
           {link.children.map((child) => (
-            <dd key={child.title} className={"mt-[10px]"}>
+            <dd key={child.title} className={"mt-2.5 leading-relaxed"}>
               <PublicAnchor
                 rel={"nofollow"}
                 target={"_blank"}
                 href={child.href}
-                className={"hover:text-primary text-xs text-[var(--color-text-muted)]"}
+                className={
+                  "hover:text-primary inline-block rounded-sm text-xs text-[var(--color-text-secondary)] transition-colors duration-200"
+                }
               >
                 {t(child.title)}
               </PublicAnchor>
@@ -42,15 +54,21 @@ async function Left() {
 async function Right() {
   const t = await getShopT();
   return (
-    <div className={"flex w-[245px] flex-col items-center"}>
-      <div className="mb-6 text-center">
-        <p className="text-primary text-[22px]">950816</p>
-        <p className="text-xs">{t("shopHome.serviceHours")}</p>
+    <div
+      className={
+        "flex w-1/5 min-w-0 shrink-0 flex-col items-center gap-6 border-s border-[var(--color-border)] ps-6 pe-4 @max-[900px]:w-full @max-[900px]:flex-row @max-[900px]:flex-wrap @max-[900px]:justify-center @max-[900px]:border-s-0 @max-[900px]:border-t @max-[900px]:ps-0 @max-[900px]:pe-0 @max-[900px]:pt-6"
+      }
+    >
+      <div className="w-full text-center @max-[900px]:w-auto">
+        <p className="text-primary text-xl font-semibold tabular-nums">950816</p>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-secondary)]">
+          {t("shopHome.serviceHours")}
+        </p>
         <ChatButton />
       </div>
-      <div className={"w-[200px] text-center"}>
-        <p className="text-primary text-[22px]">950818</p>
-        <p className="text-xs">
+      <div className={"w-full text-center @max-[900px]:w-auto"}>
+        <p className="text-primary text-xl font-semibold tabular-nums">950818</p>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-secondary)]">
           {t("shopHome.serviceHours")}
           <br />
           <span className={"my-1 inline-block"}>{t("shopHome.phoneApplicable")}</span>
@@ -67,12 +85,10 @@ async function ChatButton() {
   const t = await getShopT();
   return (
     <button
-      className={clsx(
-        "text-primary mt-2 inline-flex h-[30px] w-[120px] cursor-pointer items-center justify-center border border-[var(--color-primary)] text-xs",
-        "duration-200 hover:bg-[var(--action-bg)] hover:text-white",
-      )}
+      type="button"
+      className="text-primary mt-3 inline-flex min-h-9 min-w-[120px] cursor-pointer items-center justify-center gap-1.5 rounded-[var(--control-radius)] border border-[var(--action-text)] px-3 py-1.5 text-xs font-medium transition-colors duration-200 hover:border-[var(--action-bg)] hover:bg-[var(--action-bg)] hover:text-white"
     >
-      <ChatBubbleLeftEllipsisIcon className={"mr-1 inline w-3.5"} />
+      <ChatBubbleLeftEllipsisIcon className={"inline size-4 shrink-0"} />
       {t("shopHome.liveSupport")}
     </button>
   );

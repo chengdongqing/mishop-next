@@ -10,7 +10,6 @@ import { useSize } from "ahooks";
 import { useRef } from "react";
 import LayerControl from "./controls/layer-control";
 import ArtworkLayers from "./layers/artwork-layers";
-import styles from "./styles.module.css";
 import { SmartGuideOverlay } from "./smart-guides";
 import { EditorGrid } from "@pod/components/EditorWorkspace/EditorGridGuides";
 
@@ -34,7 +33,7 @@ export default function ArtworkCanvas() {
     >
       {artworkSize && (
         <svg
-          className={styles.rootSvg}
+          className="block overflow-hidden"
           data-artwork-canvas=""
           xmlns="http://www.w3.org/2000/svg"
           width={size.width}

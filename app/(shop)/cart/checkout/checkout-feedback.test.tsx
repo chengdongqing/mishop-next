@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/contexts/cart-context", () => ({ useCart: () => ({ reloadCart: mocks.reload }) }));
 vi.mock("@/services/orders", () => ({ createOrder: mocks.create }));
-vi.mock("@/components/ui/popup", () => ({ default: { alert: mocks.alert } }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: { alert: mocks.alert } }));
 vi.mock("@/app/(shop)/user/addresses/form", () => ({ default: vi.fn() }));
 import CheckoutBar from "./checkout-bar";
 it("expired submission shows exact error, no pay navigation, only confirms return to cart", async () => {

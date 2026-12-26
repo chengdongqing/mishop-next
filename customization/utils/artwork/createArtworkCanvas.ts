@@ -11,6 +11,7 @@ interface Props {
   formGroups: IFormGroup[];
   isApplyRenderToCanvas?: boolean;
   rasterScale?: number;
+  strictAssets?: boolean;
 }
 
 /**

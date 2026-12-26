@@ -26,7 +26,7 @@ import type { MusicCatalogInfo } from "@pod/utils/music-metadata";
  */
 export function fetchArtworkCategoryTree() {
   return requestRpc<CategoryDto[], IArtworkCategory[]>(
-    () => rpc.listArtworkCategories({}),
+    () => rpc.listArtworkCategories(),
     (items) => items.map(legacyArtworkCategory),
   );
 }
@@ -36,7 +36,7 @@ export function fetchArtworkCategoryTree() {
  */
 export function deleteArtworkCategory(id: number) {
   return requestRpc<{ id: number }, boolean>(
-    () => rpc.deleteArtworkCategory({ params: { id: id } }),
+    () => rpc.deleteArtworkCategory(id),
     () => true,
   );
 }
@@ -48,7 +48,8 @@ export function createArtworkCategory(data: Partial<IArtworkCategory>) {
   return requestRpc<CategoryDto, IArtworkCategory>(
     () =>
       rpc.createArtworkCategory({
-        body: { name: data.name, parentId: data.pid ? Number(data.pid) : null },
+        name: data.name ?? "",
+        parentId: data.pid ? Number(data.pid) : null,
       }),
     legacyArtworkCategory,
   );
@@ -60,14 +61,11 @@ export function createArtworkCategory(data: Partial<IArtworkCategory>) {
 export function modifyArtworkCategory(data: Partial<IArtworkCategory>) {
   return requestRpc<CategoryDto, IArtworkCategory>(
     () =>
-      rpc.updateArtworkCategory({
-        params: { id: data.id },
-        body: {
-          ...(data.name !== undefined && { name: data.name }),
-          ...(data.pid !== undefined && {
-            parentId: data.pid ? Number(data.pid) : null,
-          }),
-        },
+      rpc.updateArtworkCategory(data.id ?? 0, {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.pid !== undefined && {
+          parentId: data.pid ? Number(data.pid) : null,
+        }),
       }),
     legacyArtworkCategory,
   );
@@ -89,7 +87,7 @@ export function fetchArtworkPageable(data: Partial<ArtworkRequest> = {}) {
     createtime: "createdAt",
     updatetime: "updatedAt",
   };
-  const statusMap: Record<string, string> = {
+  const statusMap: Record<string, "draft" | "active" | "needsUpdate"> = {
     "0": "draft",
     "1": "active",
     to_be_updated: "needsUpdate",
@@ -108,7 +106,7 @@ export function fetchArtworkPageable(data: Partial<ArtworkRequest> = {}) {
     ...(data.orderType && { direction: data.orderType }),
   };
   return requestRpc<PageResult<ArtworkSummary>, Page<IBasicArtwork>>(
-    () => rpc.listArtworks({ query: params }),
+    () => rpc.listArtworks(params),
     (result) => ({
       rows: result.items.map(legacyArtworkSummary),
       total: result.total,
@@ -121,7 +119,7 @@ export function fetchArtworkPageable(data: Partial<ArtworkRequest> = {}) {
  */
 export function deleteArtwork(id: number) {
   return requestRpc<{ id: number }, boolean>(
-    () => rpc.deleteArtwork({ params: { id: id } }),
+    () => rpc.deleteArtwork(id),
     () => true,
   );
 }
@@ -130,10 +128,7 @@ export function deleteArtwork(id: number) {
  * 复制设计
  */
 export function cloneArtwork(id: number) {
-  return requestRpc<ArtworkDetail, IBasicArtwork>(
-    () => rpc.cloneArtwork({ params: { id: id } }),
-    legacyArtworkSummary,
-  );
+  return requestRpc<ArtworkDetail, IBasicArtwork>(() => rpc.cloneArtwork(id), legacyArtworkSummary);
 }
 
 /**
@@ -141,40 +136,7 @@ export function cloneArtwork(id: number) {
  */
 export function exportArtwork(id: number) {
   return requestRpc<{ name: string; content: string }, { name: string; content: string }>(
-    () => rpc.getArtworkExport({ params: { id: id } }),
-    (value) => value,
-  );
-}
-
-/** 导入设计文件 */
-export function importArtwork(data: FormData) {
-  const canonical = new FormData();
-  for (const [previous, current] of [
-    ["file", "file"],
-    ["category", "categoryId"],
-    ["enable_translation", "enableTranslation"],
-    ["source_lang", "sourceLanguage"],
-    ["target_lang", "targetLanguage"],
-  ]) {
-    const value = data.get(previous);
-    if (value !== null) canonical.set(current, value);
-  }
-  return requestRpc<
-    { id: number; mode: "synchronous" | "asynchronous" },
-    { import_id: number; import_way: "synchronous" | "asynchronous" }
-  >(
-    () => rpc.createArtworkImport({ form: canonical }),
-    (value) => ({
-      import_id: value.id,
-      import_way: value.mode,
-    }),
-  );
-}
-
-/** 查询导入进度 */
-export function fetchImportProgress(data: { import_id: number }) {
-  return requestRpc<{ status: string }, { status: string }>(
-    () => rpc.artworkImportStatus({ params: { id: data.import_id } }),
+    () => rpc.getArtworkExport(id),
     (value) => value,
   );
 }
@@ -214,7 +176,7 @@ function artworkInput(data: ArtworkCreationRequest): ArtworkInput {
 /** 创建设计 */
 export function createArtwork(data: ArtworkCreationRequest) {
   return requestRpc<ArtworkDetail, IBasicArtwork>(
-    () => rpc.createArtwork({ body: artworkInput(data) }),
+    () => rpc.createArtwork(artworkInput(data)),
     legacyArtworkSummary,
   );
 }
@@ -222,7 +184,7 @@ export function createArtwork(data: ArtworkCreationRequest) {
 /** 修改设计 */
 export function modifyArtwork(data: ArtworkCreationRequest) {
   return requestRpc<ArtworkDetail, IBasicArtwork>(
-    () => rpc.updateArtwork({ params: { id: data.id }, body: artworkInput(data) }),
+    () => rpc.updateArtwork(data.id, artworkInput(data)),
     legacyArtworkSummary,
   );
 }
@@ -231,10 +193,7 @@ export function modifyArtwork(data: ArtworkCreationRequest) {
  * 查询设计详情
  */
 export function fetchArtwork(id: number | string) {
-  return requestRpc<ArtworkDetail, IArtwork>(
-    () => rpc.getArtwork({ params: { id: String(id) } }),
-    legacyArtwork,
-  );
+  return requestRpc<ArtworkDetail, IArtwork>(() => rpc.getArtwork(Number(id)), legacyArtwork);
 }
 
 interface ArtworkImageCreationRequest {
@@ -261,7 +220,7 @@ interface ArtworkImageCreationResponse {
  */
 export function createArtworkImage(data: ArtworkImageCreationRequest) {
   return requestRpc<ResourceRecord, ArtworkImageCreationResponse>(
-    () => rpc.createPlanImage({ body: { name: data.name, imageUrl: data.image, type: data.type } }),
+    () => rpc.createPlanImage({ name: data.name, imageUrl: data.image, type: data.type }),
     legacyResource<ArtworkImageCreationResponse>,
   );
 }
@@ -276,23 +235,19 @@ export interface ArtworkImageRequest extends PageRequest {
  */
 export function fetchArtworkImagePageable(data: Partial<ArtworkImageRequest> = {}) {
   return requestRpc<PageResult<ResourceRecord>, Page<IArtworkImage>>(
-    () => rpc.listPlanImages({ query: { ...pageParams(data), type: data.type } }),
+    () => rpc.listPlanImages({ ...pageParams(data), type: data.type }),
     resourcePage<IArtworkImage>,
   );
 }
 export function modifyArtworkImage(data: Partial<IArtworkImage>) {
   return requestRpc<ResourceRecord, IArtworkImage>(
-    () =>
-      rpc.updatePlanImage({
-        params: { id: data.id },
-        body: { name: data.name, imageUrl: data.image },
-      }),
+    () => rpc.updatePlanImage(data.id ?? 0, { name: data.name, imageUrl: data.image }),
     legacyResource<IArtworkImage>,
   );
 }
 export function fetchImageEffectList() {
   return requestRpc<{ items: ImageEffect[] }, ImageEffect[]>(
-    () => rpc.listImageEffects({}),
+    () => rpc.listImageEffects(),
     (v) => v.items,
   );
 }
@@ -315,7 +270,7 @@ export function handleImageEffect(data: {
   formData.append("file", data.file);
   data.action?.forEach((item) => formData.append("actions", item));
   return requestRpc<AssetResult, { img_url: string; fullurl?: string; original_img_url?: string }>(
-    () => rpc.applyImageEffects({ form: formData }),
+    () => rpc.applyImageEffects(formData),
     (v) => ({ img_url: v.url, fullurl: v.url, original_img_url: v.originalUrl }),
   );
 }
@@ -323,7 +278,7 @@ export const deleteArtworkImage = (id: number) => removeResource("plan-images", 
 export function fetchPopularSongs(signal?: AbortSignal) {
   type Result = { list: IArtworkSong[]; catalog?: MusicCatalogInfo };
   return requestRpc<{ items: IArtworkSong[]; catalog?: MusicCatalogInfo }, Result>(
-    () => rpc.musicRecommendations({}),
+    () => rpc.musicRecommendations(),
     (v) => ({
       list: v.items,
       catalog: v.catalog,
@@ -357,14 +312,7 @@ export function searchSongs(
     },
     Result
   >(
-    () =>
-      rpc.musicSearch({
-        query: {
-          search: data.search,
-          page: data.page,
-          pageSize: data.page_size,
-        },
-      }),
+    () => rpc.musicSearch({ search: data.search, page: data.page, pageSize: data.page_size }),
     (v) => ({
       tracks: {
         items: v.items,

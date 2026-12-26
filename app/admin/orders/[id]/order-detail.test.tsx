@@ -14,6 +14,10 @@ vi.mock("@/modules/admin/orders", async (original) => ({
   ...(await original<typeof import("@/modules/admin/orders")>()),
   readAdminOrder: mocks.read,
 }));
+vi.mock("@/modules/customization/effect-preview-repository", () => ({
+  effectPreviewUrls: vi.fn(async () => new Map()),
+}));
+vi.mock("@/modules/auth/session", () => ({ currentUserId: async () => 1 }));
 vi.mock("@/i18n/admin/server", () => ({ getAdminT: async () => createAdminT(mocks.locale) }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => mocks.locale }));
 vi.mock("next/navigation", () => ({
@@ -131,9 +135,12 @@ it("marks local customization simulation and hides shipping action without chang
   mocks.read.mockResolvedValue({
     ...order({ canFulfillOrders: true, canShipOrders: true }),
     localCustomizationTest: true,
+    simulatedPayment: true,
   });
   const html = await render();
-  expect(html).toContain("Local customization simulation");
+  expect(html).toContain("Simulated order");
+  expect(html).toContain("Simulated payment (no real charge)");
+  expect(html).not.toContain("Local customization simulation");
   expect(html).not.toContain("SHIP_ACTION");
   expect(html).toContain(snapshot.recipientAddress);
 });

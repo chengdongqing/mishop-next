@@ -51,7 +51,7 @@ async function setup(Component: typeof SingleColor) {
   }));
   vi.mocked(fetchRelationResource)
     .mockReset()
-    .mockResolvedValue({ code: 1, data: { rows: [], total: 0 }, msg: "success", time: "" });
+    .mockResolvedValue({ ok: true, data: { rows: [], total: 0 } });
   vi.mocked(createResourceRelation)
     .mockReset()
     .mockResolvedValue({} as Awaited<ReturnType<typeof createResourceRelation>>);
@@ -106,9 +106,7 @@ it("multicolor popover can add three colors naturally, save, and add again while
     await click(popupAdd());
     expect(document.querySelectorAll("[data-color-list-row]")).toHaveLength(2);
     await act(async () => inputValue(nameInput(host), "Palette 2"));
-    await act(async () =>
-      completeRefresh({ code: 1, data: { rows: [], total: 0 }, msg: "success", time: "" }),
-    );
+    await act(async () => completeRefresh({ ok: true, data: { rows: [], total: 0 } }));
     await click(submit(host));
     expect(createResourceRelation).toHaveBeenCalledTimes(2);
     expect(createResourceRelation).toHaveBeenLastCalledWith(

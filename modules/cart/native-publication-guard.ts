@@ -2,10 +2,16 @@ import type { Transaction } from "@/infrastructure/database";
 import { sql } from "drizzle-orm";
 import type { CustomizationSnapshot } from "@/types/customization";
 import { emptyPresentation } from "@/modules/customization/product-presentation-model";
-import { parsePublishedPresentation, type PublishedSkuRevision } from "@/modules/customization/product-presentation";
-import { publishedSkuMatches } from "@/modules/customization/public-product";
-import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
-import { hasNativeLocalTest,parseNativeLocalTest } from "@/modules/customization/native-local-test";
+import {
+  parsePublishedPresentation,
+  type PublishedSkuRevision,
+} from "@/modules/customization/product-presentation";
+import { publishedSkuMatches } from "@/modules/customization/published-customization";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-mode";
+import {
+  hasNativeLocalTest,
+  parseNativeLocalTest,
+} from "@/modules/customization/native-local-test";
 import {
   parseNativeOrderPublication,
   presentationDigest,
@@ -90,9 +96,7 @@ export async function assertNativePublication(
       nativeLines.some((line) => !isNativeCustomization(line.customization) || !line.lineKey)
     )
       throw new CartError("该商品需要先完成个性化设计");
-    if (
-      !config.published_digest || !config.preview_digest
-    )
+    if (!config.published_digest || !config.preview_digest)
       throw new CartError("个性化设计已更新，请重新设计");
     const hasPublication = custom.some((line) => !!line.customization?.production?.publication);
     // Older snapshots without the exact published artifact/presentation binding
@@ -122,7 +126,12 @@ export async function assertNativePublication(
       }
     }
     for (const line of custom) {
-      if (hasNativeLocalTest(line.customization) && (nativeCheckoutConfig()?.mode !== "local_development" || !parseNativeLocalTest(line.customization?.production?.localTest))) throw new CartError("本地模拟定制订单不能用于正式交易");
+      if (
+        hasNativeLocalTest(line.customization) &&
+        (nativeCheckoutConfig()?.mode !== "local_development" ||
+          !parseNativeLocalTest(line.customization?.production?.localTest))
+      )
+        throw new CartError("本地模拟定制订单不能用于正式交易");
       const p = line.customization!.production!,
         published = p.publication;
       if (published !== undefined) {

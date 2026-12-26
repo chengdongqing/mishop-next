@@ -238,6 +238,7 @@ export const orders = mysqlTable("orders", {
   expressCompany: varchar("express_company", { length: 255 }),
   expressNumber: varchar("express_number", { length: 255 }),
   isReviewed: boolean("is_reviewed").default(false).notNull(),
+  buyerHiddenAt: timestamp("buyer_hidden_at"),
   status: mysqlEnum("status", [
     OrderStatus.PENDING_PAYMENT,
     OrderStatus.PENDING_PACKING,

@@ -51,19 +51,30 @@ export default function PreviewModal(props: PreviewModalProps) {
             minHeight: loading ? "30vh" : undefined,
           }}
         >
-          {previewUrl && <img src={previewUrl} alt={""} className={styles.previewImage} />}
+          {previewUrl && (
+            <img src={previewUrl} alt={""} className="m-auto block! max-w-full object-scale-down" />
+          )}
         </div>
       </Spin>
       {!loading && (
-        <div className={styles.footer}>
-          <Button className={classNames(styles.btn, styles.close)} onClick={onCancel}>
+        <div className="mt-[30px] flex justify-end gap-[18px]">
+          <Button
+            className={classNames(
+              "h-[42px]! border-0! bg-[#f0f0f0]! text-[16px]! text-[#79787c]! hover:bg-[#f0f0f0]! hover:text-black!",
+              isMobile && "flex-1",
+            )}
+            onClick={onCancel}
+          >
             {langData?.translate.close_preview ?? "Close Preview"}
           </Button>
           {!previewOnly && !unavailable && !openByDrawer && (
             <Button
               type={"primary"}
               disabled={window.imageUploading}
-              className={classNames(styles.btn, styles.primary)}
+              className={classNames(
+                "h-[42px]! border-0! text-[16px]! font-bold!",
+                isMobile && "flex-1",
+              )}
               onClick={onConfirm}
             >
               {langData?.translate.add_to_cart ?? "Add to Cart"}

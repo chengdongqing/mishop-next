@@ -1,13 +1,15 @@
 import "server-only";
 import type {
   ArtworkDetail,
+  ArtworkListInput,
+  ArtworkInput,
+  CategoryInput,
   ArtworkDocumentV1,
   ArtworkSummary,
   CategoryDto,
 } from "@pod/contracts/api/v1";
 import type { Row } from "@pod/server/seed";
-import { importArtwork, runDomain } from "@pod/server/api/operations";
-import { defineProcedure, readRpcForm } from "./policy";
+import { runDomain } from "@pod/server/api/operations";
 import {
   assetUrl,
   enumValue,
@@ -16,7 +18,6 @@ import {
   jsonObject,
   keys,
   list,
-  numericString,
   object,
   string,
   type InputRecord,
@@ -25,7 +26,7 @@ import {
   config,
   configs,
   flag,
-  listFromDomain,
+  listFromBusiness,
   normalSorts,
   nullableStr,
   num,
@@ -134,15 +135,15 @@ function artworkInput(input: unknown, partial: boolean): InputRecord {
   return result;
 }
 
-export const listArtworks = defineProcedure(({ query }) =>
-  listFromDomain(
+export const listArtworks = (filters: ArtworkListInput) =>
+  listFromBusiness(
     table,
-    query,
+    filters,
     {
       sorts: normalSorts,
       filters: {
         categoryId: (value) => ({
-          category_id: numericString(value, "categoryId"),
+          category_id: integer(value, "categoryId"),
         }),
         status: (value) => ({
           status: ({ draft: "0", active: "1", needsUpdate: "to_be_updated" } as const)[
@@ -152,38 +153,33 @@ export const listArtworks = defineProcedure(({ query }) =>
       },
     },
     artworkSummary,
-  ),
-);
+  );
 
-export const getArtwork = defineProcedure(async ({ params }) =>
-  artworkDto(row(await runDomain(table, "read", { id: numericString(params.id, "id") }, true))),
-);
-export const createArtwork = defineProcedure(async ({ body }) =>
-  artworkDto(row(await runDomain(table, "create", artworkInput(body, false), true))),
-);
-export const updateArtwork = defineProcedure(async ({ body, params }) =>
+export const getArtwork = async (artworkId: number) =>
+  artworkDto(row(await runDomain(table, "read", { id: integer(artworkId, "id") }, true)));
+export const createArtwork = async (input: ArtworkInput) =>
+  artworkDto(row(await runDomain(table, "create", artworkInput(input, false), true)));
+export const updateArtwork = async (artworkId: number, input: Partial<ArtworkInput>) =>
   artworkDto(
     row(
       await runDomain(
         table,
         "update",
         {
-          ...artworkInput(body, true),
-          id: numericString(params.id, "id"),
+          ...artworkInput(input, true),
+          id: integer(artworkId, "id"),
         },
         true,
       ),
     ),
-  ),
-);
-export const deleteArtwork = defineProcedure(async ({ params }) => {
-  const id = numericString(params.id, "id");
+  );
+export const deleteArtwork = async (artworkId: number) => {
+  const id = integer(artworkId, "id");
   await runDomain(table, "delete", { id }, true);
   return { id };
-});
-export const cloneArtwork = defineProcedure(async ({ params }) =>
-  artworkDto(row(await runDomain(table, "clone", { id: numericString(params.id, "id") }, true))),
-);
+};
+export const cloneArtwork = async (artworkId: number) =>
+  artworkDto(row(await runDomain(table, "clone", { id: integer(artworkId, "id") }, true)));
 
 const categoryTable = "custom_category";
 function categoryDto(value: Row): CategoryDto {
@@ -204,73 +200,35 @@ function categoryInput(input: unknown, partial: boolean): InputRecord {
   return result;
 }
 
-export const listArtworkCategories = defineProcedure(async () =>
-  rows(await runDomain(categoryTable, "getTreeList", {}, true)).map(categoryDto),
-);
-export const getArtworkCategory = defineProcedure(async ({ params }) =>
-  categoryDto(
-    row(await runDomain(categoryTable, "read", { id: numericString(params.id, "id") }, true)),
-  ),
-);
-export const createArtworkCategory = defineProcedure(async ({ body }) =>
-  categoryDto(row(await runDomain(categoryTable, "create", categoryInput(body, false), true))),
-);
-export const updateArtworkCategory = defineProcedure(async ({ body, params }) =>
+export const listArtworkCategories = async () =>
+  rows(await runDomain(categoryTable, "getTreeList", {}, true)).map(categoryDto);
+export const createArtworkCategory = async (input: CategoryInput) =>
+  categoryDto(row(await runDomain(categoryTable, "create", categoryInput(input, false), true)));
+export const updateArtworkCategory = async (artworkId: number, input: Partial<CategoryInput>) =>
   categoryDto(
     row(
       await runDomain(
         categoryTable,
         "update",
         {
-          ...categoryInput(body, true),
-          id: numericString(params.id, "id"),
+          ...categoryInput(input, true),
+          id: integer(artworkId, "id"),
         },
         true,
       ),
     ),
-  ),
-);
-export const deleteArtworkCategory = defineProcedure(async ({ params }) => {
-  const id = numericString(params.id, "id");
+  );
+export const deleteArtworkCategory = async (artworkId: number) => {
+  const id = integer(artworkId, "id");
   await runDomain(categoryTable, "delete", { id }, true);
   return { id };
-});
+};
 
-export const getArtworkExport = defineProcedure(async ({ params }) => {
-  const id = numericString(params.id, "id");
+export const getArtworkExport = async (artworkId: number) => {
+  const id = integer(artworkId, "id");
   const document = await runDomain(table, "read", { id }, true);
   return {
     name: "artwork-" + id + ".json",
     content: JSON.stringify(document, null, 2),
   };
-});
-export const createArtworkImport = defineProcedure(async ({ form: data }) => {
-  const form = readRpcForm(data);
-  const allowed = new Set([
-    "file",
-    "categoryId",
-    "enableTranslation",
-    "sourceLanguage",
-    "targetLanguage",
-  ]);
-  for (const name of form.keys())
-    if (!allowed.has(name) || form.getAll(name).length !== 1)
-      invalid(name, "不支持或重复的表单字段");
-  const category = numericString(string(form.get("categoryId"), "categoryId", 16), "categoryId");
-  const file = form.get("file");
-  if (!(file instanceof File)) invalid("file", "必须为设计文件");
-  const translation = form.get("enableTranslation");
-  if (translation !== null && translation !== "true" && translation !== "false")
-    invalid("enableTranslation", "必须为 true / false");
-  await runDomain("custom_category", "read", { id: category }, true);
-  if (translation === "true") {
-    string(form.get("sourceLanguage"), "sourceLanguage", 32);
-    string(form.get("targetLanguage"), "targetLanguage", 32);
-  }
-  return importArtwork(file, category, translation === "true");
-});
-export const artworkImportStatus = defineProcedure(async ({ params }) => {
-  const id = numericString(params.id, "id");
-  await runDomain(table, "read", { id }, true);
-  return { status: "success" };
-});
+};

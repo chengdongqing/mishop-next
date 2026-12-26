@@ -13,9 +13,7 @@ import { restrictToVerticalAxis, restrictToWindowEdges } from "@dnd-kit/modifier
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "antd";
-import classNames from "classnames";
 import { CSSProperties, HTMLAttributes } from "react";
-import styles from "./styles.module.css";
 
 export default function TemplateList(props: { onDragEnd: (e: DragEndEvent) => void }) {
   const currentTemplateId = useEditor((state) => state.currentTemplateId);
@@ -30,7 +28,7 @@ export default function TemplateList(props: { onDragEnd: (e: DragEndEvent) => vo
   );
 
   return (
-    <div className={styles.TemplateList}>
+    <div className="max-h-[calc(100vh_-_350px)] overflow-y-auto">
       <DndContext
         sensors={sensors}
         onDragEnd={props.onDragEnd}
@@ -92,9 +90,9 @@ const TemplateItem = ({ handleProps, ...props }: TemplateItemProps) => {
         type={"text"}
         aria-pressed={props.isActive}
         onClick={props.onClick}
-        className={classNames(styles.TemplateItem, props.isActive && styles.active)}
+        className={"text-[color:var(--editor-text)] text-[16px] py-[4px] px-[16px]"}
       >
-        <HolderOutlined className={styles.draggable_icon} />
+        <HolderOutlined />
         <span>{props.template.name}</span>
       </Button>
     </div>

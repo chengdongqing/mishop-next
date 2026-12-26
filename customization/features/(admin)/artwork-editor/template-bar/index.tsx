@@ -10,7 +10,6 @@ import { useToggle } from "ahooks";
 import { Row, Tooltip } from "antd";
 import ActiveTemplate from "./active-template";
 import SettingsForm from "./settings-form";
-import styles from "./styles.module.css";
 import TemplateList from "./template-list";
 import TemplateRow from "./template-row";
 
@@ -77,7 +76,7 @@ function ActionGroup(props: { onDragEnd: (e: DragEndEvent) => void }) {
 
   return (
     <>
-      <div className={styles.ActionGroup}>
+      <div className="flex items-center min-w-[80px] shadow-[inset_1px_0_var(--editor-border)]">
         <EditorPopover
           content={<TemplateList onDragEnd={props.onDragEnd} />}
           styles={{
@@ -87,7 +86,11 @@ function ActionGroup(props: { onDragEnd: (e: DragEndEvent) => void }) {
           }}
         >
           <Tooltip title={editorT("模板列表")}>
-            <button type="button" className={styles.actionItem} aria-label={editorT("模板列表")}>
+            <button
+              type="button"
+              className="flex-1 h-full flex items-center justify-center text-[12px] cursor-pointer hover:opacity-80"
+              aria-label={editorT("模板列表")}
+            >
               <CaretDownOutlined aria-hidden="true" />
             </button>
           </Tooltip>
@@ -95,7 +98,7 @@ function ActionGroup(props: { onDragEnd: (e: DragEndEvent) => void }) {
         <Tooltip title={editorT("模板设置")}>
           <button
             type="button"
-            className={styles.actionItem}
+            className="flex-1 h-full flex items-center justify-center text-[12px] cursor-pointer hover:opacity-80"
             onClick={toggleModal}
             aria-label={editorT("模板设置")}
           >
@@ -105,7 +108,7 @@ function ActionGroup(props: { onDragEnd: (e: DragEndEvent) => void }) {
         <Tooltip title={editorT("添加模板")}>
           <button
             type="button"
-            className={styles.actionItem}
+            className="flex-1 h-full flex items-center justify-center text-[12px] cursor-pointer hover:opacity-80"
             onClick={handleAdd}
             aria-label={editorT("添加模板")}
           >

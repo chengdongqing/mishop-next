@@ -10,7 +10,7 @@ import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
 import { orderItems, orderReviews, orders, productReviews } from "@/lib/schema";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -41,6 +41,7 @@ export async function findPendingReviewOrders() {
       eq(orders.userId, userId),
       eq(orders.status, OrderStatus.COMPLETED),
       eq(orders.isReviewed, false),
+      isNull(orders.buyerHiddenAt),
     ),
     orderBy: desc(orders.createdAt),
     limit: 10,

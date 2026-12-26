@@ -1,6 +1,5 @@
-import ShopLanguageDialog from "@/components/layout/shop-language-dialog";
+import ShopHeaderSettings from "@/components/layout/shop-header-settings";
 import { useShopT } from "@/i18n/shop/client";
-import ShopAppearanceSwitch from "@/components/layout/shop-appearance-switch";
 import { NavItem, Sep } from "@/components/layout/navigation-items";
 import MiniCart from "./mini-cart";
 import UserNavs from "@/components/layout/user-navs";
@@ -51,12 +50,7 @@ function Left() {
         <Sep />
         <NavItem title={t("shop.app")} href={"https://www.mi.com/appdownload/"} target={"_blank"} />
         <Sep />
-        <li className="shop-topbar-setting">
-          <ShopLanguageDialog />
-        </li>
-        <li className="shop-topbar-setting">
-          <ShopAppearanceSwitch />
-        </li>
+        <ShopHeaderSettings topBar />
       </ul>
     </nav>
   );

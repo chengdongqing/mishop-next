@@ -19,17 +19,17 @@ export default function SigninTips() {
   }
 
   return (
-    <div className={"bg-primary flex h-[50] items-center justify-center"}>
+    <div className={"bg-primary flex h-[50px] items-center justify-center"}>
       <span>{t("shop.signinHint")}</span>
-      <Link href={`/auth/signin${callback}`} className={"text-primary ml-[25]"}>
+      <Link href={`/auth/signin${callback}`} className={"text-primary ms-[25px]"}>
         {t("shop.signinNow")}
       </Link>
       <button
         aria-label={t("shop.closeSignin")}
-        className={"ml-2.5 cursor-pointer"}
+        className={"ms-2.5 cursor-pointer"}
         onClick={toggleVisible}
       >
-        <XMarkIcon className={"w-4.5 text-[#b5b5b5]"} />
+        <XMarkIcon className={"w-4.5 text-[var(--color-text-muted)]"} />
       </button>
     </div>
   );

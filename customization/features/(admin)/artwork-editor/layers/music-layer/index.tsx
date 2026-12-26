@@ -9,7 +9,7 @@ import { DeploymentUnitOutlined, QuestionCircleOutlined, SettingOutlined } from 
 import { Collapse, Form, Input, Select, Space, Tooltip } from "antd";
 import { useEffect, useMemo } from "react";
 import ConditionSettings from "../condition-settings";
-import styles from "../styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 import Switch from "../switch";
 
 export function MusicLayerCollapse() {
@@ -120,12 +120,12 @@ function PersonalizationSettings() {
                 "选择好对应的图层后，对应的歌曲信息将会显示在图层对应位置。不设置，则不显示歌曲信息。",
               )}
             >
-              <QuestionCircleOutlined className={styles.question_icon} />
+              <QuestionCircleOutlined className={styles.helpIcon} />
             </Tooltip>
           </Space>
         }
       >
-        <div className={styles.brown_panel}>
+        <div className={styles.insetPanel}>
           {im?.coverEnabled && <CoverLayerSelect />}
           <TextLayerSelects />
         </div>
@@ -225,7 +225,7 @@ function TextLayerSelects() {
           <Space>
             {editorT("关联歌名图层:")}
             <Tooltip title={editorT("仅显示未开启个性化的文本图层")}>
-              <QuestionCircleOutlined className={styles.question_icon} />
+              <QuestionCircleOutlined className={styles.helpIcon} />
             </Tooltip>
           </Space>
         }
@@ -248,7 +248,7 @@ function TextLayerSelects() {
           <Space>
             {editorT("关联歌手图层:")}
             <Tooltip title={editorT("仅显示未开启个性化的文本图层")}>
-              <QuestionCircleOutlined className={styles.question_icon} />
+              <QuestionCircleOutlined className={styles.helpIcon} />
             </Tooltip>
           </Space>
         }
@@ -271,7 +271,7 @@ function TextLayerSelects() {
           <Space>
             {editorT("关联时长图层:")}
             <Tooltip title={editorT("仅显示未开启个性化的文本图层")}>
-              <QuestionCircleOutlined className={styles.question_icon} />
+              <QuestionCircleOutlined className={styles.helpIcon} />
             </Tooltip>
           </Space>
         }
@@ -328,7 +328,7 @@ function CoverLayerSelect() {
         <Space>
           {editorT("关联封面图层:")}
           <Tooltip title={editorT("仅显示未开启个性化或个性化为图片上传的图片图层")}>
-            <QuestionCircleOutlined className={styles.question_icon} />
+            <QuestionCircleOutlined className={styles.helpIcon} />
           </Tooltip>
         </Space>
       }

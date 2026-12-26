@@ -1,10 +1,11 @@
 import { OrderStatus } from "@/enums/order";
 import { assertLineSchema } from "../cart/schema-readiness";
-import { orderItems, orders } from "@/lib/schema";
+import { afterSaleRequests, orderItems, orders } from "@/lib/schema";
 import { createPaginationMeta, maskPhone } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
 import { Order } from "@/types/order";
-import { and, countDistinct, inArray, desc, eq, like, or, SQL } from "drizzle-orm";
+import { and, countDistinct, inArray, desc, eq, like, or, SQL, isNull } from "drizzle-orm";
+import { activeStates } from "@/modules/after-sales/states";
 import type { Database } from "@/infrastructure/database";
 export async function readOrder(db: Database, userId: number, id: number): Promise<Order | null> {
   await assertLineSchema(db, "order_items");
@@ -19,11 +20,14 @@ export async function readOrder(db: Database, userId: number, id: number): Promi
     return null;
   }
 
-  order.items.sort((a,b)=>a.id-b.id);
+  order.items.sort((a, b) => a.id - b.id);
   // 手机号脱敏
   order.recipientPhone = maskPhone(order.recipientPhone);
 
-  return order;
+  // A hidden order is still readable by its owner by direct link, retaining
+  // lawful access to receipts and after-sales. Only buyer browsing is hidden.
+  const active = await activeOwnedAfterSaleOrders(db, userId, [order.id]);
+  return { ...order, afterSaleActive: active.has(order.id) };
 }
 
 export interface OrdersRequest extends PageRequest {
@@ -40,7 +44,7 @@ export async function readOrders(
   request: Partial<OrdersRequest> = {},
 ): Promise<Page<Order>> {
   await assertLineSchema(db, "order_items");
-  const conditions = getSearchConditions(request, userId);
+  const conditions = buildOwnedOrderSearchConditions(request, userId);
 
   // 查询总数量
   const [{ total }] = await db
@@ -50,7 +54,12 @@ export async function readOrders(
     .where(conditions);
 
   // 计算分页参数
-  const { page, size, offset, pages } = createPaginationMeta(request, total);
+  const meta = createPaginationMeta(request, total);
+  const { size, pages } = meta;
+  // Hiding the final row on a later page must not strand the customer on an
+  // empty page while earlier visible orders still exist.
+  const page = Math.max(1, Math.min(meta.page, pages || 1));
+  const offset = (page - 1) * size;
 
   // 查询订单数据
   const list = await db
@@ -79,8 +88,13 @@ export async function readOrders(
     : [];
   // Frozen native order items can carry large JSON. Scope remains the
   // already-paginated, authenticated list of order IDs.
-  items.sort((a,b)=>a.id-b.id);
+  items.sort((a, b) => a.id - b.id);
   const grouped = Object.groupBy(items, (item) => item.orderId);
+  const active = await activeOwnedAfterSaleOrders(
+    db,
+    userId,
+    list.map(({ order }) => order.id),
+  );
   return {
     total,
     page,
@@ -90,13 +104,14 @@ export async function readOrders(
       ...order,
       recipientPhone: maskPhone(order.recipientPhone),
       items: grouped[order.id] ?? [],
+      afterSaleActive: active.has(order.id),
     })),
   };
 }
-function getSearchConditions(request: Partial<OrdersRequest>, userId: number) {
+function buildOwnedOrderSearchConditions(request: Partial<OrdersRequest>, userId: number) {
   const filters: SQL[] = [];
 
-  filters.push(eq(orders.userId, userId));
+  filters.push(eq(orders.userId, userId), isNull(orders.buyerHiddenAt));
   if (request.status) {
     filters.push(eq(orders.status, request.status));
   }
@@ -112,4 +127,20 @@ function getSearchConditions(request: Partial<OrdersRequest>, userId: number) {
   }
 
   return and(...filters);
+}
+
+/** One owner-scoped batch; do not disclose request contents or identifiers. */
+async function activeOwnedAfterSaleOrders(db: Database, userId: number, orderIds: number[]) {
+  if (!orderIds.length) return new Set<number>();
+  const rows = await db
+    .selectDistinct({ orderId: afterSaleRequests.orderId })
+    .from(afterSaleRequests)
+    .where(
+      and(
+        eq(afterSaleRequests.userId, userId),
+        inArray(afterSaleRequests.orderId, orderIds),
+        inArray(afterSaleRequests.state, activeStates),
+      ),
+    );
+  return new Set(rows.map((row) => row.orderId));
 }

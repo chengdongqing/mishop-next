@@ -14,7 +14,6 @@ import {
   useRef,
   useState,
 } from "react";
-import styles from "./styles.module.css";
 
 export interface MenuOption<K = string> {
   key: K;
@@ -139,7 +138,7 @@ export default function Dropdown<K>({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        className={styles.content}
+        className="flex cursor-pointer items-center gap-x-2"
         onClick={(event) => {
           if (event.detail === 0) focusMenu("first");
           else if (open) close();
@@ -148,7 +147,10 @@ export default function Dropdown<K>({
       >
         {children}
         {arrow && (
-          <CaretDownIcon aria-hidden="true" className={clsx(styles.arrow, open && styles.active)} />
+          <CaretDownIcon
+            aria-hidden="true"
+            className={clsx("text-[12px] transition-all duration-300", open && "rotate-180")}
+          />
         )}
       </button>
       <ul
@@ -159,10 +161,15 @@ export default function Dropdown<K>({
         hidden={!open}
         style={overlayStyle}
         className={clsx(
-          "dark:!bg-[#2c2c2e]",
-          styles.overlay,
-          isSelect && styles.select,
-          open && styles.open,
+          "absolute top-full z-[99] rounded-[1px] bg-[var(--color-bg)] shadow-[0_5px_29px_0_hsla(0,0%,64%,0.2)] [transform-origin:0_0] transition-all duration-200 dark:bg-[#2c2c2e]!",
+          isSelect ? "inset-x-0 max-h-[300px] overflow-y-auto" : "left-1/2",
+          open
+            ? isSelect
+              ? "opacity-100 [transform:scaleY(1)]"
+              : "opacity-100 [transform:scaleY(1)_translateX(-50%)]"
+            : isSelect
+              ? "opacity-0 [transform:scaleY(0.8)]"
+              : "opacity-0 [transform:scaleY(0.8)_translateX(-50%)]",
         )}
       >
         {menus.map((item) => (
@@ -174,10 +181,19 @@ export default function Dropdown<K>({
               tabIndex={-1}
               disabled={item.disabled}
               className={clsx(
-                "block w-full dark:!text-[hsla(0,0%,100%,.8)] hover:dark:!bg-[hsla(0,0%,100%,.15)]",
-                styles.item,
-                item.disabled && styles.disabled,
-                item.key === active && [styles.active, "active"],
+                "block w-full whitespace-nowrap px-3.5 transition-all duration-300 dark:text-[hsla(0,0%,100%,.8)]! dark:hover:bg-[hsla(0,0%,100%,.15)]!",
+                isSelect
+                  ? "h-[60px] text-start text-[17px] leading-[60px]"
+                  : "h-[38px] text-center text-[14px] leading-[38px]",
+                item.disabled ? "cursor-not-allowed" : "cursor-pointer",
+                item.key === active
+                  ? "active bg-[var(--color-active-surface,#fff3e6)] text-[var(--color-text-primary)]"
+                  : item.disabled
+                    ? "text-[rgba(0,0,0,0.25)]"
+                    : clsx(
+                        isSelect ? "text-[#aaa]" : "text-[rgba(0,0,0,0.85)]",
+                        "hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)]",
+                      ),
               )}
               onClick={() => {
                 onChange?.(item.key);

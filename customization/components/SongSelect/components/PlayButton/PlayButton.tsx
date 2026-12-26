@@ -81,9 +81,9 @@ export function PlayButton({
 
   return (
     <div
-      className={styles.PlayButton}
+      className="relative flex h-[22px] w-[38px] cursor-pointer items-center justify-center rounded-[20px] text-[var(--color-text-muted,#9ca3af)]"
       style={{
-        border: loading || isPlaying ? undefined : "1px solid rgb(229, 231, 235)",
+        border: loading || isPlaying ? undefined : "1px solid var(--color-border, #e5e7eb)",
       }}
       role="button"
       tabIndex={0}
@@ -101,7 +101,7 @@ export function PlayButton({
           viewBox="0 0 38 22"
           strokeLinecap="round"
           xmlns="http://www.w3.org/2000/svg"
-          className={styles.buttonBorder}
+          className="absolute! inset-0 size-full"
         >
           <rect
             x="1"
@@ -112,7 +112,7 @@ export function PlayButton({
             ry="10"
             fill="none"
             strokeWidth="2"
-            stroke="#E5E7EB"
+            stroke="var(--color-border, #E5E7EB)"
           />
           <rect
             x="1"
@@ -123,7 +123,7 @@ export function PlayButton({
             ry="10"
             fill="none"
             strokeWidth="2"
-            stroke="#9ca3af"
+            stroke="var(--color-text-muted, #9ca3af)"
             strokeLinecap="round"
             className={classNames(styles.ellipseRect, loading && styles.active)}
           />
@@ -135,7 +135,7 @@ export function PlayButton({
           viewBox="0 0 38 22"
           strokeLinecap="round"
           xmlns="http://www.w3.org/2000/svg"
-          className={styles.buttonBorder}
+          className="absolute! inset-0 size-full"
         >
           <rect
             x="1"
@@ -146,7 +146,7 @@ export function PlayButton({
             ry="10"
             fill="none"
             strokeWidth="2"
-            stroke="#E5E7EB"
+            stroke="var(--color-border, #E5E7EB)"
           />
           <rect
             x="1"
@@ -156,7 +156,7 @@ export function PlayButton({
             rx="10"
             ry="10"
             fill="none"
-            stroke="#000"
+            stroke="var(--color-text-primary, #000)"
             strokeWidth="2"
             strokeDasharray="94.5"
             style={{ strokeDashoffset: dashoffset }}

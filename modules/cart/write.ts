@@ -15,6 +15,8 @@ import { retryDeadlock } from "@/modules/product-launch/transaction";
 import { lockFlashQuote } from "../flash-sale/reservation";
 import { CartError, quantityError, sameSkuAttributeRevision, skuAttributeChanged } from "./rules";
 import { assertNativePublication, lockNativePublicationMeta } from "./native-publication-guard";
+import { freezeEffectPreview } from "@/modules/customization/effect-preview-repository";
+import type { FrozenEffectPreview } from "@/modules/customization/effect-preview-image";
 import { nativeUnitPrice } from "@/modules/customization/native-fee-snapshot";
 
 export async function lockCart(tx: Transaction, userId: number) {
@@ -26,7 +28,7 @@ export async function lockCart(tx: Transaction, userId: number) {
   if (!user) throw new CartError("用户不存在");
 }
 
-type Item = {
+type CartMutationItem = {
   skuId: number;
   attributeRevision?: number;
   quantity: number;
@@ -36,11 +38,12 @@ type Item = {
   trustedCustomization?: CustomizationLine;
   trustedProductId?: number;
   trustedExpectedUnitPrice?: string;
+  trustedEffectPreview?: FrozenEffectPreview;
 };
 export async function writeCart(
   database: Database,
   userId: number,
-  items: Item[],
+  items: CartMutationItem[],
   mode: "add" | "sync",
 ) {
   await assertLineSchema(database, "cart_items");
@@ -97,19 +100,38 @@ export async function writeCart(
           if (custom && item.trustedProductId !== sku.productId)
             throw new CartError("定制商品规格归属不符");
           const [product] = await tx
-            .select({ id: products.id, name: products.name, enabled: products.enabled, ...launchFields })
+            .select({
+              id: products.id,
+              name: products.name,
+              enabled: products.enabled,
+              ...launchFields,
+            })
             .from(products)
             .where(eq(products.id, sku.productId))
             .for("share");
           if (!product || !product.enabled) throw new CartError("商品已下架");
           await assertLaunchTransaction(tx, [product], admission);
           if (custom) {
-            await assertNativePublication(tx, nativeMetaLocked, [product], [{
-              productId: sku.productId, skuId: sku.id, attributeRevision: sku.attributeRevision,
-              lineKey: key, customization: custom.snapshot,
-            }]);
-            if (item.trustedExpectedUnitPrice !== undefined &&
-                !new Decimal(nativeUnitPrice(sku.price, custom.snapshot)).eq(item.trustedExpectedUnitPrice))
+            await assertNativePublication(
+              tx,
+              nativeMetaLocked,
+              [product],
+              [
+                {
+                  productId: sku.productId,
+                  skuId: sku.id,
+                  attributeRevision: sku.attributeRevision,
+                  lineKey: key,
+                  customization: custom.snapshot,
+                },
+              ],
+            );
+            if (
+              item.trustedExpectedUnitPrice !== undefined &&
+              !new Decimal(nativeUnitPrice(sku.price, custom.snapshot)).eq(
+                item.trustedExpectedUnitPrice,
+              )
+            )
               throw new CartError("定制价格已变化，请重新确认报价");
           }
           const quantity = item.quantity + (mode === "add" ? (existing?.quantity ?? 0) : 0);
@@ -140,6 +162,20 @@ export async function writeCart(
           const quote = custom
             ? null
             : await lockFlashQuote(tx, userId, sku, quantity, previous ?? requested, true);
+          if (item.trustedEffectPreview) {
+            if (!custom) throw new CartError("个性化配置无效");
+            await freezeEffectPreview(
+              tx,
+              {
+                userId,
+                productId: sku.productId,
+                skuId: sku.id,
+                lineKey: key,
+                revision: custom.snapshot.designRevision,
+              },
+              item.trustedEffectPreview,
+            );
+          }
           const values = {
             flashItemId: quote?.flashItemId ?? null,
             flashUnitPrice: quote?.flashUnitPrice ?? null,

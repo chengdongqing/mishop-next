@@ -1,7 +1,7 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { DropdownButton } from "@pod/components";
 import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import {
   useEditor,
   useEditorActions,
@@ -24,7 +24,6 @@ import { cloneDeep } from "lodash";
 import { memo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@pod/routing/navigation";
 import ArtworkForm from "../artwork-form";
-import styles from "./styles.module.css";
 
 export default function Header({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }) {
   return (
@@ -210,7 +209,7 @@ const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }
     <Button
       loading={submitting}
       icon={<SaveOutlined />}
-      className={styles.saveBtn}
+      className="hover:bg-[var(--color-primary)]! hover:text-white!"
       onClick={() => handleSubmit(true)}
     >
       {editorT("仅保存")}
@@ -225,7 +224,6 @@ const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }
       <DropdownButton
         text={editorT("保存&关闭")}
         loading={submitting}
-        dropdownClassName={styles.saveBtnPopover}
         dropdownContent={saveOnlyButton}
         onClick={() => handleSubmit()}
       />

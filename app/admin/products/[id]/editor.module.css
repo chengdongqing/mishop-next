@@ -2,42 +2,6 @@
   color: var(--admin-editor-ink, #262626);
   font-size: 14px;
 }
-.editorHeader {
-  margin-bottom: 24px;
-}
-.editorHeaderRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  flex-wrap: wrap;
-}
-.editorHeaderRow > h1 {
-  min-width: 0;
-}
-.editorHeaderActions {
-  display: flex;
-  align-items: center;
-  gap: 10px 16px;
-  margin-inline-start: auto;
-  flex: 0 0 auto;
-  max-width: 100%;
-  flex-wrap: wrap;
-}
-.editorHeaderActions > * {
-  flex-shrink: 0;
-}
-.editorHeaderActions a,
-.editorHeaderActions button {
-  white-space: nowrap;
-}
-.editorHeaderNote {
-  margin: 6px 0 0;
-  color: var(--admin-muted, #737373);
-  font-size: 13px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
 .editor section {
   border: 1px solid var(--admin-border, #e5e5e5);
   border-radius: 12px;
@@ -84,68 +48,20 @@
   opacity: 0.5;
 }
 
-/* Keep the SKU upload action on the image input's row, not the field caption. */
-.skuImageControls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 12px;
-}
-.skuImageControls > div {
-  margin-top: 6px;
-}
-.skuImageControls > div > button {
-  box-sizing: border-box;
-  font: inherit;
-  height: calc(1lh + 20px);
-  white-space: nowrap;
-}
-
 /* The admin main has horizontal overflow, which prevents sticky bottom from
    following the viewport. The fixed bar follows the same shell column tokens. */
-.saveSpace {
-  block-size: 80px;
-}
 .saveBar {
   --save-edge: max(0px, calc((100% - var(--admin-ui-max-width, 1226px)) / 2));
   position: fixed;
-  z-index: 20;
   inset-block-end: 0;
   inset-inline-start: calc(
     var(--save-edge) + var(--admin-ui-sidebar-width, 200px) + var(--admin-ui-pad-inline, 28px)
   );
   inset-inline-end: calc(var(--save-edge) + var(--admin-ui-pad-inline, 28px));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 24px max(16px, env(safe-area-inset-bottom));
-  border: 1px solid var(--admin-border, #e5e5e5);
-  border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: var(--admin-surface, #fff);
-  color: var(--admin-editor-ink, #262626);
-  box-shadow: 0 -4px 18px rgb(0 0 0 / 6%);
-}
-.saveBar > p {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.saveBar > button {
-  flex-shrink: 0;
 }
 @media (max-width: 760px) {
   .saveBar {
     inset-inline-start: var(--admin-ui-pad-inline, 16px);
     inset-inline-end: var(--admin-ui-pad-inline, 16px);
-    padding-inline: 16px;
-  }
-}
-@media (max-width: 480px) {
-  .saveBar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
   }
 }

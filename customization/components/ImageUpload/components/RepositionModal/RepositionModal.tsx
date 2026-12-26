@@ -11,7 +11,6 @@ import { useReactive, useSize } from "ahooks";
 import { Button, Modal, Row, Space } from "antd";
 import { cloneDeep } from "lodash";
 import { useEffect, useMemo, useState } from "react";
-import styles from "./RepositionModal.module.css";
 import Toolbar from "./Toolbar";
 
 interface RepositionModalProps {
@@ -174,13 +173,13 @@ function LivePreview({
     productImage && (
       <>
         <div
-          className={styles.mockup_box}
+          className="flex items-center justify-center bg-[#f8f8f8]"
           style={{
             width: containerSize,
             height: containerSize,
           }}
         >
-          <div className={styles.mockup_main} style={size}>
+          <div className="flex items-center justify-center [&_img]:size-full" style={size}>
             <div style={{ overflow: "hidden" }}>
               <img
                 alt={""}
@@ -205,7 +204,7 @@ function LivePreview({
             </div>
           </div>
         </div>
-        <div className={styles.block_spacing} />
+        <div className="min-h-5 basis-5 [@media(max-width:767px)]:min-w-full" />
       </>
     )
   );
@@ -296,11 +295,11 @@ function RepositionEditor({
   return (
     <div>
       <div
-        className={styles.editor_wrapper}
+        className="mx-auto overflow-hidden border border-[#d6d6d6]"
         style={{ width: containerSize, height: containerSize }}
       >
         <div
-          className={styles.editor_canvas}
+          className="absolute! shadow-[0_0_0_1px_#d6d6d6] [background-image:url(/pod-assets/transparent1.png)]"
           style={{
             ...adjustedSize,
             left: spacing / 2 + (canvasSize - adjustedSize.width) / 2,

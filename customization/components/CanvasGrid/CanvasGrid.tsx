@@ -1,7 +1,6 @@
 import { useSize } from "ahooks";
 import classNames from "classnames";
 import { memo, useMemo, useRef } from "react";
-import styles from "./CanvasGrid.module.css";
 
 export const CanvasGrid = memo(function CanvasGrid({ spacing = 25 }: { spacing?: number }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -19,17 +18,26 @@ export const CanvasGrid = memo(function CanvasGrid({ spacing = 25 }: { spacing?:
   }
 
   return (
-    <div className={styles.grid_container} ref={containerRef}>
+    <div
+      className="absolute! top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-[998]"
+      ref={containerRef}
+    >
       {Array.from({ length: gridCount.x }).map((_, index) => (
         <div
-          className={classNames(styles.grid_x, shouldHighlight(index) && styles.bold)}
+          className={classNames(
+            "absolute! h-full border-r border-[#aaa]",
+            shouldHighlight(index) ? "opacity-70 border-solid" : "opacity-40 border-dotted",
+          )}
           style={{ left: index * spacing }}
           key={index}
         />
       ))}
       {Array.from({ length: gridCount.y }).map((_, index) => (
         <div
-          className={classNames(styles.grid_y, shouldHighlight(index) && styles.bold)}
+          className={classNames(
+            "absolute! w-full border-b border-[#aaa]",
+            shouldHighlight(index) ? "opacity-70 border-solid" : "opacity-40 border-dotted",
+          )}
           style={{ top: index * spacing }}
           key={index}
         />

@@ -10,7 +10,6 @@ import { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { Form, FormInstance, Space } from "antd";
 import { memo, startTransition, useEffect } from "react";
 import { useShopT } from "@/i18n/shop/client";
-import styles from "./styles.module.css";
 
 const FormGroup = memo(function FormGroup({
   formGroup,
@@ -108,22 +107,15 @@ export const FormItemLabel = function ({
   direction?: string;
 }) {
   return (
-    <div className={styles.FormItemLabel} id={`form-item_${formGroup.key}`}>
-      <span className={styles.label}>{formGroup.label}</span>
+    <div
+      className="flex-1"
+      dir={direction === "rtl" ? "rtl" : undefined}
+      id={`form-item_${formGroup.key}`}
+    >
+      <span className="whitespace-pre-wrap [word-break:break-word]">{formGroup.label}</span>
       {!!formGroup.extra && <span>{formGroup.extra}</span>}
       <ParagraphLinesDisplay formGroup={formGroup} />
-      {formGroup.required && (
-        <span
-          className={styles.requiredMask}
-          style={{
-            color: "red",
-            marginLeft: direction === "rtl" ? undefined : "4px",
-            marginRight: direction === "rtl" ? "4px" : undefined,
-          }}
-        >
-          *
-        </span>
-      )}
+      {formGroup.required && <span className="ms-1 text-[#f00]">*</span>}
     </div>
   );
 };

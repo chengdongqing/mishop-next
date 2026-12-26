@@ -51,6 +51,11 @@ it("each admin route owns its fallback rather than inheriting the dashboard", ()
   expect(pages.length).toBeGreaterThan(20);
   for (const page of pages) {
     expect(existsSync(join(dirname(page), "loading.tsx")), page).toBe(true);
+    let parent = dirname(dirname(page));
+    while (parent.startsWith("app/admin")) {
+      expect(existsSync(join(parent, "loading.tsx")), `${page}: ${parent}`).toBe(false);
+      parent = dirname(parent);
+    }
   }
 });
 

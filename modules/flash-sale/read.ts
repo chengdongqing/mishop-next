@@ -65,7 +65,9 @@ export async function readFlashOffers(
       return (rows as unknown as FlashOffer[]).map(normalize);
     }
     const where =
-      "skuId" in filter ? sql`AND i.sku_id=${filter.skuId}` : sql`AND i.id=${filter.itemId}`;
+      "skuId" in filter
+        ? sql`AND i.sku_id=${filter.skuId} AND s.ends_at>UTC_TIMESTAMP(3)`
+        : sql`AND i.id=${filter.itemId}`;
     const [rows] = await db.execute(
       sql`${projection} ${where} ORDER BY CASE WHEN s.starts_at<=UTC_TIMESTAMP(3) AND s.ends_at>UTC_TIMESTAMP(3) THEN 0 WHEN s.starts_at>UTC_TIMESTAMP(3) THEN 1 ELSE 2 END, CASE WHEN s.ends_at<=UTC_TIMESTAMP(3) THEN -TIMESTAMPDIFF(SECOND,'1970-01-01',s.ends_at) ELSE TIMESTAMPDIFF(SECOND,'1970-01-01',s.starts_at) END,s.id,i.id LIMIT 100`,
     );

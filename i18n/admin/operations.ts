@@ -204,5 +204,10 @@ export const operationsMessages = {
   "ops.image.rotateLeft": ["向左旋转", "向左旋轉", "Rotate left", "تدوير لليسار"],
   "ops.image.rotateRight": ["向右旋转", "向右旋轉", "Rotate right", "تدوير لليمين"],
   "ops.image.download": ["下载", "下載", "Download", "تنزيل"],
-  "ops.image.downloadFailed": ["下载失败", "下載失敗", "Download failed", "تعذر التنزيل"],
+  "ops.image.downloadFailed": [
+    "无法直接下载，请尝试长按或右键图片另存为。",
+    "無法直接下載，請嘗試長按或右鍵圖片另存為。",
+    "Could not download directly. Try saving the image from its context menu.",
+    "تعذر التنزيل مباشرة. جرّب حفظ الصورة من قائمة السياق.",
+  ],
 } as const satisfies Record<string, AdminPhrase>;

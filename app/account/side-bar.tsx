@@ -47,9 +47,9 @@ function NavItem({
         href={href}
         target={target}
         className={clsx(
-          "block h-[60] cursor-pointer text-base leading-[60px] not-rtl:border-l-6 not-rtl:pl-[64] rtl:border-r-6 rtl:pr-[64]",
+          "block h-[60px] cursor-pointer border-s-[6px] ps-[64px] text-base leading-[60px]",
           isActive
-            ? "border-[var(--color-primary)] bg-[#fff3e6] dark:bg-[#321300]"
+            ? "border-[var(--color-primary)] bg-[var(--color-active-surface,#fff3e6)]"
             : "border-transparent",
         )}
       >

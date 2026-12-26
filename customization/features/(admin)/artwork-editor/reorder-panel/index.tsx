@@ -21,7 +21,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Form, Select } from "antd";
 import classNames from "classnames";
 import { CSSProperties, useEffect, useState } from "react";
-import styles from "./styles.module.css";
+import { editorSideClasses as styles } from "../right-side/editor-side-classes";
 
 export default function ReorderPanel() {
   const editorT = useEditorT();
@@ -107,7 +107,7 @@ function SortableLayerList({ templateId }: { templateId: number | null }) {
   }
 
   return (
-    <div className={styles.LayerList}>
+    <div className="flex-1 overflow-x-hidden overflow-y-auto">
       <DndContext
         onDragEnd={handleDragEnd}
         accessibility={{ container: document.body }}
@@ -147,7 +147,7 @@ const SortableLayerItem = function ({
 
   return (
     <div
-      className={styles.layerItem}
+      className="bg-[var(--editor-surface)] -mb-px border border-[rgba(0,0,0,0.225)] cursor-move"
       ref={setNodeRef}
       style={style}
       {...attributes}
@@ -162,12 +162,12 @@ const SortableLayerItem = function ({
         } else listeners?.onKeyDown?.(e);
       }}
     >
-      <div className={styles.itemContent}>
-        <div className={styles.left}>
-          <div className={classNames(styles.name, "text-ellipsis")} title={layer.title}>
+      <div className="flex items-center justify-between bg-[var(--editor-border)] py-[5px] px-[10px]">
+        <div className="flex-1 overflow-hidden me-[10px]">
+          <div className={classNames("text-[13px]", "text-ellipsis")} title={layer.title}>
             {renderTitle(layer) || layer.title}
           </div>
-          <div className={styles.description}>
+          <div className="text-[11px] text-[color:var(--editor-muted)]">
             {renderType(layer.type, editorT)} (layer-{layer.layer_id})
           </div>
         </div>

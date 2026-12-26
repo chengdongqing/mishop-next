@@ -29,13 +29,13 @@ function Links({ query }: { query: string }) {
         target={"_blank"}
         rel={"noopener noreferrer"}
         href={"/legal/help#account-recovery"}
-        className={"text-primary text-base hover:text-[#ff7e29]"}
+        className={"text-primary text-base hover:underline"}
       >
         {t("auth.forgotAccount")}
       </PublicAnchor>
       <Link
         href={`/auth/signin?${query}`}
-        className={"text-primary text-base hover:text-[#ff7e29]"}
+        className={"text-primary text-base hover:underline"}
         replace
       >
         {t("auth.passwordLogin")}

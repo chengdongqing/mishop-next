@@ -27,7 +27,7 @@ function validationFields(error: unknown): FieldName[] {
     ("outOfDate" in error && error.outOfDate === true)
   )
     return [];
-  return error.errorFields.flatMap((entry: unknown) => {
+  return error.errorFields.flatMap<FieldName>((entry: unknown) => {
     if (!entry || typeof entry !== "object" || !("name" in entry)) return [];
     const name = entry.name;
     if (typeof name === "string" || typeof name === "number") return [name];

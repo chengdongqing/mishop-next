@@ -1,9 +1,9 @@
 import { createShopT } from "@/i18n/shop/messages";
 type ShopT = ReturnType<typeof createShopT>;
-import Button from "@/components/ui/button";
+import { Button } from "antd";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { checkAccountBeforeModify, modifyAccount } from "@/services/users";
 import { sendEmailVerificationCode, sendSmsVerificationCode } from "@/services/verification-code";
@@ -12,7 +12,17 @@ import Steps from "./steps";
 
 import type { AccountTypes } from "@/modules/auth/schemas";
 
-function AccountModify({ type, onOk, t }: { type: AccountTypes; onOk(): void; t: ShopT }) {
+function AccountModify({
+  type,
+  onOk,
+  t,
+  setBusy,
+}: {
+  type: AccountTypes;
+  onOk(): void;
+  t: ShopT;
+  setBusy: (busy: boolean) => void;
+}) {
   const title = type === "phoneNumber" ? t("shopHome.phone") : t("shopHome.email");
   const [step, setStep] = useState(1);
   const [account, setAccount] = useState("");
@@ -32,6 +42,7 @@ function AccountModify({ type, onOk, t }: { type: AccountTypes; onOk(): void; t:
       {step === 1 ? (
         <Step1
           t={t}
+          setBusy={setBusy}
           type={type}
           title={title}
           onNext={(account) => {
@@ -40,7 +51,7 @@ function AccountModify({ type, onOk, t }: { type: AccountTypes; onOk(): void; t:
           }}
         />
       ) : (
-        <Step2 t={t} type={type} account={account} onOk={onOk} />
+        <Step2 t={t} setBusy={setBusy} type={type} account={account} onOk={onOk} />
       )}
     </div>
   );
@@ -51,17 +62,24 @@ function Step1({
   title,
   onNext,
   t,
+  setBusy,
 }: {
   type: AccountTypes;
   title: string;
   onNext: (phone: string) => void;
   t: ShopT;
+  setBusy: (busy: boolean) => void;
 }) {
   const [{ message, success }, formAction, isPending] = useActionState(
     checkAccountBeforeModify,
     {},
   );
   const account = useRef("");
+
+  useEffect(() => {
+    setBusy(isPending);
+    return () => setBusy(false);
+  }, [isPending, setBusy]);
 
   useEffect(() => {
     if (success) {
@@ -87,9 +105,12 @@ function Step1({
         className={"mt-2"}
       />
       <Button
-        type={"submit"}
+        htmlType="submit"
+        type="primary"
+        size="large"
         loading={isPending}
-        className={"mt-[40] !h-[60] !w-full rounded-sm !text-lg"}
+        block
+        className="mt-6"
       >
         {t("shopHome.nextStep")}
       </Button>
@@ -102,13 +123,20 @@ function Step2({
   account,
   onOk,
   t,
+  setBusy,
 }: {
   type: AccountTypes;
   account: string;
   onOk: () => void;
   t: ShopT;
+  setBusy: (busy: boolean) => void;
 }) {
   const [{ message, success }, formAction, isPending] = useActionState(modifyAccount, {});
+
+  useEffect(() => {
+    setBusy(isPending);
+    return () => setBusy(false);
+  }, [isPending, setBusy]);
 
   useEffect(() => {
     if (success) {
@@ -142,9 +170,12 @@ function Step2({
         className={"mt-2"}
       />
       <Button
-        type={"submit"}
+        htmlType="submit"
+        type="primary"
+        size="large"
         loading={isPending}
-        className={"mt-[40] !h-[60] !w-full rounded-sm !text-lg"}
+        block
+        className="mt-6"
       >
         {t("shopHome.confirm")}
       </Button>
@@ -157,12 +188,13 @@ export default function openAccountModifyPopup(
   onOk: () => void,
   t: ShopT = createShopT("zh-CN"),
 ) {
-  const close = popup.open({
+  shopDialog.open({
     footer: null,
     width: 450,
-    content: (
+    content: (close, setBusy) => (
       <AccountModify
         t={t}
+        setBusy={setBusy}
         type={type}
         onOk={() => {
           close();

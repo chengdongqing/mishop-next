@@ -28,14 +28,14 @@ export default async function ResetPasswordPage() {
       >
         <div
           className={
-            "w-full min-w-0 max-w-[450px] rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[0_0_50px_0_hsla(0,0%,64%,.1)] dark:bg-[#242424]"
+            "w-full min-w-0 max-w-[450px] rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[var(--color-bg-secondary)]"
           }
         >
           <ResetForm />
           <div className="mt-2.5 flex justify-start">
             <Link
               href="/auth/signin"
-              className="text-primary cursor-pointer text-base hover:text-[#ff7e29]"
+              className="text-primary cursor-pointer text-base hover:underline"
             >
               {(await getShopT())("shopHome.backToLogin")}
             </Link>

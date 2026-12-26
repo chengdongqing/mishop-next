@@ -17,7 +17,7 @@ import { CaretDownOutlined } from "@ant-design/icons";
 import { useDebounceFn, useMount, useReactive } from "ahooks";
 import { App, Form, Radio, Select, Space, Spin, Typography } from "antd";
 import { createContext, memo, RefObject, use, useEffect, useMemo, useRef, useState } from "react";
-import styles from "../styles.module.css";
+import { toolbarClasses as styles } from "../toolbar-classes";
 
 const FontFamilyContext = createContext<{
   selectOpeningRef: RefObject<boolean>;

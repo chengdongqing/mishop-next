@@ -68,3 +68,82 @@ it("renders included immutable fees, an upload marker without a private image re
     vi.unstubAllGlobals();
   }
 });
+
+it("shows an uploaded thumbnail beside its actual field and opens a private preview", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const id = "ab".repeat(16);
+  const proto = HTMLDialogElement.prototype;
+  const originalShow = proto.showModal,
+    originalClose = proto.close;
+  proto.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  proto.close = function () {
+    this.removeAttribute("open");
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <CustomizationSummary
+          display={[
+            { label: "Name", value: "Luna" },
+            { label: "Photo", value: "已上传图片" },
+          ]}
+          locale="en"
+          photoIds={[id, "https://invalid.test/photo.png"]}
+          effectPreviewUrl="/api/customization/effect-previews/cart/12"
+        />,
+      ),
+    );
+    const row = Array.from(host.querySelectorAll("dt")).find(
+      (entry) => entry.textContent === "Photo",
+    )?.parentElement;
+    const thumbnail = new URL(row?.querySelector("img")?.getAttribute("src") ?? "", location.href);
+    expect(thumbnail.origin).toBe(location.origin);
+    expect(thumbnail.pathname).toBe(`/api/customization/buyer-uploads/${id}/preview`);
+    expect(host.querySelectorAll("img")).toHaveLength(2);
+    expect(
+      new URL(
+        host.querySelector('img[alt="Customized preview"]')?.getAttribute("src") ?? "",
+        location.href,
+      ).pathname,
+    ).toBe("/api/customization/effect-previews/cart/12");
+    expect(row?.querySelector("img")?.getAttribute("width")).toBe("48");
+    const effect = host.querySelector('img[alt="Customized preview"]');
+    expect(effect?.getAttribute("width")).toBe("104");
+    expect(effect?.closest("dl")?.querySelector("dt")?.textContent).toBe("Customized preview");
+    expect(effect?.closest("dd")).not.toBeNull();
+    expect(effect?.closest("dl")?.className).toContain("grid-cols-[minmax(0,2fr)_minmax(0,3fr)]");
+    expect(row?.className).toContain("grid-cols-[minmax(0,2fr)_minmax(0,3fr)]");
+    expect(host.querySelector("[data-customization-summary]")?.className).toContain(
+      "rounded-lg border",
+    );
+    expect(host.querySelector("[data-customization-summary]")?.className).toContain("p-3");
+    expect(effect?.closest("button")?.getAttribute("aria-label")).toBeTruthy();
+    await act(async () => effect?.closest("button")?.click());
+    expect(document.body.querySelector("dialog[open] img")?.getAttribute("src")).toBe(
+      "/api/customization/effect-previews/cart/12",
+    );
+    await act(async () => {
+      document.body
+        .querySelector<HTMLButtonElement>('dialog[open] button[aria-label="关闭预览"]')
+        ?.click();
+      await new Promise((resolve) => setTimeout(resolve, 510));
+    });
+    expect(document.body.querySelector("dialog")).toBeNull();
+    await act(async () => row?.querySelector("button")?.click());
+    expect(host.querySelector("dialog")).toBeNull();
+    expect(document.body.querySelector("dialog[open] img")?.getAttribute("src")).toBe(
+      `/api/customization/buyer-uploads/${id}/preview`,
+    );
+    expect(host.textContent).not.toContain(id);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    proto.showModal = originalShow;
+    proto.close = originalClose;
+    vi.unstubAllGlobals();
+  }
+});

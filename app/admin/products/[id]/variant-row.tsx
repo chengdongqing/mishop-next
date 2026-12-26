@@ -1,5 +1,4 @@
 import { useId } from "react";
-import styles from "./editor.module.css";
 import { useAdminT } from "@/i18n/admin/client";
 import MediaUpload from "@/components/admin/media-upload";
 import ImageListEditor from "@/components/admin/image-list-editor";
@@ -133,7 +132,7 @@ export default function VariantRow({
         <ProductThumbnail src={r.pictureUrl} />
         <div className="min-w-0 flex-1">
           <label htmlFor={imageId}>{t("catalog.variantImage")}</label>
-          <div className={styles.skuImageControls}>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-[12px] [&>div]:mt-[6px] [&>div>button]:box-border [&>div>button]:[font:inherit] [&>div>button]:h-[calc(1lh+20px)] [&>div>button]:whitespace-nowrap">
             <input
               id={imageId}
               value={r.pictureUrl}

@@ -1,11 +1,9 @@
 import { useAdminT } from "@/i18n/admin/client";
 import { cloneColorCategory, deleteColorCategory } from "@pod/services/color";
 import { SimpleResourceCategory } from "@pod/types/resource";
-import { CopyOutlined, DeleteOutlined, SearchOutlined } from "@ant-design/icons";
-import { App, Input, Row, Space } from "antd";
-import classNames from "classnames";
+import { App } from "antd";
 import { useMemo, useState } from "react";
-import styles from "./styles.module.css";
+import ResourceCategoryList from "@pod/components/ResourceCategoryList";
 
 export default function CategoryList({
   categories,
@@ -30,7 +28,7 @@ export default function CategoryList({
     }
 
     // 按ID降序排列，新创建的类别显示在顶部
-    return result.sort((a, b) => b.id - a.id);
+    return result.toSorted((a, b) => b.id - a.id);
   }, [categories, keyword, selectedId]);
 
   const { modal, notification } = App.useApp();
@@ -76,53 +74,13 @@ export default function CategoryList({
   }
 
   return (
-    <div className={styles.category_bar} data-resource-pane="categories">
-      <Input
-        allowClear
-        size={"large"}
-        placeholder={t("nativeLibrary.enter")}
-        suffix={<SearchOutlined />}
-        onChange={(e) => {
-          setKeyword(e.target.value);
-        }}
-      />
-      <div className={styles.category_list} data-resource-category-scroll>
-        {filteredCategories.map((item) => (
-          <div
-            key={item.id}
-            className={classNames(styles.category_item, item.id === selectedId && styles.active)}
-          >
-            <div
-              className={classNames(styles.name, "text-ellipsis")}
-              title={item.name}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.currentTarget.click();
-                }
-              }}
-              onClick={() => {
-                onSelect(item.id);
-              }}
-            >
-              {item.name}
-            </div>
-            <Space className={styles.action}>
-              <DeleteOutlined title={t("common.delete")} onClick={() => handleDelete(item.id)} />
-              <CopyOutlined title={t("nativeLibrary.copy")} onClick={() => handleClone(item.id)} />
-            </Space>
-          </div>
-        ))}
-
-        {!filteredCategories.length && (
-          <Row justify={"center"} style={{ marginTop: "40px" }}>
-            {t("common.empty")}
-          </Row>
-        )}
-      </div>
-    </div>
+    <ResourceCategoryList
+      categories={filteredCategories}
+      selectedId={selectedId}
+      onSearch={setKeyword}
+      onSelect={onSelect}
+      onDelete={handleDelete}
+      onClone={handleClone}
+    />
   );
 }

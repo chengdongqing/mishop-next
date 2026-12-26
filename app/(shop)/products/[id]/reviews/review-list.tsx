@@ -2,13 +2,11 @@
 import { useShopT } from "@/i18n/shop/client";
 
 import previewImages from "@/components/ui/image-preview";
-import Loading from "@/components/ui/loading";
 import ShopSkeleton from "@/components/ui/shop-skeleton";
-import Rate from "@/components/ui/rate";
 import { DateFormat } from "@/lib/utils";
 import { findReviews } from "@/services/product-reviews";
 import { ProductReview } from "@/types/product-review";
-import { FaceFrownIcon, FaceSmileIcon } from "@heroicons/react/24/outline";
+import { StarIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import dayjs from "dayjs";
 import Image from "next/image";
@@ -73,7 +71,7 @@ function FilteredReviews({
     return (
       <div
         className={
-          "flex h-full items-center justify-center text-lg text-[var(--color-text-secondary)]"
+          "shop-panel flex min-h-40 items-center justify-center p-6 text-base text-[var(--color-text-secondary)]"
         }
       >
         {t("shop.noData")}
@@ -85,31 +83,30 @@ function FilteredReviews({
 
   return (
     <>
-      <ul>
+      <ul className="space-y-3.5">
         {reviews.map((review) => (
           <ReviewItem key={review.id} review={review} />
         ))}
       </ul>
 
-      {isPending ? (
-        <Loading className={"h-full min-h-[100]"} />
-      ) : hasMore ? (
+      {hasMore && (
         <button
-          className={
-            "text-primary mt-3.5 flex h-[45] w-full cursor-pointer items-center justify-center bg-[var(--color-bg)]"
-          }
+          type="button"
+          disabled={isPending}
+          aria-busy={isPending}
+          className="shop-option mt-4 flex min-h-11 w-full cursor-pointer items-center justify-center border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-2 text-sm font-medium text-[var(--action-text)] transition-colors hover:border-[var(--action-text)] disabled:cursor-wait disabled:opacity-70"
           onClick={() => loadReviews(page + 1)}
         >
-          {t("shop.moreReviews")}
+          {t(isPending ? "shopHome.loadingToast" : "shop.moreReviews")}
         </button>
-      ) : null}
+      )}
     </>
   );
 }
 
 function ReviewItem({ review }: { review: ProductReview }) {
   return (
-    <li className={"relative mb-3.5 bg-[var(--color-bg)] p-[40_40_46_103] last:mb-0"}>
+    <li className={"shop-panel min-w-0 space-y-4 p-6"}>
       <ReviewHeader review={review} />
       <ReviewContent content={review.content} />
       <ReviewPhotos urls={review.photoUrls} />
@@ -120,33 +117,49 @@ function ReviewItem({ review }: { review: ProductReview }) {
 function ReviewHeader({ review }: { review: ProductReview }) {
   const t = useShopT();
   return (
-    <>
-      <UserAvatar
-        src={review.user.avatarUrl}
-        alt={t("shop.reviewAvatar")}
-        size={47}
-        className="absolute top-[40px] left-[40px] size-[47px]"
-      />
-      <div className={"flex flex-1 justify-between"}>
-        <div>
-          <div className={"text-base text-[#8d665a]"}>{review.user.name}</div>
-          <div className={"mt-1 text-[var(--color-text-secondary)]"}>
-            {dayjs(review.createdAt).format(DateFormat)}
-          </div>
-        </div>
-        <Rate
-          disabled
-          value={review.rating}
-          character={(value) => {
-            return value >= 3 ? (
-              <FaceSmileIcon className={"w-6"} />
-            ) : (
-              <FaceFrownIcon className={"w-6"} />
-            );
-          }}
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <UserAvatar
+          src={review.user.avatarUrl}
+          alt={t("shop.reviewAvatar")}
+          size={44}
+          className="size-11 shrink-0"
         />
+        <div className="min-w-0">
+          <div className="break-words text-sm font-semibold text-[var(--color-text-primary)]">
+            {review.user.name}
+          </div>
+          <time
+            dateTime={new Date(review.createdAt).toISOString()}
+            className="mt-1 block text-xs text-[var(--color-text-muted)]"
+          >
+            {dayjs(review.createdAt).format(DateFormat)}
+          </time>
+        </div>
       </div>
-    </>
+      <div
+        role="img"
+        aria-label={`${t("shop.rate")} ${review.rating}/5`}
+        className="flex shrink-0 items-center gap-0.5"
+      >
+        {Array.from({ length: 5 }, (_, index) => (
+          <StarIcon
+            key={index}
+            aria-hidden="true"
+            className={clsx(
+              "size-4",
+              index < review.rating ? "text-[var(--color-primary)]" : "text-[var(--color-border)]",
+            )}
+          />
+        ))}
+        <span
+          aria-hidden="true"
+          className="ms-1 text-xs font-medium tabular-nums text-[var(--color-text-secondary)]"
+        >
+          {review.rating}/5
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -156,32 +169,45 @@ function ReviewContent({ content }: { content: string | null }) {
   }
 
   return (
-    <div className={"mt-2 text-lg leading-[27px] text-[var(--color-text-secondary)]"}>
+    <div
+      className={
+        "whitespace-pre-wrap break-words text-sm leading-7 text-[var(--color-text-primary)]"
+      }
+    >
       {content}
     </div>
   );
 }
 
 function ReviewPhotos({ urls }: { urls: string[] }) {
+  const t = useShopT();
+  if (!urls.length) return null;
   const singlePhoto = urls.length === 1;
-  const photoSize = singlePhoto ? 330 : 160;
+  const photoSize = singlePhoto ? 280 : 144;
 
   return (
-    <div className={"mt-3.5 grid grid-cols-4 gap-2"}>
+    <div className="flex flex-wrap gap-2.5">
       {urls.map((url, index) => (
-        <Image
-          key={url}
-          src={url}
-          unoptimized
-          alt={"review photo"}
-          width={photoSize}
-          height={photoSize}
+        <button
+          key={`${url}-${index}`}
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={t("shop.reviewPhotoPreview", { index: index + 1 })}
           className={clsx(
-            "cursor-pointer object-cover",
-            singlePhoto ? "size-[330px]" : "size-[160px]",
+            "block aspect-square max-w-full cursor-pointer overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action-text)]",
+            singlePhoto ? "w-[280px]" : "w-[min(144px,calc((100%_-_1.25rem)/3))]",
           )}
           onClick={() => previewImages(urls, index)}
-        />
+        >
+          <Image
+            src={url}
+            unoptimized
+            alt=""
+            width={photoSize}
+            height={photoSize}
+            className="size-full object-cover"
+          />
+        </button>
       ))}
     </div>
   );

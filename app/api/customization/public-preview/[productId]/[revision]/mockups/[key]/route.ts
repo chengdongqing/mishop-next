@@ -1,5 +1,5 @@
-import { previewId } from "@/modules/customization/native-preview-public";
-import { readPublishedNativeRecord } from "@/modules/customization/public-product";
+import { previewId } from "@/modules/customization/published-preview-access";
+import { readPublishedNativeRecord } from "@/modules/customization/published-customization";
 import {
   serveNativeMockupAsset,
   verifyNativeMockupAssets,

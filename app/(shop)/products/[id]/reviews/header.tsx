@@ -2,7 +2,6 @@
 
 import { useShopT } from "@/i18n/shop/client";
 import Checkbox from "@/components/ui/checkbox";
-import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 interface Props {
@@ -31,9 +30,11 @@ export default function Header({ ratingsMap, all }: Props) {
 
   return (
     <>
-      <div className={"bg-[var(--color-bg)] p-[40]"}>
-        <h2 className={"text-lg text-[var(--color-text-muted)]"}>{t("shop.whatPeopleThink")}</h2>
-        <ul className={"mt-3.5 flex gap-x-6"}>
+      <div className={"shop-panel p-6"}>
+        <h2 className={"shop-heading font-semibold text-[var(--color-text-primary)]"}>
+          {t("shop.whatPeopleThink")}
+        </h2>
+        <ul className={"mt-5 flex flex-wrap gap-2.5"}>
           {categories.map((category) => (
             <CategoryItem
               key={category.label}
@@ -46,12 +47,16 @@ export default function Header({ ratingsMap, all }: Props) {
         </ul>
       </div>
 
-      <div className={"mt-[30] flex w-[792] items-center justify-between"}>
-        <h2 className={"text-[22px] text-[var(--color-text-secondary)]"}>
+      <div className={"flex min-w-0 flex-wrap items-center justify-between gap-3 px-1"}>
+        <h2
+          className={
+            "text-[var(--shop-section-size)] font-semibold text-[var(--color-text-primary)]"
+          }
+        >
           {t("shop.popularReviews")}
         </h2>
         <Checkbox
-          checked={onlyWithPhotos ? Boolean(Number(onlyWithPhotos)) : false}
+          checked={onlyWithPhotos === "1"}
           onChange={(value) => handleSearch("onlyWithPhotos", value ? 1 : 0)}
         >
           <span className={"text-[var(--color-text-secondary)]"}>{t("shop.photosOnly")}</span>
@@ -77,12 +82,7 @@ function CategoryItem({
       <button
         type="button"
         aria-pressed={isActive}
-        className={clsx(
-          "h-[44] w-[170] cursor-pointer border-1 text-center leading-[44px] duration-200",
-          isActive
-            ? "border-[var(--action-bg)] bg-[var(--action-bg)] text-white"
-            : "bg-primary border-primary text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]",
-        )}
+        className="shop-option flex min-h-10 cursor-pointer flex-wrap items-center justify-center gap-1 border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--action-text)] hover:text-[var(--action-text)]"
         onClick={onClick}
       >
         {label}（{value}）

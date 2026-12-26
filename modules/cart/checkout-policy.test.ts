@@ -2,19 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CartProduct } from "@/types/product";
 import type { CustomizationSnapshot } from "@/types/customization";
 import { approveCartCustomization } from "./checkout-policy";
-import { requiresNativeCustomization } from "@/modules/customization/public-product";
-import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
-import { revalidateNativeCheckoutSnapshotDetailed } from "@/modules/customization/native-checkout-selection";
+import { requiresNativeCustomization } from "@/modules/customization/published-customization";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-mode";
+import { revalidateNativeCheckoutSnapshotDetailed } from "@/modules/customization/customization-checkout";
 
-vi.mock("@/modules/customization/public-product", () => ({
+vi.mock("@/modules/customization/published-customization", () => ({
   requiresNativeCustomization: vi.fn(async () => false),
 }));
-vi.mock("@/modules/customization/checkout-readiness", () => ({
+vi.mock("@/modules/customization/checkout-mode", () => ({
   nativeCheckoutConfig: vi.fn(() => null),
 }));
-vi.mock("@/modules/customization/native-checkout-selection", () => ({
-  revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ok:true})),
-  nativeCheckoutErrorMessages:{version:"个性化设计版本已更新，请刷新重试",print_resolution:"设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家"},
+vi.mock("@/modules/customization/customization-checkout", () => ({
+  revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ ok: true })),
+  nativeCheckoutErrorMessages: {
+    version: "个性化设计版本已更新，请刷新重试",
+    print_resolution: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家",
+  },
 }));
 const normal: CartProduct = {
   id: 1,
@@ -46,7 +49,7 @@ const personalized: CartProduct = {
 beforeEach(() => {
   vi.mocked(nativeCheckoutConfig).mockReturnValue(null);
   vi.mocked(requiresNativeCustomization).mockResolvedValue(false);
-  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true});
+  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ ok: true });
   vi.clearAllMocks();
 });
 describe("内置定制结算边界", () => {
@@ -67,9 +70,12 @@ describe("内置定制结算边界", () => {
       origin: "http://127.0.0.1:1234",
       renderSecret: "synthetic",
     });
-    vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:false,reason:"version"});
+    vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({
+      ok: false,
+      reason: "version",
+    });
     await expect(approveCartCustomization([personalized])).rejects.toThrow("版本已更新");
-    vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ok:true});
+    vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ ok: true });
     expect((await approveCartCustomization([normal, personalized])).has(personalized.id!)).toBe(
       true,
     );

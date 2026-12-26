@@ -1,6 +1,4 @@
-import clsx from "clsx";
 import Image from "next/image";
-import styles from "./styles.module.css";
 
 const options = [
   {
@@ -45,16 +43,19 @@ const options = [
 
 export default function Section11() {
   return (
-    <div className={styles.section11}>
-      <div className={styles.title}>
+    <div className="mx-auto w-[758px] py-[150px] text-center">
+      <div className="text-[26px] text-black">
         5G 双卡双通
         <br />
         更智能更稳定的网络连接
       </div>
-      <div className={clsx(styles.features, "flex justify-between")}>
+      <div className={"mt-[30px] flex justify-between"}>
         {options.map((item) => (
-          <div key={item.label} className={styles.feature_item}>
-            <div className={styles.img_wrapper}>
+          <div
+            key={item.label}
+            className="flex h-[262px] w-[245px] flex-col items-center justify-center rounded-[10px] bg-[#f3f3f3] [&_div]:mt-[30px] [&_div]:mb-2.5 [&_div]:text-[16px] [&_div]:font-bold [&_div]:text-black [&_span]:h-[50px] [&_span]:text-[12px] [&_span]:leading-[18px] [&_span]:text-[#999]"
+          >
+            <div className="h-[50px] leading-[50px]">
               <Image
                 unoptimized
                 src={item.icon}
@@ -69,7 +70,7 @@ export default function Section11() {
           </div>
         ))}
       </div>
-      <div className={styles.remarks}>
+      <div className="mt-[30px] ml-[18%] text-left text-[12px] font-extralight text-[#bbb]">
         * 双卡需要工作在 5G+5G / 5G+4G 模式，支持 140+ 种网络频段组合，实际体验与所在网络环境相关。
         <br />*
         双卡数据加速目前支持小米应用商店、部分短视频应用等，如生效将消耗副卡数据流量，可能涉及数据流量费用。

@@ -7,7 +7,7 @@ import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import toast from "@/components/ui/toast";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { signInByCode } from "@/services/auth";
@@ -30,7 +30,7 @@ export default function SignInForm() {
       const callback = new URLSearchParams(location.search).get("callback");
       router.replace(loginDestination(callback));
     } else if (message) {
-      popup.alert(message);
+      shopDialog.alert(message);
     }
   }, [message, router, success, t]);
 

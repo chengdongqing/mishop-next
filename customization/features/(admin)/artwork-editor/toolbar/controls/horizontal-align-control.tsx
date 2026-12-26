@@ -11,7 +11,7 @@ import {
 } from "@ant-design/icons";
 import { Radio, Tooltip } from "antd";
 import { memo } from "react";
-import styles from "../styles.module.css";
+import { toolbarClasses as styles } from "../toolbar-classes";
 
 const HorizontalAlignControl = memo(function HorizontalAlignControl() {
   const editorT = useEditorT();

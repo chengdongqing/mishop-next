@@ -1,4 +1,4 @@
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useLayerEdit } from "../../layers/use-layer-edit";
 import { EditorButton, EditorPopover } from "@pod/components";

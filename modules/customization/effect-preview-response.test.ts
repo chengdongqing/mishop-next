@@ -1,0 +1,21 @@
+import { expect, it, vi } from "vite-plus/test";
+const f = vi.hoisted(() => ({ user: vi.fn(), read: vi.fn() }));
+vi.mock("@/modules/auth/session", () => ({ currentUserId: f.user }));
+vi.mock("./effect-preview-repository", () => ({ readEffectPreview: f.read }));
+import { effectPreviewResponse } from "./effect-preview-response";
+it("private same-origin no-store and precise auth scope", async () => {
+  f.user.mockResolvedValue(7);
+  f.read.mockResolvedValue(Buffer.from("webp"));
+  const a = await effectPreviewResponse("admin", "5", "9");
+  expect(f.read).toHaveBeenCalledWith("admin", 7, 5, 9);
+  expect(a.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(a.headers.get("Content-Type")).toBe("image/webp");
+  expect(a.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+  expect(a.status).toBe(200);
+  f.read.mockClear();
+  expect((await effectPreviewResponse("orders", "0")).status).toBe(404);
+  expect((await effectPreviewResponse("admin", "5", "1.1")).status).toBe(404);
+  expect(f.read).not.toHaveBeenCalled();
+  f.user.mockResolvedValue(null);
+  expect((await effectPreviewResponse("cart", "1")).status).toBe(404);
+});

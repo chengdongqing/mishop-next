@@ -72,7 +72,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
           />
         </FormItem>
       </div>
-      <div className={"ml-[60] flex-1"}>
+      <div className={"ms-[60px] flex-1"}>
         <Textarea
           withPrefix
           name={"content"}
@@ -96,7 +96,7 @@ export default function OrderReviewForm({ id, orderReview }: Props) {
             loading={isPending}
             disabled={disabled}
             className={
-              "!w-[100] !border-[var(--color-border)] !text-[var(--color-text-muted)] hover:!border-[var(--color-primary)] hover:!text-[#fff]"
+              "!w-[100px] !border-[var(--color-border)] !text-[var(--color-text-muted)] hover:!border-[var(--color-primary)] hover:!text-[#fff]"
             }
           >
             {t("shop.submitReview")}

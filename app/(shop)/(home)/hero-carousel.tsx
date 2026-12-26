@@ -6,7 +6,8 @@ import { Banner } from "@/types/banner";
 import clsx from "clsx";
 import Image from "next/image";
 import { RefObject, useRef, useState } from "react";
-import styles from "./styles.module.css";
+const carouselArrow =
+  "absolute top-1/2 z-10 h-[69px] w-[41px] -translate-y-1/2 cursor-pointer [background-image:url(https://i1.mifile.cn/f/i/2014/cn/icon/icon-slides.png)] bg-no-repeat rtl:-scale-x-100";
 import { useReducedMotion } from "motion/react";
 
 export default function HeroCarousel({ banners }: { banners: Banner[] }) {
@@ -82,7 +83,10 @@ function CarouselControls({
       <button
         type="button"
         aria-label={t("shopHome.heroPrev")}
-        className={clsx(styles.carouselBtn, styles.prev)}
+        className={clsx(
+          carouselArrow,
+          "start-[234px] bg-[position:-84px_50%] hover:bg-[position:0_50%]",
+        )}
         onClick={() => {
           onManual();
           carouselRef.current?.prev();
@@ -91,7 +95,10 @@ function CarouselControls({
       <button
         type="button"
         aria-label={t("shopHome.heroNext")}
-        className={clsx(styles.carouselBtn, styles.next)}
+        className={clsx(
+          carouselArrow,
+          "end-0 bg-[position:-125px_50%] hover:bg-[position:-42px_50%]",
+        )}
         onClick={() => {
           onManual();
           carouselRef.current?.next();

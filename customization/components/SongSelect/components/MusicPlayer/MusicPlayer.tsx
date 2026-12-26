@@ -29,17 +29,36 @@ export function MusicPlayer(props: MusicPlayerProps) {
   }
 
   return (
-    <Row wrap={false} dir={direction} align={"middle"} className={styles.MusicPlayer}>
-      <div className={styles.content}>
+    <Row
+      wrap={false}
+      dir={direction}
+      align={"middle"}
+      className="relative rounded-[6px] border border-[var(--color-border,#d1d5db)] bg-[var(--color-bg,#fff)] py-2.5 ps-4 pe-3 transition-all duration-200 hover:bg-[var(--color-bg-secondary,#f5f5f5)]"
+    >
+      <div className="flex-1 overflow-hidden">
         <SongTitle text={song.name} />
-        <div className={classNames(styles.artist, "text-ellipsis")}>{song.artists}</div>
-        <div className={classNames(styles.artist, "text-ellipsis")}>
+        <div
+          className={
+            "text-ellipsis text-[12px] font-normal text-[var(--color-text-secondary,#6b7280)]"
+          }
+        >
+          {song.artists}
+        </div>
+        <div
+          className={
+            "text-ellipsis text-[12px] font-normal text-[var(--color-text-secondary,#6b7280)]"
+          }
+        >
           {song.album_name || "Unknown release"}
         </div>
-        {song.source === "manual" && <div className={styles.artist}>Manually entered</div>}
+        {song.source === "manual" && (
+          <div className="text-[12px] font-normal text-[var(--color-text-secondary,#6b7280)]">
+            Manually entered
+          </div>
+        )}
         {(song.track_id || song.release_id || song.recording_id) && (
           <div
-            className={styles.artist}
+            className="text-[12px] font-normal text-[var(--color-text-secondary,#6b7280)]"
             title={song.track_id || song.release_id || song.recording_id}
           >
             Version {(song.track_id || song.release_id || song.recording_id)!.slice(0, 8)}
@@ -47,7 +66,7 @@ export function MusicPlayer(props: MusicPlayerProps) {
         )}
         <Space style={{ marginTop: 20 }}>
           {preview && <PlayButton src={preview} isPlaying={isPlaying} onClick={togglePlay} />}
-          <div className={styles.duration}>
+          <div className="text-[12px] font-normal text-[var(--color-text-secondary,#6b7280)]">
             {song.duration_ms == null
               ? "Unknown duration"
               : formatDuration(song.duration_ms / 1000)}
@@ -59,7 +78,7 @@ export function MusicPlayer(props: MusicPlayerProps) {
       <button
         type="button"
         aria-label="Remove selected song"
-        className={styles.removeBtn}
+        className="absolute! -end-1.5 -top-1.5 size-5 cursor-pointer rounded-full border-0 bg-[var(--color-bg,#fff)] p-0 text-[var(--color-text-secondary,#6b7280)] transition-all duration-200 hover:text-[var(--color-text-muted,#9ca3af)]"
         onClick={props.onRemove}
       >
         <CloseCircleFilled aria-hidden="true" style={{ fontSize: "20px" }} />
@@ -115,16 +134,20 @@ function SongTitle({ text, spacing = 40 }: SongTitleProps) {
   }, [width]);
 
   return (
-    <div className={styles.SongTitle} ref={containerRef} dir={direction}>
+    <div
+      className={styles.SongTitle + " relative w-full overflow-hidden whitespace-nowrap"}
+      ref={containerRef}
+      dir={direction}
+    >
       <div
-        className={styles.scroller}
+        className="inline-block whitespace-nowrap text-[22px] leading-8 font-black text-[var(--color-text-primary,#222)] will-change-transform"
         style={{
           transform: `translateX(${active ? (direction !== "rtl" ? -width : width) : 0}px)`,
           transition: active ? "transform 5s linear" : undefined,
         }}
       >
         <span ref={textRef}>{text}</span>
-        {!!width && <span style={{ marginLeft: spacing }}>{text}</span>}
+        {!!width && <span style={{ marginInlineStart: spacing }}>{text}</span>}
       </div>
     </div>
   );
@@ -139,12 +162,21 @@ function Phonograph({ coverUrl, isPlaying }: PhonographProps) {
   const { direction } = useFormContext();
 
   return (
-    <div className={styles.Phonograph} dir={direction}>
+    <div
+      className={
+        styles.Phonograph + " relative ms-2.5 flex size-[114px] items-center justify-center"
+      }
+      dir={direction}
+    >
       <BlackGlue style={{ position: "absolute" }} />
 
       <div>
         <img
-          className={classNames(styles.coverImg, isPlaying && styles.active)}
+          className={classNames(
+            styles.coverImg,
+            "size-20 rounded-full bg-black object-contain",
+            isPlaying && styles.active,
+          )}
           src={coverUrl}
           alt={"track album"}
         />

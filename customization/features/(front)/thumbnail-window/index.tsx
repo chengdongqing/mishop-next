@@ -31,7 +31,11 @@ export default function ThumbnailWindow(props: ThumbnailWindowProps) {
     <div
       hidden={!visible}
       ref={containerRef}
-      className={classNames(styles.MockupThumbnail, sticky && styles.scaleX)}
+      className={classNames(
+        styles.MockupThumbnail,
+        "fixed! right-2.5 top-2.5 z-[200] overflow-hidden bg-white shadow-[0_3px_10px_rgba(0,0,0,0.2)] will-change-transform",
+        sticky ? "rounded-[6px]" : "rounded-[3px]",
+      )}
       style={{
         ...windowSize,
         touchAction: "none",
@@ -58,7 +62,7 @@ export default function ThumbnailWindow(props: ThumbnailWindowProps) {
       <img
         src={imageUrl}
         alt={"mockup-thumbnail"}
-        className={styles.thumbnailImage}
+        className="size-full object-scale-down"
         style={{
           backgroundColor: currentImage.background_color,
         }}
@@ -69,7 +73,10 @@ export default function ThumbnailWindow(props: ThumbnailWindowProps) {
       {/* 蒙层 */}
       {sticky && (
         <div
-          className={classNames(styles.mask, sticky === "left" && styles.left)}
+          className={classNames(
+            "absolute! top-0 z-[100] flex h-full w-5 items-center justify-center bg-[#444] text-[14px] text-white",
+            sticky === "left" ? "right-0" : "left-0",
+          )}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {

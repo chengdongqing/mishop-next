@@ -19,7 +19,7 @@ import {
 import { isDebugMode } from "@pod/utils/common";
 import { useEventEmitter, useMemoizedFn } from "ahooks";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
-import { Button, Empty, Form, FormInstance } from "antd";
+import { Empty, Form, FormInstance } from "antd";
 import classNames from "classnames";
 import { Property } from "csstype";
 import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -49,7 +49,6 @@ export default function PodForm() {
     showPreviewBtn,
     restoreImageIfNeed,
     previewButtonRef,
-    createPreviewJson,
     previewOnly,
     openByDrawer,
     artwork,
@@ -61,7 +60,7 @@ export default function PodForm() {
 
   return (
     <div
-      className={classNames(styles.wrapper, adminCampaign && styles.adminCampaignWrapper)}
+      className={adminCampaign ? "m-0 w-full" : "mx-auto"}
       style={{
         maxWidth:
           !inlinePurchase && !adminCampaign && !window.phpData && !isMobile ? "500px" : undefined,
@@ -73,11 +72,16 @@ export default function PodForm() {
         layout={"vertical"}
         style={{ direction }}
         initialValues={{}}
-        className={classNames(styles.CustomizationForm, {
-          [styles.without_drawer]: !openByDrawer && !inlinePurchase,
-          [styles.inlinePurchaseForm]: !!inlinePurchase,
-          [styles.adminCampaignForm]: adminCampaign,
-        })}
+        className={classNames(
+          styles.CustomizationForm,
+          inlinePurchase
+            ? "m-0 min-w-0 border-0 bg-transparent p-0"
+            : adminCampaign
+              ? "m-0 min-w-0 border-0 bg-transparent p-0 [--color-primary:var(--color-primary1,var(--action-text,#ae4200))]"
+              : !openByDrawer
+                ? "rounded-sm border border-[#ddd] bg-[#00000005] p-4 [--color-primary:var(--color-primary1,var(--action-text,#ae4200))]"
+                : "pb-[50px]",
+        )}
         onFinishFailed={(errorInfo) => handleFormFailed(errorInfo, form)}
       >
         {filteredArtworks.map((artwork) => (
@@ -125,15 +129,6 @@ export default function PodForm() {
             <NativeArtworkRasterBridge />
             <RuntimeHandoffButton />
           </>
-        )}
-
-        {/* 下单按钮（仅供测试） */}
-        {!openByDrawer && !previewOnly && (
-          <OrderButton
-            form={form}
-            handleFormFailed={(errorInfo) => handleFormFailed(errorInfo, form)}
-            createPreviewJson={createPreviewJson}
-          />
         )}
       </Form>
     </div>
@@ -272,8 +267,8 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
         aria-hidden={!!inlinePurchase || adminCampaign || undefined}
         className={
           !inlinePurchase && !adminCampaign && (isDebugMode || previewOnly) && !openByDrawer
-            ? styles.artworkWrapper_visible
-            : styles.artworkWrapper_hidden
+            ? "my-5 z-10 border border-[#ddd] [background:url(/pod-assets/transparent.png)_repeat_0_0] shadow-[0_3px_10px_rgba(0,0,0,0.1)]"
+            : "absolute! left-[-9999px] opacity-0"
         }
       >
         <ArtworkMockup {...{ artwork, layers, formGroups, session }} />
@@ -374,44 +369,6 @@ const BuyerFees = memo(function BuyerFees({
   });
   return null;
 });
-
-function OrderButton({
-  form,
-  handleFormFailed,
-  createPreviewJson,
-}: {
-  form: FormInstance;
-  handleFormFailed: (e: unknown) => void;
-  createPreviewJson: () => Promise<
-    import("@pod/hooks/front/usePreviewJson").CustomizationInformation | null
-  >;
-}) {
-  if (!isDebugMode) {
-    return null;
-  }
-
-  async function handleClick() {
-    try {
-      await form.validateFields();
-    } catch (e) {
-      console.error(e);
-      handleFormFailed(e);
-      return;
-    }
-    try {
-      const json = await createPreviewJson();
-      console.log(json);
-    } catch {
-      console.error("创建定制信息失败");
-    }
-  }
-
-  return (
-    <Button type={"primary"} style={{ width: "100%", marginTop: "20px" }} onClick={handleClick}>
-      立即下单
-    </Button>
-  );
-}
 
 export function handleFormFailed(errorInfo: unknown, form?: FormInstance) {
   focusFirstInvalidFormField(errorInfo, form);

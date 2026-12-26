@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vite-plus/test";
 import type { CustomizationSnapshot } from "@/types/customization";
@@ -56,16 +57,81 @@ it("only fulfillment-authorized staff receive independently validated, deduplica
     width: 600,
     height: 900,
   };
+  const secondId = "b".repeat(32);
   const saved = {
     ...snapshot,
-    production: { uploads: [descriptor, descriptor, { ...descriptor, uploadId: "invalid" }] },
+    display: [
+      ...snapshot.display,
+      { label: "Pet photo", value: "已上传图片" },
+      { label: "Family photo", value: "已上传图片" },
+    ],
+    production: {
+      uploads: [
+        descriptor,
+        descriptor,
+        { ...descriptor, uploadId: secondId, layerId: 9 },
+        { ...descriptor, uploadId: "invalid" },
+      ],
+    },
   };
-  const props = { customization: saved, lineKey: "a".repeat(64), orderId: 9, locale: "en" };
+  const props = {
+    customization: saved,
+    lineKey: "a".repeat(64),
+    orderId: 9,
+    locale: "en",
+    customizationEffectPreviewUrl: "/api/admin/orders/9/effect-preview/22",
+  };
   expect(renderToStaticMarkup(<OrderCustomizationDetails {...props} />)).not.toContain(id);
   const html = renderToStaticMarkup(<OrderCustomizationDetails {...props} canDownloadOriginals />);
-  expect(html).toContain("Download buyer original 1");
-  expect(html).not.toContain("Download buyer original 2");
+  expect(html).not.toContain("Download buyer original");
   expect(html).toContain(`/api/admin/orders/9/buyer-uploads/${id}`);
+  expect(html).toContain(`/api/admin/orders/9/buyer-uploads/${id}?preview=1`);
   expect(html).not.toContain("invalid");
   expect(html).not.toContain(descriptor.originalSha256);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const [label, uploadId] of [
+    ["Pet photo", id],
+    ["Family photo", secondId],
+  ] as const) {
+    const row = Array.from(doc.querySelectorAll("dt")).find(
+      (dt) => dt.textContent === label,
+    )?.parentElement;
+    const link = row?.querySelector("dd a");
+    expect(link?.textContent).toBe("Download");
+    expect(link?.getAttribute("href")).toBe(`/api/admin/orders/9/buyer-uploads/${uploadId}`);
+    expect(row?.querySelector("dd img")?.getAttribute("src")).toContain(`${uploadId}?preview=1`);
+    expect(link?.parentElement?.querySelector("img")).not.toBeNull();
+  }
+  const effectRow = Array.from(doc.querySelectorAll("dt")).find(
+    (dt) => dt.textContent === "Customized preview",
+  )?.parentElement;
+  expect(effectRow?.querySelector("img")?.getAttribute("src")).toContain(
+    "/api/admin/orders/9/effect-preview/22",
+  );
+  expect(effectRow?.querySelector("a")).toBeNull();
+  expect(doc.querySelectorAll("[data-customization-summary] a")).toHaveLength(2);
+  const denied = new DOMParser().parseFromString(
+    renderToStaticMarkup(<OrderCustomizationDetails {...props} />),
+    "text/html",
+  );
+  expect(denied.querySelectorAll("[data-customization-summary] a")).toHaveLength(0);
+
+  // Historical display rows with missing labels never guess a photo field:
+  // each valid original remains directly attached to its own thumbnail.
+  const fallback = new DOMParser().parseFromString(
+    renderToStaticMarkup(
+      <OrderCustomizationDetails
+        {...props}
+        customization={{ ...saved, display: snapshot.display }}
+        canDownloadOriginals
+      />,
+    ),
+    "text/html",
+  );
+  for (const link of fallback.querySelectorAll("[data-customization-summary] a")) {
+    expect(link.parentElement?.querySelector("img")?.getAttribute("src")).toBe(
+      link.getAttribute("href") + "?preview=1",
+    );
+  }
+  expect(fallback.querySelectorAll("[data-customization-summary] a")).toHaveLength(2);
 });

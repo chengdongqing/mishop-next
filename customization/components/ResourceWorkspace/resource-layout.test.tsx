@@ -71,8 +71,15 @@ describe("resource management constrained panes", () => {
         root + (category === "cliparts" ? "category-tree.tsx" : "category-list.tsx"),
         "utf8",
       );
-      expect(list).toContain("data-resource-category-scroll");
-      expect(list).toContain("title={item.name}");
+      const categoryView =
+        list.includes("<ResourceCategoryList") || list.includes("<ResourceCategoryRow")
+          ? readFileSync("customization/components/ResourceCategoryList/index.tsx", "utf8")
+          : list;
+      expect(
+        list.includes("data-resource-category-scroll") ||
+          categoryView.includes("data-resource-category-scroll"),
+      ).toBe(true);
+      expect(categoryView).toContain("title={item.name}");
       expect(list).not.toContain("containerSize");
       const child = readFileSync(root + "category-children.tsx", "utf8");
       expect(child).not.toContain("listHeight=");

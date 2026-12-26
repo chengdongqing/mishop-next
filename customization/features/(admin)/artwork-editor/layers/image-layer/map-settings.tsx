@@ -20,7 +20,7 @@ import { useDebounceEffect, useRequest } from "ahooks";
 import { Form, Input, InputNumber, Select } from "antd";
 import classNames from "classnames";
 import { useEffect, useMemo, useState } from "react";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function MapSettings() {
   const editorT = useEditorT();
@@ -180,7 +180,7 @@ export default function MapSettings() {
           }}
         />
         {!!map?.showMarker && (
-          <div className={classNames(styles.brown_panel, styles.panel)}>
+          <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
             <Form.Item label={editorT("标记图标:")}>
               <UploadInput
                 value={map?.markerIcon}
@@ -363,7 +363,7 @@ function MapStylesControl() {
         label={editorT("允许用户修改地图样式")}
       />
       {!!map.allowChangeStyle && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={map.styleTitle}

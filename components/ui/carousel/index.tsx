@@ -93,7 +93,7 @@ export default function Carousel({
           "--duration": `${duration}ms`,
         } as CSSProperties
       }
-      className={clsx(styles.carousel, className)}
+      className={clsx("relative h-full w-full overflow-hidden", styles.carousel, className)}
       onMouseEnter={() => {
         clearInterval(timer.current);
       }}
@@ -111,6 +111,7 @@ export default function Carousel({
           inert={index !== activeIndex}
           aria-hidden={index !== activeIndex}
           className={clsx(
+            "absolute top-0 left-0 w-full",
             styles.carouselItem,
             styles[animation],
             styles[direction as string],

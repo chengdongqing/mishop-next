@@ -29,7 +29,7 @@ import { ReactNode, useEffect, useMemo } from "react";
 import ConditionSettings from "../condition-settings";
 import Switch from "../switch";
 import PersonalizedSettings from "./personalized-settings";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export function TextLayerCollapse() {
   const items = useCollapseItems();
@@ -158,7 +158,7 @@ function BasicSettings() {
             <Radio value={1}>
               {editorT("创建一个新选项")}{" "}
               <Tooltip title={editorT("在表单中添加一个新的选项，不与其它图层关联")}>
-                <QuestionCircleOutlined className={styles.question_icon} />
+                <QuestionCircleOutlined className={styles.helpIcon} />
               </Tooltip>
             </Radio>
             <Radio value={2}>
@@ -168,7 +168,7 @@ function BasicSettings() {
                   "共享另一层的选项，包括个性化设置和条件设置。源图层修改后也会应用到此图层。",
                 )}
               >
-                <QuestionCircleOutlined className={styles.question_icon} />
+                <QuestionCircleOutlined className={styles.helpIcon} />
               </Tooltip>
             </Radio>
           </Space>
@@ -208,7 +208,7 @@ function BackgroundSettings() {
         label={editorT("启用文本背景")}
       />
       {bt?.backgroundEnabled && (
-        <div className={styles.brown_panel}>
+        <div className={styles.insetPanel}>
           <div style={{ marginBottom: "6px", fontWeight: "bold" }}>{editorT("默认背景图片:")}</div>
           <UploadInput
             value={bt.backgroundUrl}
@@ -262,7 +262,7 @@ function PopulateSettings() {
         label={editorT("从其它图层填充值")}
       />
       {!!bt?.populateEnabled && (
-        <div className={classNames(styles.brown_panel, "pb-[0]!")}>
+        <div className={classNames(styles.insetPanel, "pb-[0]!")}>
           <p className={"mb-3 text-[12px] text-[rgb(118,118,118)]"}>
             {editorT("自动填充其它图层的值到当前字段")}
             <br />

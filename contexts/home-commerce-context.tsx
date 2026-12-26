@@ -1,6 +1,6 @@
 "use client";
 import { createContext, use, useEffect, useState, type PropsWithChildren } from "react";
-import { readLiveCommerce } from "@/services/public-commerce";
+import { readLiveCommerce } from "@/services/live-catalog-commerce";
 import { subscribeVisibleRefresh } from "./visible-refresh";
 type Live = Awaited<ReturnType<typeof readLiveCommerce>>[number];
 type State = { status: "pending" | "ready" | "failed"; rows: Map<number, Live> };

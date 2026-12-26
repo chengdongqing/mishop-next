@@ -6,7 +6,11 @@ import { useId, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Button, { ButtonLink } from "@/components/ui/button";
-import type { PodProjection, PodPreviewLayer, PodField } from "@/modules/pod/adapter";
+import type {
+  PodProjection,
+  PodPreviewLayer,
+  PodField,
+} from "@/modules/pod/simple-customization-preview";
 import { useCart } from "@/contexts/cart-context";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { addCustomizedToCart } from "@/services/cart";
@@ -108,7 +112,7 @@ export default function CustomizeForm({
       {projection.designs.map((design) => (
         <figure
           key={`${design.artworkId}:${design.templateId}`}
-          className="rounded-lg border border-neutral-200 bg-neutral-50 p-5"
+          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5"
         >
           <svg
             aria-label={t("shop.customDiagram", { name: design.name })}
@@ -125,12 +129,14 @@ export default function CustomizeForm({
               />
             ))}
           </svg>
-          <figcaption className="mt-3 text-center text-sm text-neutral-600">
+          <figcaption className="mt-3 text-center text-sm text-[var(--color-text-secondary)]">
             {design.name} · {t("shop.customDiagramNote")}
           </figcaption>
         </figure>
       ))}
-      <p className="text-sm text-neutral-600">{projection.limitations.join("；")}</p>
+      <p className="text-sm text-[var(--color-text-secondary)]">
+        {projection.limitations.join("；")}
+      </p>
     </div>
   );
   const inline = inlinePreviewTarget !== undefined;
@@ -141,7 +147,7 @@ export default function CustomizeForm({
         className={
           inline
             ? "space-y-5"
-            : "space-y-5 rounded-xl border border-neutral-200 bg-[var(--color-bg)] p-6"
+            : "space-y-5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6"
         }
         onSubmit={(event) => {
           event.preventDefault();

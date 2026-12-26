@@ -3,7 +3,6 @@ import { useFormContext } from "@pod/contexts/front/FormContext";
 import { CloseCircleFilled } from "@ant-design/icons";
 import classNames from "classnames";
 import { useState } from "react";
-import styles from "./SearchInput.module.css";
 
 interface SearchInputProps {
   value?: string;
@@ -20,19 +19,25 @@ export function SearchInput(props: SearchInputProps) {
   const [focused, setFocused] = useState(false);
 
   return (
-    <div dir={direction} className={classNames(styles.SearchInput, focused && styles.focused)}>
+    <div
+      dir={direction}
+      className={classNames(
+        "flex h-14 w-full items-center rounded-lg border bg-[var(--color-bg,#fff)] px-3 text-[16px] leading-[1.5] transition-all duration-200 hover:border-[var(--color-focus,#1350de)]",
+        focused ? "border-[var(--color-focus,#1350de)]" : "border-[var(--color-border,#d9d9d9)]",
+      )}
+    >
       {props.onConfirm ? (
         <button
           type="button"
-          className={styles.iconButton}
+          className="cursor-pointer border-0 bg-transparent p-0"
           aria-label="Search songs"
           onClick={props.onConfirm}
         >
-          <SearchIcon className={styles.searchIcon} />
+          <SearchIcon className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]" />
         </button>
       ) : (
         <SearchIcon
-          className={styles.searchIcon}
+          className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]"
           style={{
             cursor: props.readOnly ? "pointer" : undefined,
           }}
@@ -45,6 +50,7 @@ export function SearchInput(props: SearchInputProps) {
         style={{
           cursor: props.readOnly ? "pointer" : undefined,
         }}
+        className="min-w-0 flex-1 bg-transparent pt-0.5 text-[16px] text-[var(--color-text-primary,#222)] placeholder:text-[var(--color-text-muted,#757575)] focus-visible:shadow-none focus-visible:outline-none! [&::-webkit-search-cancel-button]:hidden"
         type={"search"}
         aria-label={props.placeholder || "Search songs"}
         value={props.value}
@@ -64,7 +70,7 @@ export function SearchInput(props: SearchInputProps) {
       />
       {props.value && (
         <CloseCircleFilled
-          className={styles.clearIcon}
+          className="ms-2.5 text-[var(--color-text-secondary,#6b7280)] transition-all duration-200 hover:text-[var(--color-text-muted,#9ca3af)]"
           onClick={() => {
             props.onChange?.("");
             props.onClear?.();

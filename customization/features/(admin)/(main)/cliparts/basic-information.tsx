@@ -329,10 +329,10 @@ function ThumbnailEditor({
   }
 
   return (
-    <div className={styles.thumbnail_editor}>
+    <div className="group/clipart-thumb relative flex size-[60px] items-center justify-center overflow-hidden rounded-[3px] bg-[#c7c7c7]">
       {!value && !loading && (
         <Upload showUploadList={false} accept={AcceptedImageFormats} beforeUpload={handleUpload}>
-          <div className={styles.btn_upload}>
+          <div className="flex size-[60px] cursor-pointer items-center justify-center text-[20px]">
             <CloudUploadOutlined />
           </div>
         </Upload>
@@ -350,20 +350,27 @@ function ThumbnailEditor({
 
       {value && (
         <>
-          <img src={value} alt={""} className={styles.thumbnail} />
-          <div className={styles.action}>
+          <img
+            src={value}
+            alt={""}
+            className="size-full rounded-[3px] border border-[#d6d6d6] bg-[var(--pod-admin-surface)] object-scale-down"
+          />
+          <div className="absolute! inset-0 flex size-full bg-black/50 opacity-0 group-hover/clipart-thumb:opacity-100 group-focus-within/clipart-thumb:opacity-100 [@media(hover:none)]:opacity-100">
             <Upload
               showUploadList={false}
               accept={AcceptedImageFormats}
               beforeUpload={handleUpload}
             >
-              <div className={styles.action_item} title={t("nativeLibrary.change")}>
+              <div
+                className="flex h-[60px] w-[30px] cursor-pointer items-center justify-center text-[#e0e0e0]"
+                title={t("nativeLibrary.change")}
+              >
                 <EditOutlined />
               </div>
             </Upload>
-            <div className={styles.sep_line} />
+            <div className="h-full w-px bg-[#999]" />
             <div
-              className={styles.action_item}
+              className="flex h-[60px] w-[30px] cursor-pointer items-center justify-center text-[#e0e0e0]"
               title={t("common.delete")}
               role="button"
               tabIndex={0}

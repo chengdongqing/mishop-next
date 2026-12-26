@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import ProductBindingTable from "./table";
-vi.mock("./actions", () => ({
+vi.mock("@/services/customization-bindings", () => ({
   publishProductCustomization: vi.fn(),
   deleteProductCustomization: vi.fn(),
 }));

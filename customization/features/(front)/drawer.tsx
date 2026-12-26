@@ -10,7 +10,6 @@ import { Button, ConfigProvider, Drawer } from "antd";
 import classNames from "classnames";
 import { memo, useEffect, useRef, useState, useTransition } from "react";
 import PodForm, { handleFormFailed } from "./pod-form";
-import styles from "./styles.module.css";
 import ThumbnailWindow from "./thumbnail-window";
 
 export default function PodDrawer() {
@@ -69,7 +68,7 @@ const DrawerContent = memo(({ onClose }: { onClose: () => void }) => {
   const isMobile = useIsMobile();
 
   return (
-    <div className={styles.drawerContent}>
+    <div className="pointer-events-auto flex h-full bg-white [--color-primary:#000]">
       {!isMobile && <PreviewPanel />}
       <CustomizationPanel onClose={onClose} />
     </div>
@@ -81,10 +80,12 @@ function PreviewPanel() {
   const { langData } = useFrontContext();
 
   return (
-    <div className={styles.previewPanel}>
+    <div className="flex max-w-[508px] items-center px-[54px] [background:linear-gradient(180deg,#e7ebf1_0%,#fafbfc_50%,#e7ebf1_100%)]">
       <div>
         <PreviewBox />
-        <div className={styles.label}>{langData?.translate.preview ?? "Preview"}</div>
+        <div className="pb-3 text-center font-semibold text-[#6b7280]">
+          {langData?.translate.preview ?? "Preview"}
+        </div>
       </div>
     </div>
   );
@@ -121,12 +122,15 @@ function PreviewBox() {
   }
 
   return (
-    <div className={styles.previewBox} ref={containerRef}>
+    <div
+      className="flex aspect-square h-auto w-[400px] items-center justify-center overflow-hidden rounded-lg border border-[#e5e7eb] bg-white [@media(max-width:768px)]:w-full"
+      ref={containerRef}
+    >
       <div style={{ ...size }}>
         <img
           alt={""}
           draggable={false}
-          className={styles.img}
+          className="size-full cursor-default"
           src={currentImage?.image_url}
           style={{ backgroundColor: currentImage.background_color }}
         />
@@ -191,27 +195,41 @@ function CustomizationPanel({ onClose }: { onClose: () => void }) {
   }, [handleAddToCart]);
 
   return (
-    <div className={styles.customizationPanel}>
+    <div className="flex w-[552px] flex-col overflow-hidden">
       <header
-        className={classNames(styles.header, {
-          [styles.active]: !isAtTop,
-        })}
+        className={classNames(
+          "flex h-[68px] items-center justify-center border-b [@media(max-width:768px)]:h-12",
+          isAtTop ? "border-transparent" : "border-[#e5e7eb]",
+        )}
       >
-        <div className={styles.title}>{langData?.translate.customization ?? "Customization"}</div>
+        <div className="invisible text-[16px] font-black [@media(max-width:768px)]:visible">
+          {langData?.translate.customization ?? "Customization"}
+        </div>
         <button
           disabled={isPending}
-          className={classNames(styles.btn, isPending && styles.disabled)}
+          className={classNames(
+            "group absolute! top-0 right-0 flex h-full w-14 items-center justify-center bg-transparent",
+            isPending ? "cursor-progress" : "cursor-pointer",
+          )}
           onClick={onClose}
         >
-          <CloseCircleFilled className={styles.icon} />
+          <CloseCircleFilled className="text-[19px] text-[#d1d5db] group-hover:text-[#9ca3af]" />
         </button>
       </header>
 
-      <main ref={containerRef} className={styles.main} onScroll={handleScroll}>
-        <div className={styles.title}>{langData?.translate.customization ?? "Customization"}</div>
+      <main
+        ref={containerRef}
+        className="flex-1 overflow-y-auto px-20 [@media(max-width:768px)]:px-6"
+        onScroll={handleScroll}
+      >
+        <div className="pb-8 text-[32px] font-black [@media(max-width:768px)]:hidden">
+          {langData?.translate.customization ?? "Customization"}
+        </div>
         {isMobile && (
-          <div className={styles.preview}>
-            <div className={styles.label}>{langData?.translate.preview ?? "Preview"}</div>
+          <div className="pb-6">
+            <div className="mb-2 text-[14px] font-medium">
+              {langData?.translate.preview ?? "Preview"}
+            </div>
             <PreviewBox />
           </div>
         )}
@@ -219,18 +237,20 @@ function CustomizationPanel({ onClose }: { onClose: () => void }) {
         <PodForm />
       </main>
       <footer
-        className={classNames(styles.footer, {
-          [styles.active]: !isAtBottom,
-        })}
+        className={classNames(
+          "border-t px-20 py-6 [@media(max-width:768px)]:px-6 [@media(max-width:768px)]:py-4",
+          isAtBottom ? "border-transparent" : "border-[#e5e7eb]",
+        )}
       >
         <Button
           size={"large"}
           type={"primary"}
           loading={isPending}
           disabled={unavailable}
-          className={classNames(styles.btn, {
-            [styles.disabled]: unavailable,
-          })}
+          className={classNames(
+            "h-11! w-full! rounded-lg! font-bold! uppercase!",
+            unavailable && "bg-[var(--color-primary)]! text-white! opacity-50!",
+          )}
           onClick={handleAddToCart}
         >
           {unavailable

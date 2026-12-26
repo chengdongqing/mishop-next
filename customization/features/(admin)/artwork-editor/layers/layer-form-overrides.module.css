@@ -1,0 +1,60 @@
+/* Ant Design DOM-specific scope retained in one place. Static editor form
+ * surfaces and spacing are Tailwind utilities in editor-layer-form-classes. */
+.collapse {
+  :global(.ant-collapse-content-box) {
+    background: var(--editor-surface);
+  }
+  :global(.ant-collapse-item > .ant-collapse-header) {
+    color: var(--editor-text);
+    align-items: center;
+    padding: 0 12px;
+    height: 40px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    background-color: var(--editor-subtle);
+    box-shadow: 0 1px 0 var(--editor-border);
+  }
+
+  :global(.ant-collapse-item.ant-collapse-item-active > .ant-collapse-header) {
+    background-color: var(--editor-active);
+    color: var(--editor-action);
+  }
+
+  :global(.ant-form-item) {
+    color: var(--editor-text);
+
+    :global(.ant-form-item-label > label) {
+      font-weight: 600;
+      height: unset !important;
+    }
+  }
+
+  :global(.ant-switch) {
+    transform: scale(0.9);
+  }
+}
+
+:global(.ant-form-item-label > label) {
+  display: flex !important;
+}
+
+:global(.ant-form-item .ant-form-item-label > label) {
+  max-height: 600px !important;
+}
+
+.imageEffects {
+  :global(.ant-select-selector .ant-select-selection-item > div > img) {
+    display: none !important;
+  }
+
+  :global(.ant-select-tree-switcher) {
+    line-height: 20px !important;
+  }
+}
+
+.treeSelect {
+  :global(.ant-select-tree-node-selected) {
+    font-weight: bold;
+  }
+}

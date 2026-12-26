@@ -7,7 +7,6 @@ import { useToggle } from "ahooks";
 import { Button } from "antd";
 import { Ref, useEffect, useImperativeHandle, useState } from "react";
 import PreviewModal from "../preview-modal";
-import styles from "./styles.module.css";
 
 interface PreviewButtonProps {
   visible: boolean;
@@ -96,7 +95,7 @@ export default function PreviewButton(props: PreviewButtonProps) {
         <Button
           ghost
           type={"primary"}
-          className={styles.previewBtn}
+          className="mt-5 h-12! w-full! rounded-none! font-bold! hover:bg-[var(--color-primary)]! hover:text-white!"
           onClick={() => handlePreview()}
         >
           {langData?.translate.preview || "Preview"}

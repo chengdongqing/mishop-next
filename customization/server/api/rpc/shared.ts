@@ -2,7 +2,8 @@ import "server-only";
 import { runDomain } from "@pod/server/api/operations";
 import {
   invalid,
-  numericString,
+  integer,
+  object,
   enumValue,
   string,
   type InputRecord,
@@ -54,58 +55,56 @@ export function summary(value: Row): ResourceSummary {
   };
 }
 
-interface ListOptions {
-  sorts: Readonly<Record<string, string>>;
-  filters?: Readonly<Record<string, (v: string) => unknown>>;
-}
 type ListQuery = { page: number; pageSize: number; domainInput: InputRecord };
-export function listQuery(query: URLSearchParams, options: ListOptions): ListQuery {
-  const filterNames = Object.keys(options.filters || {});
-  const allowed = new Set(["search", "page", "pageSize", "sort", "direction", ...filterNames]);
-  for (const name of query.keys()) {
-    if (!allowed.has(name)) invalid(name, "不支持的查询参数");
-    if (query.getAll(name).length !== 1) invalid(name, "查询参数不可重复");
-  }
-  const page = query.has("page") ? numericString(query.get("page")!, "page", 1, 1_000_000) : 1;
-  const pageSize = query.has("pageSize")
-    ? numericString(query.get("pageSize")!, "pageSize", 1, 500)
-    : 50;
-  const sort = query.has("sort")
-    ? enumValue(query.get("sort"), "sort", Object.keys(options.sorts))
-    : "id";
-  const direction = query.has("direction")
-    ? enumValue(query.get("direction"), "direction", ["asc", "desc"] as const)
-    : "desc";
+/** Validate typed Server Action list input without stringifying numeric filters. */
+type BusinessListOptions = {
+  sorts: Readonly<Record<string, string>>;
+  filters?: Readonly<Record<string, (value: unknown) => unknown>>;
+};
+export function businessListQuery(input: unknown, options: BusinessListOptions): ListQuery {
+  const value = object(input, "filters");
+  const allowed = new Set([
+    "search",
+    "page",
+    "pageSize",
+    "sort",
+    "direction",
+    ...Object.keys(options.filters ?? {}),
+  ]);
+  for (const name of Object.keys(value)) if (!allowed.has(name)) invalid(name, "不支持的查询参数");
+  const page = value.page === undefined ? 1 : integer(value.page, "page", 1, 1_000_000);
+  const pageSize = value.pageSize === undefined ? 50 : integer(value.pageSize, "pageSize", 1, 500);
+  const sort =
+    value.sort === undefined ? "id" : enumValue(value.sort, "sort", Object.keys(options.sorts));
+  const direction =
+    value.direction === undefined
+      ? "desc"
+      : enumValue(value.direction, "direction", ["asc", "desc"] as const);
   const domainInput: InputRecord = {
     page,
     limit: pageSize,
     orderBy: options.sorts[sort],
     orderType: direction,
   };
-  if (query.has("search")) domainInput.name = string(query.get("search"), "search", 200, true);
-  for (const name of filterNames)
-    if (query.has(name)) {
-      const converted = options.filters![name](query.get(name)!);
+  if (value.search !== undefined) domainInput.name = string(value.search, "search", 200, true);
+  for (const [key, convert] of Object.entries(options.filters ?? {}))
+    if (value[key] !== undefined) {
+      const converted = convert(value[key]);
       if (converted && typeof converted === "object") Object.assign(domainInput, converted);
     }
   return { page, pageSize, domainInput };
 }
-
-export async function listFromDomain<T>(
+export async function listFromBusiness<T>(
   table: string,
-  query: URLSearchParams,
-  options: ListOptions,
+  input: unknown,
+  options: BusinessListOptions,
   convert: (value: Row) => T,
 ): Promise<PageResult<T>> {
-  const { domainInput, page, pageSize } = listQuery(query, options);
+  const { domainInput, page, pageSize } = businessListQuery(input, options);
   const result = row(await runDomain(table, "getList", domainInput, true));
-  return {
-    items: rows(result.rows).map(convert),
-    total: num(result.total),
-    page,
-    pageSize,
-  };
+  return { items: rows(result.rows).map(convert), total: num(result.total), page, pageSize };
 }
+
 export const normalSorts = {
   id: "id",
   name: "name",

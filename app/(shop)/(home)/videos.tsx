@@ -12,14 +12,14 @@ export default async function Videos() {
   }
 
   return (
-    <section className={"w-primary pb-6"}>
+    <section className="w-primary @container max-w-full pb-6">
       <SectionHeader
         title={t("shopHome.videos")}
         href="/videos"
         moreLabel={t("shopHome.browseMore")}
       />
 
-      <ul className={"grid grid-cols-4 gap-[var(--grid-gap)]"}>
+      <ul className="grid grid-cols-1 gap-[var(--grid-gap)] @min-[480px]:grid-cols-2 @min-[900px]:grid-cols-4">
         {videos.map((video) => (
           <VideoCard key={video.id} video={video} />
         ))}

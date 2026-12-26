@@ -6,9 +6,8 @@ import { GatewayOutlined, GroupOutlined } from "@ant-design/icons";
 import { Button, Row, Slider, Space, Switch } from "antd";
 import { useEffect } from "react";
 import { normalizeMask } from "@pod/components/Controls/MaskControl/mask-geometry";
-import styles from "./styles.module.css";
 import classNames from "classnames";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 
 export default function LayerOptionsPanel() {
   const t = useAdminT();
@@ -16,10 +15,16 @@ export default function LayerOptionsPanel() {
 
   return (
     <>
-      <div className={classNames(chrome.sectionBar, chrome.sectionHeading, styles.optionsHeading)}>
+      <div
+        className={classNames(
+          chrome.sectionBar,
+          chrome.sectionHeading,
+          "[border-block-start:1px_solid_var(--editor-border)]",
+        )}
+      >
         {t(currentLayer.type === "print" ? "binding.printOptions" : "binding.imageOptions")}
       </div>
-      <div className={styles.body}>
+      <div className="p-[16px] text-[color:var(--editor-text)]">
         {!(currentLayer.mask_editing || currentLayer.perspective_editing) && <OpacityEditor />}
         {currentLayer.type === "print" && (
           <>
@@ -38,7 +43,7 @@ function OpacityEditor() {
   const currentLayer = useMockupComputedContext().currentLayer!;
 
   return (
-    <div className={styles.opacityEditor}>
+    <div className="mb-[16px]">
       <div>{t("binding.opacity")}:</div>
       <Slider
         aria-label={t("binding.opacity")}
@@ -85,7 +90,7 @@ function MaskEditor() {
   }, [currentLayer]);
 
   return (
-    <div className={styles.layerEditor}>
+    <div className="mb-[16px]">
       {!currentLayer.mask_editing ? (
         <>
           <Space>
@@ -106,9 +111,11 @@ function MaskEditor() {
             {t("binding.enableMask")}
           </Space>
           {currentLayer.mask_enabled && (
-            <div className={styles.optionCard}>
+            <div className="mt-[10px] mb-[16px] p-[12px] border border-[var(--editor-border)] rounded-[6px] bg-[var(--editor-surface)]">
               <Space>
-                <div className={styles.label}>{t("binding.printMask")}:</div>
+                <div className="text-[color:var(--editor-muted)] font-medium">
+                  {t("binding.printMask")}:
+                </div>
                 <Button
                   icon={<GroupOutlined />}
                   type={"primary"}
@@ -129,9 +136,9 @@ function MaskEditor() {
           )}
         </>
       ) : (
-        <div className={styles.printAreaOption}>
-          <div className={styles.title}>{t("binding.maskMode")}</div>
-          <ul className={styles.description}>
+        <div>
+          <div className="text-[14px] font-semibold mb-[12px]">{t("binding.maskMode")}</div>
+          <ul className="ps-[16px] mb-[16px] text-[13px] text-[color:var(--editor-muted)] leading-[1.65]">
             <li>{t("binding.maskModeBounds")}</li>
             <li>{t("binding.editModeInfo")}</li>
           </ul>
@@ -203,7 +210,7 @@ function PerspectiveEditor() {
   }, [currentLayer]);
 
   return (
-    <div className={styles.layerEditor}>
+    <div className="mb-[16px]">
       {!currentLayer.perspective_editing ? (
         <>
           <Space>
@@ -221,10 +228,14 @@ function PerspectiveEditor() {
             {t("binding.enablePerspective")}
           </Space>
           {currentLayer.perspective_enabled && (
-            <div className={styles.optionCard}>
-              <div className={styles.warning}>{t("binding.perspectiveScaleNote")}</div>
+            <div className="mt-[10px] mb-[16px] p-[12px] border border-[var(--editor-border)] rounded-[6px] bg-[var(--editor-surface)]">
+              <div className="text-[color:var(--pod-admin-warning)] mb-[12px] text-[12px] leading-[1.5]">
+                {t("binding.perspectiveScaleNote")}
+              </div>
               <Space>
-                <div className={styles.label}>{t("binding.printPerspective")}:</div>
+                <div className="text-[color:var(--editor-muted)] font-medium">
+                  {t("binding.printPerspective")}:
+                </div>
                 <Button
                   icon={<GatewayOutlined />}
                   type={"primary"}
@@ -239,9 +250,9 @@ function PerspectiveEditor() {
           )}
         </>
       ) : (
-        <div className={styles.printAreaOption}>
-          <div className={styles.title}>{t("binding.perspectiveMode")}</div>
-          <ul className={styles.description}>
+        <div>
+          <div className="text-[14px] font-semibold mb-[12px]">{t("binding.perspectiveMode")}</div>
+          <ul className="ps-[16px] mb-[16px] text-[13px] text-[color:var(--editor-muted)] leading-[1.65]">
             <li>当应用了透视后旋转将不起作用。</li>
             <li>{t("binding.perspectiveModeNote")}</li>
             <li>{t("binding.editModeInfo")}</li>

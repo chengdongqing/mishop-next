@@ -15,6 +15,7 @@ interface Appearance {
 
 function buttonClass({ gray, outlined, size = "default", className, storefrontStyle }: Appearance) {
   return clsx(
+    "flex select-none items-center justify-center",
     styles.btn,
     size !== "default" && styles[size],
     gray && styles.gray,
@@ -48,7 +49,7 @@ export default function Button({
       {loading && (
         <LoadingIcon
           aria-hidden="true"
-          className={clsx("mr-2", size === "small" ? "w-4" : "w-6")}
+          className={clsx("me-2", size === "small" ? "w-4" : "w-6")}
         />
       )}
       {children}

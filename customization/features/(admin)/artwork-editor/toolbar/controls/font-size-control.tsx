@@ -7,7 +7,7 @@ import { formatNumber } from "@pod/utils/format";
 import { CaretDownOutlined } from "@ant-design/icons";
 import { Dropdown, InputNumber, Tooltip } from "antd";
 import { memo, useMemo } from "react";
-import styles from "../styles.module.css";
+import { toolbarClasses as styles } from "../toolbar-classes";
 
 const FontSizeControl = memo(function FontSizeControl() {
   const editorT = useEditorT();

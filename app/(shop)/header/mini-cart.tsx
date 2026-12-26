@@ -4,7 +4,7 @@ import { useShopT } from "@/i18n/shop/client";
 import { useShopFormats } from "@/i18n/shop/client";
 
 import Loading from "@/components/ui/loading";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { cartLineIdentity } from "@/modules/cart/state";
 import { useCart } from "@/contexts/cart-context";
 import { createProductUrl } from "@/lib/utils";
@@ -158,7 +158,7 @@ function ProductItem({ product }: { product: CartProduct }) {
               await removeFromCart(product);
             } catch (e) {
               if (e instanceof Error) {
-                popup.alert(localizeShopError(t, e.message));
+                shopDialog.alert(localizeShopError(t, e.message));
               }
             }
           });

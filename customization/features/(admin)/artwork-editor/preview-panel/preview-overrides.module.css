@@ -1,0 +1,32 @@
+.form {
+  :global(.ant-form-item) {
+    font-weight: bold;
+  }
+  :global(.ant-input)::placeholder {
+    text-transform: none;
+  }
+  :global(.ant-form-item .ant-form-item-label > label) {
+    display: flex;
+    max-height: unset;
+    height: unset;
+    &::after {
+      display: none;
+    }
+  }
+}
+.spin :global(.ant-spin-container) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.skeleton:global(.ant-skeleton),
+.skeleton:global(.ant-skeleton-image) {
+  display: flex;
+  width: 100% !important;
+  height: 100% !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton :global(.ant-skeleton-image) {
+    animation: none !important;
+  }
+}

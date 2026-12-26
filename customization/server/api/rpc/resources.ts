@@ -1,8 +1,17 @@
 import "server-only";
-import type { ResourceRecord } from "@pod/contracts/api/resources";
+import type {
+  ResourceRecord,
+  CategoryInput,
+  CategoryListInput,
+  ResourceRelationInput,
+  RelationListInput,
+  FontInput,
+  PlanImageInput,
+  PlanImageListInput,
+} from "@pod/contracts/api/resources";
 import type { Row } from "@pod/server/seed";
 import { runDomain } from "@pod/server/api/operations";
-import { defineProcedure } from "./policy";
+import type { ListInput } from "@pod/contracts/api/v1";
 import {
   assetUrl,
   enumValue,
@@ -11,12 +20,11 @@ import {
   jsonObject,
   keys,
   list,
-  numericString,
   object,
   string,
   type InputRecord,
 } from "@pod/server/api/validation";
-import { config, listFromDomain, normalSorts, row, rows, summary } from "./shared";
+import { config, listFromBusiness, normalSorts, numbers, row, rows, summary } from "./shared";
 
 type CategoryTable =
   | "custom_cli_part_category"
@@ -40,7 +48,7 @@ const record = (r: Row): ResourceRecord => {
   const { id: _unusedId, name: _unusedName, ...details } = r;
   return { ...summary(r), formatVersion: 1, details: config(details) };
 };
-const id = (value: string) => numericString(value, "id");
+const id = (value: unknown) => integer(value, "id");
 const optionalAsset = (value: unknown, field: string) =>
   value === "" ? "" : assetUrl(value, field);
 const categoryInput = (value: unknown, create: boolean) => {
@@ -80,62 +88,64 @@ const categoryInput = (value: unknown, create: boolean) => {
   return result;
 };
 
-/** Invoked with a fixed table by each concrete Next route module. */
-export function categoryEndpoints(table: CategoryTable) {
+/** Private fixed-table resource operations; never expose table names to callers. */
+export function categoryOperations(table: CategoryTable) {
   return {
-    list: defineProcedure(({ query }) =>
-      listFromDomain(
+    list: (filters: CategoryListInput) =>
+      listFromBusiness(
         table,
-        query,
+        filters,
         {
           sorts: normalSorts,
           filters: {
-            parentId: (v) => ({ pid: numericString(v, "parentId", 0) }),
+            parentId: (v) => ({ pid: integer(v, "parentId", 0) }),
           },
         },
         record,
       ),
-    ),
-    create: defineProcedure(async ({ body }) =>
-      record(row(await runDomain(table, "create", categoryInput(body, true), true))),
-    ),
-    get: defineProcedure(async ({ params }) =>
-      record(row(await runDomain(table, "read", { id: id(params.id) }, true))),
-    ),
-    update: defineProcedure(async ({ body, params }) =>
+    create: async (input: CategoryInput) =>
+      record(row(await runDomain(table, "create", categoryInput(input, true), true))),
+    get: async (resourceId: number) =>
+      record(row(await runDomain(table, "read", { id: id(resourceId) }, true))),
+    update: async (resourceId: number, input: CategoryInput) =>
       record(
         row(
           await runDomain(
             table,
             "update",
             {
-              ...categoryInput(body, false),
-              id: id(params.id),
+              ...categoryInput(input, false),
+              id: id(resourceId),
             },
             true,
           ),
         ),
       ),
-    ),
-    remove: defineProcedure(async ({ params }) => ({
-      deleted: (await runDomain(table, "delete", { id: id(params.id) }, true)) === true,
-    })),
-    clone: defineProcedure(async ({ params }) =>
-      record(row(await runDomain(table, "clone", { id: id(params.id) }, true))),
-    ),
+    remove: async (resourceId: number) => ({
+      deleted: (await runDomain(table, "delete", { id: id(resourceId) }, true)) === true,
+    }),
+    clone: async (resourceId: number) =>
+      record(row(await runDomain(table, "clone", { id: id(resourceId) }, true))),
   };
 }
-export const listClipartTree = defineProcedure(async () => ({
+export const listClipartTree = async () => ({
   items: rows(await runDomain("custom_cli_part_category", "getTreeList", {}, true)).map(record),
-}));
-export const listClipartAncestors = defineProcedure(async ({ params }) => ({
-  ids: await runDomain("custom_cli_part_category", "getParentIds", { id: id(params.id) }, true),
-}));
-export const listClipartTreeResources = defineProcedure(async ({ params }) => ({
+});
+export const listClipartAncestors = async (resourceId: number) => ({
+  ids: numbers(
+    await runDomain("custom_cli_part_category", "getParentIds", { id: id(resourceId) }, true),
+  ),
+});
+export const listClipartTreeResources = async (resourceId: number) => ({
   items: rows(
-    await runDomain("custom_cli_part_category", "getTreeResourceList", { id: id(params.id) }, true),
+    await runDomain(
+      "custom_cli_part_category",
+      "getTreeResourceList",
+      { id: id(resourceId) },
+      true,
+    ),
   ).map(record),
-}));
+});
 
 const relationFields = [
   "width",
@@ -207,54 +217,49 @@ function relationInput(value: unknown, create: boolean) {
   }
   return result;
 }
-export const listRelations = defineProcedure(({ query }) =>
-  listFromDomain(
+export const listRelations = (filters: RelationListInput) =>
+  listFromBusiness(
     "custom_resource_relation",
-    query,
+    filters,
     {
       sorts: { ...normalSorts, position: "order" },
       filters: {
-        categoryId: (v) => ({ relation_id: numericString(v, "categoryId") }),
+        categoryId: (v) => ({ relation_id: integer(v, "categoryId") }),
         type: (v) => ({ type: enumValue(v, "type", resourceTypes) }),
       },
     },
     record,
-  ),
-);
-export const createRelation = defineProcedure(async ({ body }) =>
+  );
+export const createRelation = async (input: ResourceRelationInput) =>
   record(
-    row(await runDomain("custom_resource_relation", "create", relationInput(body, true), true)),
-  ),
-);
-export const updateRelation = defineProcedure(async ({ body, params }) =>
+    row(await runDomain("custom_resource_relation", "create", relationInput(input, true), true)),
+  );
+export const updateRelation = async (resourceId: number, input: ResourceRelationInput) =>
   record(
     row(
       await runDomain(
         "custom_resource_relation",
         "update",
         {
-          ...relationInput(body, false),
-          id: id(params.id),
+          ...relationInput(input, false),
+          id: id(resourceId),
         },
         true,
       ),
     ),
-  ),
-);
-export const deleteRelation = defineProcedure(async ({ params }) => ({
+  );
+export const deleteRelation = async (resourceId: number) => ({
   deleted:
-    (await runDomain("custom_resource_relation", "delete", { id: id(params.id) }, true)) === true,
-}));
-export const orderRelations = defineProcedure(async ({ body }) => {
-  const b = object(body);
-  keys(b, ["ids"]);
-  const ids = list(b.ids, "ids", 500, (v, f) => integer(v, f));
+    (await runDomain("custom_resource_relation", "delete", { id: id(resourceId) }, true)) === true,
+});
+export const orderRelations = async (input: number[]) => {
+  const ids = list(input, "ids", 500, (v, f) => integer(v, f));
   if (new Set(ids).size !== ids.length) invalid("ids", "不可重复");
   return {
     ordered:
       (await runDomain("custom_resource_relation", "order", { ids: ids.join(",") }, true)) === true,
   };
-});
+};
 
 function fontInput(value: unknown, create: boolean) {
   const b = object(value);
@@ -264,30 +269,27 @@ function fontInput(value: unknown, create: boolean) {
   if (create || b.url !== undefined) r.url = assetUrl(b.url, "url");
   return r;
 }
-export const listFonts = defineProcedure(({ query }) =>
-  listFromDomain("custom_font", query, { sorts: normalSorts }, record),
-);
-export const listAllFonts = defineProcedure(async () => ({
+export const listFonts = (filters: ListInput) =>
+  listFromBusiness("custom_font", filters, { sorts: normalSorts }, record);
+export const listAllFonts = async () => ({
   items: rows(await runDomain("custom_font", "getListAll", {}, true)).map(record),
-}));
-export const createFont = defineProcedure(async ({ body }) =>
-  record(row(await runDomain("custom_font", "create", fontInput(body, true), true))),
-);
-export const updateFont = defineProcedure(async ({ body, params }) =>
+});
+export const createFont = async (input: FontInput) =>
+  record(row(await runDomain("custom_font", "create", fontInput(input, true), true)));
+export const updateFont = async (resourceId: number, input: FontInput) =>
   record(
     row(
       await runDomain(
         "custom_font",
         "update",
-        { ...fontInput(body, false), id: id(params.id) },
+        { ...fontInput(input, false), id: id(resourceId) },
         true,
       ),
     ),
-  ),
-);
-export const deleteFont = defineProcedure(async ({ params }) => ({
-  deleted: (await runDomain("custom_font", "delete", { id: id(params.id) }, true)) === true,
-}));
+  );
+export const deleteFont = async (resourceId: number) => ({
+  deleted: (await runDomain("custom_font", "delete", { id: id(resourceId) }, true)) === true,
+});
 
 function planImageInput(value: unknown, create: boolean) {
   const b = object(value);
@@ -298,10 +300,10 @@ function planImageInput(value: unknown, create: boolean) {
   if (create || b.type !== undefined) r.type = enumValue(b.type, "type", ["artwork", "campaign"]);
   return r;
 }
-export const listPlanImages = defineProcedure(({ query }) =>
-  listFromDomain(
+export const listPlanImages = (filters: PlanImageListInput) =>
+  listFromBusiness(
     "custom_plan_image",
-    query,
+    filters,
     {
       sorts: normalSorts,
       filters: {
@@ -309,26 +311,23 @@ export const listPlanImages = defineProcedure(({ query }) =>
       },
     },
     record,
-  ),
-);
-export const createPlanImage = defineProcedure(async ({ body }) =>
-  record(row(await runDomain("custom_plan_image", "create", planImageInput(body, true), true))),
-);
-export const updatePlanImage = defineProcedure(async ({ body, params }) =>
+  );
+export const createPlanImage = async (input: PlanImageInput) =>
+  record(row(await runDomain("custom_plan_image", "create", planImageInput(input, true), true)));
+export const updatePlanImage = async (resourceId: number, input: PlanImageInput) =>
   record(
     row(
       await runDomain(
         "custom_plan_image",
         "update",
         {
-          ...planImageInput(body, false),
-          id: id(params.id),
+          ...planImageInput(input, false),
+          id: id(resourceId),
         },
         true,
       ),
     ),
-  ),
-);
-export const deletePlanImage = defineProcedure(async ({ params }) => ({
-  deleted: (await runDomain("custom_plan_image", "delete", { id: id(params.id) }, true)) === true,
-}));
+  );
+export const deletePlanImage = async (resourceId: number) => ({
+  deleted: (await runDomain("custom_plan_image", "delete", { id: id(resourceId) }, true)) === true,
+});

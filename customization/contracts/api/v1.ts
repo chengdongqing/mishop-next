@@ -35,6 +35,23 @@ export type ApiResult<T> =
       };
     };
 
+export interface ListInput {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  sort?: string;
+  direction?: "asc" | "desc";
+}
+export interface MusicSearchInput {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+export interface ArtworkListInput extends ListInput {
+  categoryId?: number;
+  status?: "draft" | "active" | "needsUpdate";
+}
+
 export interface PageResult<T> {
   items: T[];
   total: number;

@@ -45,4 +45,5 @@ yarn-error.log*
 /.idea
 /scripts/dist/
 /public/uploads/
+/.mishop-media/
 .vitest/

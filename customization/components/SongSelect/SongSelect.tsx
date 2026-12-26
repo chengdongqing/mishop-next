@@ -1,7 +1,6 @@
 import { IArtworkLayer, IArtworkSong } from "@pod/types/artwork";
 import { memo } from "react";
 import { MusicPlayer, SongSearchBox } from "./components";
-import styles from "./SongSelect.module.css";
 
 interface SongSelectProps {
   layer: IArtworkLayer;
@@ -27,7 +26,11 @@ function SongSelect(props: SongSelectProps) {
         />
       )}
 
-      {im?.remark && <div className={styles.remark}>{im.remark}</div>}
+      {im?.remark && (
+        <div className="mt-2 whitespace-pre-line font-normal italic text-[var(--color-text-muted,#767676)] [word-break:break-word]">
+          {im.remark}
+        </div>
+      )}
     </div>
   );
 }

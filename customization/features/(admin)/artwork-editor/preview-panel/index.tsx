@@ -16,7 +16,8 @@ import { useEventEmitter, useMemoizedFn, useSize, useToggle } from "ahooks";
 import { Alert, Button, Modal, Row, Skeleton, Space, Spin, Switch } from "antd";
 import { memo, useEffect, useState } from "react";
 import CustomizationForm from "./customization-form";
-import styles from "./styles.module.css";
+import { editorSideClasses as styles } from "../right-side/editor-side-classes";
+import overrides from "./preview-overrides.module.css";
 
 export default function PreviewPanel() {
   const editorT = useEditorT();
@@ -43,7 +44,7 @@ export default function PreviewPanel() {
   });
 
   return (
-    <Spin spinning={refreshing} wrapperClassName={styles.spin}>
+    <Spin spinning={refreshing} wrapperClassName={`overflow-hidden ${overrides.spin}`}>
       <div
         className={styles.panel}
         style={{
@@ -62,7 +63,7 @@ export default function PreviewPanel() {
 
         {/* 实时预览 */}
         {artwork && session && livePreview && (
-          <div className={styles.livePreviewBox}>
+          <div className="sticky! top-0 z-[1060] mt-[10px] border border-[#ddd] shadow-[0_3px_10px_rgb(0_0_0/10%)] bg-[url('/pod-assets/transparent.png')] bg-repeat [background-position:0_0]">
             <ArtworkMockup
               idSuffix="_editor"
               {...{
@@ -77,7 +78,13 @@ export default function PreviewPanel() {
 
         {/* 实时表单 */}
         {artwork && session && (
-          <FormContext artwork={artwork} layers={layers} formGroups={formGroups} emitter={emitter}>
+          <FormContext
+            adminArtworkPreview
+            artwork={artwork}
+            layers={layers}
+            formGroups={formGroups}
+            emitter={emitter}
+          >
             <CustomizationForm
               templateId={templateId}
               session={session}
@@ -129,7 +136,7 @@ const ActionBar = memo((props: ActionGroupProps) => {
           ghost
           size={"small"}
           type={"primary"}
-          className={styles.smallBtn}
+          className="text-[12px] hover:opacity-80"
           onClick={props.onRefresh}
         >
           {editorT("刷新表单")}
@@ -137,7 +144,7 @@ const ActionBar = memo((props: ActionGroupProps) => {
         <Button
           size={"small"}
           type={"primary"}
-          className={styles.smallBtn}
+          className="text-[12px] hover:opacity-80"
           onClick={props.onPreview}
         >
           {editorT("预览效果")}
@@ -227,14 +234,14 @@ function ArtworkPreviewModal({
         ref={setPreviewContainer}
         align="middle"
         justify="center"
-        className={styles.effectPreviewSurface}
+        className="mt-[20px] bg-[hsl(0_0%_90%)] shadow-[0_3px_10px_rgb(0_0_0/10%)] data-[loading=true]:bg-transparent data-[loading=true]:shadow-none"
         data-effect-preview-surface=""
         data-loading={loading || undefined}
         aria-busy={loading}
       >
         {loading && (
           <div
-            className={styles.effectPreviewSkeletonFrame}
+            className="max-w-full overflow-hidden"
             style={{
               width: Math.floor(normalSize.width),
               aspectRatio: `${normalSize.width} / ${normalSize.height}`,
@@ -242,8 +249,8 @@ function ArtworkPreviewModal({
             role="status"
             aria-label={t("common.loading")}
           >
-            <div aria-hidden="true" className={styles.effectPreviewSkeletonFill}>
-              <Skeleton.Image active className={styles.effectPreviewSkeleton} />
+            <div aria-hidden="true" className="flex w-full! h-full!">
+              <Skeleton.Image active className={overrides.skeleton} />
             </div>
           </div>
         )}
@@ -252,7 +259,7 @@ function ArtworkPreviewModal({
           <img
             alt=""
             src={previewUrl}
-            className={styles.effectPreviewImage}
+            className="block m-auto max-w-full object-scale-down"
             style={{ width: Math.floor(normalSize.width) }}
           />
         )}

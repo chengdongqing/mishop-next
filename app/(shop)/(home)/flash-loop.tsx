@@ -11,7 +11,6 @@ import {
   type Ref,
 } from "react";
 import { useReducedMotion } from "motion/react";
-import styles from "./flash-sale-preview.module.css";
 
 const visibleSlots = 4;
 const durationMs = 500;
@@ -74,7 +73,7 @@ export default function FlashLoop({
       // The previous reset must be committed without transition before enabling it.
       if (track.current) {
         track.current.style.transition = "none";
-        void track.current.offsetWidth;
+        track.current.getBoundingClientRect();
         track.current.style.transition = "";
       }
       setAnimated(true);
@@ -102,7 +101,7 @@ export default function FlashLoop({
 
   return (
     <div
-      className={styles.loopViewport}
+      className="touch-pan-y overflow-hidden"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
@@ -136,7 +135,7 @@ export default function FlashLoop({
       <div
         ref={track}
         data-flash-loop-position={position}
-        className={styles.loopTrack}
+        className="flex w-full [transform:translate3d(calc(-1_*_var(--loop-offset)),0,0)] transition-transform duration-500 ease-[cubic-bezier(0.24,0.7,0.25,1)] rtl:[transform:translate3d(var(--loop-offset),0,0)]"
         style={
           {
             "--loop-offset": (position * 100) / visibleSlots + "%",
@@ -150,7 +149,12 @@ export default function FlashLoop({
         {slides.map((card, index) => {
           const visible = index >= position && index < position + visibleSlots;
           return (
-            <div key={index} className={styles.loopSlide} inert={!visible} aria-hidden={!visible}>
+            <div
+              key={index}
+              className="min-w-0 flex-[0_0_25%]"
+              inert={!visible}
+              aria-hidden={!visible}
+            >
               {card}
             </div>
           );

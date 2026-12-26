@@ -1,4 +1,4 @@
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import clsx from "clsx";
 import Image from "next/image";
 import { useRef } from "react";
@@ -33,7 +33,7 @@ export default function Section3() {
             height={74}
             className={styles.btn}
             onClick={() => {
-              popup.open({
+              shopDialog.open({
                 width: "100rem",
                 content: (
                   <div style={{ margin: "-2rem" }}>

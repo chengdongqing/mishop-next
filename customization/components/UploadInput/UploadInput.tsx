@@ -5,7 +5,6 @@ import { CloseOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import { Button, Input, Space, Upload } from "antd";
 import { SizeType } from "antd/lib/config-provider/SizeContext";
 import { useState } from "react";
-import styles from "./UploadInput.module.css";
 
 export function UploadInput({
   value,
@@ -57,13 +56,13 @@ export function UploadInput({
       </Space.Compact>
       {value && (
         <div
-          className={styles.image_wrapper}
+          className="relative mt-[10px] h-[140px] bg-[#f8f9fa] bg-contain bg-center bg-no-repeat"
           style={{
             backgroundImage: `url(${value})`,
           }}
         >
           <div
-            className={styles.btn_remove}
+            className="absolute! end-0 top-0 w-[20px] cursor-pointer bg-[#dc3545] text-center text-[12px] leading-[20px] text-white"
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {

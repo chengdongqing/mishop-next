@@ -29,9 +29,12 @@ import {
 } from "@ant-design/icons";
 import { useState, useTransition } from "react";
 import { Scaffold } from "@pod/components/Scaffold/Scaffold";
-import { deleteProductCustomization, publishProductCustomization } from "./actions";
+import {
+  deleteProductCustomization,
+  publishProductCustomization,
+} from "@/services/customization-bindings";
 import { useLocale } from "next-intl";
-import styles from "./campaign-table.module.css";
+import { campaignListSurfaceClass, campaignSearchClass } from "./list-layout";
 type Item = {
   id: number;
   name: string;
@@ -48,15 +51,21 @@ function CampaignThumbnail({ url }: { url?: string }) {
   const t = useAdminT();
   const [failed, setFailed] = useState(false);
   return url && !failed ? (
-    <img src={url} alt="" onError={() => setFailed(true)} loading="lazy" />
+    <img
+      src={url}
+      alt=""
+      onError={() => setFailed(true)}
+      loading="lazy"
+      className="size-[76px] rounded-[var(--pod-admin-radius)] border border-[var(--pod-admin-border)] bg-[#fff] object-contain"
+    />
   ) : (
     <span
-      className={styles.thumbnailPlaceholder}
+      className="inline-flex size-[76px] flex-col items-center justify-center gap-[6px] rounded-[var(--pod-admin-radius)] border border-[var(--pod-admin-border)] bg-[var(--pod-admin-subtle)] text-center text-[20px]! text-[var(--pod-admin-muted)]"
       role="img"
       aria-label={t("binding.imageUnavailable")}
     >
-      <PictureOutlined aria-hidden="true" />
-      <small>{t("binding.imageUnavailable")}</small>
+      <PictureOutlined aria-hidden="true" className="text-[12px]" />
+      <small className="text-[10px]">{t("binding.imageUnavailable")}</small>
     </span>
   );
 }
@@ -166,7 +175,7 @@ export default function ProductBindingTable({
       key: "images",
       width: 190,
       render: (_, item) => (
-        <Space className={styles.imageContainer}>
+        <Space>
           {item.images?.length ? (
             item.images
               .slice(0, 2)
@@ -174,7 +183,11 @@ export default function ProductBindingTable({
           ) : (
             <CampaignThumbnail key="empty" />
           )}
-          {!!item.images && item.images.length > 2 && <span>+{item.images.length - 2}</span>}
+          {!!item.images && item.images.length > 2 && (
+            <span className="text-[12px] text-[var(--pod-admin-muted)]">
+              +{item.images.length - 2}
+            </span>
+          )}
         </Space>
       ),
     },
@@ -184,10 +197,14 @@ export default function ProductBindingTable({
       align: "center",
       ellipsis: true,
       render: (_, item) => (
-        <div className={styles.campaignName}>
-          <Link href={editUrl(item.id)}>{item.name}</Link>
+        <div className="grid min-w-0 gap-[3px]">
+          <Link className="truncate" href={editUrl(item.id)}>
+            {item.name}
+          </Link>
           {item.productName && item.productName !== item.name && (
-            <small title={item.productName}>{item.productName}</small>
+            <small className="truncate text-[var(--pod-admin-muted)]" title={item.productName}>
+              {item.productName}
+            </small>
           )}
         </div>
       ),
@@ -266,7 +283,10 @@ export default function ProductBindingTable({
         selecting ? (
           <Link href={editUrl(item.id)}>{t("binding.selectProduct")}</Link>
         ) : (
-          <Space size={4} className={styles.actionGroup}>
+          <Space
+            size={4}
+            className="[&_.ant-btn]:rounded-[var(--pod-admin-radius)]! [&_.ant-btn]:px-[8px]! [&_.ant-btn]:py-[4px]!"
+          >
             <Tooltip title={t(editable ? "common.edit" : "binding.configure")}>
               <Button
                 type="text"
@@ -350,7 +370,7 @@ export default function ProductBindingTable({
       {!selecting && (
         <Tabs
           type="card"
-          className={styles.tabs}
+          className="[&_.ant-tabs-nav]:mb-0!"
           activeKey={status}
           items={[
             { key: "all", label: t("binding.all") },
@@ -361,7 +381,7 @@ export default function ProductBindingTable({
           onChange={(key) => go(1, query, key as CustomizationListStatus)}
         />
       )}
-      <div className={selecting ? styles.selector : styles.table}>
+      <div className={campaignListSurfaceClass(selecting)}>
         <Input.Search
           aria-label={t("binding.searchProduct")}
           value={search}
@@ -370,7 +390,7 @@ export default function ProductBindingTable({
           size="large"
           allowClear
           placeholder={t("binding.searchName")}
-          className={styles.search}
+          className={campaignSearchClass}
         />
         <Table
           style={{ marginTop: 20 }}

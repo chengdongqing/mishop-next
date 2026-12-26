@@ -1,5 +1,9 @@
 import { nativeFeePerUnit } from "@/modules/customization/native-fee-snapshot";
-import { hasNativeLocalTest,parseNativeLocalTest } from "@/modules/customization/native-local-test";
+import { buyerUploadDescriptorSchema } from "@pod/contracts/api/native-buyer-upload";
+import {
+  hasNativeLocalTest,
+  parseNativeLocalTest,
+} from "@/modules/customization/native-local-test";
 import type { CustomizationSnapshot } from "@/types/customization";
 import { z } from "zod";
 
@@ -87,33 +91,70 @@ export function validCustomization(
     : /^[a-f0-9]{64}$/.test(key) && customizationSnapshot.safeParse(snapshot).success;
 }
 /** Canonical JSON independent of native MySQL JSON object key ordering. */
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
+function canonicalizeSnapshotValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalizeSnapshotValue);
   if (value && typeof value === "object")
     return Object.fromEntries(
       Object.entries(value)
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([key, item]) => [key, canonical(item)]),
+        .map(([key, item]) => [key, canonicalizeSnapshotValue(item)]),
     );
   return value;
 }
 export function snapshotIdentity(snapshot: CustomizationSnapshot | null | undefined) {
-  return snapshot ? JSON.stringify(canonical(snapshot)) : "";
+  return snapshot ? JSON.stringify(canonicalizeSnapshotValue(snapshot)) : "";
 }
 
 /** Browser needs label/value and line identity, never full print projection. */
 export function buyerCustomization<T extends { customization?: CustomizationSnapshot | null }>(
   line: T,
-): T {
+): T & { customizationPhotoIds?: string[] } {
   if (!line.customization) return line;
   const { production, ...customization } = line.customization;
   const native = production?.kind === "mishop.native-checkout";
   const testOnly = hasNativeLocalTest(line.customization);
   const marker = parseNativeLocalTest(production?.localTest);
-  let fee: string|undefined;
-  try {const amount = nativeFeePerUnit(line.customization); if(amount!=="0.00") fee=amount;} catch {/* corrupted pricing remains blocked by checkout */}
-  return {...line, customization:native?{...customization,selections:{}}:customization,
-    ...(fee ? {customizationFee:fee}:{}),
-    ...(testOnly?{printTestOnly:true,...(marker?.printStatus==="blocked"?{printTestReason:marker.reason}:{})}:{}),
+  // Only frozen, validated native upload descriptors matching the exact
+  // recorded selection may become private preview references.
+  const photoIds = new Set<string>();
+  if (native && Array.isArray(production?.uploads)) {
+    for (const raw of production.uploads.slice(0, 10)) {
+      const parsed = buyerUploadDescriptorSchema.safeParse(raw);
+      if (!parsed.success) continue;
+      const photo = parsed.data;
+      if (
+        photo.productId !== production.hostProductId ||
+        photo.skuId !== production.hostSkuId ||
+        photo.designRevision !== customization.designRevision
+      )
+        continue;
+      try {
+        const selected = JSON.parse(
+          customization.selections[`${photo.artworkId}:${photo.templateId}:${photo.layerId}`],
+        );
+        if (selected?.uploadId === photo.uploadId) photoIds.add(photo.uploadId);
+      } catch {
+        // Invalid legacy selections remain text-only.
+      }
+    }
+  }
+  let fee: string | undefined;
+  try {
+    const amount = nativeFeePerUnit(line.customization);
+    if (amount !== "0.00") fee = amount;
+  } catch {
+    /* corrupted pricing remains blocked by checkout */
+  }
+  return {
+    ...line,
+    customization: native ? { ...customization, selections: {} } : customization,
+    ...(photoIds.size ? { customizationPhotoIds: [...photoIds] } : {}),
+    ...(fee ? { customizationFee: fee } : {}),
+    ...(testOnly
+      ? {
+          printTestOnly: true,
+          ...(marker?.printStatus === "blocked" ? { printTestReason: marker.reason } : {}),
+        }
+      : {}),
   };
 }

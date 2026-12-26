@@ -24,7 +24,7 @@ import ClipartFormModal from "../resource-edits/clipart-form";
 import EditButton from "../resource-edits/edit-button";
 import SearchButton from "../resource-edits/search-button";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function ClipartSettings() {
   const repositionObject = useReposition();
@@ -408,19 +408,22 @@ function DefaultValuePanel({
           wrap={false}
           align={"bottom"}
           justify={"space-between"}
-          className={styles.default_value_checked}
+          className={styles.defaultValueChecked}
         >
           <div className={"text-ellipsis"}>{selectedClipart.name}</div>
-          <div className={styles.clipart}>
+          <div className={styles.clipartThumb}>
             {selectedClipart.color ? (
-              <div className={styles.color} style={{ backgroundColor: selectedClipart.color }} />
+              <div
+                className={styles.clipartColor}
+                style={{ backgroundColor: selectedClipart.color }}
+              />
             ) : (
               <img src={selectedClipart.thumb_image_url} alt={""} />
             )}
           </div>
         </Row>
       )}
-      <div className={classNames(styles.default_value_panel, styles.brown_panel)}>
+      <div className={styles.insetPanel}>
         {expanded && (
           <ImageGroup
             selectable
@@ -486,7 +489,7 @@ function RepositionPanel({
   useUnmount(finishReposition);
 
   return (
-    <div className={classNames(styles.reposition_panel, styles.brown_panel)}>
+    <div className={classNames(styles.repositionPanel, styles.insetPanel)}>
       <div className={"flex justify-between gap-x-10 overflow-hidden"}>
         <div className={"flex-1 overflow-hidden"}>
           <span className={"text-[12px] font-bold break-words text-[var(--editor-text)]"}>
@@ -504,7 +507,7 @@ function RepositionPanel({
           ) : null}
         </div>
       </div>
-      <Row className={styles.cliparts}>
+      <Row className={styles.clipartOptions}>
         <ImageGroup options={cliparts} />
       </Row>
     </div>

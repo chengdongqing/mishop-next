@@ -6,7 +6,7 @@ import { useShopT } from "@/i18n/shop/client";
 import Button from "@/components/ui/button";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import Select from "@/components/admin/admin-select";
 import VerificationCodeInput from "@/components/ui/verification-code-input";
 import { resetPassword, ResetPasswordState } from "@/services/auth";
@@ -36,11 +36,11 @@ export default function ResetForm() {
 
   useEffect(() => {
     if (success) {
-      popup.alert(t("shopHome.resetSuccess"), () => {
+      shopDialog.alert(t("shopHome.resetSuccess"), () => {
         router.replace(localize("/auth/signin"));
       });
     } else if (message) {
-      popup.alert(message);
+      shopDialog.alert(message);
     }
   }, [message, router, success, t, localize]);
 

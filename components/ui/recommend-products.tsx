@@ -3,17 +3,17 @@ import { useLocale } from "next-intl";
 import { CheckIcon, ShoppingCartIcon } from "@heroicons/react/24/outline";
 import { localizeShopError } from "@/i18n/shop/errors";
 import StorefrontProductPrice from "./storefront-product-price";
-import cardStyles from "./storefront-product-card.module.css";
+import { productCardStyles as cardStyles } from "./storefront-product-card";
 import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
 import Carousel, { CarouselInstance } from "@/components/ui/carousel";
 import Loading from "@/components/ui/loading";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { useUserInfo, useUserInfoStatus } from "@/contexts/user-info-context";
 import { createProductUrl } from "@/lib/utils";
-import { findRecommendedProducts } from "@/services/products";
+import { findRecommendedProducts } from "@/services/product-recommendations";
 import { RecommendedProduct } from "@/types/product";
 import clsx from "clsx";
 import ProductImage from "@/components/ui/product-image";
@@ -243,7 +243,7 @@ function RecommendationCard({ product }: { product: RecommendedProduct }) {
                   clearTimeout(reset.current);
                   reset.current = setTimeout(() => setAdded(false), 1500);
                 } catch (e) {
-                  if (e instanceof Error) popup.alert(localizeShopError(t, e.message, locale));
+                  if (e instanceof Error) shopDialog.alert(localizeShopError(t, e.message, locale));
                 }
               })
             }

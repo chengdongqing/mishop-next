@@ -12,7 +12,7 @@ export default function MainCard({ children }: PropsWithChildren) {
       id="auth-main"
       tabIndex={-1}
       className={
-        "w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[#242424]"
+        "w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[var(--color-bg-secondary)]"
       }
     >
       <Suspense fallback={<PanelTab query="" />}>
@@ -53,7 +53,7 @@ function TabItem({ children, href, active }: PropsWithChildren<{ href: string; a
       className={clsx(
         "pb-1 text-[22px] duration-200",
         active
-          ? "dark:text-[#ddd] border-b-4 border-primary rounded-sm"
+          ? "text-[var(--color-text-primary)] border-b-4 border-primary rounded-sm"
           : "text-[var(--color-text-muted)] border-b-4 border-transparent",
       )}
       style={{ textShadow: active ? "0 0 .25px #333" : undefined }}

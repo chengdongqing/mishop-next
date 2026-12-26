@@ -13,7 +13,14 @@ import { useRequest } from "ahooks";
 import { App, Row, Select, Tooltip } from "antd";
 import classNames from "classnames";
 import { memo, useMemo, useEffect, useState } from "react";
-import styles from "./ImageSelect.module.css";
+const choiceTile =
+  "mb-2.5 me-2.5 flex cursor-pointer items-center justify-center rounded-[3px] border border-transparent shadow-[0_0_3px_rgba(0,0,0,0.2)] [&_img]:size-full [&_img]:object-contain";
+// This is an artwork preview backing, not a themed UI panel. The legacy
+// admin dark-mode rule rewrites bg-white, making transparent dark artwork unreadable.
+const imageTile = choiceTile + " size-[60px] overflow-hidden bg-[#fff] p-[3px] text-[#262626]";
+const namedTile =
+  choiceTile +
+  " h-auto min-h-9 w-auto min-w-[60px] max-w-full overflow-visible whitespace-normal bg-[var(--color-bg,#fff)] py-1.5 ps-2 pe-[22px] text-[var(--color-text-primary,#333)] [word-break:break-word]";
 import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
 export type BasicImageSelectOption = ISelectOption & {
@@ -102,7 +109,7 @@ function ImageSelectGridMode<T extends BasicImageSelectOption>({
   onChange,
 }: ImageSelectProps<T>) {
   return (
-    <div className={styles.image_select} role="group" aria-label={placeholder || "选择资源"}>
+    <div className="flex flex-wrap" role="group" aria-label={placeholder || "选择资源"}>
       {options.map((item) => (
         <ImageSelectGridItem
           key={item.id}
@@ -168,7 +175,7 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
             <FontOptionSample item={item} />
           )
         ) : tooltipType === "2" && item.image_url ? (
-          <div className={styles.tooltip}>
+          <div className="flex w-[200px] flex-col items-center justify-center text-center">
             <img src={item.image_url} alt={item.name} draggable={false} width={"100%"} />
             <div className={"text-ellipsis"} style={{ width: "100%" }}>
               {item.name}
@@ -185,11 +192,10 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
         aria-pressed={isActive}
         disabled={loading}
         className={classNames(
-          styles.image_item,
+          textOnlyCategory ? namedTile : imageTile,
           choiceStyles.choice,
           isActive && choiceStyles.selected,
-          textOnlyCategory && styles.category_name_item,
-          "text-ellipsis",
+          textOnlyCategory ? choiceStyles.textChoice : "text-ellipsis",
         )}
         dir={direction}
         onClick={() => {
@@ -209,7 +215,7 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
           )
         ) : item.color ? (
           !item.color.includes(",") || item.color.includes("gradient") ? (
-            <span aria-hidden="true" className={styles.color} style={{ background: item.color }} />
+            <span aria-hidden="true" className="size-full" style={{ background: item.color }} />
           ) : (
             <MulticolorThumbnail value={item.color} />
           )
@@ -228,7 +234,10 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
 
         {/* 加载中动画 */}
         {loading && (
-          <span aria-hidden="true" className={styles.loading_icon}>
+          <span
+            aria-hidden="true"
+            className="absolute! inset-0 flex size-full items-center justify-center bg-white/60 text-[20px] text-[#262626]"
+          >
             <Loading3QuartersOutlined spin />
           </span>
         )}
@@ -265,7 +274,9 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
         const name = (
           <div
             className={
-              hasThumbnail ? styles.select_option_name : styles.select_option_name_no_image
+              hasThumbnail
+                ? "ms-2.5 flex-1 overflow-hidden whitespace-normal [overflow-wrap:break-word]"
+                : "flex-1 truncate"
             }
             style={{ direction: direction === "rtl" ? "rtl" : undefined }}
           >
@@ -283,19 +294,12 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
           >
             {direction === "rtl" && name}
             {hasThumbnail && (
-              <div
-                className={styles.image_item}
-                style={{
-                  marginTop: "5px",
-                  marginBottom: "5px",
-                  marginLeft: direction === "rtl" ? "10px" : undefined,
-                }}
-              >
+              <div className={imageTile + " my-[5px]!"} dir={direction}>
                 {item.type === "font" ? (
                   fontThumbnail(item) ? (
                     <img
                       src={fontThumbnail(item)}
-                      className={styles.select_thumbnail}
+                      className="size-[50px] object-contain"
                       alt={item.name}
                     />
                   ) : (
@@ -303,12 +307,12 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
                   )
                 ) : item.color ? (
                   !item.color.includes(",") ? (
-                    <div className={styles.color} style={{ backgroundColor: item.color }} />
+                    <div className="size-full" style={{ backgroundColor: item.color }} />
                   ) : (
                     <MulticolorThumbnail value={item.color} />
                   )
                 ) : thumbnail ? (
-                  <img src={thumbnail} className={styles.select_thumbnail} alt={item.name} />
+                  <img src={thumbnail} className="size-[50px] object-contain" alt={item.name} />
                 ) : null}
               </div>
             )}

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vite-plus/test";
-import { invokeRpc } from "./policy";
+import { invokeBusinessRpc } from "./policy";
 import { getArtworkExport } from "./artworks";
 const mocks = vi.hoisted(() => ({ permission: vi.fn(), runDomain: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -12,6 +12,12 @@ vi.mock("@pod/server/api/operations", () => ({
   importArtwork: vi.fn(),
 }));
 vi.mock("@pod/server/domain", () => ({ DomainError: class extends Error {} }));
+vi.mock("@pod/server/imports/teeinblue-jobs", () => ({
+  startTeeinblueJob: vi.fn(),
+  listTeeinblueJobs: vi.fn(),
+  clearTeeinblueJobHistory: vi.fn(),
+}));
+vi.mock("@pod/utils/notification", () => ({ notification: undefined }));
 vi.mock("@pod/server/google-fonts", () => ({ GoogleFontsError: class extends Error {} }));
 vi.mock("@pod/server/music-catalog", () => ({ MusicCatalogError: class extends Error {} }));
 
@@ -26,7 +32,7 @@ it("exports the same complete JSON document through guarded RPC, never a downloa
   };
   mocks.permission.mockResolvedValue("reader");
   mocks.runDomain.mockResolvedValue(doc);
-  const response = await invokeRpc(getArtworkExport, "read", { params: { id: 17 } });
+  const response = await invokeBusinessRpc(getArtworkExport, "read", 17);
   expect(response).toEqual({
     ok: true,
     data: { name: "artwork-17.json", content: JSON.stringify(doc, null, 2) },
@@ -39,9 +45,48 @@ it("exports the same complete JSON document through guarded RPC, never a downloa
   );
   mocks.runDomain.mockClear();
   mocks.permission.mockResolvedValue("anonymous");
-  expect(await invokeRpc(getArtworkExport, "read", { params: { id: 17 } })).toMatchObject({
+  expect(await invokeBusinessRpc(getArtworkExport, "read", 17)).toMatchObject({
     ok: false,
     error: { code: "UNAUTHORIZED" },
+  });
+  expect(mocks.runDomain).not.toHaveBeenCalled();
+});
+
+it("the actual design list client sends typed list filters to the named action, preserving domain permissions and bounds", async () => {
+  const { fetchArtworkPageable } = await import("../../../services/artwork");
+  const { listArtworks, updateArtwork } = await import("../../../services/rpc-actions");
+  mocks.permission.mockResolvedValue("reader");
+  mocks.runDomain.mockReset();
+  mocks.runDomain.mockResolvedValue({
+    rows: [{ id: 17, name: "Design", category_id: 4, width: 400, high: 300 }],
+    total: 1,
+  });
+  expect(
+    (
+      await fetchArtworkPageable({
+        category_id: 4,
+        page: 2,
+        limit: 20,
+        orderType: "asc",
+        orderBy: "createtime",
+        status: "1",
+      })
+    ).data,
+  ).toMatchObject({ total: 1, rows: [{ id: 17, name: "Design" }] });
+  expect(mocks.runDomain).toHaveBeenLastCalledWith(
+    "custom_template",
+    "getList",
+    { page: 2, limit: 20, orderBy: "createtime", orderType: "asc", category_id: 4, status: "1" },
+    true,
+  );
+  mocks.runDomain.mockClear();
+  expect(await listArtworks({ page: 0 })).toMatchObject({
+    ok: false,
+    error: { code: "BAD_REQUEST" },
+  });
+  expect(await updateArtwork(17, { name: "Unauthorized" })).toMatchObject({
+    ok: false,
+    error: { code: "FORBIDDEN" },
   });
   expect(mocks.runDomain).not.toHaveBeenCalled();
 });

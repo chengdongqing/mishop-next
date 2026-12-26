@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { listDesignOptions, readCustomizationDraft } from "@/modules/customization/product-binding";
 import ProductBindingEditor from "./editor";
 import { CustomizationSchemaNotice } from "../table";
-import { nativeCheckoutUiMode } from "@/modules/customization/checkout-ui-readiness";
+import { nativeCheckoutUiMode } from "@/modules/customization/checkout-ui-mode";
 import { getAdminT } from "@/i18n/admin/server";
 export async function generateMetadata() {
   const t = await getAdminT();

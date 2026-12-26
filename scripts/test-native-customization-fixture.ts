@@ -71,6 +71,12 @@ try {
     await pool.query(
       await readFile(new URL("../migrations/037-flash-sales.sql", import.meta.url), "utf8"),
     );
+    await pool.query(
+      await readFile(
+        new URL("../migrations/043-customization-effect-previews.sql", import.meta.url),
+        "utf8",
+      ),
+    );
     await pool.query("UPDATE product_skus SET stocks=8 WHERE id=1000");
     await pool.query(
       "INSERT INTO shipping_addresses(id,user_id,recipient_name,recipient_phone,city,address) VALUES(1,1,'合成收件人','19900000001','[]','隔离测试地址')",

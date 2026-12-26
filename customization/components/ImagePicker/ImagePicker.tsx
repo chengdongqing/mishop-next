@@ -25,7 +25,6 @@ import {
   App,
   Button,
   Checkbox,
-  ConfigProvider,
   Empty,
   Form,
   Input,
@@ -42,11 +41,9 @@ import {
   Upload,
 } from "antd";
 import { RcFile } from "antd/lib/upload";
-import classNames from "classnames";
 import dayjs from "dayjs";
 import { memo, useState, useTransition } from "react";
 import { Grid } from "../Grid/Grid";
-import styles from "./ImagePicker.module.css";
 
 type UploadType = "artwork" | "campaign";
 
@@ -130,11 +127,7 @@ export const ImagePicker = memo<ImagePickerProps>(function ImagePicker({
         {!isSelectDisabled && `已选择：${images.length}`}
       </div>
       <Button onClick={handleCancel}>取消</Button>
-      <Button
-        type={"primary"}
-        className={isSelectDisabled ? styles.btnDisabled : undefined}
-        onClick={handleConfirm}
-      >
+      <Button type={"primary"} disabled={isSelectDisabled} onClick={handleConfirm}>
         选择
       </Button>
     </Space>
@@ -327,7 +320,8 @@ function ImageItem({
 
   return (
     <div
-      className={classNames(styles.ImageItem, selected && styles.active)}
+      data-selected={selected}
+      className="group/image-item relative cursor-pointer overflow-hidden rounded-[3px] border border-transparent p-[10px] text-[12px] shadow-[0_0_5px_rgb(195_195_195/50%)] transition-all duration-300 hover:border-[var(--pod-admin-action-text,var(--color-primary))] data-[selected=true]:border-[var(--pod-admin-action-text,var(--color-primary))]"
       role="group"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -341,13 +335,11 @@ function ImageItem({
       onDoubleClick={() => onSelect(true)}
     >
       <Spin spinning={isRemoving}>
-        <div className={styles.checkbox}>
-          <ConfigProvider theme={{ token: { colorPrimary: "#007bff" } }}>
-            <Checkbox checked={selected} />
-          </ConfigProvider>
+        <div className="absolute! start-[5px] top-[5px] z-1">
+          <Checkbox checked={selected} />
         </div>
-        <div className={styles.imageWrapper}>
-          <img src={image.image_url} alt={""} />
+        <div className="mb-[16px] h-[100px] text-center">
+          <img src={image.image_url} alt={""} className="size-full object-scale-down" />
         </div>
         <div
           onKeyDown={(e) => {
@@ -391,7 +383,7 @@ function ImageItem({
             }
           >
             <span
-              className={classNames(styles.name, "text-ellipsis")}
+              className="mb-[4px] inline-block max-w-full cursor-pointer truncate border-b border-dashed border-[var(--pod-admin-action-text)] text-[var(--pod-admin-action-text)]"
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -417,7 +409,7 @@ function ImageItem({
           </div>
         </Space>
         <div
-          className={styles.deleteBtn}
+          className="absolute! end-0 top-0 size-[20px] cursor-pointer text-center leading-[20px] text-[var(--pod-admin-muted,#8c8c8c)] opacity-0 hover:text-[var(--pod-admin-danger)] group-hover/image-item:opacity-100 group-focus-within/image-item:opacity-100 group-data-[selected=true]/image-item:opacity-100 [@media(hover:none)]:opacity-100"
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {

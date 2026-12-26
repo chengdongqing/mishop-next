@@ -20,7 +20,7 @@ import AddButton from "../resource-edits/add-button";
 import ColorFormModal from "../resource-edits/color-form";
 import EditButton from "../resource-edits/edit-button";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function PersonalizedSettings() {
   const editorT = useEditorT();
@@ -248,7 +248,7 @@ function ColorControl({ property }: { property: Partial<IArtworkLayerProperty> }
 
   return (
     <Form.Item>
-      <div className={classNames(styles.brown_panel, styles.panel)}>
+      <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
         <Form.Item label={editorT("颜色选项:")}>
           <Radio.Group
             value={bc.colorOption}
@@ -267,7 +267,7 @@ function ColorControl({ property }: { property: Partial<IArtworkLayerProperty> }
                 <Tooltip
                   title={<img src={ColorPickerTipsPng} style={{ width: "100%" }} alt={""} />}
                 >
-                  <QuestionCircleOutlined className={styles.question_icon} />
+                  <QuestionCircleOutlined className={styles.helpIcon} />
                 </Tooltip>
               </Radio>
             </Space>

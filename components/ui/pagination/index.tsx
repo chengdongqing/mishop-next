@@ -5,7 +5,6 @@ import clsx from "clsx";
 import { useMemo } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import { useLocale } from "next-intl";
-import styles from "./styles.module.css";
 
 interface Props {
   current?: number;
@@ -73,6 +72,21 @@ export default function Pagination({
     }
   }
 
+  const itemClassName = clsx(
+    "flex select-none items-center justify-center border font-medium transition-[background-color,border-color,color] duration-150 disabled:cursor-default disabled:opacity-40",
+    compact
+      ? "h-8 min-w-8 rounded-[6px] px-1 text-[13px]"
+      : "h-10 min-w-10 rounded-lg px-2 text-[15px]",
+  );
+  const idleClassName =
+    "cursor-pointer border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)]";
+  const hoverClassName = compact
+    ? "enabled:hover:border-[var(--color-primary)] enabled:hover:bg-[var(--color-bg-secondary)] enabled:hover:text-[var(--action-text)]"
+    : "enabled:hover:border-[#757575] enabled:hover:bg-[#757575] enabled:hover:text-white";
+  const activeClassName = compact
+    ? "cursor-default border-[var(--action-bg)] bg-[var(--action-bg)] text-white"
+    : "cursor-default border-[#757575] bg-[#757575] text-white";
+
   const numbers =
     pages === 0
       ? []
@@ -87,18 +101,18 @@ export default function Pagination({
     <nav
       aria-label={t("common.pagination")}
       className={clsx(
-        "flex flex-wrap items-center justify-center gap-2.5",
-        compact ? styles.compact : "py-7",
+        "flex flex-wrap items-center justify-center",
+        compact ? "gap-1.5" : "gap-2.5 py-7",
       )}
     >
       {showTotal && (
-        <span className="me-1 text-xs text-neutral-600">
+        <span className="me-1 text-xs text-[var(--color-text-secondary)]">
           {t("common.total", { n: format.format(totalSize) })}
         </span>
       )}
       <button
         type="button"
-        className={styles.item}
+        className={clsx(itemClassName, idleClassName, hoverClassName)}
         disabled={current <= 1}
         aria-label={t("common.previous")}
         onClick={() => handleChange(current - 1)}
@@ -112,7 +126,10 @@ export default function Pagination({
               type="button"
               key={page}
               aria-current={page === current ? "page" : undefined}
-              className={clsx(styles.item, page === current && styles.active)}
+              className={clsx(
+                itemClassName,
+                page === current ? activeClassName : clsx(idleClassName, hoverClassName),
+              )}
               onClick={() => handleChange(page)}
             >
               {format.format(page)}
@@ -127,7 +144,7 @@ export default function Pagination({
 
       <button
         type="button"
-        className={styles.item}
+        className={clsx(itemClassName, idleClassName, hoverClassName)}
         disabled={current >= pages}
         aria-label={t("common.next")}
         onClick={() => handleChange(current + 1)}

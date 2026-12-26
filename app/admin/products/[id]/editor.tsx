@@ -176,10 +176,13 @@ export default function Editor({ model }: { model: Model }) {
   }
   return (
     <form className={styles.editor} onSubmit={submit} onChange={changed}>
-      <header className={styles.editorHeader}>
-        <div className={styles.editorHeaderRow}>
+      <header className="mb-[24px]">
+        <div className="flex flex-wrap items-center justify-between gap-x-[20px] gap-y-[12px] [&>h1]:min-w-0">
           <h1 className="text-2xl font-semibold">{t("catalog.productDetails")}</h1>
-          <div className={styles.editorHeaderActions} data-product-header-actions>
+          <div
+            className="ms-auto flex max-w-full flex-[0_0_auto] flex-wrap items-center gap-x-[16px] gap-y-[10px] [&>*]:shrink-0 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap"
+            data-product-header-actions
+          >
             {item.enabled && (
               <Link
                 href={`/products/${item.id}/buy`}
@@ -202,7 +205,10 @@ export default function Editor({ model }: { model: Model }) {
             )}
           </div>
         </div>
-        <p className={styles.editorHeaderNote} data-product-header-note>
+        <p
+          className="mt-[6px] mb-0 wrap-anywhere text-[13px] leading-[1.6] text-[var(--admin-muted,#737373)]"
+          data-product-header-note
+        >
           {importing
             ? t("catalog.importReview")
             : item.enabled
@@ -382,8 +388,12 @@ export default function Editor({ model }: { model: Model }) {
       </fieldset>
       {editable && (
         <>
-          <div ref={saveSpace} className={styles.saveSpace} aria-hidden="true" />
-          <div ref={saveBar} className={styles.saveBar} data-product-save-bar>
+          <div ref={saveSpace} className="h-[80px]" aria-hidden="true" />
+          <div
+            ref={saveBar}
+            className={`${styles.saveBar} z-20 flex items-center justify-between gap-[16px] rounded-t-[12px] border border-b-0 border-[var(--admin-border,#e5e5e5)] bg-[var(--admin-surface,#fff)] px-[24px] pt-[16px] pb-[max(16px,env(safe-area-inset-bottom))] text-[var(--admin-editor-ink,#262626)] shadow-[0_-4px_18px_rgb(0_0_0/6%)] [&>p]:m-0 [&>p]:min-w-0 [&>p]:wrap-anywhere [&>button]:shrink-0 [@media(max-width:760px)]:px-[16px] [@media(max-width:480px)]:flex-col [@media(max-width:480px)]:items-stretch [@media(max-width:480px)]:gap-[8px]`}
+            data-product-save-bar
+          >
             {error ? (
               <p role="alert" className="text-red-800">
                 {error}

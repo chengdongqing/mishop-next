@@ -25,13 +25,6 @@ declare global {
     onPodSkuChange?: (skuId: number, unavailable?: boolean) => void;
     onPodImageChange?: (imageUrl: string) => void;
     requestPodPreviewByIndex?: (index: number) => void;
-    requestPodPreviewJson?: (params: {
-      validateOnly?: boolean;
-      onSuccess?: (
-        json?: import("@pod/hooks/front/usePreviewJson").CustomizationInformation,
-      ) => void;
-      onFail?: () => void;
-    }) => void;
     onPodUploadChange?: (type: "uploadStart" | "uploadEnd") => void;
     onPodFormChange?: () => void;
     requestAddToCart?: (callbacks?: { onSuccess: () => void; onFail: () => void }) => void;

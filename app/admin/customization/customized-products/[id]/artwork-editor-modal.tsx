@@ -1,12 +1,12 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { App, ConfigProvider } from "antd";
 import AdminSkeleton from "@/components/admin/admin-skeleton";
 import { useAdminT } from "@/i18n/admin/client";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { artworkEditorTheme, darkArtworkEditorTheme } from "@pod/features/standalone/admin-theme";
-import { FullScreenModal } from "@pod/components/FullScreenModal/FullScreenModal";
+import { EditorDialog } from "@pod/components/EditorWorkspace/EditorDialog";
 import { EmbeddedArtworkNavigationProvider, type NavigateFunction } from "@pod/routing/navigation";
 import type { IBasicArtwork } from "@pod/types/artwork";
 const ArtworkEditor = dynamic(() => import("@pod/features/(admin)/artwork-editor"), {
@@ -66,45 +66,22 @@ export default function ArtworkEditorModal({
     }),
     [productId, artworkId, layerId, base, navigate],
   );
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const outside = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        "[data-admin-header], [data-admin-footer], [data-admin-frame] > aside",
-      ),
-    );
-    const previousInert = outside.map((element) => element.inert);
-    outside.forEach((element) => {
-      element.inert = true;
-    });
-    const node = document.querySelector<HTMLElement>("[data-artwork-editor-modal]");
-    node?.focus();
-    return () => {
-      outside.forEach((element, index) => {
-        element.inert = previousInert[index];
-      });
-      previous?.focus();
-    };
-  }, []);
   return (
-    <FullScreenModal
-      open
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("binding.edit")}
-      tabIndex={-1}
-      data-artwork-editor-modal=""
+    <ConfigProvider
+      getPopupContainer={() => document.body}
+      theme={{ ...theme, token: { ...theme.token, zIndexPopupBase: 1200 } }}
     >
-      <ConfigProvider
-        getPopupContainer={() => document.body}
-        theme={{ ...theme, token: { ...theme.token, zIndexPopupBase: 1200 } }}
+      <EditorDialog
+        open
+        title={t("binding.edit")}
+        contentProps={{ "data-artwork-editor-modal": "" }}
       >
         <App>
           <EmbeddedArtworkNavigationProvider value={value}>
             <ArtworkEditor onSaved={onSaved}>{layerId && <LayerEditor />}</ArtworkEditor>
           </EmbeddedArtworkNavigationProvider>
         </App>
-      </ConfigProvider>
-    </FullScreenModal>
+      </EditorDialog>
+    </ConfigProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vite-plus/test";
-import { invokeRpc } from "./policy";
+import { invokeBusinessRpc } from "./policy";
 const { permission, header } = vi.hoisted(() => ({ permission: vi.fn(), header: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: header }));
@@ -25,23 +25,23 @@ beforeEach(() => {
 it("authorizes every named query/mutation independently of client input", async () => {
   const procedure = vi.fn(() => 1);
   permission.mockResolvedValue("anonymous");
-  expect(await invokeRpc(procedure, "read")).toMatchObject({
+  expect(await invokeBusinessRpc(procedure, "read")).toMatchObject({
     ok: false,
     error: { code: "UNAUTHORIZED" },
   });
   permission.mockResolvedValue("forbidden");
-  expect(await invokeRpc(procedure, "read")).toMatchObject({
+  expect(await invokeBusinessRpc(procedure, "read")).toMatchObject({
     ok: false,
     error: { code: "FORBIDDEN" },
   });
   permission.mockResolvedValue("reader");
-  expect(await invokeRpc(procedure, "edit")).toMatchObject({
+  expect(await invokeBusinessRpc(procedure, "edit")).toMatchObject({
     ok: false,
     error: { code: "FORBIDDEN" },
   });
-  expect(await invokeRpc(procedure, "read")).toEqual({ ok: true, data: 1 });
+  expect(await invokeBusinessRpc(procedure, "read")).toEqual({ ok: true, data: 1 });
   permission.mockResolvedValue("editor");
-  expect(await invokeRpc(procedure, "edit")).toEqual({ ok: true, data: 1 });
+  expect(await invokeBusinessRpc(procedure, "edit")).toEqual({ ok: true, data: 1 });
   expect(procedure).toHaveBeenCalledTimes(2);
 });
 it("rejects mismatched origin/protocol and cross-site metadata before auth/handler", async () => {
@@ -58,7 +58,7 @@ it("rejects mismatched origin/protocol and cross-site metadata before auth/handl
         ),
       ),
     );
-    expect(await invokeRpc(procedure, "read")).toMatchObject({
+    expect(await invokeBusinessRpc(procedure, "read")).toMatchObject({
       ok: false,
       error: { code: "FORBIDDEN" },
     });
@@ -66,34 +66,27 @@ it("rejects mismatched origin/protocol and cross-site metadata before auth/handl
   expect(permission).not.toHaveBeenCalled();
   expect(procedure).not.toHaveBeenCalled();
 });
-it("bounds and normalizes serializable data, preserves multipart File", async () => {
-  permission.mockResolvedValue("editor");
-  const procedure = vi.fn((context) => ({
-    params: context.params,
-    query: context.query.get("page"),
-    body: context.body,
-  }));
-  expect(
-    await invokeRpc(procedure, "edit", {
-      params: { id: 7 },
-      query: { page: 2 },
-      body: { name: "Native", empty: undefined },
-    }),
-  ).toEqual({ ok: true, data: { params: { id: "7" }, query: "2", body: { name: "Native" } } });
-  expect(await invokeRpc(procedure, "edit", { params: { id: undefined } })).toMatchObject({
+it("direct business inputs preserve types, validate size and never bypass authorization", async () => {
+  const input = { id: 12, name: "Design", enabled: false };
+  const action = vi.fn((data: typeof input) => data);
+  permission.mockResolvedValue("reader");
+  expect(await invokeBusinessRpc(action, "edit", input)).toMatchObject({
     ok: false,
-    error: { code: "BAD_REQUEST" },
+    error: { code: "FORBIDDEN" },
   });
-  expect(await invokeRpc(procedure, "edit", { body: "x".repeat(20 * 1024 * 1024) })).toMatchObject({
-    ok: false,
-    error: { code: "PAYLOAD_TOO_LARGE" },
+  expect(action).not.toHaveBeenCalled();
+  permission.mockResolvedValue("editor");
+  expect(await invokeBusinessRpc(action, "edit", input)).toEqual({ ok: true, data: input });
+  expect(
+    await invokeBusinessRpc((v: string) => v, "edit", "x".repeat(20 * 1024 * 1024)),
+  ).toMatchObject({ ok: false, error: { code: "PAYLOAD_TOO_LARGE" } });
+  expect(await invokeBusinessRpc((x: number, y: boolean) => [x, y], "read", 12, false)).toEqual({
+    ok: true,
+    data: [12, false],
   });
   const form = new FormData();
-  form.append("file", new File([new Uint8Array([1, 2, 3])], "test.png"));
-  const read = vi.fn((context) => context.form.get("file").name);
-  expect(await invokeRpc(read, "edit", { form })).toEqual({ ok: true, data: "test.png" });
-  expect(await invokeRpc(read, "edit", { form, body: {} })).toMatchObject({
-    ok: false,
-    error: { code: "BAD_REQUEST" },
-  });
+  form.set("file", new File(["a"], "test.png"));
+  expect(
+    await invokeBusinessRpc((v: FormData) => (v.get("file") as File).name, "edit", form),
+  ).toEqual({ ok: true, data: "test.png" });
 });

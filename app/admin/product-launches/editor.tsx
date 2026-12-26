@@ -46,7 +46,18 @@ import {
   type LaunchRow,
   type LaunchStatus,
 } from "./model";
+import {
+  OperationMetric,
+  OperationsHero,
+  OperationsListToolbar,
+  OperationsSummary,
+} from "@/components/admin/operations-layout";
 import styles from "./launch-admin.module.css";
+
+const panelHeaderClass = "mb-[16px] flex items-start gap-[12px]";
+const stepClass =
+  "grid h-[32px] min-w-[32px] shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--color-primary)_11%,var(--color-bg))] text-[13px] font-[650] text-[var(--action-text)]";
+const errorClass = "mt-[7px] text-[12px] leading-[1.5] text-[var(--color-error,#d4380d)]";
 type Props = { rows: LaunchRow[]; initialOptions: LaunchOption[]; serverNow: number };
 const statuses = ["all", "upcoming", "open", "paused"] as const;
 const colors: Record<LaunchStatus, string> = {
@@ -66,7 +77,7 @@ function Countdown({ start, now, locale }: { start: number; now: number; locale:
   const parts = remainingParts(start, now);
   const fmt = new Intl.NumberFormat(locale, { useGrouping: false });
   return (
-    <span className={styles.countdown}>
+    <span className="wrap-anywhere text-[12px] text-[var(--action-text)] tabular-nums">
       {t("startsIn")}{" "}
       {parts.days > 0 && (
         <>
@@ -83,7 +94,7 @@ function Countdown({ start, now, locale }: { start: number; now: number; locale:
 function ProductIdentity({ product, locale }: { product: LaunchOption; locale: string }) {
   const t = launchAdminT(locale);
   return (
-    <div className={styles.identity}>
+    <div className="flex min-w-0 items-center gap-[12px]">
       <ProductThumbnail src={product.pictureUrl} />
       <div className={styles.identityText}>
         <strong title={product.name}>{product.name}</strong>
@@ -261,76 +272,70 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
   return (
     <section className={styles.page} data-launch-admin>
       {holder}
-      <header className={styles.hero}>
-        <div>
-          <div className={styles.eyebrow}>{t("eyebrow")}</div>
-          <h1>{t("title")}</h1>
-          <p className={styles.help}>{t("description")}</p>
-        </div>
-        <Button
-          type="primary"
-          size="large"
-          icon={<PlusIcon className="size-5" />}
-          disabled={acting !== null}
-          onClick={() => open()}
-        >
-          {t("create")}
-        </Button>
-      </header>
-      <div className={styles.summary}>
-        {stats.map(({ key, Icon }) => (
-          <button
-            type="button"
-            className={styles.stat}
-            key={key}
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
+      <OperationsHero
+        variant="launch"
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Button
+            type="primary"
+            size="large"
+            icon={<PlusIcon className="size-5" />}
+            disabled={acting !== null}
+            onClick={() => open()}
           >
-            <span className={styles.statIcon}>
-              <Icon className="size-6" aria-hidden />
-            </span>
-            <span>
-              <span className={styles.statLabel}>{t(key)}</span>
-              <strong>{counts[key]}</strong>
-            </span>
-          </button>
+            {t("create")}
+          </Button>
+        }
+      />
+      <OperationsSummary variant="launch">
+        {stats.map(({ key, Icon }) => (
+          <OperationMetric
+            variant="launch"
+            key={key}
+            label={t(key)}
+            value={counts[key]}
+            icon={<Icon className="size-6" aria-hidden />}
+            pressed={filter === key}
+            onClick={() => setFilter(key)}
+          />
         ))}
-      </div>
+      </OperationsSummary>
       <section className={styles.list} aria-labelledby="launch-list-heading">
-        <div className={styles.toolbar}>
-          <div>
-            <h2 id="launch-list-heading">{t("list")}</h2>
-            {rows.length === 200 && <small className={styles.help}>{t("latestLimit")}</small>}
-          </div>
-          <div className={styles.toolbarActions}>
-            <Select<LaunchFilter>
-              aria-label={t("filter")}
-              value={filter}
-              onChange={setFilter}
-              options={statuses.map((status) => ({
-                value: status,
-                label: `${t(status)} (${counts[status]})`,
-              }))}
-              className={styles.filter}
-            />
-            <Input
-              allowClear
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label={t("search")}
-              placeholder={t("search")}
-              prefix={<MagnifyingGlassIcon className="size-4" />}
-              className={styles.search}
-            />
-          </div>
-        </div>
+        <OperationsListToolbar
+          variant="launch"
+          id="launch-list-heading"
+          title={t("list")}
+          notice={rows.length === 200 && <small className={styles.help}>{t("latestLimit")}</small>}
+        >
+          <Select<LaunchFilter>
+            aria-label={t("filter")}
+            value={filter}
+            onChange={setFilter}
+            options={statuses.map((status) => ({
+              value: status,
+              label: `${t(status)} (${counts[status]})`,
+            }))}
+            className="w-full min-w-0"
+          />
+          <Input
+            allowClear
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={t("search")}
+            placeholder={t("search")}
+            prefix={<MagnifyingGlassIcon className="size-4" />}
+            className="w-full min-w-0"
+          />
+        </OperationsListToolbar>
         {listError && (
-          <div className={styles.listAlert}>
+          <div className="px-[20px] py-[14px]">
             <Alert type="error" message={listError} closable onClose={() => setListError("")} />
           </div>
         )}
         {!filtered.length ? (
-          <div className={styles.empty}>
+          <div className="px-[16px] py-[52px] text-center">
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={<span>{rows.length ? t("noMatches") : t("empty")}</span>}
@@ -367,7 +372,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
                     <ProductIdentity product={row} locale={locale} />
                     <div className={styles.schedule}>
                       <span className={styles.mobileLabel}>{t("launchTime")}</span>
-                      <span className={styles.dateText}>
+                      <span className="flex items-center gap-[7px] wrap-anywhere text-[13px] leading-[1.65] text-[var(--color-text-primary)]">
                         <CalendarDaysIcon className="size-4 shrink-0" aria-hidden />
                         {formatDate(iso)}
                       </span>
@@ -428,10 +433,10 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
         }
       >
         {draft && (
-          <div className={styles.drawerBody}>
+          <div className="grid min-w-0 gap-[16px]">
             <section className={styles.panel}>
-              <header className={styles.panelHeader}>
-                <span className={styles.step}>01</span>
+              <header className={panelHeaderClass}>
+                <span className={stepClass}>01</span>
                 <div>
                   <h3>{t("choose")}</h3>
                   <p className={styles.help}>{t("productHelp")}</p>
@@ -482,13 +487,11 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
                   <ProductIdentity product={draft.product} locale={locale} />
                 </div>
               )}
-              {attempted && issue === "productRequired" && (
-                <p className={styles.error}>{t(issue)}</p>
-              )}
+              {attempted && issue === "productRequired" && <p className={errorClass}>{t(issue)}</p>}
             </section>
             <section className={styles.panel}>
-              <header className={styles.panelHeader}>
-                <span className={styles.step}>02</span>
+              <header className={panelHeaderClass}>
+                <span className={stepClass}>02</span>
                 <div>
                   <h3>{t("launchTime")}</h3>
                   <p className={styles.help}>
@@ -512,7 +515,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
                 />
               </label>
               {attempted && (issue === "timeRequired" || issue === "futureRequired") && (
-                <p className={styles.error}>{t(issue)}</p>
+                <p className={errorClass}>{t(issue)}</p>
               )}
               {draft.startsAt && (
                 <div className={styles.timePreview}>
@@ -530,8 +533,8 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
               )}
             </section>
             <section className={styles.panel}>
-              <header className={styles.panelHeader}>
-                <span className={styles.step}>03</span>
+              <header className={panelHeaderClass}>
+                <span className={stepClass}>03</span>
                 <div>
                   <h3>{t("state")}</h3>
                 </div>

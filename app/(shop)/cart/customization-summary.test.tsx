@@ -22,7 +22,7 @@ vi.mock("@/contexts/cart-context", () => ({
     modifyCount: mocks.noop,
   }),
 }));
-vi.mock("@/components/ui/popup", () => ({ default: { alert: mocks.noop } }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: { alert: mocks.noop } }));
 const custom: CartProduct = {
   id: 1,
   skuId: 2,
@@ -39,6 +39,7 @@ const custom: CartProduct = {
   customizationFee: "3.00",
   printTestOnly: true,
   printTestReason: "print_unverified",
+  customizationPhotoIds: ["ab".repeat(16)],
   customization: {
     version: 1,
     campaignId: 11,
@@ -63,8 +64,9 @@ const normal: CartProduct = {
   customizationFee: undefined,
   printTestOnly: undefined,
   printTestReason: undefined,
+  customizationPhotoIds: undefined,
 };
-const orderItem: OrderItem = { ...custom, productSlug: null, subtotal: "40" };
+const orderItem: OrderItem = { ...custom, id: 1, productSlug: null, subtotal: "40" };
 it("actual cart, checkout and order detail list consume the same immutable summary without changing quantities or normal merchandise", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.body.appendChild(document.createElement("div")),
@@ -72,9 +74,10 @@ it("actual cart, checkout and order detail list consume the same immutable summa
   mocks.products = [custom, normal];
   try {
     const surfaces = [
-      <ProductTable />,
-      <CheckoutProducts products={mocks.products} />,
+      <ProductTable key="cart" />,
+      <CheckoutProducts key="checkout" products={mocks.products} />,
       <ProductList
+        key="order"
         products={[
           orderItem,
           {
@@ -90,20 +93,35 @@ it("actual cart, checkout and order detail list consume the same immutable summa
       />,
     ];
     for (const surface of surfaces) {
-      await act(() => root.render(surface));
+      await act(async () => root.render(surface));
       const summaries = host.querySelectorAll("[data-customization-summary]");
       expect(summaries).toHaveLength(1);
       expect(summaries[0].textContent).toContain("Luna");
       expect(summaries[0].textContent).toContain("Image uploaded");
       expect(summaries[0].textContent).toContain("Flower");
       expect(summaries[0].textContent).toContain("¥6");
-      expect(summaries[0].textContent).toContain("Print validation failed");
+      expect(summaries[0].textContent).not.toContain("Print validation failed");
+      expect(summaries[0].textContent).not.toContain("simulation");
+      expect(summaries[0].querySelector('[role="status"]')).toBeNull();
       expect(host.textContent).not.toContain("a".repeat(32));
-      expect(summaries[0].querySelector("img")).toBeNull();
+      const photoRow = Array.from(summaries[0].querySelectorAll("dt")).find(
+        (entry) => entry.textContent === "Photo",
+      )?.parentElement;
+      const thumbnail = new URL(
+        photoRow?.querySelector("img")?.getAttribute("src") ?? "",
+        location.href,
+      );
+      expect(thumbnail.origin).toBe(location.origin);
+      expect(thumbnail.pathname).toBe(
+        `/api/customization/buyer-uploads/${"ab".repeat(16)}/preview`,
+      );
+      expect(photoRow?.querySelector("button")?.getAttribute("aria-label")).toBe(
+        "Preview uploaded image 1",
+      );
       expect(mocks.noop).not.toHaveBeenCalled();
     }
   } finally {
-    await act(() => root.unmount());
+    await act(async () => root.unmount());
     host.remove();
     vi.unstubAllGlobals();
   }

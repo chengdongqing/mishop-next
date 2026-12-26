@@ -45,6 +45,7 @@ function Toast({ type, content, style, className }: ToastProps) {
       role={type === "error" ? "alert" : "status"}
       style={style}
       className={clsx(
+        "fixed top-1/2 left-1/2 z-[1200] flex -translate-x-1/2 -translate-y-1/2 items-center gap-x-2 rounded-[4px] bg-[var(--color-bg)] px-5 py-3.5 text-[14px] text-[#343434] shadow-[0_5px_20px_rgba(162,162,162,0.2)]",
         styles.container,
         className,
         typeof document !== "undefined" &&
@@ -70,9 +71,7 @@ let toast: Root | undefined, timeoutId: NodeJS.Timeout | undefined;
 
 function open({ duration = 3000, onClose, ...rest }: OpenToastProps) {
   toast?.unmount();
-  const root = createRoot(
-    document.querySelector("dialog[open] [data-dialog-toast]") ?? document.getElementById("toast")!,
-  );
+  const root = createRoot(document.getElementById("toast")!);
   toast = root;
   function close() {
     if (toast !== root) return;

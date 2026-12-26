@@ -1,7 +1,6 @@
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { Space, Switch as AntdSwitch, Tooltip } from "antd";
 import { HTMLAttributes, ReactNode, useId } from "react";
-import styles from "./styles.module.css";
 
 interface SwitchProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
   checked?: boolean;
@@ -29,7 +28,7 @@ export default function Switch({ checked, label, tooltip, onChange, ...props }: 
         )}
         {tooltip && (
           <Tooltip title={tooltip}>
-            <QuestionCircleOutlined className={styles.question_icon} />
+            <QuestionCircleOutlined className="opacity-60 cursor-pointer hover:opacity-80" />
           </Tooltip>
         )}
       </Space>

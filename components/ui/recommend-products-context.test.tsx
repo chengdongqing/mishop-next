@@ -18,8 +18,8 @@ vi.mock("@/contexts/user-info-context", () => ({
   useUserInfo: () => f.user,
   useUserInfoStatus: () => f.status,
 }));
-vi.mock("@/services/products", () => ({ findRecommendedProducts: f.find }));
-vi.mock("@/components/ui/popup", () => ({ default: { alert: vi.fn() } }));
+vi.mock("@/services/product-recommendations", () => ({ findRecommendedProducts: f.find }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: { alert: vi.fn() } }));
 import RecommendProducts from "./recommend-products";
 const product = (id: number): RecommendedProduct => ({
   productId: id,

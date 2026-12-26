@@ -181,12 +181,21 @@ export async function renderNativeMockupImage(
   composition: NativeMockupComposition,
   raster: Raster,
   quality: number,
+  maxSide?: number,
 ): Promise<Blob> {
   if (typeof document === "undefined" || !Number.isFinite(quality) || quality < 0 || quality > 1)
     throw Error("Invalid mockup quality");
-  const out = checkedCanvas(composition.width, composition.height),
+  const scale =
+    maxSide === undefined
+      ? 1
+      : Math.min(1, maxSide / Math.max(composition.width, composition.height));
+  const out = checkedCanvas(
+      Math.max(1, Math.round(composition.width * scale)),
+      Math.max(1, Math.round(composition.height * scale)),
+    ),
     ctx = out.getContext("2d");
   if (!ctx) throw Error("Canvas unavailable");
+  ctx.scale(out.width / composition.width, out.height / composition.height);
   const background = await loadImage(composition.imageUrl, composition.width, composition.height);
   if (composition.backgroundColor) {
     ctx.fillStyle = composition.backgroundColor;

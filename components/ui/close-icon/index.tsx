@@ -2,7 +2,6 @@ import { XMarkIcon as XMarkIcon1 } from "@heroicons/react/16/solid";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { ButtonHTMLAttributes } from "react";
-import styles from "./styles.module.css";
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 30 | 24;
@@ -15,9 +14,10 @@ export default function CloseIcon({ size = 30, hoverable = true, ...rest }: Prop
       type="button"
       aria-label="关闭"
       {...rest}
-      className={clsx(styles.container, {
-        [styles.hoverable]: hoverable,
-      })}
+      className={clsx(
+        "inline-flex cursor-pointer items-center justify-center rounded-full text-[16px] text-[var(--color-text-muted)] transition-all duration-200",
+        hoverable && "hover:bg-[#e53935] hover:text-white",
+      )}
       style={{ width: size, height: size }}
     >
       {size === 30 ? (

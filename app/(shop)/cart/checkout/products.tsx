@@ -50,11 +50,11 @@ function ProductItem({ product }: { product: CartProduct }) {
           {product.customization && (
             <CustomizationSummary
               display={product.customization.display}
+              photoIds={product.customizationPhotoIds}
+              effectPreviewUrl={product.customizationEffectPreviewUrl}
               feePerUnit={product.customizationFee}
               quantity={product.quantity}
               locale={locale}
-              printTestOnly={product.printTestOnly}
-              printTestReason={product.printTestReason}
             />
           )}
         </div>

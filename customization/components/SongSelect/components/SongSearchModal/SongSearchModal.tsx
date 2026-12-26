@@ -1,4 +1,3 @@
-import { FullScreenModal } from "@pod/components/FullScreenModal/FullScreenModal";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { useIsMobile } from "@pod/hooks/useMobile";
 import { searchSongs } from "@pod/services/artwork";
@@ -9,16 +8,18 @@ import {
   isLocalSongPreview,
   type MusicCatalogInfo,
 } from "@pod/utils/music-metadata";
-import { CloseCircleFilled, LoadingOutlined, RightOutlined } from "@ant-design/icons";
-import { useSize } from "ahooks";
-import { Button, Input, InputNumber, Row, Space, Spin } from "antd";
-import classNames from "classnames";
+import { LoadingOutlined, RightOutlined } from "@ant-design/icons";
+import { Button, Input, InputNumber, Modal, Row, Space, Spin } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { BrokenDiscIcon } from "@/components/icons/customization/music";
 import { SongSelectContext, useSongSelectContext } from "../SongSelectContext/SongSelectContext";
 import { PlayButton } from "../PlayButton/PlayButton";
 import { SearchInput } from "../SearchInput/SearchInput";
-import styles from "./SongSearchModal.module.css";
+const resultText =
+  "text-[12px] leading-[18px] font-normal text-[var(--color-text-secondary,#6b7280)]";
+const emptyResult =
+  "flex h-3/5 flex-col items-center justify-center pe-6 [&_svg]:fill-none [&_svg]:stroke-none";
+const resultTip = "text-[14px] leading-[22px] font-medium text-[var(--color-text-muted,#9ca3af)]";
 
 interface SongSearchModalProps {
   open?: boolean;
@@ -28,29 +29,47 @@ interface SongSearchModalProps {
 }
 
 export const SongSearchModal = (props: SongSearchModalProps) => {
+  const mobile = useIsMobile();
   return (
-    <FullScreenModal
-      open={props.open}
-      onClose={props.onClose}
-      closeOnEscapeFromInput
-      className={styles.SongSearchModal}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Song selection"
-      onClick={(e) => {
-        if (e.currentTarget === e.target) props.onClose();
+    <Modal
+      open={!!props.open}
+      title={<span className="sr-only">Song selection</span>}
+      onCancel={props.onClose}
+      footer={null}
+      centered={!mobile}
+      keyboard
+      maskClosable
+      destroyOnHidden
+      width={mobile ? "100vw" : 440}
+      style={mobile ? { top: 0, maxWidth: "100vw", margin: 0, paddingBottom: 0 } : undefined}
+      styles={{
+        content: {
+          display: "flex",
+          flexDirection: "column",
+          height: mobile ? "100dvh" : "min(680px, calc(100dvh - 20px))",
+          ...(mobile ? { borderRadius: 0 } : {}),
+        },
+        header: { minHeight: 28 },
+        body: {
+          display: "flex",
+          flexDirection: "column",
+          flex: "1 1 auto",
+          minHeight: 0,
+          overflow: "hidden",
+        },
       }}
     >
-      <SongSelectContext>
-        <SongSearchPanel {...props} />
-      </SongSelectContext>
-    </FullScreenModal>
+      {props.open && (
+        <SongSelectContext>
+          <SongSearchPanel {...props} />
+        </SongSelectContext>
+      )}
+    </Modal>
   );
 };
 
 interface SongSearchPanelProps {
   placeholder?: string;
-  onClose: () => void;
   onChange: (song: IArtworkSong) => void;
 }
 
@@ -164,92 +183,80 @@ function SongSearchPanel(props: SongSearchPanelProps) {
     : popular.retry;
   const catalog = showingSearch ? search.catalog : popular.catalog;
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  // 容器宽高
-  const size = useSize(containerRef);
-
   return (
-    <div
-      className={styles.SongSearchPanel}
-      style={{ direction }}
-      ref={containerRef}
-      dir={direction}
-    >
-      <div className={styles.wrapper} style={isMobile ? size : undefined}>
-        <PanelHeader onClose={props.onClose} />
-        <SearchInput
-          autoFocus
-          value={keyword}
-          placeholder={props.placeholder}
-          onChange={(value) => {
-            setKeyword(value);
-            if (!value.trim()) resetSearch();
-          }}
-          onConfirm={handleConfirm}
-        />
-        <button
-          type="button"
-          className={styles.manualButton}
-          onClick={() => setManual((value) => !value)}
-        >
-          {manual ? "Back to search" : "Enter song manually"}
-        </button>
-        {manual ? (
-          <ManualSongForm onSelect={props.onChange} />
-        ) : (
-          <div className={styles.listWrapper}>
-            <div className={styles.listTitle}>
-              {showingSearch ? "Search Results" : "Available songs"}
-              {catalog?.mode === "authorized_musicbrainz" ? (
-                <small>MusicBrainz metadata · release versions may vary</small>
-              ) : (
-                <small>
-                  Local metadata catalog
-                  {catalog?.count != null ? " · " + catalog.count + " entries" : ""} · limited
-                  coverage
-                </small>
-              )}
-            </div>
-            <div
-              ref={scrollableRef}
-              className={styles.scrollable}
-              onScroll={(e) => {
-                if (showingSearch && !loading && !error) {
-                  onScroll(e, {
-                    hasMore: search.hasMore,
-                    loadMore: () => void requestPage(search.query, search.page + 1),
-                  });
-                }
-              }}
-            >
-              {songs.length > 0 ? (
-                songs.map((item) => {
-                  return (
-                    <SongItem
-                      key={item.id}
-                      {...item}
-                      playingSongId={playingSongId}
-                      onPlay={() => setPlayingSongId(item.id)}
-                      onSelect={() => props.onChange(item)}
-                    />
-                  );
-                })
-              ) : loading ? (
-                <LoadingMore />
-              ) : !error ? (
-                <NoResult message={showingSearch ? "No results found" : "No songs available"} />
-              ) : null}
-              {error && (
-                <div className={styles.NoResult} role="alert">
-                  <div className={styles.tips}>Unable to load songs. Please try again.</div>
-                  <Button onClick={retry}>Retry</Button>
-                </div>
-              )}
-              {loading && songs.length > 0 && <LoadingMore />}
-            </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-start" dir={direction}>
+      <SearchInput
+        autoFocus
+        value={keyword}
+        placeholder={props.placeholder}
+        onChange={(value) => {
+          setKeyword(value);
+          if (!value.trim()) resetSearch();
+        }}
+        onConfirm={handleConfirm}
+      />
+      <button
+        type="button"
+        className="mt-2.5 cursor-pointer self-end border-0 bg-transparent p-[5px] text-[var(--action-text,#1350de)] hover:underline"
+        onClick={() => setManual((value) => !value)}
+      >
+        {manual ? "Back to search" : "Enter song manually"}
+      </button>
+      {manual ? (
+        <ManualSongForm onSelect={props.onChange} />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="mt-6 mb-3 text-[14px] leading-[22px] font-medium text-[var(--color-text-primary,#222)] [&_small]:block [&_small]:text-[12px] [&_small]:font-normal [&_small]:text-[var(--color-text-secondary,#6b7280)]">
+            {showingSearch ? "Search Results" : "Available songs"}
+            {catalog?.mode === "authorized_musicbrainz" ? (
+              <small>MusicBrainz metadata · release versions may vary</small>
+            ) : (
+              <small>
+                Local metadata catalog
+                {catalog?.count != null ? " · " + catalog.count + " entries" : ""} · limited
+                coverage
+              </small>
+            )}
           </div>
-        )}
-      </div>
+          <div
+            ref={scrollableRef}
+            className="flex-1 overflow-y-auto"
+            onScroll={(e) => {
+              if (showingSearch && !loading && !error) {
+                onScroll(e, {
+                  hasMore: search.hasMore,
+                  loadMore: () => void requestPage(search.query, search.page + 1),
+                });
+              }
+            }}
+          >
+            {songs.length > 0 ? (
+              songs.map((item) => {
+                return (
+                  <SongItem
+                    key={item.id}
+                    {...item}
+                    playingSongId={playingSongId}
+                    onPlay={() => setPlayingSongId(item.id)}
+                    onSelect={() => props.onChange(item)}
+                  />
+                );
+              })
+            ) : loading ? (
+              <LoadingMore />
+            ) : !error ? (
+              <NoResult message={showingSearch ? "No results found" : "No songs available"} />
+            ) : null}
+            {error && (
+              <div className={emptyResult} role="alert">
+                <div className={resultTip}>Unable to load songs. Please try again.</div>
+                <Button onClick={retry}>Retry</Button>
+              </div>
+            )}
+            {loading && songs.length > 0 && <LoadingMore />}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -260,7 +267,7 @@ function ManualSongForm({ onSelect }: { onSelect: (song: IArtworkSong) => void }
   const [album, setAlbum] = useState("");
   const [duration, setDuration] = useState<number | null>(null);
   return (
-    <div className={styles.manualForm}>
+    <div className="flex flex-1 flex-col gap-3 overflow-y-auto py-3 text-[var(--color-text-primary,#374151)] [&_label]:flex [&_label]:flex-col [&_label]:gap-1">
       <p>
         Manual entry is not a verified catalog recording. Song and artist are required; album and
         duration are optional.
@@ -398,65 +405,61 @@ function SongItem(props: SongItemProps) {
   const version = props.track_id || props.release_id || props.recording_id;
 
   return (
-    <Row wrap={false} align={"middle"} className={styles.SongItem}>
+    <Row
+      wrap={false}
+      align={"middle"}
+      className="me-6 mb-3 min-h-20 cursor-pointer overflow-hidden rounded-[6px] border border-[var(--color-border,#e5e7eb)] pe-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-all duration-300 hover:bg-[var(--color-bg-secondary,#f9fafb)]"
+    >
       <button
         type="button"
-        className={styles.left}
+        className="flex min-w-0 flex-1 cursor-pointer items-center border-0 bg-transparent text-start"
         onClick={props.onSelect}
         title={version || String(props.id)}
       >
         {cover ? (
-          <img alt="" src={cover} className={styles.coverImage} />
+          <img alt="" src={cover} className="m-0 size-[60px] shrink-0" />
         ) : (
-          <span aria-hidden="true" className={styles.coverPlaceholder}>
+          <span
+            aria-hidden="true"
+            className="m-0 flex size-[60px] shrink-0 items-center justify-center bg-[var(--color-bg-secondary,#f3f4f6)] text-[24px] text-[var(--color-text-muted,#6b7280)]"
+          >
             ♫
           </span>
         )}
-        <div className={styles.content}>
-          <div className={classNames(styles.title, "text-ellipsis")}>{props.name}</div>
-          <div className={classNames(styles.artist, "text-ellipsis")}>{props.artists}</div>
-          <div className={classNames(styles.artist, "text-ellipsis")}>
+        <div className="mx-3 overflow-hidden">
+          <div
+            className={
+              "text-ellipsis text-[16px] leading-6 font-medium text-[var(--color-text-primary,#111827)]"
+            }
+          >
+            {props.name}
+          </div>
+          <div className={resultText + " text-ellipsis"}>{props.artists}</div>
+          <div className={resultText + " text-ellipsis"}>
             {props.album_name || "Unknown release"} · {duration}
             {props.release_date ? " · " + props.release_date : ""}
           </div>
           {version && (
-            <div className={classNames(styles.version, "text-ellipsis")}>
-              Version {version.slice(0, 8)}
-            </div>
+            <div className={resultText + " text-ellipsis"}>Version {version.slice(0, 8)}</div>
           )}
         </div>
       </button>
-      <Space size={16} className={styles.right}>
+      <Space size={16}>
         {preview && <PlayButton src={preview} isPlaying={isPlaying} onClick={handlePlay} />}
         <RightOutlined
-          className={styles.arrowIcon}
-          style={{ fontSize: "13px", color: "rgb(107, 114, 128)" }}
+          className="rtl:rotate-180"
+          style={{ fontSize: "13px", color: "var(--color-text-secondary, #6b7280)" }}
         />
       </Space>
     </Row>
   );
 }
 
-function PanelHeader(props: { onClose: () => void }) {
-  return (
-    <Row justify={"end"} className={styles.PanelHeader}>
-      <button
-        type="button"
-        className={styles.closeBtn}
-        onClick={props.onClose}
-        aria-label="Close song picker"
-      >
-        <CloseCircleFilled aria-hidden="true" style={{ fontSize: "20px" }} />
-      </button>
-    </Row>
-  );
-}
-
 function NoResult({ message }: { message: string }) {
   return (
-    <div className={styles.NoResult}>
+    <div className={emptyResult}>
       <BrokenDiscIcon style={{ fontSize: "120px" }} />
-      <div className={styles.tips} role="status">
+      <div className={resultTip} role="status">
         {message}
       </div>
     </div>
@@ -465,7 +468,11 @@ function NoResult({ message }: { message: string }) {
 
 function LoadingMore() {
   return (
-    <div className={styles.LoadingMore} role="status" aria-live="polite">
+    <div
+      className="flex min-h-[60px] items-center justify-center gap-2.5 text-[var(--color-text-secondary,#6b7280)]"
+      role="status"
+      aria-live="polite"
+    >
       <Spin indicator={<LoadingOutlined style={{ fontSize: 30 }} spin />} />
       <span>Loading songs…</span>
     </div>

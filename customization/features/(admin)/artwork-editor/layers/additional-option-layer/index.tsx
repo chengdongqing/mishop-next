@@ -21,7 +21,10 @@ import AddButton from "../resource-edits/add-button";
 import AdditionalOptionFormModal from "../resource-edits/additional-option-form";
 import EditButton from "../resource-edits/edit-button";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import {
+  layerFormClasses as styles,
+  addOnChoiceClasses as addOn,
+} from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export function AdditionalOptionLayerCollapse() {
   return (
@@ -235,8 +238,8 @@ function AdditionalOptionSettings() {
 
         {base_option?.category?.value && (
           <>
-            <div className={classNames(styles.brown_panel, styles.additional_options)}>
-              <div className={styles.title}>
+            <div className={classNames(styles.insetPanel, addOn.summary)}>
+              <div className={addOn.summaryTitle}>
                 <span className={"break-words"}>{currentName || editorT("未命名类别")}</span>
                 <EditButton
                   onClick={() => {
@@ -246,7 +249,7 @@ function AdditionalOptionSettings() {
                 />
               </div>
               {additionalOptions?.map((item) => (
-                <Tag key={item.id} className={styles.option_item}>
+                <Tag key={item.id} className={addOn.tag}>
                   {item.name}
                 </Tag>
               ))}
@@ -415,17 +418,19 @@ function DefaultValuePanel({
   }, [category!.valueDefault]);
 
   return (
-    <div className={styles.default_value}>
-      <div className={styles.title}>{editorT("默认值:")}</div>
-      <div className={styles.brown_panel}>
+    <div className={addOn.defaults}>
+      <div className={addOn.defaultTitle}>{editorT("默认值:")}</div>
+      <div className={styles.insetPanel}>
         {expanded ? (
-          <div className={styles.option_list}>
+          <div className={addOn.list}>
             {additionalOptions?.map((item) => (
               <div
                 key={item.id}
                 className={classNames(
-                  styles.option_item,
-                  item.id === category?.valueDefault && styles.active,
+                  addOn.item,
+                  item.id === category?.valueDefault
+                    ? "border-[var(--color-primary)]"
+                    : "border-transparent",
                 )}
                 role="button"
                 tabIndex={0}
@@ -445,14 +450,19 @@ function DefaultValuePanel({
                 }}
               >
                 <span>{item.name}</span>
-                <div className={styles.checkmark}>
-                  <CheckIcon className={styles.icon} />
+                <div
+                  className={classNames(
+                    addOn.marker,
+                    item.id === category?.valueDefault ? "visible" : "invisible",
+                  )}
+                >
+                  <CheckIcon className={addOn.markerIcon} />
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className={styles.action} style={{ marginBottom: "6px" }}>
+          <div className={addOn.action} style={{ marginBottom: "6px" }}>
             <MiniButton
               onClick={() => {
                 setExpanded(true);
@@ -463,7 +473,7 @@ function DefaultValuePanel({
           </div>
         )}
         {!!category?.valueDefault && (
-          <div className={styles.action}>
+          <div className={addOn.action}>
             <MiniButton
               onClick={() => {
                 editLayerDraft((draft) => {

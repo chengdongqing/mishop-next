@@ -2,10 +2,13 @@
 import { useShopT } from "@/i18n/shop/client";
 
 import Button, { ButtonLink } from "@/components/ui/button";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import Space from "@/components/ui/space";
 import toast from "@/components/ui/toast";
-import { cancelOrder, receiveOrder } from "@/services/orders";
+import { cancelOrder, hideBuyerOrder, receiveOrder } from "@/services/orders";
+import { BuyerRefundButton } from "@/components/ui/buyer-refund-button";
+import { localizeShopError } from "@/i18n/shop/errors";
+import { OrderStatus } from "@/enums/order";
 import { Order } from "@/types/order";
 
 export default function ActionGroup({
@@ -16,8 +19,12 @@ export default function ActionGroup({
   direction?: "horizontal" | "vertical";
 }) {
   const t = useShopT();
+  const removable =
+    direction === "vertical" &&
+    !order.afterSaleActive &&
+    [OrderStatus.COMPLETED, OrderStatus.CANCELED].includes(order.status);
   return (
-    <Space direction={direction} size={10}>
+    <Space direction={direction} size={10} wrap={direction !== "vertical"}>
       {direction === "vertical" && (
         <ButtonLink href={`/orders/${order.id}`} outlined size={"small"} gray>
           {t("shop.orderDetail")}
@@ -37,7 +44,7 @@ export default function ActionGroup({
         <Button
           size="small"
           onClick={() =>
-            popup.confirm(t("shop.confirmReceivePrompt"), {
+            shopDialog.confirm(t("shop.confirmReceivePrompt"), {
               async onOk() {
                 if (await receiveOrder(order.id)) toast.success(t("shop.received"));
                 else toast.info(t("shop.orderChanged"));
@@ -48,13 +55,19 @@ export default function ActionGroup({
           {t("shop.confirmReceive")}
         </Button>
       )}
+      <BuyerRefundButton
+        orderId={order.id}
+        status={order.status}
+        paid={Boolean(order.paymentTime)}
+        hasActive={Boolean(order.afterSaleActive)}
+      />
       {order.status === "pending_payment" && (
         <Button
           outlined
           gray
           size={"small"}
           onClick={() => {
-            popup.confirm(t("shop.confirmCancel"), {
+            shopDialog.confirm(t("shop.confirmCancel"), {
               async onOk() {
                 if (!(await cancelOrder(order.id))) {
                   toast.info(t("shop.orderChanged2"));
@@ -66,6 +79,25 @@ export default function ActionGroup({
           }}
         >
           {t("shop.cancelOrder")}
+        </Button>
+      )}
+      {removable && (
+        <Button
+          outlined
+          gray
+          size="small"
+          onClick={() => {
+            shopDialog.confirm(t("shop.confirmDeleteOrder"), {
+              okText: t("shop.deleteOrder"),
+              async onOk() {
+                const result = await hideBuyerOrder(order.id);
+                if (result.ok) toast.success(t("shop.orderDeleted"));
+                else toast.warning(localizeShopError(t, result.error));
+              },
+            });
+          }}
+        >
+          {t("shop.deleteOrder")}
         </Button>
       )}
     </Space>

@@ -18,8 +18,16 @@ export function selectProductFlashOffer(
   offers: readonly FlashOffer[],
   productId: number,
   skuId: number,
+  receivedAt?: number,
+  now = Date.now(),
 ) {
-  return offers.find((offer) => offer.productId === productId && offer.skuId === skuId);
+  const elapsed = receivedAt ? Math.max(0, now - receivedAt) : 0;
+  return offers.find(
+    (offer) =>
+      offer.productId === productId &&
+      offer.skuId === skuId &&
+      offer.serverNow + elapsed < offer.endsAt,
+  );
 }
 export type FlashAvailability =
   | "unavailable"

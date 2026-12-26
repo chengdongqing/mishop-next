@@ -2,7 +2,6 @@
 
 import { Empty, Input, Modal, Pagination, Spin } from "antd";
 import { PictureOutlined } from "@ant-design/icons";
-import styles from "./[id]/campaign-detail.module.css";
 
 export type AssociationItem = { id: number; name: string; imageUrl?: string; description?: string };
 
@@ -63,11 +62,11 @@ export default function AssociationPicker({
       <Spin spinning={loading}>
         {items.length ? (
           <>
-            <div className={styles.artworkGrid}>
+            <div className="my-5 grid grid-cols-4 gap-4 max-[768px]:grid-cols-2">
               {items.map((item) => (
                 <button
                   type="button"
-                  className={styles.artworkItem}
+                  className="min-w-0 cursor-pointer rounded-lg border border-[var(--pod-admin-border)] bg-[var(--pod-admin-surface)] p-2.5 text-start text-[var(--pod-admin-text)] hover:border-[var(--pod-admin-brand)]"
                   key={item.id}
                   onClick={() => onSelect(item.id)}
                   aria-label={item.name}
@@ -75,18 +74,25 @@ export default function AssociationPicker({
                   disabled={loading}
                 >
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt="" loading="lazy" />
+                    <img
+                      className="flex aspect-square w-full items-center justify-center rounded bg-white object-contain text-[#929aa2]"
+                      src={item.imageUrl}
+                      alt=""
+                      loading="lazy"
+                    />
                   ) : (
-                    <span className={styles.artworkPlaceholder}>
+                    <span className="flex aspect-square w-full items-center justify-center rounded bg-[var(--pod-admin-subtle)] text-[32px] text-[#929aa2]">
                       <PictureOutlined />
                     </span>
                   )}
-                  <span className={styles.artworkName}>{item.name}</span>
-                  {item.description && <small>{item.description}</small>}
+                  <span className="mt-2.5 block truncate font-medium">{item.name}</span>
+                  {item.description && (
+                    <small className="text-[var(--pod-admin-muted)]">{item.description}</small>
+                  )}
                 </button>
               ))}
             </div>
-            <div className={styles.pagination}>
+            <div className="mt-5 flex justify-center">
               <Pagination
                 current={page}
                 pageSize={pageSize}

@@ -240,6 +240,21 @@ export const orderMessages = {
     "Only closes unpaid orders. Confirmation releases reserved stock and does not issue a refund.",
     "يغلق الطلبات غير المدفوعة فقط. يعيد التأكيد المخزون المحجوز ولا يؤدي إلى رد المدفوعات.",
   ],
+  "order.simulatePack": ["模拟配货", "模擬配貨", "Simulate packing", "محاكاة التجهيز"],
+  "order.simulateShip": ["模拟发货", "模擬出貨", "Simulate shipment", "محاكاة الشحن"],
+  "order.simulatedCarrier": ["模拟物流", "模擬物流", "Simulated carrier", "ناقل تجريبي"],
+  "order.simulatedFulfillmentNote": [
+    "仅更新本地测试订单的进度，不会真实发货、印刷或调用物流服务。",
+    "僅更新本機測試訂單的進度，不會真實出貨、印刷或呼叫物流服務。",
+    "Only updates local test order status. No real shipment, printing or carrier service.",
+    "يحدّث حالة الطلب التجريبي المحلي فقط، دون شحن أو طباعة أو خدمة ناقل حقيقية.",
+  ],
+  "order.error.simulatedFulfillment": [
+    "模拟订单暂不可操作，请检查本地测试环境",
+    "模擬訂單暫不可操作，請檢查本機測試環境",
+    "Simulated order is unavailable. Check the local test environment.",
+    "الطلب التجريبي غير متاح. تحقق من بيئة الاختبار المحلية.",
+  ],
   "order.shipNote": [
     "请仅在商品已经交给承运商后确认发货。",
     "請僅在商品已交給承運商後確認發貨。",
@@ -288,6 +303,7 @@ export const orderMessages = {
     "Customization record unavailable. Check the order snapshot.",
     "سجل التخصيص غير متاح. تحقق من بيانات الطلب المحفوظة.",
   ],
+  "order.simulationBadge": ["模拟订单", "模擬訂單", "Simulated order", "طلب تجريبي"],
   "order.localCustomizationTest": [
     "本地模拟定制 · 禁止真实履约及印刷",
     "本機模擬客製 · 禁止真實履約及印刷",
@@ -615,10 +631,5 @@ export const orderMessages = {
     "Simulated payment (no real charge)",
     "دفع تجريبي (لم يخصم مبلغ حقيقي)",
   ],
-  "order.buyerOriginal": [
-    "下载买家原图 {index}",
-    "下載買家原圖 {index}",
-    "Download buyer original {index}",
-    "تنزيل الصورة الأصلية للمشتري {index}",
-  ],
+  "order.buyerOriginal": ["下载", "下載", "Download", "تنزيل"],
 } as const satisfies Record<string, AdminPhrase>;

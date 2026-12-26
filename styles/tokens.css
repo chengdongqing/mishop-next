@@ -81,8 +81,6 @@
 :root.dark:not([data-mishop-admin-theme]),
 :root.dark .storefront:not([data-admin-layout]) {
   --color-active-surface: #3d2c20;
-  --popup-dark-surface: var(--color-bg);
-  --popup-dark-mask: rgb(0 0 0 / 65%);
 }
 :root.dark .storefront:not([data-admin-layout]) [data-shop-media-surface] {
   background-color: #fff;

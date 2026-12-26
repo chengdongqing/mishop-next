@@ -1,73 +1,9 @@
-.MusicPlayer {
-  padding: 10px 12px 10px 16px;
-  border: 1px solid rgb(209, 213, 219);
-  border-radius: 6px;
-  transition: 0.2s;
-  background-color: #fff;
-
-  &:hover {
-    background-color: transparent;
-  }
-
-  .content {
-    overflow: hidden;
-    flex: 1;
-  }
-
-  .artist,
-  .duration {
-    font-size: 12px;
-    font-weight: 400;
-    color: rgb(107, 114, 128);
-  }
-
-  &[dir="rtl"] {
-    .removeBtn {
-      left: -6px;
-      right: unset;
-    }
-  }
-}
-
-.removeBtn {
-  border: 0;
-  padding: 0;
-  position: absolute;
-  right: -6px;
-  top: -6px;
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-  border-radius: 100%;
-  color: rgb(107, 114, 128);
-  transition: 0.2s;
-  background-color: #fff;
-
-  &:hover {
-    color: rgb(156, 163, 175);
-  }
-}
-
+/* Preserve record/SVG geometry and the scrolling title edge. */
 .Phonograph {
-  width: 114px;
-  height: 114px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
   svg {
     fill: none;
     stroke: none;
   }
-
-  &:not([dir="rtl"]) {
-    margin-left: 10px;
-  }
-
-  &[dir="rtl"] {
-    margin-right: 10px;
-  }
-
   &::before {
     content: "";
     position: absolute;
@@ -81,88 +17,36 @@
       0 4px 6px -4px rgba(0, 0, 0, 0.1),
       0 10px 15px -3px rgba(0, 0, 0, 0.1);
   }
-
-  .coverImg {
-    object-fit: contain;
-    border-radius: 100%;
-    width: 80px;
-    height: 80px;
-    background-color: #000;
-
-    &.active {
-      animation: spin 6s linear infinite;
-    }
-  }
-
-  .maskImg {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 80px;
-    height: 80px;
-  }
-
-  .rodImg {
-    position: absolute;
-    top: 2px;
-    right: -7px;
-    left: unset;
-    width: 18px;
-    height: 52px;
-    transform-origin: 8px 11px;
-    transition: transform 0.3s ease-in-out;
-    background: none;
-    z-index: 1;
-
-    &.active {
-      transform: rotate(17deg);
-    }
+  .coverImg.active {
+    animation: spin 6s linear infinite;
   }
 }
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
-
 .SongTitle {
-  overflow: hidden;
-  white-space: nowrap;
-  width: 100%;
-
   &::after {
     content: "";
     position: absolute;
     width: 8px;
     height: 100%;
-    right: 0;
+    inset-inline-end: 0;
     z-index: 1;
     background-image: linear-gradient(
       270deg,
-      rgba(255, 255, 255, 0.8) 0%,
-      rgba(255, 255, 255, 0.6) 47.92%,
-      rgba(255, 255, 255, 0) 100%
+      color-mix(in srgb, var(--color-bg, #fff) 80%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg, #fff) 60%, transparent) 47.92%,
+      transparent 100%
     );
   }
-
   &[dir="rtl"]::after {
-    right: unset;
-    left: 0;
     background-image: linear-gradient(
       -270deg,
-      rgba(255, 255, 255, 0.8) 0%,
-      rgba(255, 255, 255, 0.6) 47.92%,
-      rgba(255, 255, 255, 0) 100%
+      color-mix(in srgb, var(--color-bg, #fff) 80%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg, #fff) 60%, transparent) 47.92%,
+      transparent 100%
     );
-  }
-
-  .scroller {
-    display: inline-block;
-    white-space: nowrap;
-    will-change: transform;
-    font-size: 22px;
-    font-weight: 900;
-    line-height: 32px;
   }
 }

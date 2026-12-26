@@ -48,6 +48,10 @@ it("all option controls expose selected state and use one contrast style", async
     );
     const selected = host.querySelectorAll('[aria-pressed="true"]');
     expect(selected).toHaveLength(3);
+    // The first choice is an ImageSelect tile; keep its preview backing
+    // outside the admin theme's general bg-white surface replacement.
+    expect(selected[0].classList.contains("bg-[#fff]")).toBe(true);
+    expect(selected[0].classList.contains("bg-white")).toBe(false);
     for (const item of selected) {
       expect(item.classList.contains(common.choice)).toBe(true);
       expect(item.classList.contains(common.selected)).toBe(true);

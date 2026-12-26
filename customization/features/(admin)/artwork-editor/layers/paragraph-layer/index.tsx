@@ -11,7 +11,7 @@ import { useEffect } from "react";
 import ConditionSettings from "../condition-settings";
 import Switch from "../switch";
 import PersonalizedSettings from "./personalized-settings";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export function ParagraphLayerCollapse() {
   return (
@@ -116,7 +116,7 @@ function BasicSettings() {
           label={editorT("启用文本背景")}
         />
         {bp?.backgroundEnabled && (
-          <div className={styles.brown_panel}>
+          <div className={styles.insetPanel}>
             <div style={{ marginBottom: "6px", fontWeight: "bold" }}>
               {editorT("默认背景图片:")}
             </div>

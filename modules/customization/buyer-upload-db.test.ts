@@ -1,13 +1,14 @@
 import { it, expect, vi } from "vite-plus/test";
 vi.mock("server-only", () => ({}));
 import sharp from "sharp";
+import type { RowDataPacket } from "mysql2/promise";
 import { getDatabase, closeDatabase } from "@/infrastructure/database";
 import {
   createBuyerUpload,
   readBuyerPreview,
   readOrderOriginal,
   readFrozenBuyerPrint,
-} from "./buyer-upload-server";
+} from "./buyer-upload-repository";
 import { lockAndLinkBuyerUploads } from "./buyer-upload-link";
 import { cleanupBuyerUploads } from "./buyer-upload-cleanup";
 import { normalizeBuyerUpload } from "./buyer-upload-image";
@@ -78,7 +79,7 @@ it.skipIf(process.env.MISHOP_BUYER_UPLOAD_FIXTURE !== "1")(
         width: 200,
         height: 200,
       };
-      const [items] = await pool.query<any[]>(
+      const [items] = await pool.query<(RowDataPacket & { id: number })[]>(
         "SELECT id FROM order_items WHERE order_id=7001 LIMIT 1",
       );
       const orderItemId = Number(items[0].id);
@@ -97,6 +98,12 @@ it.skipIf(process.env.MISHOP_BUYER_UPLOAD_FIXTURE !== "1")(
       await db.transaction((tx) => lockAndLinkBuyerUploads(tx, 1, 7001, orderItemId, [descriptor]));
       expect(await readOrderOriginal(2, 7001, upload.uploadId)).toBeNull();
       expect(await readOrderOriginal(1, 7002, upload.uploadId)).toBeNull();
+      expect(await readOrderOriginal(2, 7001, upload.uploadId, true)).toBeNull();
+      expect(await readOrderOriginal(1, 7002, upload.uploadId, true)).toBeNull();
+      expect(await readOrderOriginal(1, 7001, upload.uploadId, true)).toEqual({
+        bytes: normalized.printBytes,
+        mime: "image/png",
+      });
       expect(await readOrderOriginal(1, 7001, upload.uploadId)).toEqual({
         bytes: original,
         mime: "image/jpeg",

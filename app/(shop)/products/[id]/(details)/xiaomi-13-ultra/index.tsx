@@ -27,7 +27,7 @@ export default function Xiaomi13UltraDetails() {
       <Section9 />
       <Section10 />
       <Section11 />
-      <div className={styles.end_line} />
+      <div className="border-b border-dotted border-[var(--color-border)]" />
     </div>
   );
 }

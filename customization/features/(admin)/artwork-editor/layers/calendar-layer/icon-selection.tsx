@@ -7,7 +7,6 @@ import { AcceptedImageFormats, blobToFile } from "@pod/utils/file";
 import { CloudUploadOutlined } from "@ant-design/icons";
 import { App, Button, Card, ColorPicker, Input, Space, Typography, Upload } from "antd";
 import { useState } from "react";
-import styles from "./icon-selection.module.css";
 
 const { Text } = Typography;
 
@@ -212,20 +211,25 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
 
   return (
     <div className="icon-selection-container">
-      <Card className={styles.card} size="small" variant="borderless" style={{ marginTop: 16 }}>
-        <div className={styles.markerSection}>
-          <Text className={styles.titleText}>
+      <Card
+        className="bg-[var(--editor-subtle)]! rounded-[4px]! mb-[16px]"
+        size="small"
+        variant="borderless"
+        style={{ marginTop: 16 }}
+      >
+        <div className="mb-[12px]">
+          <Text className="block mb-[8px] text-[color:var(--editor-text)] font-bold">
             {editorT("上传自定义图标")}{" "}
             <Text
               type="secondary"
-              className={styles.markerSubtitle}
+              className="text-[12px] font-normal"
               style={{ color: "var(--editor-text)" }}
             >
               {editorT("(支持 PNG/JPG/WEBP/SVG)")}
             </Text>
             :
           </Text>
-          <div className={styles.uploadWrapper}>
+          <div className="flex w-full mb-[8px]">
             <Space.Compact style={{ width: "100%" }}>
               <Input
                 size="large"
@@ -234,7 +238,7 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
                   handleUrlChange(e.target.value);
                 }}
                 placeholder={editorT("在此处上传或粘贴图片地址")}
-                className={styles.urlInput}
+                className="flex-1 h-[40px]!"
                 suffix={
                   customImageUrl ? (
                     <Button
@@ -271,8 +275,8 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
         </div>
 
         {/* 预览区域 */}
-        <div className={styles.previewArea}>
-          <div className={styles.previewContainer}>
+        <div className="flex justify-center bg-white p-[20px] rounded-[4px] relative mt-[10px] w-full">
+          <div className="w-[200px] h-[200px] flex items-center justify-center overflow-hidden bg-white relative border border-[#d9d9d9] rounded-[2px]">
             {customImageUrl ? (
               <div
                 style={{
@@ -286,14 +290,14 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
                 <img
                   src={customImageUrl}
                   alt={editorT("自定义图标")}
-                  className={styles.customImage}
+                  className="max-w-full max-h-full object-contain block"
                   onError={() => {
                     message.error(editorT("图片加载失败，请检查URL是否有效"));
                   }}
                 />
               </div>
             ) : (
-              <div className={styles.iconWrapper}>
+              <div className="relative w-full h-full flex items-center justify-center">
                 <CalendarHeartIcon
                   fill={
                     calendar.highlightIcon === "heart"
@@ -311,7 +315,7 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
               type="primary"
               size="small"
               icon={<span>×</span>}
-              className={styles.deleteButton}
+              className="absolute! top-[5px] right-[5px] min-w-0! w-[24px]! h-[24px]! p-0! flex! items-center justify-center rounded-[2px]!"
               onClick={() => {
                 editLayerDraft((draft) => {
                   const calendar = draft.property.calendar!;
@@ -329,19 +333,15 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
       {/* 颜色选择器 (对所有图标类型都有效) */}
       {((calendar.highlightIcon === "custom" && !!calendar.customSvgContent) ||
         calendar.highlightIcon === "heart") && (
-        <div className={styles.colorSection}>
-          <Text className={styles.colorText}>
+        <div className="mt-[12px]">
+          <Text className="text-[color:var(--editor-text)]">
             {editorT("图标颜色:")}{" "}
-            <Text
-              type="secondary"
-              className={styles.colorHelper}
-              style={{ color: "var(--editor-text)" }}
-            >
+            <Text type="secondary" className="text-[12px]" style={{ color: "var(--editor-text)" }}>
               {editorT("(选择图标的颜色)")}
             </Text>
           </Text>
-          <div className={styles.colorPickerWrapper}>
-            <div className={styles.colorPickerContainer}>
+          <div className="mt-[8px] relative flex items-center">
+            <div className="relative inline-block">
               <ColorPicker
                 value={iconColor}
                 onChangeComplete={async (value) => {
@@ -349,8 +349,8 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
                 }}
               />
             </div>
-            <div className={styles.colorDisplay}>
-              <Text className={styles.colorText}>{iconColor}</Text>
+            <div className="inline-block ms-[8px] align-middle h-[40px] leading-[40px]">
+              <Text className="text-[color:var(--editor-text)]">{iconColor}</Text>
             </div>
           </div>
         </div>

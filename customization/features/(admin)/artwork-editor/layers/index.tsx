@@ -23,7 +23,7 @@ import { ImageLayerCollapse } from "./image-layer";
 import { MusicLayerCollapse } from "./music-layer";
 import { NeonLayerCollapse } from "./neon-layer";
 import { ParagraphLayerCollapse } from "./paragraph-layer";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 import { TextLayerCollapse } from "./text-layer";
 
 const layerPanelTheme = {
@@ -68,7 +68,7 @@ export default function LayersPage() {
   const activeLayer = currentLayer?.id === Number(layerId) ? currentLayer : null;
 
   return (
-    <div className={styles.LayerEditor} key={layerId}>
+    <div className={styles.editor} key={layerId}>
       {activeLayer ? (
         <>
           <LayerHeader title={activeLayer.title || ""} />
@@ -90,11 +90,11 @@ const LayerHeader = memo(function LayerHeader({ title }: { title: string }) {
   const { pathname } = useLocation();
 
   return (
-    <div className={styles.LayerHeader}>
+    <div className={styles.header}>
       <button
         type="button"
         aria-label={editorT("返回图层列表")}
-        className={styles.backBtn}
+        className={styles.backButton}
         onClick={() =>
           navigate(pathname.slice(0, pathname.lastIndexOf("/")), {
             replace: true,
@@ -104,7 +104,7 @@ const LayerHeader = memo(function LayerHeader({ title }: { title: string }) {
         <LeftOutlined aria-hidden="true" />
       </button>
 
-      <div className={classNames(styles.title, "text-ellipsis")} title={title}>
+      <div className={classNames(styles.headerTitle, "text-ellipsis")} title={title}>
         {title}
       </div>
     </div>

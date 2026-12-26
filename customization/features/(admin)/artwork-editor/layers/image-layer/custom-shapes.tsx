@@ -6,7 +6,7 @@ import { ConfigProvider, Form, Segmented } from "antd";
 import ImageGroup from "../image-group";
 import Switch from "../switch";
 import libraryShapes from "./library-shapes";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function CustomShapes({
   imageUpload,
@@ -35,7 +35,7 @@ export default function CustomShapes({
       </Form.Item>
 
       {imageUpload?.customShape?.enabled && (
-        <div className={styles.brown_panel} style={{ padding: "12px", marginBottom: "16px" }}>
+        <div className={styles.insetPanel} style={{ padding: "12px", marginBottom: "16px" }}>
           <ConfigProvider theme={{}}>
             <Segmented
               options={[

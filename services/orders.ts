@@ -1,4 +1,8 @@
 "use server";
+import {
+  attachEffectPreview,
+  effectPreviewUrls,
+} from "@/modules/customization/effect-preview-repository";
 import { readOrder, readOrders, type OrdersRequest } from "@/modules/orders/read";
 import { requireUserId } from "@/modules/auth/session";
 
@@ -12,6 +16,7 @@ import { Result } from "@/lib/result";
 import { orderEvents } from "@/lib/schema";
 
 import { confirmReceipt } from "@/modules/orders/receive";
+import { hideOwnedOrder, orderHideFailed } from "@/modules/orders/hide";
 import { cancelOrderSafely } from "@/modules/payments/service";
 import { and, eq } from "drizzle-orm";
 import { buyerCustomization } from "@/modules/cart/customization";
@@ -21,7 +26,7 @@ import { headers } from "next/headers";
 import {
   nativeCheckoutConfig,
   nativeCheckoutRequestAllowed,
-} from "@/modules/customization/checkout-readiness";
+} from "@/modules/customization/checkout-mode";
 import { approveCartCustomization } from "@/modules/cart/checkout-policy";
 import { placeOrder } from "@/modules/orders/create";
 import { CartError, checkoutInput, positiveId } from "@/modules/cart/rules";
@@ -81,14 +86,26 @@ export async function findOrder(id: number) {
   const userId = await requireUserId();
   const order = await readOrder(getDatabase(), userId, id);
   if (!order) notFound();
-  return { ...order, items: order.items.map(buyerCustomization) };
+  const urls = await effectPreviewUrls("orders", userId, order.items);
+  return {
+    ...order,
+    items: order.items.map((line) => buyerCustomization(attachEffectPreview(line, urls))),
+  };
 }
 export async function findOrders(request: Partial<OrdersRequest> = {}) {
   const userId = await requireUserId();
   const result = await readOrders(getDatabase(), userId, request);
+  const urls = await effectPreviewUrls(
+    "orders",
+    userId,
+    result.data.flatMap((order) => order.items),
+  );
   return {
     ...result,
-    data: result.data.map((order) => ({ ...order, items: order.items.map(buyerCustomization) })),
+    data: result.data.map((order) => ({
+      ...order,
+      items: order.items.map((line) => buyerCustomization(attachEffectPreview(line, urls))),
+    })),
   };
 }
 export async function cancelOrder(id: number) {
@@ -101,6 +118,22 @@ export async function cancelOrder(id: number) {
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
   return changed;
+}
+
+/** Remove an eligible order from the signed-in buyer's own browsing list. */
+export async function hideBuyerOrder(id: number): Promise<Result<void>> {
+  const userId = await requireUserId();
+  try {
+    const result = await hideOwnedOrder(getDatabase(), userId, id);
+    if (result.ok) {
+      revalidatePath("/orders");
+      revalidatePath("/orders/reviews");
+      revalidatePath("/user");
+    }
+    return result;
+  } catch {
+    return Result.fail(orderHideFailed);
+  }
 }
 
 /**
@@ -117,7 +150,7 @@ export async function findOrderEvents(id: number) {
 export async function receiveOrder(id: number) {
   const userId = await requireUserId();
   if (!positiveId.safeParse(id).success) return false;
-  const changed = await confirmReceipt(getDatabase(), userId, id);
+  const changed = await confirmReceipt(getDatabase(), userId, id, await headers());
   if (changed) {
     revalidatePath("/orders");
     revalidatePath("/orders/" + id);

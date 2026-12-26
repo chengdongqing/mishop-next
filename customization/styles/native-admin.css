@@ -50,9 +50,13 @@
   color: var(--admin-text);
   font-size: 14px;
 }
-.pod-native :where(*, *::before, *::after) {
-  position: relative;
-  box-sizing: border-box;
+/* Keep the native editor's containing blocks as defaults, not overrides.
+ * Explicit Tailwind positioning and existing unlayered geometry must win. */
+@layer base {
+  .pod-native :where(*, *::before, *::after) {
+    position: relative;
+    box-sizing: border-box;
+  }
 }
 .pod-native :where(svg, img) {
   display: block;

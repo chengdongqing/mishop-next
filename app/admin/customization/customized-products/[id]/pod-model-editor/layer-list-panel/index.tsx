@@ -1,11 +1,10 @@
 "use no memo";
 import classNames from "classnames";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useAdminT } from "@/i18n/admin/client";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import ActionBar from "../action-bar";
 import LayerList from "../layer-list";
-import styles from "./styles.module.css";
 
 export default function LayerListPanel() {
   const t = useAdminT();
@@ -22,7 +21,22 @@ export default function LayerListPanel() {
       <div className={classNames(chrome.sectionBar, chrome.sectionHeading)}>
         {t("binding.region")}
       </div>
-      <div className={styles.body} onClick={unselectLayer}>
+      <div
+        className="min-h-[40%] overflow-y-auto"
+        role="group"
+        aria-label={t("binding.region")}
+        tabIndex={0}
+        onClick={unselectLayer}
+        onKeyDown={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            (event.key === "Escape" || event.key === "Enter" || event.key === " ")
+          ) {
+            event.preventDefault();
+            unselectLayer();
+          }
+        }}
+      >
         <LayerList />
         <ActionBar />
       </div>

@@ -5,7 +5,6 @@ import Input, { type InputProps } from "@/components/ui/input";
 import toast from "@/components/ui/toast";
 import useCountdown from "@/hooks/useCountdown";
 import { useState } from "react";
-import styles from "./styles.module.css";
 
 interface VerificationCodeInputProps extends Omit<InputProps, "type"> {
   interval?: number;
@@ -52,7 +51,7 @@ export default function VerificationCodeInput({
       suffix={
         <button
           type="button"
-          className={styles.btn_send}
+          className="shrink-0 cursor-pointer px-[15px] py-1 text-[14px] text-[var(--action-text)] enabled:hover:underline disabled:cursor-not-allowed disabled:text-[var(--control-disabled-text)] aria-busy:cursor-progress"
           disabled={disabled}
           aria-busy={busy || undefined}
           onClick={send}

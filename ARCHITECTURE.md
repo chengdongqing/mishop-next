@@ -67,7 +67,7 @@ Next.js 提供页面和 API，BullMQ Worker 与 Socket.IO 由独立进程运行�
 ## 商品与订单读取
 
 - `modules/products/query.ts` 和 `modules/orders/query.ts` 统一解析列表参数。重复字段取首值，非法页码回到第一页，排序和订单状态按枚举校验。分类与标签变化从第一页开始。
-- `modules/products/read.ts` 负责搜索、分类、标签、热门词和商品详情。搜索和详情仅返回上架商品，详情按请求缓存。客户端推荐仍通过 `services/products.ts` 调用。
+- `modules/products/read.ts` 负责搜索、分类、标签、热门词和商品详情。搜索和详情仅返回上架商品，详情按请求缓存。客户端推荐仍通过 `services/product-recommendations.ts` 调用。
 - `services/orders.ts` 从会话取得用户编号，交给 `modules/orders/read.ts` 限定订单归属。非空列表执行三次查询，分别去重计数、读取本页订单、批量读取本页完整明细。关键词命中一项时仍返回整笔订单。搜索与订单列表使用编号作为次排序键。
 - `tests/temporary-tables.ts` 按 Drizzle 列定义创建连接级临时表，供商品、订单和地址回归使用。地址测试替换会话并执行真实 SQL。jsdom 覆盖地址选择与摘要同步、后台确认取消及冲突反馈，模拟原生对话框方法和后台写入。真实登录、浏览器焦点与视觉回归需单独验收。
 

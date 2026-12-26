@@ -61,7 +61,7 @@ vi.mock("next/navigation", () => ({
     throw Error("not found");
   },
 }));
-vi.mock("./public-product", () => ({ readPublishedNativeRecord: vi.fn() }));
+vi.mock("./published-customization", () => ({ readPublishedNativeRecord: vi.fn() }));
 vi.mock("./native-preview-rich", () => ({ prepareRichNativePreview: vi.fn() }));
 vi.mock("./native-preview-projection", () => ({
   nativeSourceDigest: vi.fn(),
@@ -80,7 +80,7 @@ it("allows only the authorized editor to read real unsaved design details and ne
   expect(await readDraftArtworkDetails({ productId: 20, artworkIds: [7] })).toMatchObject([
     { id: 7, name: "Cat Mom" },
   ]);
-  expect(mocks.execute.mock.calls.every(([sql]) => /^SELECT/.test(sql))).toBe(true);
+  expect(mocks.execute.mock.calls.every(([sql]) => sql.startsWith("SELECT"))).toBe(true);
   mocks.execute.mockClear();
   mocks.permission.mockResolvedValue("viewer");
   await expect(readDraftArtworkDetails({ productId: 20, artworkIds: [7] })).rejects.toThrow();

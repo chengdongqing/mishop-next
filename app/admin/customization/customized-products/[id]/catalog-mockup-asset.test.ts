@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { adoptCatalogMockup } from "./catalog-mockup-asset";
 const mocks = vi.hoisted(() => ({ authorization: vi.fn(), upload: vi.fn() }));
-vi.mock("../actions", () => ({ importCatalogMockupAction: mocks.authorization }));
+vi.mock("@/services/customization-bindings", () => ({
+  importCustomizationCatalogMockup: mocks.authorization,
+}));
 vi.mock("./mockup-upload", () => ({ uploadMockupAsset: mocks.upload }));
 afterEach(() => {
   vi.unstubAllGlobals();

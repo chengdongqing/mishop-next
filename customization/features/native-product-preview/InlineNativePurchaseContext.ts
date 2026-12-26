@@ -23,5 +23,6 @@ export type InlineNativePurchase = {
   signinHref?: string;
   onEstimate: (fee: number) => void;
   onQuote: (quote: InlineNativeQuote | null) => void;
+  getPreviewSelection?: () => string | null;
 };
 export const InlineNativePurchaseContext = createContext<InlineNativePurchase | null>(null);

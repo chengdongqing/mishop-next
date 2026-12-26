@@ -1,5 +1,13 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { Button, Alert, Form } from "antd";
 import ShopButton, { ButtonLink } from "@/components/ui/button";
@@ -9,7 +17,7 @@ import { localizeNativeCheckoutError, localizeShopError } from "@/i18n/shop/erro
 import { matchesDisplayedNativePrice } from "@pod/features/native-product-preview/displayed-price";
 import { focusFirstInvalidFormField } from "./focus-invalid-field";
 import { useLocale } from "next-intl";
-import { quoteNativeCustomizationPrice } from "@/services/native-customization-price";
+import { quoteNativeCustomizationPrice } from "@/services/customization-quote";
 import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 import { useFrontContext } from "@pod/contexts/front/FrontContext";
 import { createCustomizationForm } from "@pod/hooks/front/usePreviewJson";
@@ -22,7 +30,12 @@ export const NativePreviewValidationContext = createContext<
 >(null);
 
 export const NativeCheckoutContext = createContext<
-  ((selection: RuntimeSelection, expectedUnitPrice?: string) => Promise<void>) | null
+  | ((
+      selection: RuntimeSelection,
+      expectedUnitPrice?: string,
+      isCurrent?: () => boolean,
+    ) => Promise<void>)
+  | null
 >(null);
 
 export const RuntimeHandoffContext = createContext<Omit<RuntimeSelection, "designs"> | null>(null);
@@ -40,6 +53,7 @@ export function RuntimeHandoffButton() {
   const { form, filteredArtworks, filteredGroupsRef, templatesRef, skuId } = useFrontContext();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const watched = Form.useWatch((values) => values, { form, preserve: true });
   const buildSelection = useCallback((): RuntimeSelection => {
     if (!binding) throw Error("设计尚未加载");
@@ -76,6 +90,17 @@ export function RuntimeHandoffButton() {
     });
     return { ...binding, designs };
   }, [binding, skuId, filteredArtworks, templatesRef, filteredGroupsRef]);
+  const currentSelection = useRef(buildSelection);
+  const alive = useRef(true);
+  useLayoutEffect(() => {
+    currentSelection.current = buildSelection;
+  }, [buildSelection]);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const { productId, revision, quantity, canBuy, onQuote } = inline ?? {};
   const hostSkuId = inline?.skuId;
   const estimate = inline?.estimate;
@@ -133,7 +158,8 @@ export function RuntimeHandoffButton() {
   ]);
   if (!binding) return null;
   async function download() {
-    if (!binding || busy) return;
+    if (!binding || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError("");
     setValidated(false);
@@ -156,6 +182,14 @@ export function RuntimeHandoffButton() {
         return;
       }
       const selection = buildSelection();
+      const frozen = JSON.stringify(selection);
+      const isCurrent = () => {
+        try {
+          return alive.current && JSON.stringify(currentSelection.current()) === frozen;
+        } catch {
+          return false;
+        }
+      };
       if (checkoutNative) {
         if (inline) {
           const result = await quoteNativeCustomizationPrice({
@@ -177,9 +211,10 @@ export function RuntimeHandoffButton() {
             setError(t("shop.customPriceChanged"));
             return;
           }
-          await checkoutNative(selection, result.data.unitPrice);
+          if (!isCurrent()) throw Error("个性化设计已变化，请重新预览");
+          await checkoutNative(selection, result.data.unitPrice, isCurrent);
         } else {
-          await checkoutNative(selection);
+          await checkoutNative(selection, undefined, isCurrent);
         }
         return;
       }
@@ -211,6 +246,7 @@ export function RuntimeHandoffButton() {
             : t("shop.customFormRequired"),
       );
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }

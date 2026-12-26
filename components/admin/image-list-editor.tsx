@@ -7,7 +7,6 @@ import { Button as AdminButton } from "antd";
 import { ArrowUpIcon, ArrowDownIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import AdminAntdProvider from "./antd-provider";
 import { useAdminT } from "@/i18n/admin/client";
-import styles from "./image-list-editor.module.css";
 export default function ImageListEditor({
   images,
   onChange,
@@ -40,7 +39,7 @@ export default function ImageListEditor({
     setUrl("");
   }
   return (
-    <div className={detailActions ? `space-y-3 ${styles.detailEditor}` : "space-y-3"}>
+    <div className={detailActions ? "space-y-3 @container" : "space-y-3"}>
       {images.map((image, i) => (
         <div
           key={i}
@@ -127,12 +126,18 @@ export default function ImageListEditor({
       ))}
       {images.length < max && (
         <div
-          className={detailActions ? styles.detailAddArea : "flex flex-wrap items-start gap-3"}
+          className={
+            detailActions
+              ? "grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-3 [@container_(max-width:480px)]:grid-cols-1"
+              : "flex flex-wrap items-start gap-3"
+          }
           data-detail-image-actions={detailActions || undefined}
         >
           <div
             className={
-              detailActions ? styles.detailLinkControls : "flex min-w-60 flex-1 items-center gap-2"
+              detailActions
+                ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
+                : "flex min-w-60 flex-1 items-center gap-2"
             }
           >
             <input

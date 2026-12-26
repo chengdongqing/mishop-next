@@ -4,7 +4,6 @@ import { findQuickLinks } from "@/services/layout";
 import { findBannersByType } from "@/services/banners";
 import Image from "next/image";
 import { Suspense } from "react";
-import styles from "./styles.module.css";
 
 export default function HeroSub() {
   return (
@@ -28,7 +27,10 @@ async function Channels() {
       }
     >
       {channels.map((channel) => (
-        <li key={channel.id} className={styles.channelItem}>
+        <li
+          key={channel.id}
+          className="relative before:absolute before:end-2 before:top-0 before:h-px before:w-[62px] before:bg-[#665e57] before:content-[''] after:absolute after:end-0 after:top-2 after:h-[70px] after:w-px after:bg-[#665e57] after:content-['']"
+        >
           <PublicAnchor
             href={channel.href}
             target={channel.target}
@@ -78,7 +80,12 @@ function PromotionsSkeleton() {
   return (
     <ul className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
       {[...Array(3)].map((_, index) => (
-        <li key={index} className={"h-[170px] w-[317px] rounded-xl animate-pulse bg-gray-200"} />
+        <li
+          key={index}
+          className={
+            "h-[170px] w-[317px] rounded-xl animate-pulse bg-[var(--color-border)] motion-reduce:animate-none"
+          }
+        />
       ))}
     </ul>
   );

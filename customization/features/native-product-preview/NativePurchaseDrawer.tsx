@@ -37,20 +37,47 @@ export default function NativePurchaseDrawer({
       onClose={onClose}
       styles={{ body: { padding: 0, overflow: "hidden" } }}
     >
-      <div className={styles.layout} data-native-drawer-layout>
+      <div
+        className={
+          styles.layout +
+          " grid h-full min-h-0 grid-cols-[minmax(0,48%)_minmax(0,52%)] grid-rows-[minmax(0,1fr)] overflow-hidden"
+        }
+        data-native-drawer-layout
+      >
         <section
-          className={styles.preview}
+          className={
+            styles.preview +
+            " flex min-h-0 min-w-0 flex-col items-center justify-center gap-3 overflow-hidden bg-transparent p-8"
+          }
           data-native-drawer-preview
           style={{ "--native-drawer-preview-aspect": aspect } as CSSProperties}
         >
           {preview}
         </section>
-        <div className={styles.form} data-native-drawer-form>
-          <div className={styles.fields} data-native-drawer-fields>
+        <div
+          className={
+            styles.form +
+            " flex min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pod-admin-surface,var(--color-bg,#fff))]"
+          }
+          data-native-drawer-form
+        >
+          <div
+            className={
+              styles.fields +
+              " min-h-0 flex-[1_1_auto] overflow-y-auto overscroll-contain px-10 py-6"
+            }
+            data-native-drawer-fields
+          >
             {children}
           </div>
           {footer !== undefined && (
-            <div className={styles.footer} data-native-drawer-footer>
+            <div
+              className={
+                styles.footer +
+                " z-2 flex-none border-t border-[var(--pod-admin-border,var(--color-border,#e5e7eb))] bg-[var(--pod-admin-surface,var(--color-bg,#fff))] px-10 py-6"
+              }
+              data-native-drawer-footer
+            >
               {footer}
             </div>
           )}

@@ -1,7 +1,4 @@
 export { LoadingIcon } from "./loading-icon";
-export { ReloadIcon } from "./reload-icon";
-export { RotateLeftIcon } from "./rotate-left-icon";
-export { RotateRightIcon } from "./rotate-right-icon";
 export { CaretDownIcon } from "./caret-down-icon";
 export { EyeIcon } from "./eye-icon";
 export { EyeOffIcon } from "./eye-off-icon";

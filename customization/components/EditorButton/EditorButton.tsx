@@ -2,7 +2,7 @@ import { Button, ButtonProps, Tooltip } from "antd";
 import { TooltipPlacement, TooltipRef } from "antd/lib/tooltip";
 import classNames from "classnames";
 import { Ref } from "react";
-import styles from "./EditorButton.module.css";
+import { editorButtonClasses } from "../EditorWorkspace/editor-chrome-classes";
 
 interface EditorButtonProps extends ButtonProps {
   ref?: Ref<TooltipRef>;
@@ -22,7 +22,7 @@ export function EditorButton(props: EditorButtonProps) {
         icon={icon ? <span aria-hidden="true">{icon}</span> : undefined}
         type={"text"}
         size={"small"}
-        className={classNames(styles.btn, small && styles.small)}
+        className={classNames(editorButtonClasses.base, small && editorButtonClasses.small)}
       >
         {title && typeof children !== "string" ? (
           <span aria-hidden="true">{children}</span>

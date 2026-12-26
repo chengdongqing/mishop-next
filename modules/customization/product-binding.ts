@@ -19,7 +19,7 @@ import {
   type NativeMockupAsset,
 } from "./native-mockup-publication";
 import { validatePresentation, isEmptyPresentation } from "./product-presentation-model";
-import { readPublishedNativeRecord } from "./public-product";
+import { readPublishedNativeRecord } from "./published-customization";
 import { currentUserId } from "@/modules/auth/session";
 import { customizationPermission } from "@pod/server/auth";
 import { forbidden, redirect, notFound } from "next/navigation";

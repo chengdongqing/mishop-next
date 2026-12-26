@@ -74,16 +74,27 @@ export default function CampaignLayer({
       }}
     >
       <div
-        className={classNames(styles.layerItem, layer.id === currentLayerId && styles.active)}
+        className={classNames(
+          "absolute! top-0 left-0 cursor-pointer",
+          styles.layerItem,
+          layer.id === currentLayerId && styles.active,
+        )}
         style={{
           width,
           height,
           transform: `translate(${left}px, ${top}px) rotate(${angle}deg) ${matrix3d}`,
         }}
+        role="button"
+        tabIndex={0}
+        aria-label={layer.title}
+        aria-pressed={layer.id === currentLayerId}
         onClick={() => {
-          if (layer.id !== currentLayerId) {
-            context.currentLayerId = layer.id;
-          }
+          if (layer.id !== currentLayerId) context.currentLayerId = layer.id;
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          context.currentLayerId = layer.id;
         }}
       >
         {layer.type !== "print" || context.previewArtwork ? (
@@ -117,7 +128,7 @@ export default function CampaignLayer({
           )
         ) : (
           <div
-            className={styles.overlayWrapper}
+            className={classNames(styles.overlayWrapper, "flex items-center justify-center")}
             style={{
               backgroundColor: layer.mask_enabled
                 ? "rgba(76, 194, 73, 0.5)"
@@ -127,7 +138,7 @@ export default function CampaignLayer({
             }}
           >
             <div
-              className={styles.label}
+              className="text-white text-[40px] font-medium"
               style={{
                 fontSize: Math.max((cachedRect?.width ?? rect.width) * zoom * 0.08, 12),
               }}

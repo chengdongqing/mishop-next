@@ -31,7 +31,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/contexts/cart-context", () => ({ useCart: () => ({ addToCart: mocks.addToCart }) }));
 vi.mock("@/contexts/user-info-context", () => ({ useUserInfo: () => mocks.user }));
 vi.mock("@/services/product-launch", () => ({ listProductLaunches: vi.fn(async () => []) }));
-vi.mock("@/services/native-purchase", () => ({ readNativePurchase: mocks.readNativePurchase }));
+vi.mock("@/services/customization-purchase", () => ({
+  readNativePurchase: mocks.readNativePurchase,
+}));
 vi.mock("./native-gallery-slides", () => ({
   nativeGallerySlides: () => [{ id: "live", label: "Live", slide: null, thumbnail: null }],
 }));
@@ -75,7 +77,7 @@ vi.mock("@/services/favorite-products", () => ({
   deleteFavoriteProduct: mocks.removeFavorite,
   existsFavoriteProduct: mocks.existsFavorite,
 }));
-vi.mock("@/components/ui/popup", () => ({ default: { alert: vi.fn() } }));
+vi.mock("@/components/ui/shop-dialog", () => ({ default: { alert: vi.fn() } }));
 vi.mock("./product-gallery", () => ({
   default: ({ live = [] }: { live?: unknown[] }) => <div data-gallery-live={live.length} />,
 }));
@@ -372,6 +374,63 @@ it.each(["soldOut", "upcoming"] as const)(
     if (status === "soldOut") expect(host.querySelector("del")?.textContent).toContain("19.99");
     await act(async () => button("加入购物车")!.click());
     expect(mocks.addToCart).not.toHaveBeenCalled();
+  },
+);
+
+it.each(["already-ended", "active", "soldOut"] as const)(
+  "expired flash %s hides the activity and restores the ordinary price and add-to-cart payload",
+  async (status) => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      mocks.query = "sku=2";
+      mocks.offers = [
+        {
+          id: 94,
+          sessionId: 1,
+          title: "即将结束的活动",
+          skuId: 2,
+          productId: 1,
+          name: "测试商品",
+          skuName: "红色",
+          description: null,
+          pictureUrl: "/sample.png",
+          price: "9.99",
+          ordinaryPrice: "19.99",
+          remaining: status === "soldOut" ? 0 : 4,
+          perUserLimit: 2,
+          attributeRevision: 1,
+          startsAt: now - 2000,
+          endsAt: now + (status === "already-ended" ? -1 : 1000),
+          serverNow: now,
+        },
+      ];
+      await render();
+      if (status !== "already-ended") {
+        expect(host.querySelector("[data-product-flash-offer]")).not.toBeNull();
+        expect(host.textContent).toContain("9.99");
+        // Keep returning the original stale snapshot to verify it cannot
+        // resurrect an activity after the local authoritative boundary.
+        await act(async () => vi.advanceTimersByTimeAsync(1001));
+      }
+      expect(host.querySelector("[data-product-flash-offer]")).toBeNull();
+      expect(host.textContent).not.toContain("活动已结束");
+      expect(host.querySelector("[data-selected-unit-price]")?.textContent).toContain("19.99");
+      expect(host.querySelector("[data-selected-unit-price] del")?.textContent).toContain("29.99");
+      expect(button("加入购物车")?.disabled).toBe(false);
+      await act(async () => button("加入购物车")!.click());
+      expect(mocks.addToCart).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skuId: 2,
+          price: "19.99",
+          flashItemId: null,
+          flashUnitPrice: null,
+          flashTiming: undefined,
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   },
 );
 

@@ -20,7 +20,7 @@ import AddButton from "../resource-edits/add-button";
 import EditButton from "../resource-edits/edit-button";
 import FontFormModal from "../resource-edits/font-form";
 import Switch from "../switch";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function PersonalizedSettings() {
   const editorT = useEditorT();
@@ -232,7 +232,7 @@ function FontControl({ property }: { property: Partial<IArtworkLayerProperty> })
         />
       </div>
       {neon.inputFontChangeOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel)}>
           <Form.Item label={editorT("选项标题:")} className={"!mt-4"}>
             <Input
               value={neon.fontTitle}
@@ -425,7 +425,7 @@ function ColorControl({ layer }: { layer: IArtworkLayer }) {
         />
       </div>
       {!!neon.inputColorChangeOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel)}>
           <Form.Item label={editorT("选项标题:")} className={"!mt-4"}>
             <Input
               value={neon.colorTitle}
@@ -489,7 +489,7 @@ function PriceControl({ property }: { property: Partial<IArtworkLayerProperty> }
         />
       </Form.Item>
       {neon.priceOn && (
-        <div className={classNames(styles.brown_panel, styles.panel)}>
+        <div className={classNames(styles.insetPanel)}>
           <InlineFormItem label={editorT("字符数量")} bold>
             <Switch
               checked={neon.characterPriceOn}

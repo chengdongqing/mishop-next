@@ -1,7 +1,7 @@
 import "server-only";
 import { googleFontFamilies, googleFontVariants } from "@pod/server/api/operations";
 import { uploadMedia } from "@pod/server/api/media-operations";
-import { defineProcedure, readRpcForm } from "./policy";
+import { readRpcForm } from "./policy";
 import { invalid, string } from "@pod/server/api/validation";
 
 async function upload(data: FormData | undefined, admin: boolean) {
@@ -12,13 +12,9 @@ async function upload(data: FormData | undefined, admin: boolean) {
   const value = await uploadMedia(form, admin, false);
   return { key: value.key, name: value.name, url: value.url };
 }
-export const uploadAdminAsset = defineProcedure(({ form }) => upload(form, true));
 
-export const listGoogleFonts = defineProcedure(async ({ query }) => {
-  for (const key of query.keys())
-    if (key !== "search" || query.getAll(key).length !== 1) invalid(key, "不支持或重复的查询参数");
-  return { items: await googleFontFamilies(query.get("search") || "") };
+export const uploadAdminAsset = (form: FormData) => upload(form, true);
+export const listGoogleFonts = async (search: string = "") => ({
+  items: await googleFontFamilies(string(search, "search", 4096, true)),
 });
-export const getGoogleFont = defineProcedure(({ params }) =>
-  googleFontVariants(string(params.family, "family", 150)),
-);
+export const getGoogleFont = (family: string) => googleFontVariants(string(family, "family", 150));

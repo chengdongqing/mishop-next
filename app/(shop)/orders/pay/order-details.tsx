@@ -2,7 +2,7 @@
 import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
 
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import useCountdown from "@/hooks/useCountdown";
 import useToggle from "@/hooks/useToggle";
 import { useLocale } from "next-intl";
@@ -71,7 +71,7 @@ function PaymentInfo({
   }, [order, timeout]);
   // 倒计时
   const [remaining] = useCountdown(seconds, false, () => {
-    popup.alert(t("shop.paymentExpired"), () => {
+    shopDialog.alert(t("shop.paymentExpired"), () => {
       router.replace("/orders");
     });
   });

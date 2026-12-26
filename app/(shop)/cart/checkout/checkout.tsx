@@ -7,7 +7,7 @@ import { useState } from "react";
 import CheckoutAddresses from "./addresses";
 import CheckoutBar from "./checkout-bar";
 import CheckoutProducts from "./products";
-import CheckoutSummary from "./submmary";
+import CheckoutSummary from "./summary";
 import Title from "./title";
 
 interface CheckoutProps {

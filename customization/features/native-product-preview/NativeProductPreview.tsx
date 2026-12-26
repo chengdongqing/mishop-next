@@ -17,10 +17,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import NativeMockup from "./NativeMockup";
 import { NativeArtworkRasterContext, type NativeArtworkRaster } from "./NativeArtworkRasterBridge";
+import { captureEffectPreview } from "./captureEffectPreview";
 import { renderNativeMockupImage } from "@/modules/customization/native-mockup-raster";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
+import { localizeBuyerUploadError } from "@/i18n/shop/errors";
 import { useCart } from "@/contexts/cart-context";
 import { addNativeCustomizedToCart } from "@/services/cart";
 import { Alert, App, ConfigProvider, Button, Drawer, Modal, theme } from "antd";
@@ -83,39 +85,13 @@ export default function NativeProductPreview({
         form.set("file", request.file);
         if (request.crop) form.set("crop", JSON.stringify(request.crop));
         const result = await uploadNativeBuyerImage(form);
-        if (!result.ok) throw Error(result.error);
+        if (!result.ok) throw Error(localizeBuyerUploadError(t, result.error));
         return result.data;
       },
     }),
-    [data.product.id, data.revision, data.designRevision, skuId],
+    [data.product.id, data.revision, data.designRevision, skuId, t],
   );
 
-  const addToCart = useCallback(
-    async (selection: RuntimeSelection, expectedUnitPrice?: string) => {
-      if (pendingUploads.current.size) throw Error("请等待图片上传完成");
-      const result = await addNativeCustomizedToCart({
-        productId: data.product.id,
-        skuId,
-        revision: data.designRevision,
-        attributeRevision,
-        selection,
-        quantity: inline?.quantity ?? 1,
-        ...(expectedUnitPrice === undefined ? {} : { expectedUnitPrice }),
-      });
-      if (!result.ok) throw Error(result.error);
-      await reloadCart().catch(() => {});
-      router.push("/cart");
-    },
-    [
-      data.product.id,
-      data.designRevision,
-      skuId,
-      attributeRevision,
-      inline?.quantity,
-      reloadCart,
-      router,
-    ],
-  );
   const binding = useMemo(
     () =>
       data.validationAvailable
@@ -233,6 +209,67 @@ export default function NativeProductPreview({
         ];
       });
   const drawerPreview = drawerPreviews[drawerPreviewIndex] ?? drawerPreviews[0];
+  const drawerSelection = useRef<string | undefined>(drawerPreview?.id);
+  useEffect(() => {
+    drawerSelection.current = drawerPreview?.id;
+  }, [drawerPreview?.id]);
+  const addToCart = useCallback(
+    async (selection: RuntimeSelection, expectedUnitPrice?: string, isCurrent?: () => boolean) => {
+      if (pendingUploads.current.size) throw Error("请等待图片上传完成");
+      if (isCurrent && !isCurrent()) throw Error("个性化设计已变化，请重新预览");
+      const raster = rasterRef.current;
+      if (!raster) throw Error("个性化效果图生成失败，请重新预览");
+      const mockups = (data.mockups ?? []).filter(
+        (m) => !m.skuIds.length || m.skuIds.includes(skuId),
+      );
+      const selected = drawerMode ? drawerSelection.current : inline?.getPreviewSelection?.();
+      const id = selected?.match(/^mockup[:-](\d+)$/)?.[1];
+      const composition = mockups.find((m) => m.id === Number(id)) ?? mockups[0];
+      const artwork = selected?.match(/^art(?:work)?-(\d+)$/)?.[1];
+      const artworkId =
+        selection.designs.find((design) => design.artworkId === Number(artwork))?.artworkId ??
+        selection.designs[0]?.artworkId;
+      let image: Blob;
+      try {
+        image = await captureEffectPreview(raster, composition, artworkId ?? 0);
+        if (!image.size) throw Error("Empty artwork preview");
+      } catch {
+        throw Error("个性化效果图生成失败，请重新预览");
+      }
+      if (pendingUploads.current.size || (isCurrent && !isCurrent()))
+        throw Error("个性化设计已变化，请重新预览");
+      const form = new FormData();
+      form.set("effect", image, "effect-preview.webp");
+      const result = await addNativeCustomizedToCart(
+        {
+          productId: data.product.id,
+          skuId,
+          revision: data.designRevision,
+          attributeRevision,
+          selection,
+          quantity: inline?.quantity ?? 1,
+          ...(expectedUnitPrice === undefined ? {} : { expectedUnitPrice }),
+        },
+        form,
+      );
+      if (!result.ok) throw Error(result.error);
+      await reloadCart().catch(() => {});
+      router.push("/cart");
+    },
+    [
+      data.product.id,
+      data.designRevision,
+      data.mockups,
+      skuId,
+      attributeRevision,
+      inline?.quantity,
+      inline?.getPreviewSelection,
+      drawerMode,
+      reloadCart,
+      router,
+    ],
+  );
+
   const previewButton = !!drawerPreviews.length && (
     <ShopButton
       outlined

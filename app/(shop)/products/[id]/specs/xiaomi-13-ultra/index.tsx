@@ -1,11 +1,11 @@
 import clsx from "clsx";
 import Image from "next/image";
-import styles from "./styles.module.css";
+const section = "mx-auto w-[1100px] border-b border-[#222] py-20 text-white last:border-b-0";
 
 export default function Xiaomi13UltraSpecs() {
   return (
     <div style={{ backgroundColor: "#000" }}>
-      <div className={clsx("flex items-center justify-between", styles.section, styles.section1)}>
+      <div className={clsx("flex items-center justify-between", section)}>
         <div>
           <Image
             unoptimized
@@ -16,7 +16,7 @@ export default function Xiaomi13UltraSpecs() {
             width={463}
             height={92}
           />
-          <div className={styles.features}>
+          <div className="mt-[30px] text-[18px] leading-[36px]">
             徕卡光学全焦段四摄
             <br />
             一英寸可变光圈主摄｜75mm 徕卡专业长焦
@@ -58,10 +58,10 @@ export default function Xiaomi13UltraSpecs() {
         />
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>外观尺寸</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">外观尺寸</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             长度：163.18mm
             <br />
             宽度：74.64mm
@@ -72,7 +72,7 @@ export default function Xiaomi13UltraSpecs() {
             <br />
             <br />
           </div>
-          <div className={styles.remark}>
+          <div className="text-[12px] text-[#888]">
             *以上数据为小米实验室测试数据，依据行业内测量方式不同，实际结果可能略有差异。
           </div>
           <Image
@@ -88,18 +88,18 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx(styles.section, "flex justify-between")}>
-        <div className={styles.title}>内存容量</div>
-        <div className={styles.content}>
-          <div className={styles.subtitle}>16GB+1TB 最高可选</div>
-          <div className={styles.descriptions}>
+      <div className={clsx(section, "flex justify-between")}>
+        <div className="text-[26px]">内存容量</div>
+        <div className="w-[800px]">
+          <div className="mb-2.5 text-[14px] font-bold">16GB+1TB 最高可选</div>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             运行内存：12GB / 16GB LPDDR5X 高速内存（8533Mbps）
             <br />
             机身存储：256GB / 512GB / 1TB UFS 4.0 高速存储
             <br />
             <br />
           </div>
-          <div className={styles.remark}>
+          <div className="text-[12px] text-[#888]">
             *
             实际可用容量会由于诸多因素而减少并有所差异：由于操作系统运行占据了部分内存（RAM），实际可用空间小于标识内存容量；由于安装操作系统
             <br />
@@ -108,11 +108,11 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>移动平台</div>
-        <div className={styles.content}>
-          <div className={styles.subtitle}>第二代骁龙®8移动平台</div>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">移动平台</div>
+        <div className="w-[800px]">
+          <div className="mb-2.5 text-[14px] font-bold">第二代骁龙®8移动平台</div>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             SoC 工艺：台积电 4nm 工艺制程
             <br />
             CPU 主频：八核处理器，最高主频可达：3.19GHz
@@ -124,9 +124,9 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>屏幕显示</div>
-        <div className={styles.content}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">屏幕显示</div>
+        <div className="w-[800px]">
           <Image
             unoptimized
             src={
@@ -137,8 +137,8 @@ export default function Xiaomi13UltraSpecs() {
             height={219}
             style={{ width: 420, marginBottom: 30 }}
           />
-          <div className={styles.subtitle}>6.73 英寸 2K 专业原色屏</div>
-          <div className={styles.descriptions}>
+          <div className="mb-2.5 text-[14px] font-bold">6.73 英寸 2K 专业原色屏</div>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             类型：OLED 双曲柔性屏
             <br />
             分辨率： 3200 x 1440
@@ -151,7 +151,10 @@ export default function Xiaomi13UltraSpecs() {
             <br />
             峰值亮度：2600nit
           </div>
-          <div className={styles.descriptions} style={{ marginTop: 40 }}>
+          <div
+            className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]"
+            style={{ marginTop: 40 }}
+          >
             专业原色屏｜LTPO丨12bit丨DCI-P3｜经典护眼 / 纸质护眼｜360° 感光｜阳光屏｜
             <br />
             自动亮度2.0｜AI 大师画质引擎｜超薄屏下指纹｜暗光解锁｜心率检测
@@ -163,11 +166,11 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>续航与充电</div>
-        <div className={styles.content}>
-          <div className={styles.subtitle}>5000mAh(typ) / 4880mAh(min)</div>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">续航与充电</div>
+        <div className="w-[800px]">
+          <div className="mb-2.5 text-[14px] font-bold">5000mAh(typ) / 4880mAh(min)</div>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             内置单电芯高能量密度电池，不可拆卸
             <br />
             USB Type-C 双面充电接口
@@ -179,11 +182,11 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>影像系统</div>
-        <div className={styles.content}>
-          <div className={styles.subtitle}>徕卡光学全焦段四摄</div>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">影像系统</div>
+        <div className="w-[800px]">
+          <div className="mb-2.5 text-[14px] font-bold">徕卡光学全焦段四摄</div>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             一英寸可变光圈主摄：50MP｜Sony&#39;s IMX989｜超大感光元件｜f/1.9，f/4.0 两挡可变光圈｜
             <br />
             等效 23mm 焦距｜支持四合一 3.2μm 大像素输出｜HyperOIS 超级光学防抖｜
@@ -192,25 +195,25 @@ export default function Xiaomi13UltraSpecs() {
             <br />
             <br />
           </div>
-          <div className={styles.descriptions}>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             徕卡专业长焦：50MP｜Sony’s IMX858｜f/1.8 光圈｜
             <br />
             等效 75mm 焦距｜支持 OIS 光学防抖｜支持 Zoom EIS 防抖
             <br />
             <br />
           </div>
-          <div className={styles.descriptions}>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             徕卡专业超长焦：50MP｜Sony’s IMX858｜f/3.0 光圈｜等效 120mm 焦距｜支持 OIS 光学防抖｜
             <br />
             支持 Zoom EIS 防抖
             <br />
             <br />
           </div>
-          <div className={styles.descriptions}>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             徕卡超广角：50MP｜Sony’s IMX858｜f/1.8 光圈｜等效 12mm 焦距｜122° 超广视角｜
             <br />
             AF 自动对焦｜5cm 超级微距
-            <div className={styles.remark} style={{ marginTop: 10, lineHeight: "20px" }}>
+            <div className="text-[12px] text-[#888]" style={{ marginTop: 10, lineHeight: "20px" }}>
               * 50MP为传感器物理像素数，实际照片与视频使用像素数因模式不同略有差异，请以实际为准。
               <br />*
               各镜头焦距，为默认模式下等效焦距数字，与物理等效焦距可能存有差异，请以实际为准。
@@ -218,7 +221,7 @@ export default function Xiaomi13UltraSpecs() {
               <br />
             </div>
           </div>
-          <div className={styles.descriptions}>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             徕卡原生双画质｜杜比视界｜大师镜头包｜万物追焦｜运动抓拍｜ 微电影｜人像模式｜全景模式｜
             萌拍｜
             <br />
@@ -233,18 +236,18 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>网络频段</div>
-        <div className={styles.content}>
-          <div className={styles.subtitle}>双卡5G丨全网通 8.0</div>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">网络频段</div>
+        <div className="w-[800px]">
+          <div className="mb-2.5 text-[14px] font-bold">双卡5G丨全网通 8.0</div>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             支持 双 Nano 卡槽， 不限运营商均可 5G 驻网①
             <br />
             支持移动 / 联通 / 电信 / 广电② 5G/4G/3G/2G③
             <br />
             支持双卡双通，双卡高清语音④
           </div>
-          <div className={styles.remark} style={{ margin: "10px 0" }}>
+          <div className="text-[12px] text-[#888]" style={{ margin: "10px 0" }}>
             注①：是否支持 5G 取决于当地运营商网络
             ；当使用两张电信卡时，非上网卡需要开通高清语音业务，未开通或者当地网络不支持高清语音业务
             <br />
@@ -259,10 +262,10 @@ export default function Xiaomi13UltraSpecs() {
             <br />
             <span style={{ display: "inline-block", textIndent: 36 }}>商当地网络和业务部署；</span>
           </div>
-          <div className={styles.subtitle} style={{ marginTop: 40 }}>
+          <div className="mb-2.5 text-[14px] font-bold" style={{ marginTop: 40 }}>
             支持频段
           </div>
-          <div className={styles.descriptions}>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             5G：n1 / n3 / n5 / n8 / n28a（上行:703MHz-733MHz,下行:758MHz-788MHz） / n38 / n40 / n41
             /
             <br />
@@ -272,10 +275,10 @@ export default function Xiaomi13UltraSpecs() {
             <br />
             TDD-LTE：B34 / B38 / B39 / B40 / B41 / B42
           </div>
-          <div className={styles.remark} style={{ margin: "10px 0" }}>
+          <div className="text-[12px] text-[#888]" style={{ margin: "10px 0" }}>
             注：LTE B41（2496-2690 194MHz）;
           </div>
-          <div className={styles.descriptions}>
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             3G：WCDMA：B1 / B4 / B5 / B6 / B8 / B19
             <br />
             2G：GSM：B3 / B5 / B8；CDMA 1X：BC0
@@ -285,10 +288,10 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>数据连接</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">数据连接</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             WLAN 协议： WiFi 6 增强版，WiFi 5，WiFi 4 以及 802.11a / b / g<br />
             WLAN 频率： 2.4G WiFi | 5G WiFi
             <br />
@@ -303,10 +306,10 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>多功能NFC</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">多功能NFC</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             在钱包App开通NFC相关服务后，通过双击电源键可使用交通卡、Mi Pay、门卡、车钥匙等功能。
             <br />
             <br />
@@ -335,10 +338,10 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>导航定位</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">导航定位</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             北斗: B1I + B1C+ B2a｜GPS: L1 + L5｜Galileo: E1 + E5a
             <br />
             GLONASS: G1｜QZSS: L1 + L5｜NavIC: L5
@@ -348,10 +351,10 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>视频音频</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">视频音频</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             MP3, FLAC, APE, AAC, OGG, WAV, AMR, AWB
             <br />
             Hi-Res & Hi-Res Audio Wireless
@@ -366,10 +369,10 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>传感器</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">传感器</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             距离感应器｜屏下环境光（色温）传感器｜后置环境光（色温）传感器｜加速度传感器｜陀螺仪｜
             <br />
             电子罗盘｜X轴线性马达｜红外线遥控器｜flicker传感器｜激光对焦传感器｜气压计
@@ -377,33 +380,30 @@ export default function Xiaomi13UltraSpecs() {
         </div>
       </div>
 
-      <div className={clsx("flex justify-between", styles.section)}>
-        <div className={styles.title}>操作系统</div>
-        <div className={styles.content}>
-          <div className={styles.subtitle}>MIUI 14</div>
+      <div className={clsx("flex justify-between", section)}>
+        <div className="text-[26px]">操作系统</div>
+        <div className="w-[800px]">
+          <div className="mb-2.5 text-[14px] font-bold">MIUI 14</div>
         </div>
       </div>
 
-      <div
-        className={clsx(styles.section, "flex justify-between")}
-        style={{ borderBottom: "none" }}
-      >
-        <div className={styles.title}>包装清单</div>
-        <div className={styles.content}>
-          <div className={styles.descriptions}>
+      <div className={clsx(section, "flex justify-between")} style={{ borderBottom: "none" }}>
+        <div className="text-[26px]">包装清单</div>
+        <div className="w-[800px]">
+          <div className="text-[14px] leading-[30px] font-extralight text-[var(--color-border)]">
             手机主机丨电源适配器丨USB Type-C
             数据线丨手机保护壳丨屏幕保护膜（出厂贴在手机上）丨插针丨
             说明书（含三包凭证）｜影像印制服务卡
           </div>
-          <div className={styles.remark}>
+          <div className="text-[12px] text-[#888]">
             *此清单仅针对整机包装进行说明，根据销售套餐不同，整机包装之外所提供的配件套装略有不同，以购买时用户选择为准。
           </div>
         </div>
       </div>
 
       <div style={{ backgroundColor: "#111" }}>
-        <div className={styles.section}>
-          <div className={styles.remark} style={{ color: "#797979" }}>
+        <div className={section}>
+          <div style={{ color: "#797979" }}>
             特别说明：
             <br />
             <br />

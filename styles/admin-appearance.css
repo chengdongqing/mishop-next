@@ -48,8 +48,6 @@
 :root[data-mishop-admin-theme="dark"] {
   color-scheme: dark;
   --admin-workspace: #17191d;
-  --popup-dark-surface: #24272d;
-  --popup-dark-mask: rgb(0 0 0 / 65%);
   --admin-surface: #24272d;
   --admin-subtle: #2c3037;
   --admin-hover: #30343b;
@@ -220,17 +218,6 @@
 :root[data-mishop-admin-theme="dark"] :is(input, textarea)::placeholder {
   color: var(--admin-secondary);
 }
-:root[data-mishop-admin-theme="dark"] #popup dialog > div:first-child {
-  background: var(--admin-surface) !important;
-  color: var(--admin-text);
-}
-:root[data-mishop-admin-theme="dark"] #popup dialog > div:first-child > div:first-child {
-  background: var(--admin-subtle);
-  color: var(--admin-text);
-}
-:root[data-mishop-admin-theme="dark"] #popup dialog > div:first-child > div:first-child > div {
-  color: var(--admin-text);
-}
 :root[data-mishop-admin-theme="dark"] [data-admin-layout] svg [stroke="#e5e7eb"] {
   stroke: var(--admin-border);
 }
@@ -384,9 +371,15 @@
   --admin-active: var(--color-bg-secondary);
   --admin-focus: var(--color-focus);
 }
-.shop-topbar-setting .mishop-admin-appearance-trigger {
+.shop-header-setting .mishop-admin-appearance-trigger {
   height: 40px;
   margin-inline: 4px;
+}
+.shop-header-setting .mishop-admin-appearance-trigger[aria-expanded="true"] {
+  background: var(--admin-active);
+  color: var(--admin-accent);
+}
+.shop-topbar-setting .mishop-admin-appearance-trigger {
   color: #c5c5c5;
 }
 .shop-topbar-setting .mishop-admin-appearance-trigger:hover {

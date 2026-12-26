@@ -24,7 +24,7 @@ import { useRequest } from "ahooks";
 import { Form, Row, Space, Tooltip, TreeSelect } from "antd";
 import { useEffect, useRef, useState } from "react";
 import MiniButton from "../../mini-button";
-import styles from "./styles.module.css";
+import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function ImageEffects() {
   const editorT = useEditorT();
@@ -101,7 +101,7 @@ export default function ImageEffects() {
         <Space>
           {editorT("图像效果:")}
           <Tooltip title={editorT("必须开通图像效果服务才可使用")}>
-            <QuestionCircleOutlined className={styles.question_icon} />
+            <QuestionCircleOutlined className={styles.helpIcon} />
           </Tooltip>
           <a
             href={"https://doc.shoppaas.co/web/#/5/205"}
@@ -114,7 +114,7 @@ export default function ImageEffects() {
         </Space>
       }
     >
-      <div className={styles.brown_panel}>
+      <div className={styles.insetPanel}>
         {currenEffectsTree.length > 0 && (
           <DndContext
             onDragEnd={handleDragEnd}
@@ -137,7 +137,7 @@ export default function ImageEffects() {
           </DndContext>
         )}
         {currenEffectsTree.length === 0 && (
-          <Row className={styles.effects_tooltip}>{editorT("点击添加按钮添加新的效果")}</Row>
+          <Row className={styles.effectTooltip}>{editorT("点击添加按钮添加新的效果")}</Row>
         )}
         {currenEffectsTree.length < 5 && (
           <Row justify={"center"}>
@@ -284,7 +284,7 @@ function EffectsItem({
         }}
       />
       <div
-        className={styles.effects_del_btn}
+        className={styles.effectDelete}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {

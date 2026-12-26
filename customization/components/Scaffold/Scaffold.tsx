@@ -1,8 +1,7 @@
 import { Spin } from "antd";
 import AdminSkeleton, { type AdminSkeletonVariant } from "@/components/admin/admin-skeleton";
-import classNames from "classnames";
 import { PropsWithChildren, ReactNode } from "react";
-import styles from "./Scaffold.module.css";
+import AdminPageHeader, { adminWorkspacePageClass } from "@/components/admin/page-header";
 
 interface ScaffoldProps extends PropsWithChildren {
   title: string;
@@ -16,17 +15,20 @@ interface ScaffoldProps extends PropsWithChildren {
 
 export function Scaffold({ cardWrap = true, ...props }: ScaffoldProps) {
   return (
-    <div className={styles.page}>
-      <div className={styles.page_header}>
-        <div className={styles.heading}>
-          <h1 className={styles.title}>{props.title}</h1>
-          {props.description && <p className={styles.description}>{props.description}</p>}
-        </div>
-        {props.actions && <div className={styles.actions}>{props.actions}</div>}
-      </div>
+    <div className={adminWorkspacePageClass}>
+      <AdminPageHeader
+        variant="workspace"
+        title={props.title}
+        description={props.description}
+        actions={props.actions}
+      />
       <div
         aria-busy={props.loading === true}
-        className={classNames(cardWrap && styles.page_content)}
+        className={
+          cardWrap
+            ? "mb-[20px] min-w-0 rounded-[var(--pod-admin-card-radius,12px)] border border-[var(--pod-admin-border,#e5e5e5)] bg-[var(--pod-admin-surface,#fff)] p-[20px]"
+            : undefined
+        }
       >
         {props.initialSkeleton ? (
           props.initialLoading ? (

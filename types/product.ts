@@ -71,6 +71,8 @@ export interface DetailProduct {
 export interface CartProduct {
   lineKey?: string;
   customization?: CustomizationSnapshot | null;
+  customizationPhotoIds?: string[];
+  customizationEffectPreviewUrl?: string;
   customizationIssue?: string;
   printTestOnly?: true;
   printTestReason?: string;

@@ -1,3 +1,4 @@
+import { cleanupEffectPreviews } from "@/modules/customization/effect-preview-cleanup";
 import { cleanupBuyerUploads } from "@/modules/customization/buyer-upload-cleanup";
 import { reconcilePendingRefunds } from "@/modules/payments/refunds";
 import { cancelOrderSafely } from "@/modules/payments/service";
@@ -55,6 +56,11 @@ export function startOrderWorker() {
         await cleanupBuyerUploads();
       } catch {
         console.error("买家临时上传清理失败");
+      }
+      try {
+        await cleanupEffectPreviews();
+      } catch {
+        console.error("临时定制效果图清理失败");
       }
       const cutoff = new Date(Date.now() - minutes * 60000);
       const expired = await db

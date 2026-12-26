@@ -125,7 +125,7 @@ function Section({ title, children }: PropsWithChildren<{ title: string }>) {
 function KvItem({ label, children }: PropsWithChildren<{ label: ReactNode }>) {
   return (
     <div className={"leading-[2]"}>
-      <span className={"mr-1 font-bold"}>{label}：</span>
+      <span className={"me-1 font-bold"}>{label}：</span>
       <span>{children}</span>
     </div>
   );
@@ -147,7 +147,7 @@ async function SummaryInfo({ order }: { order: Order }) {
           {shopPrice(locale, order.shippingFee)}
         </SummaryItem>
         <SummaryItem label={<span className={"leading-[35px]"}>{t("shop.paidAmountLabel")}</span>}>
-          <span className={"mr-1 text-[30px] font-extralight"}>
+          <span className={"me-1 text-[30px] font-extralight"}>
             {shopPrice(locale, order.payableAmount)}
           </span>
         </SummaryItem>

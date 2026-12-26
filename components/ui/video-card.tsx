@@ -1,69 +1,126 @@
 "use client";
 
-import Popup from "@/components/ui/popup";
-import { Video } from "@/types/video";
+import { ShopDialog } from "@/components/ui/shop-dialog";
+import ProductImage from "@/components/ui/product-image";
+import { useShopT } from "@/i18n/shop/client";
+import type { Video } from "@/types/video";
 import { PlayIcon } from "@heroicons/react/24/solid";
+import { FilmIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import Image from "next/image";
+import { useState } from "react";
 
 export default function VideoCard({ video, large }: { video: Video; large?: boolean }) {
-  function openVideo() {
-    Popup.open({
-      title: video.title,
-      width: 880,
-      footer: null,
-      content: (
-        <div style={{ margin: "-20px" }}>
-          <video src={video.videoUrl} width={"100%"} autoPlay controls />
-        </div>
-      ),
-    });
-  }
+  const t = useShopT();
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const label = t("shopHome.playVideo", { title: video.title });
 
   return (
-    <li
-      className={clsx(
-        "group cursor-pointer bg-[var(--color-bg)] duration-200 ease-linear",
-        "hover:translate-y-[-2px] hover:shadow-[0_15px_30px_rgba(0,0,0,.1)]",
-      )}
-    >
+    <li className="shop-card min-w-0 overflow-hidden">
       <button
         type="button"
-        aria-label={`播放 ${video.title}`}
-        className="relative block w-full cursor-pointer"
-        onClick={openVideo}
+        aria-label={label}
+        aria-haspopup="dialog"
+        className="group flex h-full w-full min-w-0 cursor-pointer flex-col rounded-xl text-center focus-visible:-outline-offset-2"
+        onClick={() => {
+          setMounted(true);
+          setOpen(true);
+        }}
       >
-        <Image
-          draggable={false}
-          unoptimized
-          className="w-full"
-          alt=""
-          src={video.coverUrl}
-          width={large ? 606 : 296}
-          height={large ? 364 : 177}
-        />
+        <div className="relative aspect-[5/3] w-full overflow-hidden rounded-t-xl bg-[var(--shop-surface-soft)]">
+          <ProductImage
+            alt={video.title}
+            src={video.coverUrl}
+            width={large ? 606 : 296}
+            height={large ? 364 : 177}
+            className="h-full! w-full! object-cover! transition-transform duration-300 group-hover:scale-[1.025] motion-reduce:transition-none motion-reduce:transform-none"
+          />
+          <span className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/45 to-transparent" />
+          <span
+            aria-hidden="true"
+            className={clsx(
+              "absolute inset-s-3 bottom-3 grid place-items-center rounded-full border border-white/65 bg-black/55 text-white transition-colors group-hover:border-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-focus-visible:border-[var(--color-primary)] group-focus-visible:bg-[var(--color-primary)] sm:inset-s-4 sm:bottom-4",
+              large ? "size-12 sm:size-14" : "size-10",
+            )}
+          >
+            <PlayIcon
+              className={clsx(
+                "size-5 translate-x-[1px] rtl:-translate-x-[1px]",
+                large && "sm:size-7",
+              )}
+            />
+          </span>
+        </div>
         <div
           className={clsx(
-            "absolute flex items-center justify-center border-2 border-white bg-[rgba(0,0,0,.6)] duration-200 ease-linear",
-            "group-hover:border-[var(--color-primary)] group-hover:bg-[var(--color-primary)]",
-            large
-              ? "bottom-[20] left-[40] h-[48] w-[70] rounded-3xl"
-              : "bottom-2.5 left-5 h-[24] w-[36] rounded-xl",
+            "flex w-full min-w-0 flex-1 flex-col justify-center gap-2 px-4 py-4",
+            large ? "min-h-[116px] sm:px-6 sm:py-5" : "min-h-[88px]",
           )}
         >
-          <PlayIcon className={clsx("text-white", large ? "w-6" : "w-3")} />
+          <h3
+            title={video.title}
+            className={clsx(
+              "line-clamp-2 break-words font-semibold text-[var(--color-text-primary)]",
+              large ? "text-lg" : "text-sm",
+            )}
+          >
+            {video.title}
+          </h3>
+          {video.description && (
+            <p
+              className={clsx(
+                "line-clamp-2 break-words leading-relaxed text-[var(--color-text-secondary)]",
+                large ? "text-sm" : "text-xs",
+              )}
+            >
+              {video.description}
+            </p>
+          )}
         </div>
       </button>
-      <div className={clsx("text-center", large ? "h-[130] pt-[30]" : "min-h-[85px] p-3 pt-6")}>
-        <div className={clsx(large ? "mb-[10] text-2xl" : "mb-1.5")}>{video.title}</div>
-        <div
-          className={clsx(
-            large ? "text-sm text-[#757575]" : "text-xs text-[var(--color-text-secondary)]",
-          )}
+      {mounted && (
+        <ShopDialog
+          open={open}
+          title={video.title}
+          width={880}
+          footer={null}
+          onCancel={() => setOpen(false)}
+          afterClose={() => setMounted(false)}
         >
-          {video.description}
-        </div>
-      </div>
+          {open && <VideoPlayer video={video} label={label} />}
+        </ShopDialog>
+      )}
     </li>
+  );
+}
+
+/** Keep native media controls (including keyboard/fullscreen), and mount
+ * media only after opening; closing/unmounting stops its playback. */
+function VideoPlayer({ video, label }: { video: Video; label: string }) {
+  const t = useShopT();
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="overflow-hidden rounded-xl bg-black">
+      {failed ? (
+        <div
+          role="alert"
+          className="grid min-h-44 place-content-center justify-items-center gap-3 px-4 py-8 text-center text-white"
+        >
+          <FilmIcon className="size-9 text-white/65" aria-hidden="true" />
+          <p className="text-sm">{t("shopHome.videoUnavailable")}</p>
+        </div>
+      ) : (
+        <video
+          src={video.videoUrl}
+          aria-label={label}
+          className="block max-h-[calc(100dvh-160px)] min-h-0 w-full bg-black object-contain"
+          autoPlay
+          controls
+          playsInline
+          preload="metadata"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
   );
 }

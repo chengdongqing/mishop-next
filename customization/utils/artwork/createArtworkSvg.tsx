@@ -14,6 +14,7 @@ interface Props {
   layers: IArtworkLayer[];
   formGroups: IFormGroup[];
   isApplyRenderToCanvas?: boolean;
+  strictAssets?: boolean;
 }
 
 export default async function createArtworkSvg(props: Props) {
@@ -21,7 +22,7 @@ export default async function createArtworkSvg(props: Props) {
   // 将所有图片、字体等资源从远程地址转为base64形式的本地数据
   await Promise.all(
     filterLayers(layers, props.formGroups).map((layer) => {
-      return convertLayerAssets(layer);
+      return convertLayerAssets(layer, props.strictAssets ?? false);
     }),
   );
 
@@ -36,7 +37,8 @@ export default async function createArtworkSvg(props: Props) {
   return innerHTML;
 }
 
-async function convertLayerAssets(layer: IArtworkLayer) {
+async function convertLayerAssets(layer: IArtworkLayer, strict: boolean) {
+  const embed = (url: string) => fetchFileAsBase64(url, strict);
   const { tools, property } = layer;
 
   try {
@@ -47,10 +49,10 @@ async function convertLayerAssets(layer: IArtworkLayer) {
           case ImageLayerOption.MAP:
             const map = property.map!;
             if (map.snapshot) {
-              map.snapshot = await fetchFileAsBase64(map.snapshot);
+              map.snapshot = await embed(map.snapshot);
             }
             if (map.showMarker) {
-              map.markerIcon = await fetchFileAsBase64(map.markerIcon || ImageLayer.mapMarkerIcon);
+              map.markerIcon = await embed(map.markerIcon || ImageLayer.mapMarkerIcon);
             }
             break;
           case ImageLayerOption.IMAGE_TEXT:
@@ -58,14 +60,15 @@ async function convertLayerAssets(layer: IArtworkLayer) {
             if (it.__char_urls?.length) {
               for (let i = 0; i < it.__char_urls.length; i++) {
                 const url = it.__char_urls[i];
-                it.__char_urls[i] = await fetchFileAsBase64(url);
+                it.__char_urls[i] = await embed(url);
               }
             }
             break;
         }
         const url = layer.__uploaded_url || layer.url;
         if (url) {
-          layer.url = await fetchFileAsBase64(url);
+          layer.url = await embed(url);
+          if (layer.__uploaded_url) layer.__uploaded_url = layer.url;
         }
 
         // 自定义裁剪形状
@@ -73,9 +76,9 @@ async function convertLayerAssets(layer: IArtworkLayer) {
           const customShape = property.imageUpload?.customShape;
           if (customShape?.enabled) {
             if (customShape.type === 1 && customShape.libraryShapeUrl) {
-              customShape.libraryShapeUrl = (await fetchFileAsBase64(customShape.libraryShapeUrl))!;
+              customShape.libraryShapeUrl = (await embed(customShape.libraryShapeUrl))!;
             } else if (customShape.type === 2 && customShape.uploadShapeUrl) {
-              customShape.uploadShapeUrl = await fetchFileAsBase64(customShape.uploadShapeUrl);
+              customShape.uploadShapeUrl = await embed(customShape.uploadShapeUrl);
             }
           }
         }
@@ -85,29 +88,30 @@ async function convertLayerAssets(layer: IArtworkLayer) {
       case LayerType.NEON:
         // 字体文件
         if (tools.fontUrl) {
-          tools.fontUrl = (await fetchFileAsBase64(tools.fontUrl))!;
+          tools.fontUrl = (await embed(tools.fontUrl))!;
         }
 
         // 文本背景
         const bp =
           layer.type === LayerType.TEXT ? layer.property.base_text : layer.property.base_paragraph;
         if (bp?.backgroundEnabled && bp.backgroundUrl) {
-          bp.backgroundUrl = (await fetchFileAsBase64(bp.backgroundUrl))!;
+          bp.backgroundUrl = (await embed(bp.backgroundUrl))!;
         }
         break;
       case LayerType.CALENDAR:
         // 字体文件
         if (tools.fontUrl) {
-          tools.fontUrl = (await fetchFileAsBase64(tools.fontUrl))!;
+          tools.fontUrl = (await embed(tools.fontUrl))!;
         }
 
         // 自定义图标
         const customImageUrl = property.calendar?.customImageUrl;
         if (customImageUrl) {
-          property.calendar!.customImageUrl = (await fetchFileAsBase64(customImageUrl))!;
+          property.calendar!.customImageUrl = (await embed(customImageUrl))!;
         }
     }
   } catch (e) {
+    if (strict) throw Error("Artwork resource unavailable");
     console.error("资源加载失败", layer.title, e);
   }
 }

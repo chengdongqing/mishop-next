@@ -109,7 +109,7 @@ const CampaignLayer = memo(
 
     return (
       <div
-        className={styles.CampaignLayer}
+        className={styles.CampaignLayer + " absolute! select-none"}
         style={{
           width,
           height,

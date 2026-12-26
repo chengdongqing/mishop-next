@@ -1,7 +1,7 @@
 "use client";
 import { useShopT } from "@/i18n/shop/client";
 
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { displayAddress } from "@/lib/utils";
 import { deleteShippingAddress } from "@/services/shipping-address";
 import { ShippingAddress } from "@/types/user";
@@ -76,7 +76,7 @@ export default function AddressBox({
             type="button"
             aria-label={t("shopHome.deleteAddressFor", { name: address.recipientName })}
             onClick={() => {
-              popup.confirm(t("shopHome.deleteAddressAsk"), {
+              shopDialog.confirm(t("shopHome.deleteAddressAsk"), {
                 okText: t("shopHome.confirm"),
                 cancelText: t("shopHome.cancel"),
                 async onOk() {

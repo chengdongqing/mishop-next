@@ -2,7 +2,7 @@
 import { useHomeCommerce } from "@/contexts/home-commerce-context";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
 import StorefrontProductPrice from "@/components/ui/storefront-product-price";
-import cardStyles from "@/components/ui/storefront-product-card.module.css";
+import { productCardStyles as cardStyles } from "@/components/ui/storefront-product-card";
 import { createProductUrl } from "@/lib/utils";
 import { SearchProduct } from "@/types/product";
 import clsx from "clsx";
@@ -19,7 +19,7 @@ export default function ProductList({ products }: { products: SearchProduct[] })
     return live ? [{ ...p, ...live }] : [];
   });
   return (
-    <ul data-search-results className={clsx(cardStyles.grid, cardStyles.searchGrid)}>
+    <ul data-search-results className={cardStyles.searchGrid}>
       {visible.map((product) => (
         <ProductItem key={product.id} product={product} awaiting={awaiting} />
       ))}

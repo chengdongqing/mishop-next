@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-it("native customization exposes only the four reviewed resource retrieval routes", () => {
+it("native customization exposes only the five reviewed resource retrieval routes", () => {
   const root = join(process.cwd(), "app/api/customization");
   const files: string[] = [];
   function walk(directory: string) {
@@ -13,6 +13,7 @@ it("native customization exposes only the four reviewed resource retrieval route
   }
   walk(root);
   expect(files.sort()).toEqual([
+    "buyer-uploads/[id]/preview/route.ts",
     "google-font/[key]/route.ts",
     "media/[key]/route.ts",
     "public-preview/[productId]/[revision]/assets/[key]/route.ts",

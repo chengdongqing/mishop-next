@@ -7,7 +7,7 @@ import { useProduct } from "@/contexts/product-context";
 import clsx from "clsx";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { containedImage, gallerySize, zoomAt, type ImageArea } from "./gallery-zoom";
 
 export type LiveGallerySlide = {
@@ -23,11 +23,13 @@ export default function ProductGallery({
   live = [],
   order,
   hiddenPictures = [],
+  onPreviewSelection,
 }: {
   pictures: string[];
   live?: LiveGallerySlide[];
   order?: string[];
   hiddenPictures?: string[];
+  onPreviewSelection?: (id: string | null) => void;
 }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
@@ -92,6 +94,10 @@ export default function ProductGallery({
       : [key],
   );
   const gallery = orderedGallery(fallback, remappedOrder);
+  const activePreview = gallery[current]?.key;
+  const currentLive =
+    activePreview && live.some((item) => item.id === activePreview) ? activePreview : null;
+  useEffect(() => onPreviewSelection?.(currentLive), [onPreviewSelection, currentLive]);
   const slides = gallery.map(
     (item, index) =>
       item.slide ?? (
@@ -169,7 +175,7 @@ function MissingPhoto({ name }: { name: string }) {
     <div
       role="img"
       aria-label={name + " · " + t("shop.imageUnavailable")}
-      className="grid size-full place-items-center rounded-lg bg-neutral-50 text-sm text-neutral-500"
+      className="grid size-full place-items-center rounded-lg bg-[var(--color-bg-secondary)] text-sm text-[var(--color-text-muted)]"
     >
       {t("shop.imageUnavailable")}
     </div>
@@ -313,7 +319,7 @@ function Pagination({
               aria-hidden="true"
               className={clsx(
                 "h-1 w-9 rounded-full",
-                index === current ? "bg-[#ff6700]" : "bg-[#c6c6c6]",
+                index === current ? "bg-[var(--color-primary)]" : "bg-[var(--color-border)]",
               )}
             />
           </button>

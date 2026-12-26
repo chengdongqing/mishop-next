@@ -15,6 +15,7 @@ const db = vi.hoisted(() => {
       }),
     })),
     insert: vi.fn(() => ({ values })),
+    update: vi.fn(() => ({ set: () => ({ where: async () => [{ affectedRows: 0 }] }) })),
   };
   return { selections, tx, values, transaction: vi.fn((fn) => fn(tx)) };
 });

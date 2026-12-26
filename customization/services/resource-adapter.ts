@@ -1,6 +1,10 @@
 import * as rpc from "./rpc-actions";
-import type { ResourceRecord } from "@pod/contracts/api/resources";
-import type { PageResult } from "@pod/contracts/api/v1";
+import type {
+  ResourceRecord,
+  CategoryInput,
+  ResourceRelationInput,
+} from "@pod/contracts/api/resources";
+import type { PageResult, JsonObject } from "@pod/contracts/api/v1";
 import type { IResource, IResourceCategory } from "@pod/types/resource";
 import { requestRpc, type Page, type PageRequest } from "@pod/utils/request";
 
@@ -87,7 +91,7 @@ export function pageParams(data: PageRequest & { name?: string; keyword?: string
     search: data.name ?? data.keyword,
   };
 }
-function categoryInput(data: Partial<IResourceCategory>) {
+function categoryInput(data: Partial<IResourceCategory>): CategoryInput {
   return {
     name: data.name,
     parentId: data.pid,
@@ -95,7 +99,7 @@ function categoryInput(data: Partial<IResourceCategory>) {
     thumbnail: data.thumb_image,
     thumbnailUrl: data.thumb_image_url,
     childrenDisplayType: data.children_type,
-    settings: data.json,
+    settings: data.json as JsonObject | undefined,
   };
 }
 export function categoryList<T>(
@@ -104,49 +108,40 @@ export function categoryList<T>(
   parentId?: number | null,
 ) {
   return requestRpc<PageResult<ResourceRecord>, Page<T>>(
-    () =>
-      categoryActions[path].list({
-        query: { ...pageParams(data), parentId: parentId ?? undefined },
-      }),
+    () => categoryActions[path].list({ ...pageParams(data), parentId: parentId ?? undefined }),
     resourcePage<T>,
   );
 }
 export function categoryCreate<T>(path: CategoryKind, data: Partial<IResourceCategory>) {
   return requestRpc<ResourceRecord, T>(
-    () => categoryActions[path].create({ body: categoryInput(data) }),
+    () => categoryActions[path].create(categoryInput(data)),
     legacyResource<T>,
   );
 }
 export function categoryUpdate<T>(path: CategoryKind, data: Partial<IResourceCategory>) {
   return requestRpc<ResourceRecord, T>(
-    () => categoryActions[path].update({ params: { id: data.id }, body: categoryInput(data) }),
+    () => categoryActions[path].update(data.id ?? 0, categoryInput(data)),
     legacyResource<T>,
   );
 }
 export function categoryGet<T>(path: CategoryKind, id: number) {
-  return requestRpc<ResourceRecord, T>(
-    () => categoryActions[path].get({ params: { id } }),
-    legacyResource<T>,
-  );
+  return requestRpc<ResourceRecord, T>(() => categoryActions[path].get(id), legacyResource<T>);
 }
 export function categoryClone<T>(path: CategoryKind, id: number) {
-  return requestRpc<ResourceRecord, T>(
-    () => categoryActions[path].clone({ params: { id } }),
-    legacyResource<T>,
-  );
+  return requestRpc<ResourceRecord, T>(() => categoryActions[path].clone(id), legacyResource<T>);
 }
 export function removeResource(path: RemovableKind, id: number) {
   return requestRpc<{ deleted: boolean }, boolean>(
     () =>
       path === "custom-fonts"
-        ? rpc.deleteFont({ params: { id } })
+        ? rpc.deleteFont(id)
         : path === "plan-images"
-          ? rpc.deletePlanImage({ params: { id } })
-          : categoryActions[path].remove({ params: { id } }),
+          ? rpc.deletePlanImage(id)
+          : categoryActions[path].remove(id),
     (v) => v.deleted,
   );
 }
-export function relationInput(data: Partial<IResource>) {
+export function relationInput(data: Partial<IResource>): ResourceRelationInput {
   const fields = [
     "width",
     "height",
@@ -175,6 +170,6 @@ export function relationInput(data: Partial<IResource>) {
     categoryId: data.relation_id,
     type: data.type,
     position: data.order,
-    details,
+    details: details as JsonObject,
   };
 }

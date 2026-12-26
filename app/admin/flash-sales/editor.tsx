@@ -49,7 +49,20 @@ import {
   type FlashDraft,
   type DraftItem,
 } from "./model";
+import {
+  OperationMetric,
+  OperationsHero,
+  OperationsListToolbar,
+  OperationsSummary,
+} from "@/components/admin/operations-layout";
 import styles from "./flash-admin.module.css";
+
+const panelTitleClass = "m-0 text-[16px] font-[650] text-[var(--color-text-primary)]";
+const emptyClass = "px-[16px] py-[44px] text-center";
+const panelHeadClass = "mb-[14px] flex flex-wrap items-start justify-between gap-[14px]";
+const fieldHelpClass = "text-[11px] leading-[1.5] text-[var(--color-text-secondary)]";
+const errorClass = "text-[12px] leading-[1.45] text-[var(--color-error,#d4380d)]";
+const footerActionsClass = "flex items-center justify-end gap-[8px]";
 type Props = {
   sessions: AdminFlashSession[];
   options: FlashCatalogSku[];
@@ -269,65 +282,65 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
     { label: u("ended"), value: counts.ended, icon: CalendarDaysIcon },
   ];
   return (
-    <section className={styles.page}>
+    <section className="grid min-w-0 gap-[20px]">
       {holder}
-      <header className={styles.hero}>
-        <div>
-          <div className={styles.eyebrow}>{u("eyebrow")}</div>
-          <h1>{t("title")}</h1>
-          <p className={styles.help}>{u("description")}</p>
-        </div>
-        <Button
-          type="primary"
-          size="large"
-          disabled={!ready}
-          onClick={() => open()}
-          icon={<PlusIcon className="size-5" />}
-        >
-          {t("create")}
-        </Button>
-      </header>
-      <div className={styles.summary}>
+      <OperationsHero
+        variant="flash"
+        eyebrow={u("eyebrow")}
+        title={t("title")}
+        description={u("description")}
+        actions={
+          <Button
+            type="primary"
+            size="large"
+            disabled={!ready}
+            onClick={() => open()}
+            icon={<PlusIcon className="size-5" />}
+          >
+            {t("create")}
+          </Button>
+        }
+      />
+      <OperationsSummary variant="flash">
         {stats.map(({ label, value, icon: Icon }) => (
-          <article className={styles.stat} key={label}>
-            <span className={styles.statIcon}>
-              <Icon className="size-6" aria-hidden />
-            </span>
-            <div>
-              <p>{label}</p>
-              <strong>{value}</strong>
-            </div>
-          </article>
+          <OperationMetric
+            variant="flash"
+            key={label}
+            label={label}
+            value={value}
+            icon={<Icon className="size-6" aria-hidden />}
+          />
         ))}
-      </div>
+      </OperationsSummary>
       <section className={styles.section} aria-labelledby="flash-events-heading">
-        <div className={styles.toolbar}>
-          <div>
-            <h2 id="flash-events-heading">{u("sessions")}</h2>
-            {sessions.length === 100 && <small className={styles.help}>{u("latestLimit")}</small>}
-          </div>
-          <div className={styles.toolbarActions}>
-            <Select<Filter>
-              aria-label={u("all")}
-              value={filter}
-              onChange={setFilter}
-              className={styles.filterSelect}
-              options={statusList.map((v) => ({
-                value: v,
-                label: `${u(v)} (${v === "all" ? sessions.length : counts[v]})`,
-              }))}
-            />
-            <Input
-              aria-label={u("searchEvents")}
-              placeholder={u("searchEvents")}
-              className={styles.searchInput}
-              allowClear
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              prefix={<MagnifyingGlassIcon className="size-4" />}
-            />
-          </div>
-        </div>
+        <OperationsListToolbar
+          variant="flash"
+          id="flash-events-heading"
+          title={u("sessions")}
+          notice={
+            sessions.length === 100 && <small className={styles.help}>{u("latestLimit")}</small>
+          }
+        >
+          <Select<Filter>
+            aria-label={u("all")}
+            value={filter}
+            onChange={setFilter}
+            className="w-full min-w-0"
+            options={statusList.map((v) => ({
+              value: v,
+              label: `${u(v)} (${v === "all" ? sessions.length : counts[v]})`,
+            }))}
+          />
+          <Input
+            aria-label={u("searchEvents")}
+            placeholder={u("searchEvents")}
+            className="w-full min-w-0"
+            allowClear
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            prefix={<MagnifyingGlassIcon className="size-4" />}
+          />
+        </OperationsListToolbar>
         {listError && (
           <div className="p-4">
             <Alert type="error" message={listError} closable onClose={() => setListError("")} />
@@ -338,7 +351,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
             <Alert type="warning" message={t("migration")} />
           </div>
         ) : !filtered.length ? (
-          <div className={styles.empty}>
+          <div className={emptyClass}>
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={sessions.length ? u("noMatches") : t("empty")}
@@ -352,11 +365,11 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
               return (
                 <article key={s.id} className={styles.eventCard} data-flash-event={s.id}>
                   <div>
-                    <h3 className={styles.eventTitle}>
+                    <h3 className="m-0 mb-[6px] flex flex-wrap items-center gap-[8px] wrap-anywhere text-[17px] font-[650] text-[var(--color-text-primary)]">
                       {s.title}
                       <Tag color={colors[status]}>{u(status)}</Tag>
                     </h3>
-                    <p className={styles.period}>
+                    <p className="wrap-anywhere text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
                       {fmt(s.startsAt)} – {fmt(s.endsAt)}
                     </p>
                     <div className={styles.thumbnails}>
@@ -425,7 +438,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
             <span className={styles.selectionCount}>
               {u("selectedSkus")} <strong>{draft?.items.length ?? 0}</strong> / 100
             </span>
-            <div className={styles.footerActions}>
+            <div className={footerActionsClass}>
               <Button onClick={close} disabled={busy}>
                 {t("cancel")}
               </Button>
@@ -437,10 +450,10 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
         }
       >
         {draft && issues && (
-          <div className={styles.drawerBody}>
+          <div className="grid gap-[18px]">
             <section className={styles.drawerPanel}>
-              <div className={styles.panelHead}>
-                <h3 className={styles.panelTitle}>{u("basic")}</h3>
+              <div className={panelHeadClass}>
+                <h3 className={panelTitleClass}>{u("basic")}</h3>
                 {draft.id && (
                   <Tag color={colors[eventStatus(draft, now)]}>{u(eventStatus(draft, now))}</Tag>
                 )}
@@ -458,7 +471,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                     disabled={busy}
                   />
                   {attempted && issues.name && (
-                    <span className={styles.error}>{u("requiredTitle")}</span>
+                    <span className={errorClass}>{u("requiredTitle")}</span>
                   )}
                 </div>
                 <div className={styles.field}>
@@ -477,11 +490,11 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                     }
                     disabled={busy}
                   />
-                  <small className={styles.fieldHelp}>
+                  <small className={fieldHelpClass}>
                     {t("utc")} · {zone}
                   </small>
                   {attempted && issues.dates && (
-                    <span className={styles.error}>{u("requiredDates")}</span>
+                    <span className={errorClass}>{u("requiredDates")}</span>
                   )}
                 </div>
               </div>
@@ -499,14 +512,14 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
               </div>
             </section>
             <section className={styles.drawerPanel}>
-              <div className={styles.panelHead}>
+              <div className={panelHeadClass}>
                 <div>
-                  <h3 className={styles.panelTitle}>
+                  <h3 className={panelTitleClass}>
                     {u("selectedSkus")} ({draft.items.length})
                   </h3>
                   <p className={styles.help}>{u("quotaHint")}</p>
                 </div>
-                <div className={styles.footerActions}>
+                <div className={footerActionsClass}>
                   {draft.items.length > 0 && (
                     <Tooltip title={u("refresh")}>
                       <Button
@@ -533,7 +546,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
               )}
               {warning && <Alert type="warning" message={warning} className="mb-3" />}
               {!draft.items.length ? (
-                <div className={styles.empty}>
+                <div className={emptyClass}>
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                     description={
@@ -543,10 +556,10 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                       </>
                     }
                   ></Empty>
-                  {attempted && issues.items && <p className={styles.error}>{u("requiredSkus")}</p>}
+                  {attempted && issues.items && <p className={errorClass}>{u("requiredSkus")}</p>}
                 </div>
               ) : (
-                <div className={styles.selectedList}>
+                <div className="grid gap-[10px]">
                   <div className={styles.skuHead}>
                     <span>{u("variantList")}</span>
                     <span>
@@ -589,17 +602,17 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                                   )}
                                 </Tag>
                               )}
-                            {row?.eligible && <p className={styles.error}>{u(row.eligible)}</p>}
+                            {row?.eligible && <p className={errorClass}>{u(row.eligible)}</p>}
                           </div>
                         </div>
                         <div className={styles.field}>
                           <span className={styles.mobileLabel}>
                             {t("regular")} / {u("liveStock")}
                           </span>
-                          <span className={styles.rowMetric}>
+                          <span className="text-[14px] font-semibold text-[var(--color-text-primary)] tabular-nums">
                             {option ? shopPrice(locale, option.price) : "—"}
                           </span>
-                          <small className={styles.fieldHelp}>
+                          <small className={fieldHelpClass}>
                             {u("liveStock")}: {option?.stocks ?? "—"}
                           </small>
                         </div>
@@ -616,7 +629,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                             disabled={busy}
                             onChange={(v) => change(item.skuId, { price: v ?? "" })}
                           />
-                          {row?.price && <span className={styles.error}>{u(row.price)}</span>}
+                          {row?.price && <span className={errorClass}>{u(row.price)}</span>}
                         </div>
                         <div className={styles.field}>
                           <label className={styles.mobileLabel}>{t("stock")}</label>
@@ -630,7 +643,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                             disabled={busy}
                             onChange={(capacity) => change(item.skuId, { capacity })}
                           />
-                          <small className={styles.fieldHelp}>
+                          <small className={fieldHelpClass}>
                             {t("reserved")}: {item.reserved} · {u("stockCovered")}:{" "}
                             {option && eligibilityForEvent(option, draft.startsAt) === "eligible"
                               ? Math.min(quota, stock)
@@ -651,7 +664,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                               </Tag>
                             </Tooltip>
                           )}
-                          {row?.capacity && <span className={styles.error}>{u(row.capacity)}</span>}
+                          {row?.capacity && <span className={errorClass}>{u(row.capacity)}</span>}
                         </div>
                         <div className={styles.field}>
                           <span className={styles.mobileLabel}>{t("limit")}</span>
@@ -666,7 +679,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
                             status={row?.limit ? "error" : undefined}
                             onChange={(perUserLimit) => change(item.skuId, { perUserLimit })}
                           />
-                          {row?.limit && <span className={styles.error}>{u(row.limit)}</span>}
+                          {row?.limit && <span className={errorClass}>{u(row.limit)}</span>}
                         </div>
                         <div>
                           {item.existing ? (

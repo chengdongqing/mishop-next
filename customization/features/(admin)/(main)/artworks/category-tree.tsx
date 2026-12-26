@@ -130,8 +130,10 @@ export default function CategoryTree({
   });
 
   return (
-    <div className={styles.category_bar}>
-      <h2 className={styles.category_title}>{t("nativeLibrary.designCategory")}</h2>
+    <div>
+      <h2 className="m-0 mb-[12px] text-[14px] font-semibold leading-[32px] text-[var(--pod-admin-text)]">
+        {t("nativeLibrary.designCategory")}
+      </h2>
       <Input
         allowClear
         placeholder={t("nativeLibrary.categoryName")}
@@ -233,12 +235,14 @@ export default function CategoryTree({
           onExpand={(keys) => {
             setExpandedKeys(keys);
           }}
-          className={styles.category_tree}
+          className="mt-[10px] max-h-[min(58vh,580px)] overflow-auto [@media(max-width:850px)]:max-h-[220px]"
           selectable={false}
         />
 
         {!filteredCategoryTree.length && (
-          <p className={styles.category_empty}>{t("nativeLibrary.noCategory")}</p>
+          <p className="my-[20px] text-center text-[13px] text-[var(--pod-admin-muted)]">
+            {t("nativeLibrary.noCategory")}
+          </p>
         )}
       </ConfigProvider>
 

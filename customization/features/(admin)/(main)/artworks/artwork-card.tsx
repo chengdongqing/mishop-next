@@ -18,6 +18,12 @@ import { Link } from "@pod/routing/navigation";
 import { useAdminSession } from "@pod/contexts/admin-session";
 import styles from "./styles.module.css";
 
+const artwork_thumbnailClass = "block size-full object-contain";
+const thumbnail_placeholderClass =
+  "grid justify-items-center gap-[8px] text-[12px] text-[#626262] [&_.anticon]:text-[24px]!";
+const statusClass = "m-0!";
+const secondary_actionsClass = "flex min-w-0 flex-wrap items-center";
+
 export type ArtworkViewMode = "grid" | "list";
 
 interface ArtworkCardProps {
@@ -51,11 +57,11 @@ export default function ArtworkCard(props: ArtworkCardProps) {
               src={thumbnail}
               loading="lazy"
               decoding="async"
-              className={styles.artwork_thumbnail}
+              className={artwork_thumbnailClass}
               onError={() => setFailedThumbnail(thumbnail)}
             />
           ) : (
-            <span className={styles.thumbnail_placeholder}>
+            <span className={thumbnail_placeholderClass}>
               <PictureOutlined aria-hidden="true" />
               {t("nativeLibrary.noPreview")}
             </span>
@@ -74,11 +80,11 @@ export default function ArtworkCard(props: ArtworkCardProps) {
               src={thumbnail}
               loading="lazy"
               decoding="async"
-              className={styles.artwork_thumbnail}
+              className={artwork_thumbnailClass}
               onError={() => setFailedThumbnail(thumbnail)}
             />
           ) : (
-            <span className={styles.thumbnail_placeholder}>
+            <span className={thumbnail_placeholderClass}>
               <PictureOutlined aria-hidden="true" />
               {t("nativeLibrary.noPreview")}
             </span>
@@ -98,19 +104,19 @@ export default function ArtworkCard(props: ArtworkCardProps) {
         )}
 
         <div className={styles.meta}>
-          <span className={styles.dimensions}>
+          <span className="tabular-nums">
             {artwork.width} × {artwork.high}
           </span>
           {artwork.status === "to_be_updated" ? (
-            <Tag color="warning" className={styles.status}>
+            <Tag color="warning" className={statusClass}>
               {t("nativeLibrary.pendingConfirm")}
             </Tag>
           ) : artwork.update ? (
-            <Tag color={artwork.publish ? "warning" : undefined} className={styles.status}>
+            <Tag color={artwork.publish ? "warning" : undefined} className={statusClass}>
               {t("nativeLibrary.pendingUpdate")}
             </Tag>
           ) : (
-            <Tag color={artwork.publish ? "success" : undefined} className={styles.status}>
+            <Tag color={artwork.publish ? "success" : undefined} className={statusClass}>
               {artwork.publish ? t("nativeLibrary.published") : t("nativeLibrary.unpublished")}
             </Tag>
           )}
@@ -145,7 +151,7 @@ function ArtworkTimestamps({ artwork }: { artwork: IBasicArtwork }) {
   });
   if (!rows.length) return null;
   return (
-    <div className={styles.timestamps}>
+    <div className="mt-[8px] flex flex-wrap gap-x-[14px] gap-y-[4px] text-[12px] leading-[1.5] text-[var(--pod-admin-muted)] [&_time]:tabular-nums">
       {rows.map(({ label, date }) => (
         <span key={label}>
           {label} <time dateTime={date.toISOString()}>{dateFormatter.format(date)}</time>
@@ -208,8 +214,8 @@ function ActionBar(props: ArtworkCardProps) {
   return (
     <>
       <div className={styles.action_bar} aria-busy={isPending}>
-        <div className={styles.secondary_actions}>{isPending && <Spin size="small" />}</div>
-        <div className={styles.secondary_actions}>
+        <div className={secondary_actionsClass}>{isPending && <Spin size="small" />}</div>
+        <div className={secondary_actionsClass}>
           <Tooltip title={t("nativeLibrary.preview")}>
             <Button
               type={"text"}

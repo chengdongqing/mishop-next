@@ -3,9 +3,7 @@ import { useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import type { TreeLayer } from "../../types";
 import { Dropdown } from "antd";
 import { EditorLayerTitle } from "@pod/components/EditorWorkspace/EditorLayerTitle";
-import classNames from "classnames";
 import { memo, useMemo } from "react";
-import styles from "../../styles.module.css";
 
 export const LayerTitle = memo(function LayerTitle({
   layer,
@@ -42,7 +40,7 @@ export const LayerTitle = memo(function LayerTitle({
         onIsEditingChange={onIsEditingChange}
         editable={layer.selectable}
         placeholder={editorT("名称")}
-        className={classNames(styles.title, "text-ellipsis")}
+        className="flex-1 max-w-[20vw] ps-[10px] text-ellipsis"
         style={{ fontWeight: layer.type === "group" ? "bold" : undefined }}
         onRename={(title) =>
           editLayer(layer.id, (draft) => {

@@ -40,7 +40,9 @@ export default function Section4() {
     <div ref={containerRef} style={{ backgroundColor: "#000" }}>
       <div className={clsx(styles.section, styles.section4, visible && styles.active)}>
         <div className={styles.content}>
-          <div className={styles.badge}>Design</div>
+          <div className="inline-block h-[26px] w-[88px] rounded-[20px] border-2 border-[#e10019] text-center text-[16px] leading-[22px] text-[#e10019]">
+            Design
+          </div>
           <div className={styles.keypoint}>三段式撞色设计</div>
           <div className={styles.other_points}>
             彩色第二代科技纳米皮

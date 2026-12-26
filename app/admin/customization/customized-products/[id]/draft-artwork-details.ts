@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "ahooks";
 import type { PresentationArtwork } from "@/modules/customization/product-presentation-model";
-import { getDraftArtworkDetails } from "../actions";
+import { readCustomizationDraftArtworkDetails } from "@/services/customization-bindings";
 
 type Status = "ready" | "loading" | "error";
 type Loaded = { key: string; artworks: PresentationArtwork[]; status: Status };
@@ -59,7 +59,7 @@ export function useDraftArtworkDetails(
     }
     setLoaded({ ...previous, status: "loading" });
     try {
-      const result = await getDraftArtworkDetails(productId, [id]);
+      const result = await readCustomizationDraftArtworkDetails(productId, [id]);
       if (version !== refreshVersion.current || keyRef.current !== key) return;
       if (!result.ok || !hasDraftArtworkDetails([id], result.artworks))
         throw Error("Invalid design");
@@ -84,7 +84,7 @@ export function useDraftArtworkDetails(
     }
     let ignore = false;
     setLoaded({ key, artworks: [], status: "loading" });
-    void getDraftArtworkDetails(productId, wanted)
+    void readCustomizationDraftArtworkDetails(productId, wanted)
       .then((result) => {
         if (ignore) return;
         if (result.ok && hasDraftArtworkDetails(wanted, result.artworks)) {

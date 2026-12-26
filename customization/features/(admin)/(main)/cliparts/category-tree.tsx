@@ -2,11 +2,10 @@ import { useAdminT } from "@/i18n/admin/client";
 import { cloneClipartCategory, deleteClipartCategory } from "@pod/services/clipart";
 import { IResourceCategory } from "@pod/types/resource";
 import { filterTreeData } from "@pod/utils/tree";
-import { CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { App, ConfigProvider, Input, Pagination, Row, Space, Tree } from "antd";
-import classNames from "classnames";
+import { SearchOutlined } from "@ant-design/icons";
+import { App, ConfigProvider, Input, Pagination, Row, Tree } from "antd";
 import { useDeferredValue, useMemo, useState } from "react";
-import styles from "./styles.module.css";
+import { ResourceCategoryRow } from "@pod/components/ResourceCategoryList";
 
 export default function CategoryTree({
   categoryTree,
@@ -92,7 +91,10 @@ export default function CategoryTree({
   }
 
   return (
-    <div className={styles.category_bar} data-resource-pane="categories">
+    <div
+      className="min-h-0 min-w-0 border-e border-[var(--pod-admin-border)] pe-[8px]"
+      data-resource-pane="categories"
+    >
       <Input
         allowClear
         size={"large"}
@@ -126,67 +128,34 @@ export default function CategoryTree({
               const item = node as IResourceCategory;
 
               return (
-                <div
-                  className={classNames(
-                    styles.category_item,
-                    item.id === selectedId && styles.active,
-                  )}
-                >
-                  <div
-                    className={classNames(styles.name)}
-                    title={item.name}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        e.currentTarget.click();
-                      }
-                    }}
-                    onClick={() => {
-                      onSelect(item.id);
-                    }}
-                  >
-                    {item.name}
-                  </div>
-                  <Space className={styles.action}>
-                    <DeleteOutlined
-                      title={t("common.delete")}
-                      onClick={() => {
-                        if (!item.isLeaf) {
-                          return notification.warning({
-                            message: t("nativeLibrary.operationFailed"),
-                            description: t("nativeLibrary.deleteChildrenFirst"),
-                          });
-                        }
-                        handleDelete(item.id);
-                      }}
-                    />
-                    <CopyOutlined
-                      title={t("nativeLibrary.copy")}
-                      onClick={() => handleClone(item.id)}
-                    />
-                    <PlusOutlined
-                      title={t("nativeLibrary.addChild")}
-                      onClick={() => onAdd(item.id, item.pid as number)}
-                    />
-                  </Space>
-                </div>
+                <ResourceCategoryRow
+                  item={item}
+                  selected={item.id === selectedId}
+                  tree
+                  onSelect={onSelect}
+                  onDelete={() => {
+                    if (!item.isLeaf)
+                      return notification.warning({
+                        message: t("nativeLibrary.operationFailed"),
+                        description: t("nativeLibrary.deleteChildrenFirst"),
+                      });
+                    handleDelete(item.id);
+                  }}
+                  onClone={handleClone}
+                  onAddChild={() => onAdd(item.id, item.pid as number)}
+                />
               );
             }}
-            style={{
-              marginTop: "10px",
-            }}
+            className="mt-[10px]"
           />
         </div>
 
         {!filteredCategoryTree.length ? (
-          <Row justify={"center"} style={{ marginTop: "40px" }}>
+          <Row justify={"center"} className="mt-[40px]">
             {t("common.empty")}
           </Row>
         ) : (
-          <Row data-resource-pagination justify={"center"} style={{ padding: "10px 0" }}>
+          <Row data-resource-pagination justify={"center"} className="py-[10px]">
             <Pagination {...pagination} size="small" />
           </Row>
         )}

@@ -3,7 +3,6 @@ import { ISelectOption } from "@pod/types/common";
 import { Tooltip } from "antd";
 import classNames from "classnames";
 import { memo } from "react";
-import styles from "./ColorSelect.module.css";
 import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
 type BasicColorSelectOption = ISelectOption & {
@@ -25,12 +24,12 @@ export const ColorSelect = memo(function ColorSelect<T extends BasicColorSelectO
   onChange,
 }: ColorSelectProps<T>) {
   return (
-    <div className={styles.color_select}>
+    <div className="mt-2.5 flex flex-wrap">
       {options.map((item) => (
         <Tooltip open={showTooltip ? undefined : false} title={item.name} key={item.id}>
           <div
             className={classNames(
-              styles.color_item,
+              "mb-2.5 me-2.5 size-[50px] cursor-pointer overflow-hidden rounded-[3px] border border-transparent p-[3px] shadow-[0_0_3px_rgba(0,0,0,0.2)]",
               choiceStyles.choice,
               item.id === value && choiceStyles.selected,
             )}
@@ -48,7 +47,7 @@ export const ColorSelect = memo(function ColorSelect<T extends BasicColorSelectO
               onChange(item);
             }}
           >
-            <div className={styles.inner} style={{ backgroundColor: item.color }} />
+            <div className="size-full" style={{ backgroundColor: item.color }} />
             <div className={choiceStyles.checkmark}>
               <CheckIcon />
             </div>

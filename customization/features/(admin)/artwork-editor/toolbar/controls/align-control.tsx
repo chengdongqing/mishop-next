@@ -19,7 +19,7 @@ import { calculateCosSinValues } from "@pod/utils/geometry";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { Button, Col, Row } from "antd";
 import { memo, useMemo } from "react";
-import styles from "../styles.module.css";
+import { toolbarClasses as styles } from "../toolbar-classes";
 
 interface AlignmentItem {
   label: string;

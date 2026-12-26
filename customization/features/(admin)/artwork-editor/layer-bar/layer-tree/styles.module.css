@@ -1,11 +1,4 @@
-.LayerTree {
-  flex: 1;
-  overflow-y: auto;
-}
-
 .LayerTreeNode {
-  border-bottom: 1px solid var(--editor-border);
-
   &:not(.disabled):hover,
   &:not(.disabled):focus-within,
   &:not(.disabled).active {
@@ -42,68 +35,7 @@
   }
 }
 
-.layerBody {
-  &.child {
-    background-color: var(--editor-subtle);
-  }
-
-  .title {
-    flex: 1;
-    max-width: 20vw;
-    padding-inline-start: 10px;
-  }
-}
-
+/* Drag-state selectors and hover/focus reveal remain coupled to the sortable row. */
 .ActionGroup {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  background-color: inherit;
-  z-index: 1;
   visibility: hidden;
-
-  .actionItem {
-    width: 20px;
-    height: 100%;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    opacity: 0.6;
-    transition: opacity 0.2s ease;
-
-    &:hover {
-      opacity: 1;
-    }
-  }
-}
-
-.disableInteraction {
-  pointer-events: none;
-}
-
-.groupEmpty {
-  padding: 10px;
-  text-align: center;
-  font-size: 12px;
-}
-
-.count {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: var(--editor-action);
-  font-size: 10px;
-  font-weight: 600;
-  color: #fff;
 }

@@ -1,15 +1,8 @@
-.workspace {
-  container-type: inline-size;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
 .grid {
-  display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-areas: "categories details assets";
   grid-template-rows: minmax(0, 1fr);
   gap: clamp(12px, 2cqw, 24px);
-  min-inline-size: 0;
   block-size: clamp(420px, calc(100dvh - 290px), 900px);
 }
 .grid > :global([data-resource-pane]) {

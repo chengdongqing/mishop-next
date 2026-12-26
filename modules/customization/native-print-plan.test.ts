@@ -1,7 +1,7 @@
 import { it, expect, vi } from "vite-plus/test";
 import fixture from "@/docs/examples/pod-runtime-rich-fixture.json";
 import type { PoolConnection } from "mysql2/promise";
-import { buildNativeCheckoutLine } from "./native-checkout-selection";
+import { buildNativeCheckoutLine } from "./customization-checkout";
 import {
   materializeNativePrintPlan,
   nativeDigest,
@@ -11,8 +11,17 @@ import {
 import { prepareRichNativePreview, verifyRichNativePreview } from "./native-preview-rich";
 import type { OrderPaidEvent } from "@pod/server/production/protocol";
 vi.mock("server-only", () => ({}));
-vi.mock("./public-product", () => ({ readPublishedNativeRecord: vi.fn(), readPublishedNativeSku: vi.fn(async (record, skuId) => record.skuScope?.some((row: {skuId:number;attributeRevision:number}) => row.skuId === skuId && row.attributeRevision === 1) ?? false) }));
-vi.mock("./native-preview-public", () => ({ validatePreviewSku: vi.fn() }));
+vi.mock("./published-customization", () => ({
+  readPublishedNativeRecord: vi.fn(),
+  readPublishedNativeSku: vi.fn(
+    async (record, skuId) =>
+      record.skuScope?.some(
+        (row: { skuId: number; attributeRevision: number }) =>
+          row.skuId === skuId && row.attributeRevision === 1,
+      ) ?? false,
+  ),
+}));
+vi.mock("./published-preview-access", () => ({ validatePreviewSku: vi.fn() }));
 async function synthetic() {
   const art = JSON.parse(JSON.stringify(fixture.campaign.products[0].printAreas[0].artwork));
   art.document.templates = [
@@ -102,8 +111,13 @@ it("materializes exact physical 300 DPI immutable RGB artwork, binds SKU and rej
   ).toThrow();
 });
 
-import { readPublishedNativeRecord } from "./public-product";
-import { nativeCheckoutReady, resolveNativeCheckoutSnapshot, resolveNativeCheckoutSnapshotDetailed, revalidateNativeCheckoutSnapshotDetailed } from "./native-checkout-selection";
+import { readPublishedNativeRecord } from "./published-customization";
+import {
+  nativeCheckoutReady,
+  resolveNativeCheckoutSnapshot,
+  resolveNativeCheckoutSnapshotDetailed,
+  revalidateNativeCheckoutSnapshotDetailed,
+} from "./customization-checkout";
 import * as printModule from "./native-print-plan";
 import { emptyPresentation } from "./product-presentation-model";
 it("actual local mode requires complete current published physical regions and immutable selection", async () => {
@@ -125,7 +139,7 @@ it("actual local mode requires complete current published physical regions and i
     revision: 1,
     publishedRevision: 1,
     current: true,
-    skuScope: [{skuId: 1000,attributeRevision: 1}],
+    skuScope: [{ skuId: 1000, attributeRevision: 1 }],
     designs: [],
     preview: snapshot,
     presentation: emptyPresentation(),
@@ -202,24 +216,50 @@ it("actual local mode requires complete current published physical regions and i
       selection: raw,
     });
     expect(sharedLine?.lineKey).not.toBe(skuLine?.lineKey);
-    const request={productId:100,skuId:1000,revision:snapshot.digest,selection:raw};
-    expect(sharedLine?.snapshot.production?.localTest).toEqual({v:1,printStatus:"verified"});
+    const request = { productId: 100, skuId: 1000, revision: snapshot.digest, selection: raw };
+    expect(sharedLine?.snapshot.production?.localTest).toEqual({ v: 1, printStatus: "verified" });
     // Production entry fails *before* reading any real asset, independent of config.
-    await expect(printModule.materializeNativePrintPlan({} as OrderPaidEvent, sharedLine!.snapshot)).rejects.toThrow("permanently ineligible");
-    const spy=vi.spyOn(printModule,"materializeNativePrintPlan");
+    await expect(
+      printModule.materializeNativePrintPlan({} as OrderPaidEvent, sharedLine!.snapshot),
+    ).rejects.toThrow("permanently ineligible");
+    const spy = vi.spyOn(printModule, "materializeNativePrintPlan");
     try {
-      spy.mockRejectedValueOnce(new ProductionError("unsupported_design","source image resolution below print DPI"));
-      const blocked=await resolveNativeCheckoutSnapshotDetailed(request);
-      expect(blocked).toMatchObject({ok:true,line:{snapshot:{production:{localTest:{v:1,printStatus:"blocked",reason:"source_resolution"}}}}});
-      if(!blocked.ok)throw Error("expected local fixture line");
-      vi.stubEnv("NODE_ENV","production");
-      expect((await revalidateNativeCheckoutSnapshotDetailed({productId:100,skuId:1000,lineKey:blocked.line.lineKey,snapshot:blocked.line.snapshot}))).toEqual({ok:false,reason:"unavailable"});
-      vi.stubEnv("NODE_ENV","development");
-      for (const error of [new ProductionError("asset_missing","source image resolution below print DPI"),new Error("production asset integrity failed"),new ProductionError("unsupported_design","unknown")]) {
+      spy.mockRejectedValueOnce(
+        new ProductionError("unsupported_design", "source image resolution below print DPI"),
+      );
+      const blocked = await resolveNativeCheckoutSnapshotDetailed(request);
+      expect(blocked).toMatchObject({
+        ok: true,
+        line: {
+          snapshot: {
+            production: {
+              localTest: { v: 1, printStatus: "blocked", reason: "source_resolution" },
+            },
+          },
+        },
+      });
+      if (!blocked.ok) throw Error("expected local fixture line");
+      vi.stubEnv("NODE_ENV", "production");
+      expect(
+        await revalidateNativeCheckoutSnapshotDetailed({
+          productId: 100,
+          skuId: 1000,
+          lineKey: blocked.line.lineKey,
+          snapshot: blocked.line.snapshot,
+        }),
+      ).toEqual({ ok: false, reason: "unavailable" });
+      vi.stubEnv("NODE_ENV", "development");
+      for (const error of [
+        new ProductionError("asset_missing", "source image resolution below print DPI"),
+        new Error("production asset integrity failed"),
+        new ProductionError("unsupported_design", "unknown"),
+      ]) {
         spy.mockRejectedValueOnce(error);
         expect((await resolveNativeCheckoutSnapshotDetailed(request)).ok).toBe(false);
       }
-    } finally { spy.mockRestore(); }
+    } finally {
+      spy.mockRestore();
+    }
     vi.mocked(readPublishedNativeRecord).mockResolvedValue({ ...published, current: false });
     expect(await nativeCheckoutReady(100, 1000)).toBe(false);
   } finally {
@@ -228,7 +268,7 @@ it("actual local mode requires complete current published physical regions and i
   }
 });
 
-import { resolveSkuPrintRegions } from "./native-checkout-selection";
+import { resolveSkuPrintRegions } from "./customization-checkout";
 it("SKU dimensions override explicitly shared size, never borrow another SKU", () => {
   const shared = { artworkId: 1, widthMm: 40, heightMm: 30, dpi: 300 },
     skuA = { ...shared, skuId: 20, widthMm: 80 },
@@ -367,12 +407,16 @@ it("materializes verified private buyer crop into the actual print plan with fro
   ).rejects.toThrow();
 });
 
-
-import { nativePrintDiagnostic } from "./native-checkout-selection";
+import { nativePrintDiagnostic } from "./customization-checkout";
 import { ProductionError } from "@pod/server/production/plan";
-it("safe print diagnostics preserve known reason and numeric layer context, never arbitrary exception content",()=>{
-  const e=new ProductionError("unsupported_design","nested groups need a production transform verifier");
-  e.artworkId=1060;e.templateId=1;e.layerId=4;
+it("safe print diagnostics preserve known reason and numeric layer context, never arbitrary exception content", () => {
+  const e = new ProductionError(
+    "unsupported_design",
+    "nested groups need a production transform verifier",
+  );
+  e.artworkId = 1060;
+  e.templateId = 1;
+  e.layerId = 4;
   expect(nativePrintDiagnostic(e)).toBe("nested_groups artworkId=1060 templateId=1 layerId=4");
   expect(nativePrintDiagnostic(new Error("private token or buyer answer"))).toBe("unknown");
 });

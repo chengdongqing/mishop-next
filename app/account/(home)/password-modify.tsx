@@ -1,10 +1,10 @@
 import { createShopT } from "@/i18n/shop/messages";
 type ShopT = ReturnType<typeof createShopT>;
 import Link from "next/link";
-import Button from "@/components/ui/button";
+import { Button } from "antd";
 import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { modifyPassword } from "@/services/users";
 import { useActionState, useEffect } from "react";
 
@@ -12,12 +12,19 @@ function PasswordModify({
   onOk,
   onCancel,
   t,
+  setBusy,
 }: {
   onOk: () => void;
   onCancel: () => void;
   t: ShopT;
+  setBusy: (busy: boolean) => void;
 }) {
   const [{ errors, success }, formAction, isPending] = useActionState(modifyPassword, {});
+
+  useEffect(() => {
+    setBusy(isPending);
+    return () => setBusy(false);
+  }, [isPending, setBusy]);
 
   useEffect(() => {
     if (success) {
@@ -62,18 +69,15 @@ function PasswordModify({
         />
         <FormErrorTips id={"confirm-password-error"} errors={errors?.confirmPassword} />
         <div className={"mt-5 flex gap-x-5"}>
-          <Button
-            className={
-              "!h-[50] flex-1 rounded-sm !bg-[var(--color-bg-secondary)] !text-base !text-[var(--color-text-primary)]"
-            }
-            onClick={onCancel}
-          >
+          <Button className="flex-1" size="large" disabled={isPending} onClick={onCancel}>
             {t("shopHome.cancel")}
           </Button>
           <Button
-            type={"submit"}
+            htmlType="submit"
+            type="primary"
+            size="large"
             loading={isPending}
-            className={"!h-[50] flex-1 rounded-sm !text-base"}
+            className="flex-1"
           >
             {t("shopHome.confirm")}
           </Button>
@@ -84,12 +88,13 @@ function PasswordModify({
 }
 
 export default function openPasswordModifyPopup(onOk: () => void, t: ShopT = createShopT("zh-CN")) {
-  const close = popup.open({
+  shopDialog.open({
     footer: null,
     width: 450,
-    content: (
+    content: (close, setBusy) => (
       <PasswordModify
         t={t}
+        setBusy={setBusy}
         onOk={() => {
           close();
           onOk();

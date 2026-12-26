@@ -14,7 +14,22 @@ import clsx from "clsx";
 import Image from "next/image";
 import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { useState } from "react";
-import styles from "./styles.module.css";
+const tile =
+  "min-w-0 border border-[var(--color-border)] bg-[var(--color-bg)] rounded-[var(--shop-card-radius)] transition-all duration-200 ease-linear hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5";
+const fullTile = clsx(tile, "h-[300px] text-center");
+const compactTile = clsx(
+  tile,
+  "flex h-[143px] flex-row-reverse items-center justify-between ps-[30px] pe-5 text-start",
+);
+const imageBase = "rounded-[var(--control-radius)] bg-white object-scale-down";
+const fullImage = clsx(imageBase, "mt-5 mb-[18px] inline-block size-40");
+const compactImage = clsx(imageBase, "inline-block size-20");
+const label =
+  "mx-auto mb-0.5 max-w-[200px] text-[14px] font-medium text-[var(--color-text-primary)]";
+const compactLabel =
+  "mx-auto mb-[5px] max-w-[94px] whitespace-pre-wrap font-medium text-[var(--color-text-primary)]";
+const description = "mx-auto mb-2.5 max-w-[200px] text-[12px] text-[var(--color-text-muted)]";
+const currentPrice = "text-[14px] font-semibold text-[var(--action-text)]";
 
 interface Props {
   name: string;
@@ -34,7 +49,7 @@ export default function Brick({ name, tabs, promotions }: Props) {
   }
 
   return (
-    <section className={styles.brick}>
+    <section className="w-primary mb-[var(--grid-gap)]">
       <Header
         title={name}
         tabs={tabs}
@@ -67,12 +82,13 @@ function Header({
       title={title}
       href={tabs.length === 1 ? tabs[0].href : undefined}
     >
-      <div className={styles.tabs}>
+      <div className="flex max-w-full gap-1.5 overflow-x-auto">
         {tabs.map((tab, index) => (
           <button
             type="button"
             key={tab.id}
             aria-pressed={index === current}
+            className="cursor-pointer whitespace-nowrap rounded-[var(--control-radius)] border border-transparent px-3.5 py-[7px] text-[14px] text-[var(--color-text-secondary)] transition-[background-color,color] duration-[var(--duration-fast)] hover:bg-[var(--shop-surface-soft)] aria-pressed:border-[var(--action-text)] aria-pressed:bg-[var(--shop-selection-surface)] aria-pressed:text-[var(--action-text)]"
             onMouseEnter={() => onChange(index)}
             onClick={() => onChange(index)}
           >
@@ -86,15 +102,18 @@ function Header({
 
 function CategoryPromotions({ promotions }: { promotions: Banner[] }) {
   return (
-    <ul className={styles.banners}>
+    <ul className="flex h-[614px] w-[234px] flex-col">
       {promotions.slice(0, 2).map((item) => (
-        <li key={item.src} className={styles.banner_item}>
+        <li
+          key={item.src}
+          className="mb-[var(--grid-gap)] flex-1 overflow-hidden rounded-[var(--shop-card-radius)] transition-all duration-200 ease-linear last:mb-0 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]"
+        >
           <Link href={item.href} target={item.target}>
             <Image
               alt={""}
               width={234}
               height={promotions.length === 2 ? 300 : 614}
-              className={styles.picture}
+              className="h-full w-full"
               src={item.src}
               unoptimized
             />
@@ -128,16 +147,16 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
   const overflowProduct = products[7];
 
   return (
-    <ul className={styles.products}>
+    <ul className="ms-3.5 grid flex-1 grid-cols-4 gap-[var(--grid-gap)]">
       {products.slice(0, hasMultipleTabs ? 7 : 8).map((product) => (
-        <li key={product.id} className={styles.product_item}>
+        <li key={product.id} className={fullTile}>
           <Link
             target={"_blank"}
             href={createProductUrl(product)}
             className={"block h-full w-full"}
           >
             <Image
-              className={styles.picture}
+              className={fullImage}
               unoptimized
               src={product.pictureUrl}
               alt={product.name}
@@ -145,12 +164,12 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
               height={160}
             />
             <div>
-              <div className={clsx(styles.label, "text-ellipsis")}>{product.name}</div>
-              <div className={clsx(styles.description, "text-ellipsis")}>
+              <div className={clsx(label, "text-ellipsis")}>{product.name}</div>
+              <div className={clsx(description, "text-ellipsis")}>
                 {(!awaiting && stockLabel(product.availability)) || product.description}
               </div>
               <Space>
-                <span className={styles.price}>
+                <span className={currentPrice}>
                   {awaiting ? (
                     <span aria-busy="true">…</span>
                   ) : (
@@ -160,7 +179,7 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
                 {!awaiting &&
                   !!product.originalPrice &&
                   new Decimal(product.originalPrice).gt(product.price) && (
-                    <span className={clsx(styles.price, styles.original)}>
+                    <span className="text-[14px] font-semibold text-[var(--color-text-muted)] line-through">
                       {displayPrice(product.originalPrice, product.hasMultipleSkus)}
                     </span>
                   )}
@@ -171,15 +190,15 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
       ))}
 
       {hasMultipleTabs && (
-        <li className={styles.stack}>
+        <li className="grid grid-rows-2 gap-[var(--grid-gap)]">
           {!!overflowProduct && (
             <Link
-              className={clsx(styles.product_item, styles.small)}
+              className={compactTile}
               href={createProductUrl(overflowProduct)}
               target={"_blank"}
             >
               <Image
-                className={styles.picture}
+                className={compactImage}
                 unoptimized
                 src={overflowProduct.pictureUrl}
                 alt={overflowProduct.name}
@@ -187,8 +206,10 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
                 height={80}
               />
               <div>
-                <div className={clsx(styles.label, "text-ellipsis")}>{overflowProduct.name}</div>
-                <span className={styles.price}>
+                <div className={clsx(compactLabel, "text-[14px] text-ellipsis")}>
+                  {overflowProduct.name}
+                </div>
+                <span className={currentPrice}>
                   {awaiting ? (
                     <span aria-busy="true">…</span>
                   ) : (
@@ -199,17 +220,15 @@ function CategoryProducts({ tabs, current }: { tabs: LayoutBrickTab[]; current: 
               </div>
             </Link>
           )}
-          <Link
-            target={"_blank"}
-            href={tab.href}
-            className={clsx(styles.product_item, styles.small)}
-          >
-            <div className={styles.picture}>
-              <ArrowRightCircleIcon className={styles.icon} />
+          <Link target={"_blank"} href={tab.href} className={compactTile}>
+            <div className="flex size-20 items-center justify-center">
+              <ArrowRightCircleIcon className="text-[var(--color-primary)]" />
             </div>
             <div>
-              <div className={styles.label}>{t("shopHome.browseMore")}</div>
-              <div className={clsx(styles.description, "text-ellipsis")}>{tab.name}</div>
+              <div className={clsx(compactLabel, "text-[18px]")}>{t("shopHome.browseMore")}</div>
+              <div className="mx-auto max-w-[200px] text-[12px] text-ellipsis text-[var(--color-text-muted)]">
+                {tab.name}
+              </div>
             </div>
           </Link>
         </li>

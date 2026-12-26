@@ -11,7 +11,7 @@ import {
 } from "@ant-design/icons";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { EditorLayerRow } from "@pod/components/EditorWorkspace/EditorLayerRow";
 import { EditorLayerTitle } from "@pod/components/EditorWorkspace/EditorLayerTitle";
 import { useEditorT } from "@/i18n/admin/editor-client";
@@ -57,7 +57,7 @@ export default function SortableLayerItem(props: SortableLayerItemProps) {
 
 type LayerItemProps = SortableLayerItemProps & {
   style: CSSProperties;
-  handleProps: any;
+  handleProps: Pick<ReturnType<typeof useSortable>, "listeners" | "setNodeRef">;
   isEditing: boolean;
   setIsEditing: (value: boolean) => void;
 };
@@ -74,9 +74,11 @@ const LayerItem = (props: LayerItemProps) => {
       style={props.style}
       wrap={false}
     >
-      <div
+      <button
+        type="button"
         className={styles.btnIcon}
         title={t(layer.visible ? "binding.hide" : "binding.show")}
+        aria-label={t(layer.visible ? "binding.hide" : "binding.show")}
         onClick={() => {
           history.edit(() => {
             layer.visible = !layer.visible;
@@ -84,7 +86,7 @@ const LayerItem = (props: LayerItemProps) => {
         }}
       >
         {layer.visible ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-      </div>
+      </button>
       <div
         className={classNames(
           chrome.layerBody,
@@ -110,9 +112,15 @@ const LayerItem = (props: LayerItemProps) => {
 function RemoveButton({ onRemove }: { onRemove(): void }) {
   const t = useAdminT();
   return (
-    <div className={styles.actionItem} title={t("binding.removeLayer")} onClick={onRemove}>
+    <button
+      type="button"
+      className={styles.actionItem}
+      title={t("binding.removeLayer")}
+      aria-label={t("binding.removeLayer")}
+      onClick={onRemove}
+    >
       <CloseOutlined />
-    </div>
+    </button>
   );
 }
 

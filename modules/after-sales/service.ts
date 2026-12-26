@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type Transaction } from "@/infrastructure/database";
 import { afterSaleEvents, afterSaleRequests, adminReaders, orders } from "@/lib/schema";
@@ -13,7 +13,11 @@ import { mayProcessSimulationReference } from "@/modules/payments/simulation";
 import { availablePaymentProviders } from "@/modules/payments/adapters";
 const id = z.number().int().positive().safe(),
   note = z.string().trim().min(2).max(500);
-const request = z.object({ orderId: id, reason: note });
+const request = z.object({
+  orderId: id,
+  reason: note,
+  expectedKind: z.enum(["refund", "return_refund"]).optional(),
+});
 const operation = z.discriminatedUnion("action", [
   z.object({ requestId: id, action: z.literal("withdraw") }),
   z.object({ requestId: id, action: z.literal("approve"), note }),
@@ -60,7 +64,7 @@ async function createAfterSale(raw: unknown, actorType: "customer" | "admin") {
   if (!actor) return Result.fail("请先登录");
   const parsed = request.safeParse(raw);
   if (!parsed.success) return Result.fail("请输入有效的售后原因");
-  const { orderId, reason } = parsed.data;
+  const { orderId, reason, expectedKind } = parsed.data;
   return getDatabase().transaction(async (tx) => {
     if (actorType === "admin") {
       const [grant] = await tx
@@ -87,6 +91,10 @@ async function createAfterSale(raw: unknown, actorType: "customer" | "admin") {
       return Result.fail("模拟支付订单仅可在本地开发环境处理");
     const kind = eligibleAfterSaleKind(order.status, Boolean(order.payment));
     if (!kind) return Result.fail("该订单不支持申请售后");
+    // If the buyer saw refund-only while the order shipped concurrently, do
+    // not silently convert their request into a return/refund obligation.
+    if (expectedKind && expectedKind !== kind)
+      return Result.fail("订单履约状态已变化，请重新确认售后类型");
     if (await activeAfterSale(tx, orderId)) return Result.fail("该订单已有进行中的售后申请");
     const [created] = await tx
       .insert(afterSaleRequests)
@@ -106,6 +114,12 @@ async function createAfterSale(raw: unknown, actorType: "customer" | "admin") {
       next: "requested",
       note: reason,
     });
+    // Hiding a finished order is only a customer-view choice. A later valid
+    // support request makes it visible again, atomically under the order lock.
+    await tx
+      .update(orders)
+      .set({ buyerHiddenAt: null, updatedAt: sql`updated_at` })
+      .where(and(eq(orders.id, orderId), isNotNull(orders.buyerHiddenAt)));
     return Result.ok(created.id);
   });
 }

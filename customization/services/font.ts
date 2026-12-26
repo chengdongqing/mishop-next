@@ -18,13 +18,13 @@ import {
 
 export function fetchAllCustomFonts() {
   return requestRpc<{ items: ResourceRecord[] }, IFont[]>(
-    () => rpc.listAllFonts({}),
+    () => rpc.listAllFonts(),
     (v) => v.items.map(legacyResource<IFont>),
   );
 }
 export function fetchGoogleFontFamilies(name: string) {
   return requestRpc<{ items: string[] }, string[]>(
-    () => rpc.listGoogleFonts({ query: { search: name } }),
+    () => rpc.listGoogleFonts(name ?? ""),
     (v) => v.items,
   );
 }
@@ -42,13 +42,13 @@ export interface GoogleFontVariantResponse {
 
 export function fetchGoogleFontVariants(family: string) {
   return requestRpc<GoogleFontVariantResponse, GoogleFontVariantResponse>(
-    () => rpc.getGoogleFont({ params: { family: family } }),
+    () => rpc.getGoogleFont(family),
     (v) => v,
   );
 }
 export function fetchCustomFontPageable(data: PageRequest & { name?: string }) {
   return requestRpc<PageResult<ResourceRecord>, Page<IFont>>(
-    () => rpc.listFonts({ query: pageParams(data) }),
+    () => rpc.listFonts(pageParams(data)),
     resourcePage<IFont>,
   );
 }
@@ -57,13 +57,13 @@ export function deleteCustomFont(id: number) {
 }
 export function createCustomFont(name: string, url: string) {
   return requestRpc<ResourceRecord, IFont>(
-    () => rpc.createFont({ body: { name, url } }),
+    () => rpc.createFont({ name, url }),
     legacyResource<IFont>,
   );
 }
 export function modifyCustomFont(data: Partial<IFont>) {
   return requestRpc<ResourceRecord, IFont>(
-    () => rpc.updateFont({ params: { id: data.id }, body: { name: data.name, url: data.url } }),
+    () => rpc.updateFont(data.id ?? 0, { name: data.name, url: data.url }),
     legacyResource<IFont>,
   );
 }

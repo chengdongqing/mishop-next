@@ -1,8 +1,9 @@
 "use no memo";
 import { useAdminT } from "@/i18n/admin/client";
-import { DropdownButton, FullScreenModal } from "@pod/components";
+import { DropdownButton } from "@pod/components";
+import { EditorDialog } from "@pod/components/EditorWorkspace/EditorDialog";
 import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useCampaignComputedContext } from "./campaign-source";
 import { MockupCanvasContext } from "@pod/contexts/campaign/MockupCanvasContext";
 import { MockupComputedContext } from "@pod/contexts/campaign/MockupComputedContext";
@@ -17,7 +18,6 @@ import { useRef, useEffect } from "react";
 import { useCachedLayerStore } from "@pod/stores/campaign/cachedLayer";
 import LeftSide from "./left-side";
 import MockupCanvas from "./mockup-canvas";
-import styles from "./styles.module.css";
 import ToolBar from "./toolbar";
 
 interface MockupEditorProps {
@@ -49,13 +49,11 @@ export default function MockupEditor({
     return clear;
   }, []);
   return (
-    <FullScreenModal
+    <EditorDialog
       open={open}
       onClose={onCancel}
-      className={styles.MockupEditor}
-      role="dialog"
-      aria-modal={true}
-      aria-label={t("binding.mockupEditor")}
+      className="bg-[var(--editor-workspace)] text-[color:var(--editor-text)]"
+      title={t("binding.mockupEditor")}
     >
       <MockupEditorContext
         backgroundColor={backgroundColor}
@@ -64,13 +62,13 @@ export default function MockupEditor({
       >
         <MockupComputedContext>
           <Header onCancel={onCancel} onOk={onOk} />
-          <Row wrap={false} className={styles.EditorBody}>
+          <Row wrap={false} className="h-[calc(100vh_-_45px)] overflow-hidden select-none">
             <LeftSide />
             <EditorMain />
           </Row>
         </MockupComputedContext>
       </MockupEditorContext>
-    </FullScreenModal>
+    </EditorDialog>
   );
 }
 
@@ -107,7 +105,7 @@ function EditorMain() {
   const { imageSize } = useCampaignComputedContext();
 
   return (
-    <main className={styles.EditorMain} ref={containerRef}>
+    <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col" ref={containerRef}>
       <MockupCanvasContext productImageSize={imageSize} containerSize={containerSize}>
         <ToolBar />
         <MockupCanvas />

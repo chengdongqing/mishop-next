@@ -1,23 +1,5 @@
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 48%) minmax(0, 52%);
-  grid-template-rows: minmax(0, 1fr);
-  block-size: 100%;
-  min-block-size: 0;
-  overflow: hidden;
-}
 .preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 32px;
-  min-inline-size: 0;
-  min-block-size: 0;
-  overflow: hidden;
   container-type: size;
-  background: transparent;
 }
 .preview > figure {
   inline-size: min(100%, calc(100cqh * var(--native-drawer-preview-aspect, 1)));
@@ -33,28 +15,6 @@
   inline-size: 100%;
   max-block-size: 100%;
   object-fit: contain;
-}
-.form {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-  min-block-size: 0;
-  overflow: hidden;
-  background: var(--pod-admin-surface, var(--color-bg, #fff));
-}
-.fields {
-  flex: 1 1 auto;
-  min-block-size: 0;
-  overflow-y: auto;
-  padding: 24px 40px;
-  overscroll-behavior: contain;
-}
-.footer {
-  flex: 0 0 auto;
-  padding: 24px 40px;
-  border-block-start: 1px solid var(--pod-admin-border, var(--color-border, #e5e7eb));
-  background: var(--pod-admin-surface, var(--color-bg, #fff));
-  z-index: 2;
 }
 @media (max-width: 700px) {
   .layout {

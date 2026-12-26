@@ -7,7 +7,15 @@ import {
   ReactCrop,
 } from "@pod/components/ReactCrop";
 import { useFormContext } from "@pod/contexts/front/FormContext";
-import { blobToBase64, blobToFile, canvasToBlob, createCanvas, loadImage } from "@pod/utils/file";
+import { nativeCropPixels } from "@pod/contracts/api/native-buyer-upload";
+import {
+  blobToBase64,
+  blobToFile,
+  buyerImagePreview,
+  canvasToBlob,
+  createCanvas,
+  loadImage,
+} from "@pod/utils/file";
 import { degreesToRadians } from "@pod/utils/geometry";
 import { Modal } from "antd";
 import { SyntheticEvent, useEffect, useRef, useState } from "react";
@@ -45,6 +53,7 @@ export function CropModal({
 }) {
   const context = useFormContext();
   const lang = context.langData?.translate;
+  const nativeCrop = !!onCropSelection;
 
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState<Crop>();
@@ -59,7 +68,7 @@ export function CropModal({
     setImgSrc(null);
     setErrorMessage(null);
     if (file && open) {
-      blobToBase64(file)
+      (nativeCrop ? buyerImagePreview(file) : blobToBase64(file))
         .then((base64) => {
           if (!cancelled) setImgSrc(base64);
         })
@@ -70,7 +79,7 @@ export function CropModal({
     return () => {
       cancelled = true;
     };
-  }, [file, open]);
+  }, [file, open, nativeCrop]);
 
   async function handleCrop() {
     const image = imgRef.current;
@@ -81,12 +90,13 @@ export function CropModal({
     setErrorMessage(null);
     try {
       if (onCropSelection) {
-        const x = image.naturalWidth / image.width,
-          y = image.naturalHeight / image.height;
-        const left = Math.max(0, Math.round(pixelCrop.x * x));
-        const top = Math.max(0, Math.round(pixelCrop.y * y));
-        const width = Math.min(image.naturalWidth - left, Math.round(pixelCrop.width * x));
-        const height = Math.min(image.naturalHeight - top, Math.round(pixelCrop.height * y));
+        const rect = nativeCropPixels(
+          pixelCrop,
+          { width: image.width, height: image.height },
+          { width: image.naturalWidth, height: image.naturalHeight },
+          aspectRatio,
+        );
+        const { width, height } = rect;
         if (
           width <= 0 ||
           height <= 0 ||
@@ -96,7 +106,7 @@ export function CropModal({
           setErrorMessage("裁剪范围或图片分辨率不符合要求");
           return;
         }
-        onCropSelection({ left, top, width, height });
+        onCropSelection(rect);
         return;
       }
       const canvas = createCanvas(0, 0);

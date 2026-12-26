@@ -6,6 +6,12 @@ import { Result } from "@/lib/result";
 import { positiveId } from "@/modules/cart/rules";
 import { lockReviewOrder } from "@/modules/reviews/access";
 import { productReviewInput, reviewAuthor } from "@/modules/reviews/rules";
+import {
+  normalizeReviewPhoto,
+  reviewPhotoFiles,
+  storeReviewPhotos,
+  discardReviewPhotos,
+} from "@/modules/reviews/photo-media";
 import { productReviews, orderItems, products } from "@/lib/schema";
 import { createPaginationMeta } from "@/lib/utils";
 import { Page, PageRequest } from "@/types/common";
@@ -123,7 +129,6 @@ export async function findReviews(request: ReviewsRequest): Promise<Page<Product
 interface CreateProductReviewRequest {
   rating: number;
   content?: string;
-  photoUrls?: string[];
   isAnonymous: boolean;
 }
 
@@ -134,6 +139,7 @@ export async function createProductReview(
   orderId: number,
   productId: number,
   request: CreateProductReviewRequest,
+  photoForm?: FormData,
 ): Promise<Result<void>> {
   const userId = await requireUserId();
 
@@ -144,26 +150,60 @@ export async function createProductReview(
     !positiveId.safeParse(productId).success
   )
     return Result.fail("评价信息无效");
-  const result = await getDatabase().transaction(async (tx) => {
-    if (!(await lockReviewOrder(tx, orderId, userId))) return Result.fail("订单不存在或尚未完成");
-    const item = await tx.query.orderItems.findFirst({
-      columns: { id: true },
-      where: and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)),
-    });
-    if (!item) return Result.fail("订单中没有该商品");
-    const existing = await tx.query.productReviews.findFirst({
-      columns: { id: true },
-      where: and(eq(productReviews.orderId, orderId), eq(productReviews.productId, productId)),
-    });
-    if (existing) return Result.fail("该商品已评价");
-    await tx
-      .insert(productReviews)
-      .values({ ...parsed.data, userId, orderId, productId, visible: true });
-    return Result.ok<void>();
-  });
+  let files: File[];
+  try {
+    files = reviewPhotoFiles(photoForm);
+  } catch (error) {
+    return Result.fail(error instanceof Error ? error.message : "review_photo_invalid");
+  }
+  const result = await getDatabase()
+    .transaction(async (tx) => {
+      if (!(await lockReviewOrder(tx, orderId, userId))) return Result.fail("订单不存在或尚未完成");
+      const item = await tx.query.orderItems.findFirst({
+        columns: { id: true },
+        where: and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)),
+      });
+      if (!item) return Result.fail("订单中没有该商品");
+      const existing = await tx.query.productReviews.findFirst({
+        columns: { id: true },
+        where: and(eq(productReviews.orderId, orderId), eq(productReviews.productId, productId)),
+      });
+      if (existing) return Result.fail("该商品已评价");
+      const photos: Awaited<ReturnType<typeof normalizeReviewPhoto>>[] = [];
+      try {
+        for (const file of files) photos.push(await normalizeReviewPhoto(file));
+      } catch {
+        return Result.fail("review_photo_invalid");
+      }
+      const [created] = await tx
+        .insert(productReviews)
+        .values({
+          ...parsed.data,
+          userId,
+          orderId,
+          productId,
+          visible: true,
+        })
+        .$returningId();
+      if (photos.length) {
+        const files = await storeReviewPhotos(created.id, photos);
+        try {
+          await tx
+            .update(productReviews)
+            .set({ photoUrls: files.urls })
+            .where(eq(productReviews.id, created.id));
+        } catch (error) {
+          await discardReviewPhotos(files.keys);
+          throw error;
+        }
+      }
+      return Result.ok<void>();
+    })
+    .catch(() => Result.fail("review_photo_storage"));
   if (result.ok) {
     revalidateProductReviews();
     revalidatePath("/orders/reviews");
+    revalidatePath(`/orders/reviews/${orderId}`);
   }
   return result;
 }

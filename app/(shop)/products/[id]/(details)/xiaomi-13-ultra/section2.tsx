@@ -1,9 +1,7 @@
-import styles from "./styles.module.css";
-
 export default function Section2() {
   return (
-    <div className={styles.section2}>
-      <div>
+    <div className="flex h-[340px] items-center justify-center bg-black">
+      <div className="text-center text-[14px] leading-[30px] font-extralight text-white">
         在这个时代，最特别的地方就是
         <br />
         每个人都可以在自己的生活中找到自己独特的色彩

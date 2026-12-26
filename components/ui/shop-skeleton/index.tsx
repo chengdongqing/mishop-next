@@ -1,4 +1,60 @@
-import styles from "./styles.module.css";
+import scoped from "./styles.module.css";
+
+const layoutGrid = "grid gap-4";
+const flexRow = "flex min-w-0 flex-wrap items-center gap-3";
+const navigation =
+  "flex items-center justify-between gap-3 border-b border-[var(--sk-border)] bg-[var(--sk-bg)] px-[max(16px,calc((100%_-_1226px)/2))] py-3";
+const styles = {
+  contentOnly: scoped.contentOnly,
+  inner: scoped.inner,
+  zh: scoped.zh,
+  tw: scoped.tw,
+  en: scoped.en,
+  ar: scoped.ar,
+  skeleton: scoped.skeleton + " min-w-0",
+  content: scoped.content + " mx-auto grid w-[min(calc(100%_-_32px),1226px)] min-w-0 gap-4 py-5",
+  block: scoped.block + " block max-w-full shrink-0 rounded-[6px] bg-[var(--sk-block)]",
+  card: "grid min-w-0 content-start gap-3 rounded-xl border border-[var(--sk-border)] bg-[var(--sk-bg)] p-5 [@media(max-width:520px)]:p-3",
+  inline: flexRow,
+  identity: flexRow + " [&>div]:grid [&>div]:min-w-0 [&>div]:flex-1 [&>div]:gap-2.5",
+  spacer: "flex-1",
+  field: "grid min-w-0 content-start gap-3",
+  equalCols: layoutGrid + " grid-cols-2 [@media(max-width:900px)]:grid-cols-1",
+  reviewCols:
+    layoutGrid + " grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [@media(max-width:900px)]:grid-cols-1",
+  hero:
+    layoutGrid +
+    " grid-cols-[minmax(130px,20%)_minmax(0,1fr)] [@media(max-width:900px)]:grid-cols-1",
+  userLayout:
+    layoutGrid +
+    " grid-cols-[minmax(130px,20%)_minmax(0,1fr)] [@media(max-width:900px)]:grid-cols-1 [@media(max-width:900px)]:[&>aside]:hidden",
+  productGrid: layoutGrid + " grid-cols-4 [@media(max-width:900px)]:grid-cols-2",
+  videoGrid:
+    scoped.singleColumnOnMobile +
+    " " +
+    layoutGrid +
+    " grid-cols-2 [@media(max-width:620px)]:grid-cols-1",
+  addressGrid:
+    scoped.singleColumnOnMobile +
+    " " +
+    layoutGrid +
+    " grid-cols-3 [@media(max-width:900px)]:grid-cols-2",
+  image: "aspect-square w-full",
+  wideImage: "aspect-[5/3] w-full",
+  productImage: "aspect-square w-full",
+  heroImage: "aspect-[3/1] min-h-40 w-full",
+  thumb: scoped.thumb + " size-[74px]",
+  productRow:
+    scoped.productRow +
+    " grid min-h-[100px] grid-cols-[74px_minmax(0,1.6fr)_0.5fr_0.7fr_0.5fr] items-center gap-4 border-b border-[var(--sk-border)] [&>div]:grid [&>div]:gap-2.5 [@media(max-width:520px)]:grid-cols-[52px_minmax(0,1fr)_60px] [@media(max-width:520px)]:gap-2",
+  summary: "grid w-[min(250px,100%)] gap-2.5",
+  roundIcon: "size-[52px] rounded-full",
+  profileAvatar: "size-[100px] rounded-full",
+  accountRow: "flex min-h-[66px] items-center gap-3.5 border-b border-[var(--sk-border)]",
+  paper: "mx-auto grid w-[min(100%,860px)] gap-[18px] bg-[var(--sk-bg)] p-8",
+  topNav: navigation + " min-h-10",
+  header: scoped.header + " " + navigation + " min-h-[92px]",
+};
 export type ShopSkeletonVariant =
   | "neutral"
   | "home"
@@ -105,51 +161,121 @@ function ProductRows({ count = 4 }: { count?: number }) {
     </>
   );
 }
+const cartColumns =
+  "grid min-w-[880px] grid-cols-[minmax(60px,1.1fr)_minmax(80px,1.2fr)_minmax(150px,3.8fr)_minmax(85px,1.4fr)_minmax(90px,1.5fr)_minmax(85px,1.2fr)_minmax(48px,.8fr)] items-center";
 function Cart() {
   return (
-    <>
-      <div className={styles.card}>
-        <div className={styles.inline}>
-          <Bar w="110px" />
-          {[1, 2, 3, 4].map((i) => (
-            <Bar key={i} w="12%" />
-          ))}
+    <div className="grid gap-5">
+      <div className="shop-panel overflow-x-auto" data-cart-table-skeleton>
+        <div className={cartColumns + " min-h-16 bg-[var(--color-bg-secondary)] px-6"}>
+          <div className="flex items-center gap-2">
+            <Bar w="18px" h={18} />
+            <Bar w="55px" />
+          </div>
+          <span />
+          <Bar w="95px" />
+          <Bar w="65px" />
+          <Bar w="65px" />
+          <Bar w="65px" />
+          <Bar w="38px" />
         </div>
-        <ProductRows />
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className={cartColumns + " min-h-[116px] border-t border-[var(--sk-border)] px-6"}
+            data-cart-row-skeleton
+          >
+            <Bar w="18px" h={18} />
+            <Bar w="80px" h={80} />
+            <div className="grid gap-2 pe-3">
+              <Bar w="75%" h={18} />
+              <Bar w="48%" />
+            </div>
+            <Bar w="70px" />
+            <Bar w="90px" h={38} />
+            <Bar w="72px" />
+            <Bar w="22px" h={22} />
+          </div>
+        ))}
       </div>
-      <div className={`${styles.card} ${styles.inline}`}>
-        <Bar w="120px" />
-        <span className={styles.spacer} />
-        <Bar w="150px" />
-        <Bar w="176px" h={42} />
+      <div
+        className="shop-panel flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3"
+        data-cart-total-skeleton
+      >
+        <div className="flex items-center gap-3">
+          <Bar w="88px" />
+          <Bar w="116px" />
+        </div>
+        <div className="flex items-center gap-5">
+          <Bar w="122px" h={26} />
+          <Bar w="202px" h={50} />
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 function Checkout() {
   return (
-    <div className={styles.card}>
-      <Bar w="30%" h={23} />
-      <div className={styles.addressGrid}>
-        {[1, 2, 3].map((i) => (
-          <section key={i} className={styles.card}>
-            <Bar w="65%" h={18} />
-            <Bars count={3} />
-          </section>
-        ))}
-      </div>
-      <Bar w="26%" h={20} />
-      <ProductRows count={3} />
-      <div className={styles.inline}>
-        <span className={styles.spacer} />
-        <div className={styles.summary}>
-          <Bars count={4} />
-          <Bar w="80%" h={30} />
+    <div className="grid min-w-0 gap-5" data-checkout-body-skeleton>
+      <section className="grid gap-5">
+        <Bar w="124px" h={23} />
+        <div className="grid grid-cols-4 gap-4" data-checkout-address-skeleton>
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="shop-address-card grid h-[178px] content-start gap-3 border border-[var(--sk-border)] p-4"
+            >
+              <Bar w="65%" h={18} />
+              <Bars count={3} />
+            </div>
+          ))}
         </div>
-      </div>
-      <div className={styles.inline}>
-        <span className={styles.spacer} />
-        <Bar w="180px" h={44} />
+      </section>
+      <section className="grid gap-2" data-checkout-products-skeleton>
+        <Bar w="104px" h={23} />
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="flex min-h-24 items-center gap-3 border-b border-[var(--sk-border)] py-4 last:border-b-0"
+          >
+            <Bar w="64px" h={64} />
+            <div className="grid min-w-0 flex-1 gap-3">
+              <Bar w="68%" h={18} />
+              <Bar w="40%" />
+            </div>
+            <Bar w="100px" />
+            <Bar w="90px" />
+          </div>
+        ))}
+      </section>
+      <section
+        className="flex min-h-24 items-center gap-6 border-y border-[var(--sk-border)]"
+        data-checkout-shipping-skeleton
+      >
+        <Bar w="124px" h={23} />
+        <Bar w="90px" />
+      </section>
+      <section className="flex justify-end py-5" data-checkout-summary-skeleton>
+        <div className="shop-soft-panel grid w-[min(320px,100%)] grid-cols-2 gap-3 px-6 py-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div className="contents" key={i}>
+              <Bar w="75%" />
+              <Bar w="100%" />
+            </div>
+          ))}
+          <Bar w="80%" />
+          <Bar w="90%" h={30} />
+        </div>
+      </section>
+      <div
+        className="mx-[-32px] flex flex-wrap items-center justify-between gap-4 border-t border-[var(--sk-border)] px-8 py-5"
+        data-checkout-actions-skeleton
+      >
+        <Bar w="140px" />
+        <div className="flex flex-wrap gap-3">
+          <Bar w="160px" h={40} />
+          <Bar w="160px" h={40} />
+        </div>
       </div>
     </div>
   );

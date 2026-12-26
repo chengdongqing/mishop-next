@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createHash } from "node:crypto";
-import { projectPodCampaign, type PodProjection } from "@/modules/pod/adapter";
+import { projectPodCampaign, type PodProjection } from "@/modules/pod/simple-customization-preview";
 
 type RawDesign = { id: number; payload: unknown };
 const record = (value: unknown): Record<string, unknown> =>

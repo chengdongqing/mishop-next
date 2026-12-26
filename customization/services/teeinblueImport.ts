@@ -4,7 +4,7 @@ import { requestRpc, awaitRpc } from "@pod/utils/request";
 
 export function enqueueTeeinblueImport(input: TeeinblueJobInput, signal?: AbortSignal) {
   return requestRpc<TeeinblueImportJob, TeeinblueImportJob>(
-    () => rpc.startTeeinblueImport({ body: input }),
+    () => rpc.startTeeinblueImport(input),
     (value) => value,
     { signal: signal },
   );
@@ -23,10 +23,7 @@ export async function listTeeinblueJobs(signal?: AbortSignal): Promise<Teeinblue
 
 export async function clearTeeinblueJobHistory(id?: number) {
   const response = await requestRpc<{ removedIds: number[] }, number[]>(
-    () =>
-      id === undefined
-        ? rpc.clearTeeinblueImports()
-        : rpc.deleteTeeinblueImport({ params: { id } }),
+    () => (id === undefined ? rpc.clearTeeinblueImports() : rpc.deleteTeeinblueImport(id)),
     (result) => result.removedIds,
   );
   return response.data ?? [];

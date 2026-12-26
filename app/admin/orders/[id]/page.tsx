@@ -1,3 +1,5 @@
+import { currentUserId } from "@/modules/auth/session";
+import { effectPreviewUrls } from "@/modules/customization/effect-preview-repository";
 import { readFlashOrderInfo } from "@/modules/flash-sale/read";
 import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { mayProcessOrder } from "@/modules/admin/orders";
@@ -33,6 +35,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
   const order = await readAdminOrder(Number(id));
   if (!order) notFound();
+  const readerId = await currentUserId();
+  const effectUrls =
+    readerId && order.operations.canPack
+      ? await effectPreviewUrls("admin", readerId, order.items, order.id)
+      : new Map<number, string>();
   const flash = await readFlashOrderInfo(getDatabase(), order.id);
   const sales = await getDatabase()
     .select({ id: afterSaleRequests.id, state: afterSaleRequests.state })
@@ -75,17 +82,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               {t("order.payment.state.simulated")}
             </span>
           )}
-          {order.localCustomizationTest && (
-            <p
-              role="status"
-              className="rounded-lg border border-orange-200 bg-orange-50 p-2 text-xs text-orange-800"
-            >
-              {t("order.localCustomizationTest")}
-            </p>
+          {(order.localCustomizationTest || order.simulatedPayment) && (
+            <span className="text-xs text-[var(--action-text)]" role="status">
+              {t("order.simulationBadge")}
+            </span>
           )}
           {!blocked &&
-            (!order.localCustomizationTest || order.status === OrderStatus.PENDING_PAYMENT) &&
-            (!order.simulatedPayment || order.simulationAllowed) &&
+            (order.status === OrderStatus.PENDING_PAYMENT ||
+              (!order.localCustomizationTest && !order.simulatedPayment) ||
+              (order.simulatedPayment && order.simulationAllowed)) &&
             canShip &&
             mayProcessOrder(order.operations, order.status) &&
             (order.paymentTime || order.status === OrderStatus.PENDING_PAYMENT) && (
@@ -94,6 +99,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 id={order.id}
                 number={order.number}
                 status={order.status}
+                simulation={!!order.simulatedPayment}
               />
             )}
         </div>
@@ -201,7 +207,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           <dl className="space-y-3 text-sm text-neutral-600">
             <div>
               <dt className="text-xs text-neutral-500">{t("order.carrier")}</dt>
-              <dd>{order.expressCompany || t("order.noTracking")}</dd>
+              <dd>
+                {order.expressCompany === "SIMULATED"
+                  ? t("order.simulatedCarrier")
+                  : order.expressCompany || t("order.noTracking")}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-neutral-500">{t("order.tracking")}</dt>
@@ -268,6 +278,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                           </p>
                         )}
                         <OrderCustomizationDetails
+                          customizationEffectPreviewUrl={effectUrls.get(item.id)}
                           customization={item.customization}
                           lineKey={item.lineKey}
                           orderId={order.id}
@@ -310,7 +321,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 </p>
                 {event.expressNumber && (
                   <p className="mt-1 text-xs text-neutral-500">
-                    {event.expressCompany} · {event.expressNumber}
+                    {event.expressCompany === "SIMULATED"
+                      ? t("order.simulatedCarrier")
+                      : event.expressCompany}{" "}
+                    · {event.expressNumber}
                   </p>
                 )}
               </li>

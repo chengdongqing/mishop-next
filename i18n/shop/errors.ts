@@ -2,6 +2,9 @@ import { expiredCheckout, changedCheckout } from "@/modules/cart/checkout-feedba
 import { flashError } from "@/i18n/flash-sale/messages";
 import type { ShopKey, createShopT } from "./messages";
 const known: Record<string, ShopKey> = {
+  订单无法从列表移除: "shop.orderDeleteDenied",
+  "该订单有进行中的售后申请，暂不能移除": "shop.orderDeleteActiveAfterSale",
+  "移除订单失败，请稍后重试": "shop.orderDeleteFailed",
   [expiredCheckout]: "shop.flashExpiredCheckout",
   [changedCheckout]: "shop.flashChangedCheckout",
   新品尚未开售: "shop.launchBlocked",
@@ -18,6 +21,9 @@ const known: Record<string, ShopKey> = {
   "个性化配置无效，请删除后重新设计": "shop.customDamaged",
   "个性化结算暂未开放，请取消选择该商品": "shop.customCheckoutOffRemove",
   "个性化设计版本已更新，请刷新重试": "shop.nativeCheckoutVersion",
+  "个性化效果图生成失败，请重新预览": "shop.effectPreviewFailed",
+  "个性化设计已变化，请重新预览": "shop.effectPreviewChanged",
+  "个性化效果图请求过多，请稍后重试": "shop.effectPreviewBusy",
   "请核对必填项、文字长度或可选资源": "shop.nativeCheckoutSelection",
   "上传图片未通过校验，请重新上传": "shop.nativeCheckoutUpload",
   "定制报价已变化，请重新确认": "shop.nativeCheckoutFee",
@@ -75,6 +81,21 @@ export function localizeShopError(
  * exceptions from the transport, database, or internal renderer remain private. */
 export function localizeNativeCheckoutError(t: ReturnType<typeof createShopT>, message: string) {
   return Object.hasOwn(known, message) ? t(known[message]) : t("shop.nativeCheckoutUnavailable");
+}
+
+export function localizeBuyerUploadError(t: ReturnType<typeof createShopT>, code: string) {
+  const keys: Record<string, ShopKey> = {
+    upload_auth: "shop.buyerUploadAuth",
+    upload_request: "shop.nativeCheckoutUpload",
+    upload_format: "shop.buyerUploadFormat",
+    upload_size: "shop.buyerUploadSize",
+    upload_crop: "shop.buyerUploadCrop",
+    upload_minimum: "shop.buyerUploadMinimum",
+    upload_quota: "shop.buyerUploadQuota",
+    upload_design: "shop.buyerUploadDesign",
+    upload_storage: "shop.buyerUploadStorage",
+  };
+  return t(Object.hasOwn(keys, code) ? keys[code] : "shop.buyerUploadStorage");
 }
 
 /** Checkout-read issues use curated storefront language, including five-locale

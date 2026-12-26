@@ -8,6 +8,7 @@ import { createContext, PropsWithChildren, useContext, useMemo } from "react";
 
 interface ContextDescriptor {
   artwork: IArtwork;
+  adminArtworkPreview?: boolean;
   templateId?: number;
   layers: IArtworkLayer[];
   formGroups: IFormGroup[];

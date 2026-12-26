@@ -8,7 +8,7 @@ import ProductContent from "./product-content";
 import ProductDetails from "./product-details";
 
 import SigninTips from "./signin-tips";
-import { nativeCustomizationStatus } from "@/modules/customization/public-product";
+import { nativeCustomizationStatus } from "@/modules/customization/published-customization";
 
 export async function generateMetadata({
   params,

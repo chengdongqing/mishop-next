@@ -5,7 +5,9 @@ import { expect, it, vi } from "vite-plus/test";
 import { useDraftArtworkDetails } from "./draft-artwork-details";
 import type { PresentationArtwork } from "@/modules/customization/product-presentation-model";
 const requests = vi.hoisted(() => vi.fn());
-vi.mock("../actions", () => ({ getDraftArtworkDetails: requests }));
+vi.mock("@/services/customization-bindings", () => ({
+  readCustomizationDraftArtworkDetails: requests,
+}));
 
 const artwork = (id: number): PresentationArtwork => ({
   id,

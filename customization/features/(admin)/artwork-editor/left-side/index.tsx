@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import chrome from "@pod/components/EditorWorkspace/EditorChrome.module.css";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useParams } from "@pod/routing/navigation";
 import type { ReactNode } from "react";
 import LayerBar from "../layer-bar";

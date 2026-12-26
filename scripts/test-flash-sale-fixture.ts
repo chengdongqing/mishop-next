@@ -176,7 +176,12 @@ try {
     (await readFlashOffers(db)).some((x) => x.id === item),
     false,
   );
-  assert.equal((await readFlashOffers(db, { skuId: sku }))[0].id, item);
+  assert.equal(
+    (await readFlashOffers(db, { skuId: sku })).some((offer) => offer.id === item),
+    false,
+  );
+  // Historical item lookup remains available for internal diagnostics.
+  assert.equal((await readFlashOffers(db, { itemId: item }))[0].id, item);
   console.log(
     "Idempotent timeout release, replenishment, forged amount, address owner, stale SKU, ended event and immutable price verified",
   );

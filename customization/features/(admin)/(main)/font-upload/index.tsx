@@ -35,10 +35,9 @@ import {
   Tooltip,
   Upload,
 } from "antd";
-import classNames from "classnames";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useRef, useState } from "react";
-import styles from "./styles.module.css";
+import { FontPreviewCard, FontPreviewSample } from "@pod/components/ResourceFontPreview";
 
 const DefaultText =
   "Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz 1234567890 `~!@#%^&*()-_=+{}[]|;:<>,.?/$€£";
@@ -160,15 +159,15 @@ function CustomFont({
   }, [content]);
 
   return (
-    <div className={styles.font_item}>
+    <FontPreviewCard variant="uploaded">
       <FontHeader font={font} />
-      <div style={{ margin: "24px 0", display: "flex", flex: 1 }}>
+      <div className="my-[24px] flex flex-1">
         {useMemo(() => {
           return (
-            <div
+            <FontPreviewSample
+              variant="uploaded"
               ref={ref}
               contentEditable
-              className={styles.content}
               style={{
                 fontFamily: `'${[font.name, font.id].join("_")}'`,
               }}
@@ -180,7 +179,7 @@ function CustomFont({
         }, [])}
       </div>
       <FontFooter font={font} onChange={onChange} />
-    </div>
+    </FontPreviewCard>
   );
 }
 
@@ -220,10 +219,10 @@ function FontHeader({ font }: { font: IFont }) {
   }
 
   return (
-    <div className={styles.header}>
+    <div className="mb-[8px] flex">
       {!editing ? (
         <div
-          className={classNames(styles.name, "text-ellipsis")}
+          className="min-h-[16px] min-w-[16px] cursor-pointer truncate border-b border-dashed border-[var(--pod-admin-action-text)] text-[16px] font-bold leading-[1.2] text-[var(--pod-admin-action-text)] transition-colors duration-200 hover:text-[var(--pod-admin-action-hover)]"
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
@@ -280,8 +279,10 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
   const { notification } = App.useApp();
 
   return (
-    <div className={styles.footer}>
-      <div className={styles.time}>{dayjs(font.create_time_text).locale(dateLocale).fromNow()}</div>
+    <div className="grid min-h-[32px] grid-cols-[minmax(0,1fr)_auto] items-center gap-[8px]">
+      <div className="min-w-0 wrap-anywhere text-[10px]">
+        {dayjs(font.create_time_text).locale(dateLocale).fromNow()}
+      </div>
       <ConfigProvider
         getPopupContainer={() => document.body}
         theme={{
@@ -292,11 +293,11 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
           },
         }}
       >
-        <Space className={styles.footerActions}>
+        <Space className="shrink-0">
           <Tooltip title={t("nativeLibrary.download")} trigger={["hover", "focus"]}>
             <Button
               type={"text"}
-              className={styles.footerButton}
+              className="size-[32px] p-0"
               aria-label={t("nativeLibrary.download")}
               icon={<CloudDownloadOutlined />}
               onClick={async () => {
@@ -322,7 +323,7 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
             >
               <Button
                 type={"text"}
-                className={styles.footerButton}
+                className="size-[32px] p-0"
                 aria-label={t("common.delete")}
                 icon={<DeleteOutlined />}
               />

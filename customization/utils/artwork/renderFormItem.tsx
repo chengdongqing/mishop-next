@@ -8,7 +8,7 @@ import {
   PureSelect,
   SongSelect,
 } from "@pod/components";
-import styles from "@pod/components/ImageUpload/ImageUpload.module.css";
+import { imageUploadStyles as styles } from "@pod/components/ImageUpload/image-upload-classes";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { useFrontContext } from "@pod/contexts/front/FrontContext";
 import { createCustomizationFees } from "@pod/hooks/front";

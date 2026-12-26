@@ -32,5 +32,11 @@ export default async function Hero({
 }
 
 export function HeroSkeleton() {
-  return <div className={"w-primary h-[460px] animate-pulse bg-gray-200"} />;
+  return (
+    <div
+      className={
+        "w-primary h-[460px] animate-pulse bg-[var(--color-border)] motion-reduce:animate-none"
+      }
+    />
+  );
 }

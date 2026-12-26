@@ -1,4 +1,12 @@
 "use server";
+import {
+  admitEffectPreview,
+  attachEffectPreview,
+  effectPreviewRateLimited,
+  effectPreviewUnavailable,
+  effectPreviewUrls,
+} from "@/modules/customization/effect-preview-repository";
+import { readEffectPreviewForm } from "@/modules/customization/effect-preview-image";
 import { requireUserId } from "@/modules/auth/session";
 
 import { getDatabase } from "@/infrastructure/database";
@@ -12,23 +20,27 @@ import {
   validCustomization,
 } from "@/modules/cart/customization";
 import type { CustomizationRequest } from "@/types/customization";
-import { requiresNativeCustomization } from "@/modules/customization/public-product";
+import { requiresNativeCustomization } from "@/modules/customization/published-customization";
 import { headers } from "next/headers";
 import {
   nativeCheckoutConfig,
   nativeCheckoutRequestAllowed,
-} from "@/modules/customization/checkout-readiness";
+} from "@/modules/customization/checkout-mode";
 import {
   resolveNativeCheckoutSnapshotDetailed,
   nativeCheckoutErrorMessages,
   revalidateNativeCheckoutSnapshotDetailed,
-} from "@/modules/customization/native-checkout-selection";
+} from "@/modules/customization/customization-checkout";
 import { approveCartCustomization } from "@/modules/cart/checkout-policy";
 import { nativeUnitPrice, nativeFeePerUnit } from "@/modules/customization/native-fee-snapshot";
 import Decimal from "decimal.js";
 import { quoteCartProducts } from "@/modules/flash-sale/cart-quote";
 import { readCart, readCheckoutDetailed } from "@/modules/cart/read";
-import { checkoutRowIssue, type CheckoutRead, type CheckoutIssue } from "@/modules/cart/checkout-feedback";
+import {
+  checkoutRowIssue,
+  type CheckoutRead,
+  type CheckoutIssue,
+} from "@/modules/cart/checkout-feedback";
 import { CartProduct } from "@/types/product";
 import { CartError, cartInput, cartPatch, positiveId, cartPrice } from "@/modules/cart/rules";
 import {
@@ -88,15 +100,18 @@ export async function addCustomizedToCart(_request: CustomizationRequest & { qua
 }
 
 /** Same-host authenticated native selection, explicitly enabled local or isolated checkout only. */
-export async function addNativeCustomizedToCart(request: {
-  productId: number;
-  skuId: number;
-  revision: string;
-  attributeRevision?: number;
-  selection: unknown;
-  quantity: number;
-  expectedUnitPrice?: string;
-}) {
+export async function addNativeCustomizedToCart(
+  request: {
+    productId: number;
+    skuId: number;
+    revision: string;
+    attributeRevision?: number;
+    selection: unknown;
+    quantity: number;
+    expectedUnitPrice?: string;
+  },
+  preview?: FormData,
+) {
   const userId = await requireUserId();
   const config = nativeCheckoutConfig();
   if (
@@ -106,24 +121,32 @@ export async function addNativeCustomizedToCart(request: {
     return Result.fail("个性化结算暂未开放");
   const parsed = nativeCustomizationRequest.safeParse(request);
   if (!parsed.success) return Result.fail("个性化设计参数无效");
-  let stage="preflight";
-  const diagnostic=(reason:string)=>console.warn(`Native customization add blocked productId=${parsed.data.productId} skuId=${parsed.data.skuId} stage=${stage} reason=${reason}`);
+  let stage = "preflight";
+  const diagnostic = (reason: string) =>
+    console.warn(
+      `Native customization add blocked productId=${parsed.data.productId} skuId=${parsed.data.skuId} stage=${stage} reason=${reason}`,
+    );
   try {
     const { quantity, expectedUnitPrice, ...selection } = parsed.data;
     const resolved = await resolveNativeCheckoutSnapshotDetailed({ ...selection, userId });
     if (!resolved.ok) {
       // Operational reason only: no buyer data, answer values, files or credentials.
-      console.warn(`Native customization checkout blocked productId=${selection.productId} skuId=${selection.skuId} reason=${resolved.reason} diagnostic=${resolved.diagnostic ?? "none"}`);
+      console.warn(
+        `Native customization checkout blocked productId=${selection.productId} skuId=${selection.skuId} reason=${resolved.reason} diagnostic=${resolved.diagnostic ?? "none"}`,
+      );
       return Result.fail(nativeCheckoutErrorMessages[resolved.reason]);
     }
-    stage="snapshot";
+    stage = "snapshot";
     const trusted = resolved.line;
     if (
       !trusted ||
       !isNativeCustomization(trusted.snapshot) ||
       !validCustomization(trusted.lineKey, trusted.snapshot)
-    ) {diagnostic("invalid_snapshot");return Result.fail("个性化设计无效，请重新设计");}
-    stage="quote";
+    ) {
+      diagnostic("invalid_snapshot");
+      return Result.fail("个性化设计无效，请重新设计");
+    }
+    stage = "quote";
     const fee = nativeFeePerUnit(trusted.snapshot);
     if (fee !== "0.00" || expectedUnitPrice !== undefined) {
       const host = await getDatabase().query.productSkus.findFirst({
@@ -137,9 +160,20 @@ export async function addNativeCustomizedToCart(request: {
         !host ||
         !expectedUnitPrice ||
         !new Decimal(nativeUnitPrice(host.price, trusted.snapshot)).eq(expectedUnitPrice)
-      ) {diagnostic("quote_changed");return Result.fail("定制价格已变化，请重新确认报价");}
+      ) {
+        diagnostic("quote_changed");
+        return Result.fail("定制价格已变化，请重新确认报价");
+      }
     }
-    stage="write_cart";
+    stage = "preview";
+    if (!(await admitEffectPreview(userId))) return Result.fail(effectPreviewRateLimited);
+    let image;
+    try {
+      image = await readEffectPreviewForm(preview);
+    } catch {
+      return Result.fail(effectPreviewUnavailable);
+    }
+    stage = "write_cart";
     await writeCart(
       getDatabase(),
       userId,
@@ -153,6 +187,7 @@ export async function addNativeCustomizedToCart(request: {
           trustedCustomization: trusted,
           trustedProductId: selection.productId,
           trustedExpectedUnitPrice: expectedUnitPrice,
+          trustedEffectPreview: image,
         },
       ],
       "add",
@@ -162,26 +197,54 @@ export async function addNativeCustomizedToCart(request: {
   } catch (error) {
     // Drizzle may wrap SQL exceptions. Log only a small safe vocabulary;
     // do not emit SQL parameters, buyer answers, identities or private assets.
-    const safeCartReasons:Record<string,string>={
-      "个性化设计已更新，请重新设计":"publication_changed",
-      "本地模拟定制订单不能用于正式交易":"local_test_not_allowed",
-      "该商品需要先完成个性化设计":"customization_required",
-      "商品库存不足":"stock",
-      "商品加入购物车数量超过限购数":"limit",
-      "商品规格已变化，请删除后重新选择":"sku_revision",
-      "商品已下架":"disabled",
-      "个性化配置已变化，请重新设计":"line_changed",
-      "定制价格已变化，请重新确认报价":"quote_changed",
+    const safeCartReasons: Record<string, string> = {
+      "个性化设计已更新，请重新设计": "publication_changed",
+      本地模拟定制订单不能用于正式交易: "local_test_not_allowed",
+      该商品需要先完成个性化设计: "customization_required",
+      商品库存不足: "stock",
+      商品加入购物车数量超过限购数: "limit",
+      "商品规格已变化，请删除后重新选择": "sku_revision",
+      商品已下架: "disabled",
+      "个性化配置已变化，请重新设计": "line_changed",
+      "定制价格已变化，请重新确认报价": "quote_changed",
     };
-    let reason=error instanceof CartError && Object.hasOwn(safeCartReasons,error.message)?safeCartReasons[error.message]:"unknown";
-    let detail:unknown=error;
-    for(let i=0;i<3&&detail&&typeof detail==="object";i++) {
-      const e=detail as {code?:unknown;cause?:unknown};
-      if(typeof e.code==="string"&&["ER_LOCK_DEADLOCK","ER_LOCK_WAIT_TIMEOUT","ER_NO_SUCH_TABLE","ER_BAD_FIELD_ERROR","ER_DATA_TOO_LONG","ER_DUP_ENTRY","ER_CHECK_CONSTRAINT_VIOLATED","ER_NO_REFERENCED_ROW_2","ER_OUT_OF_SORTMEMORY","ER_NET_PACKET_TOO_LARGE","ECONNRESET","ETIMEDOUT"].includes(e.code)){reason=e.code;break;}
-      detail=e.cause;
+    let reason =
+      error instanceof CartError && Object.hasOwn(safeCartReasons, error.message)
+        ? safeCartReasons[error.message]
+        : "unknown";
+    let detail: unknown = error;
+    for (let i = 0; i < 3 && detail && typeof detail === "object"; i++) {
+      const e = detail as { code?: unknown; cause?: unknown };
+      if (
+        typeof e.code === "string" &&
+        [
+          "ER_LOCK_DEADLOCK",
+          "ER_LOCK_WAIT_TIMEOUT",
+          "ER_NO_SUCH_TABLE",
+          "ER_BAD_FIELD_ERROR",
+          "ER_DATA_TOO_LONG",
+          "ER_DUP_ENTRY",
+          "ER_CHECK_CONSTRAINT_VIOLATED",
+          "ER_NO_REFERENCED_ROW_2",
+          "ER_OUT_OF_SORTMEMORY",
+          "ER_NET_PACKET_TOO_LARGE",
+          "ECONNRESET",
+          "ETIMEDOUT",
+        ].includes(e.code)
+      ) {
+        reason = e.code;
+        break;
+      }
+      detail = e.cause;
     }
     diagnostic(reason);
-    return Result.fail(error instanceof CartError ? error.message : "个性化商品无法加入购物车，请重新设计");
+    return Result.fail(
+      error instanceof CartError
+        ? error.message
+        : error instanceof Error && error.message === effectPreviewRateLimited
+          ? effectPreviewRateLimited
+          : "个性化商品无法加入购物车，请重新设计",
+    );
   }
 }
 
@@ -206,8 +269,10 @@ export async function findCartItems(): Promise<CartProduct[]> {
   const products = await readCart(getDatabase(), userId);
   // Preserve the complete trusted snapshot until approval/issue evaluation,
   // then strip the production projection from all browser-bound cart rows.
+  const urls = await effectPreviewUrls("cart", userId, products);
   return Promise.all(
-    products.map(async (product) => {
+    products.map(async (raw) => {
+      const product = attachEffectPreview(raw, urls);
       if (!product.lineKey) return buyerCustomization(product);
       if (
         !product.customization ||
@@ -219,9 +284,19 @@ export async function findCartItems(): Promise<CartProduct[]> {
           customizationIssue: "个性化结算暂未开放，请取消选择或删除",
         });
       const result = validCustomization(product.lineKey, product.customization)
-        ? await revalidateNativeCheckoutSnapshotDetailed({productId:product.productId,skuId:product.skuId,lineKey:product.lineKey,snapshot:product.customization,userId})
-        : {ok:false as const,reason:"selection" as const};
-      return buyerCustomization(result.ok ? product : {...product,customizationIssue:nativeCheckoutErrorMessages[result.reason]});
+        ? await revalidateNativeCheckoutSnapshotDetailed({
+            productId: product.productId,
+            skuId: product.skuId,
+            lineKey: product.lineKey,
+            snapshot: product.customization,
+            userId,
+          })
+        : { ok: false as const, reason: "selection" as const };
+      return buyerCustomization(
+        result.ok
+          ? product
+          : { ...product, customizationIssue: nativeCheckoutErrorMessages[result.reason] },
+      );
     }),
   );
 }
@@ -322,15 +397,30 @@ export async function getCheckoutData(): Promise<CheckoutRead> {
     if (!checkout.ok) return checkout;
     const issues: CheckoutIssue[] = [];
     for (const product of checkout.data.products) {
-      try { await approveCartCustomization([product], userId); }
-      catch (error) {
-        issues.push(checkoutRowIssue(product, error instanceof CartError ? error.message : "结算暂不可用，请稍后重试"));
+      try {
+        await approveCartCustomization([product], userId);
+      } catch (error) {
+        issues.push(
+          checkoutRowIssue(
+            product,
+            error instanceof CartError ? error.message : "结算暂不可用，请稍后重试",
+          ),
+        );
       }
     }
-    if (issues.length) return {ok:false,issues};
-    return {ok:true,data:{...checkout.data,products:checkout.data.products.map(buyerCustomization)}};
+    if (issues.length) return { ok: false, issues };
+    const urls = await effectPreviewUrls("cart", userId, checkout.data.products);
+    return {
+      ok: true,
+      data: {
+        ...checkout.data,
+        products: checkout.data.products.map((line) =>
+          buyerCustomization(attachEffectPreview(line, urls)),
+        ),
+      },
+    };
   } catch {
-    return {ok:false,issues:[{reason:"结算暂不可用，请稍后重试"}]};
+    return { ok: false, issues: [{ reason: "结算暂不可用，请稍后重试" }] };
   }
 }
 

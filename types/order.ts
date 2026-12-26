@@ -18,6 +18,8 @@ export interface Order {
   expressCompany: string | null;
   expressNumber: string | null;
   isReviewed: boolean;
+  /** Read-only buyer UI eligibility hint; mutations recheck under the order lock. */
+  afterSaleActive?: boolean;
   status: OrderStatus;
   createdAt: Date;
   items: OrderItem[];
@@ -26,6 +28,8 @@ export interface Order {
 export interface OrderItem {
   lineKey?: string;
   customization?: CustomizationSnapshot | null;
+  customizationPhotoIds?: string[];
+  customizationEffectPreviewUrl?: string;
   customizationFee?: string;
   printTestOnly?: true;
   printTestReason?: string;

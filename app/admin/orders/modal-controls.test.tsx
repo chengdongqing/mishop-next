@@ -81,3 +81,64 @@ it("shipment and after-sales use AntD modal and footer; cancel submits no busine
     vi.unstubAllGlobals();
   }
 });
+
+it("simulated shipment requires manual carrier and tracking and submits them only to the simulated operation", async () => {
+  vi.clearAllMocks();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const modal = () => document.querySelector('[role="dialog"]')!;
+  const confirm = () =>
+    [...modal().querySelectorAll<HTMLButtonElement>(".ant-btn")].find(
+      (button) => button.textContent?.replace(/\s/g, "") === "模拟发货",
+    )!;
+  try {
+    await act(async () =>
+      root.render(
+        <FulfillmentButton
+          id={10}
+          number="SYNTHETIC"
+          status={OrderStatus.PENDING_SHIPPING}
+          simulation
+        />,
+      ),
+    );
+    await act(async () => host.querySelector("button")!.click());
+    const fields = modal().querySelectorAll<HTMLInputElement>("input");
+    expect(fields).toHaveLength(2);
+    expect(fields[0].value).toBe("");
+    expect(fields[1].value).toBe("");
+    await act(async () => confirm().click());
+    expect(modal().querySelector('[role="alert"]')).not.toBeNull();
+    expect(completeFulfillment).not.toHaveBeenCalled();
+    const fill = (input: HTMLInputElement, value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    await act(async () => {
+      fill(fields[0], "Example Courier");
+      fill(fields[1], "TEST-ABC123");
+    });
+    vi.mocked(completeFulfillment).mockResolvedValue({ ok: true, data: undefined });
+    await act(async () => confirm().click());
+    expect(completeFulfillment).toHaveBeenCalledTimes(1);
+    expect(completeFulfillment).toHaveBeenCalledWith({
+      id: 10,
+      action: "simulate-ship",
+      company: "Example Courier",
+      tracking: "TEST-ABC123",
+    });
+    expect(closeUnpaidOrder).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

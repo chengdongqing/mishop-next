@@ -6,6 +6,12 @@ contains all seven legacy designs and their approved referenced media; the old
 standalone checkout/products/campaign records were intentionally excluded.
 Nothing below activates real checkout, payment, shipping, or production.
 
+## Current local development status (2026-12-26)
+
+The dated static proof below remains a historical isolated proof, not a production release. Current native development checkout can exercise a logged-in buyer’s cart, immutable order configuration, stock and explicit simulated payment through the existing loopback-only development gate. All such native lines carry a frozen `localTest` marker and are permanently ineligible for production printing or fulfillment. A known and explicitly classified print-geometry or source-resolution limitation may be marked blocked for this local business-flow test; it is not a print result, and private/unapproved/changed resources, invalid selections and unknown exceptions remain rejected. Real provider payments for native customized lines remain disabled.
+
+The subsequently implemented buyer image flow stores exact original raster bytes separately from normalized server-cropped print/preview bytes, verifies ownership, scope and hashes, and provides authorized order-original downloads (migration 042). Published font and color choices and selected template/text/option fees are server-resolved and frozen in order snapshots. These specific components have isolated regression coverage; they do not certify arbitrary imported designs or separate additional-product fulfillment. The remaining work below should be read in that context.
+
 ## Verified 2026-12-25 (isolated synthetic fixture)
 
 Run `MISHOP_NATIVE_STATIC_PARITY_FIXTURE=1 bash scripts/test-native-static-parity-fixture.sh`
@@ -109,22 +115,24 @@ design. Do not alter original designs to gain a passing test.
    current per-SKU/template/physical configuration through order snapshots,
    idempotent paid fixture transition and actual 300 DPI native PNG. No real
    payment or external fulfillment.
-2. Buyer photo upload/crop requires authenticated session/order-scoped private
-   upload ownership, per-asset MIME/size/hash and immutable selection reference,
-   authorized preview/print access and retention/deletion lifecycle; preserve
-   native crop geometry and exact pixel density. Do not expose generic media
-   keys or allow a buyer to use another buyer's upload.
-3. Remaining dynamic native controls (text autoscale, date, selectable font/color,
-   neon/calendar and unverified group-control transforms) require separate
-   parity fixtures. Map needs an authorized configured service with attribution,
+2. Verify the implemented authenticated buyer photo direct upload and crop
+   against each design-specific production profile and pixel density. The
+   private upload ownership/hash/retention mechanism and original download
+   are implemented; unverified reposition/masks and external image effects
+   remain blocked. Never expose generic media keys or permit cross-buyer access.
+3. Remaining dynamic native controls (text autoscale, date, neon/calendar and
+   unverified group-control transforms) require separate parity fixtures.
+   Published font/color selection validation and stable supported rendering
+   have focused regression coverage, not universal glyph/layout certification. Map needs an authorized configured service with attribution,
    deterministic approved raster and print resolution; music remains metadata
    only unless an independently authorized local preview is supplied. Neither
    external service nor buyer media is silently fetched or exposed. Do not
    relax guards simply to make publication succeed.
-4. Fee/add-on quote engine exists, but actual publication binding, locked host
-   SKU prices/stock, separate immutable order item linkage, price reconfirmation,
-   cancellation/restock, after-sales/refund and authentic paid transitions
-   remain to be integrated. None of the seven legacy designs had an active fee
+4. Template, text-character and option add-on fees now use actual published
+   rules, server-authoritative locked host SKU prices, price reconfirmation
+   and immutable order pricing. Separate additional-product SKU linkage,
+   stock/fulfillment/refund coordination and authentic paid native transitions
+   remain outside the verified scope. None of the seven legacy designs had an active fee
    or additional-product flag in the inspected source; the general legacy
    functionality remains a real parity requirement. See
    [native-addon-pricing.md](native-addon-pricing.md).

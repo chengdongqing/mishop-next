@@ -109,7 +109,7 @@ export default function ArtworksPage() {
           id="artwork-categories"
           inert={!categoryPanelOpen}
           aria-hidden={!categoryPanelOpen}
-          className={styles.category_panel}
+          className="min-w-0 self-stretch border-e border-[var(--pod-admin-border)] pe-[16px] [@media(max-width:850px)]:border-e-0 [@media(max-width:850px)]:border-b [@media(max-width:850px)]:px-0 [@media(max-width:850px)]:pt-0 [@media(max-width:850px)]:pb-[12px]"
           hidden={!categoryPanelOpen}
           aria-label={t("nativeLibrary.designCategory")}
           aria-busy={categoryLoading}
@@ -158,7 +158,7 @@ function Header({
 
   return (
     <>
-      <Space size={8} className={styles.header_actions}>
+      <Space size={8}>
         <Tooltip title={t("nativeLibrary.help")}>
           <Button
             aria-label={t("nativeLibrary.help")}
@@ -243,13 +243,9 @@ function SearchableArtworkGrid({
 
   return (
     <>
-      <section
-        className={styles.workspace}
-        aria-label={t("nativeLibrary.designList")}
-        aria-busy={loading}
-      >
-        <div className={styles.toolbar}>
-          <div className={styles.search_group}>
+      <section className="min-w-0" aria-label={t("nativeLibrary.designList")} aria-busy={loading}>
+        <div className="flex flex-wrap items-center justify-between gap-[10px]">
+          <div className="flex min-w-0 flex-1 items-center gap-[8px] [&>button]:flex-[0_0_auto]">
             <Button
               title={
                 categoryPanelOpen
@@ -269,7 +265,7 @@ function SearchableArtworkGrid({
             </Button>
             <Input
               allowClear
-              className={styles.search}
+              className="min-w-0 max-w-[300px] flex-1"
               placeholder={t("nativeLibrary.designName")}
               aria-label={t("nativeLibrary.searchDesign")}
               prefix={<SearchOutlined />}
@@ -279,9 +275,9 @@ function SearchableArtworkGrid({
               }}
             />
           </div>
-          <div className={styles.toolbar_actions}>
+          <div className="flex flex-[0_0_auto] items-center gap-[6px] [@container_(max-width:480px)]:w-full [@container_(max-width:480px)]:justify-between">
             <div
-              className={styles.view_toggle}
+              className="flex flex-[0_0_auto] items-center gap-[6px]"
               role="group"
               aria-label={t("nativeLibrary.designView")}
             >
@@ -309,7 +305,7 @@ function SearchableArtworkGrid({
             </Button>
           </div>
         </div>
-        <p className={styles.result_count} role="status">
+        <p className="mt-[16px] mb-[10px] text-[13px] text-[var(--pod-admin-muted)]" role="status">
           {tableData
             ? t("nativeLibrary.totalDesigns", { n: tableData.total })
             : t("nativeLibrary.loadingDesigns")}
@@ -336,12 +332,12 @@ function SearchableArtworkGrid({
                 />
               ))}
             </div>
-            <div className={styles.pagination}>
+            <div className="mt-[20px] flex justify-end border-t border-[var(--pod-admin-border)] pt-[14px] [&_.ant-pagination]:flex [&_.ant-pagination]:flex-wrap">
               <Pagination {...pagination} pageSizeOptions={[12, 24, 36, 48]} />
             </div>
           </div>
         ) : (
-          <div className={styles.empty}>
+          <div className="grid min-h-[320px] place-items-center rounded-[var(--pod-admin-card-radius)] border border-dashed border-[var(--pod-admin-border)] bg-[var(--pod-admin-subtle)]">
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={
@@ -383,7 +379,10 @@ function PreviewModal(props: { artwork: IBasicArtwork | null; open?: boolean; on
       }}
       onCancel={props.onClose}
     >
-      <div className={styles.modal_preview_surface} data-artwork-preview-surface="">
+      <div
+        className="mt-[20px] bg-[#fff]! shadow-[0_3px_10px_rgb(0_0_0/10%)]"
+        data-artwork-preview-surface=""
+      >
         <img
           alt={artwork?.name}
           src={artwork?.preview_image}

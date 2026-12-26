@@ -26,7 +26,6 @@
     "@types/mapbox-gl": "3.4.1",
     "ahooks": "3.11.0",
     "antd": "5.29.3",
-    "axios": "1.23.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.66.1",
     "classnames": "2.5.1",

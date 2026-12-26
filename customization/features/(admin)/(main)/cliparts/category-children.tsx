@@ -181,7 +181,7 @@ function OriginalImage({
 
   return (
     <Tooltip title={t("nativeLibrary.original")}>
-      <div className={styles.originalImage}>
+      <div className="group/clipart-original relative size-[55px] overflow-hidden rounded-[7px] bg-[url(/pod-assets/transparent.png)] bg-repeat">
         {imgUrl && (
           <>
             <img
@@ -190,7 +190,12 @@ function OriginalImage({
               className={"h-full w-full object-scale-down"}
             />
             <Popconfirm title={t("nativeLibrary.deleteOriginalAsk")} onConfirm={handleRemove}>
-              <div className={styles.actionIcon}>{t("common.delete")}</div>
+              <button
+                type="button"
+                className="absolute! inset-0 flex size-full cursor-pointer items-center justify-center bg-black/70 p-[10px] text-center text-[12px] text-white opacity-0 group-hover/clipart-original:opacity-100 group-focus-within/clipart-original:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                {t("common.delete")}
+              </button>
             </Popconfirm>
           </>
         )}

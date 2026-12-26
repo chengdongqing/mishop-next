@@ -41,7 +41,6 @@ import {
   useState,
   useTransition,
 } from "react";
-import styles from "./ResourceChildrenPanel.module.css";
 
 interface AssetChildrenPanelProps {
   title: string;
@@ -55,23 +54,30 @@ interface AssetChildrenPanelProps {
 
 export function ResourceChildrenPanel(props: AssetChildrenPanelProps) {
   return (
-    <div className={styles.panel} data-resource-assets-panel>
+    <div
+      className="flex min-h-0 min-w-0 max-w-full flex-[1_1_auto] flex-col [&>.ant-typography]:flex-[0_0_auto] [&>.ant-typography]:wrap-anywhere"
+      data-resource-assets-panel
+    >
       <Header
         title={props.title}
         count={props.loading && !props.options.length ? undefined : props.options.length}
       />
-      <div className={styles.body}>
+      <div className="mt-[12px] flex min-h-0 min-w-0 flex-[1_1_auto] flex-col overflow-auto rounded-[var(--pod-admin-radius,8px)] bg-[var(--pod-admin-subtle,var(--admin-subtle,#f5f5f5))] p-[12px]">
         {props.extra && (
           <div
-            className={styles.toolbar}
+            className="min-w-0 max-w-full flex-[0_0_auto]"
             inert={props.initialLoading ?? (props.loading && !props.options.length)}
           >
             {props.extra}
           </div>
         )}
-        <div className={styles.listArea} aria-busy={props.loading} inert={props.loading}>
+        <div
+          className="flex min-h-0 min-w-0 flex-[1_1_auto] flex-col overflow-auto"
+          aria-busy={props.loading}
+          inert={props.loading}
+        >
           {props.loading && !props.options.length ? (
-            <div className={styles.loading}>
+            <div className="min-h-0 min-w-0 flex-[1_1_auto] overflow-auto">
               <AdminSkeleton variant="layer" contentOnly />
             </div>
           ) : (
@@ -134,7 +140,10 @@ function SortableOptionList({
   }
 
   return (
-    <ul className={styles.list} data-resource-assets-scroll>
+    <ul
+      className="min-h-[100px] min-w-0 max-w-full flex-[1_1_auto] overflow-auto [&>div]:relative [&>div]:min-w-0 [&>div]:max-w-full [&>li]:relative [&>li]:min-w-0 [&>li]:max-w-full"
+      data-resource-assets-scroll
+    >
       <DndContext
         onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
@@ -402,7 +411,10 @@ function ThumbnailImage({
       <div className={"size-[55px]"}>
         <Upload showUploadList={false} accept={AcceptedImageFormats} beforeUpload={handleUpload}>
           <Tooltip title={t("nativeLibrary.thumbnail")}>
-            <div className={styles.thumbnailImage}>
+            <div
+              data-action-label={t("nativeLibrary.change")}
+              className="relative z-1 flex size-[55px] cursor-pointer overflow-hidden rounded-[7px] bg-[url(/pod-assets/transparent.png)] bg-repeat before:invisible before:absolute! before:inset-0 before:z-1 before:flex before:size-full before:items-center before:justify-center before:bg-black/70 before:text-[12px] before:text-white before:content-[attr(data-action-label)] hover:before:visible focus-within:before:visible"
+            >
               {imgUrl && (
                 <img
                   src={imgUrl}

@@ -512,6 +512,14 @@ export const homeAccountMessages = {
   "shopHome.loadingToast": ["加载中...", "載入中...", "Loading...", "جارٍ التحميل..."],
   "shopHome.videoList": ["视频列表", "影片列表", "Video list", "قائمة الفيديوهات"],
   "shopHome.allVideos": ["全部视频", "全部影片", "All videos", "جميع الفيديوهات"],
+  "shopHome.playVideo": ["播放 {title}", "播放 {title}", "Play {title}", "تشغيل {title}"],
+  "shopHome.noVideos": ["暂无视频", "暫無影片", "No videos available", "لا توجد فيديوهات"],
+  "shopHome.videoUnavailable": [
+    "视频暂时无法播放，请稍后重试",
+    "影片暫時無法播放，請稍後重試",
+    "This video cannot be played right now. Try again later.",
+    "يتعذر تشغيل الفيديو الآن. حاول مرة أخرى لاحقًا.",
+  ],
   "shopHome.accountPrivacy": ["隐私中心", "隱私中心", "Privacy center", "مركز الخصوصية"],
   "shopHome.accountPrivacyTitle": [
     "隐私中心-小米账号",
@@ -895,6 +903,30 @@ export const homeAccountMessages = {
     "圖片大小不得超過 5MB",
     "Image size must not exceed 5 MB",
     "يجب ألا يتجاوز حجم الصورة 5 ميغابايت",
+  ],
+  "shopHome.avatarAuthRequired": [
+    "请先登录再上传头像",
+    "請先登入再上傳頭像",
+    "Sign in before uploading an avatar",
+    "سجّل الدخول قبل تحميل الصورة الشخصية",
+  ],
+  "shopHome.avatarInvalidImage": [
+    "请选择有效的 JPG、PNG 或 WebP 图片（不超过 5MB，边长不超过 4096 像素）",
+    "請選擇有效的 JPG、PNG 或 WebP 圖片（不超過 5MB，邊長不超過 4096 像素）",
+    "Choose a valid JPG, PNG or WebP image (up to 5 MB and 4096 pixels per side)",
+    "اختر صورة JPG أو PNG أو WebP صالحة (حتى 5 ميغابايت و4096 بكسل لكل ضلع)",
+  ],
+  "shopHome.avatarUploadFailed": [
+    "头像上传失败，请重试",
+    "頭像上傳失敗，請重試",
+    "Could not upload the avatar. Try again.",
+    "تعذّر تحميل الصورة الشخصية. أعد المحاولة.",
+  ],
+  "shopHome.avatarInvalidReference": [
+    "头像无效，请重新上传",
+    "頭像無效，請重新上傳",
+    "Invalid avatar. Upload it again.",
+    "الصورة الشخصية غير صالحة. أعد تحميلها.",
   ],
   "shopHome.uploadAvatar": ["上传头像", "上傳頭像", "Upload avatar", "تحميل صورة شخصية"],
   "shopHome.avatarInstructions": [

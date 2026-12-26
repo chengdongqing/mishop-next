@@ -15,7 +15,7 @@ export default function Securities() {
   }, []);
 
   return (
-    <div className={"mt-1 mb-4 flex items-center gap-1"}>
+    <div className={"flex flex-wrap items-center gap-2"}>
       <SecurityItem
         src={"https://s01.mifile.cn/i/v-logo-2.png"}
         href={"https://search.szfw.org/cert/l/CX20120926001783002010"}
@@ -50,7 +50,12 @@ export default function Securities() {
 
 function SecurityItem(props: { src: string; href: string; width: number; height: number }) {
   return (
-    <a rel={"nofollow"} target={"_blank"} href={props.href}>
+    <a
+      rel={"nofollow"}
+      target={"_blank"}
+      href={props.href}
+      className="inline-flex shrink-0 rounded-sm"
+    >
       <Image
         alt={""}
         src={props.src}

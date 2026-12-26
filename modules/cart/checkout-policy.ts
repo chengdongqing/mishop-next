@@ -1,7 +1,10 @@
 import type { CartProduct } from "@/types/product";
-import { requiresNativeCustomization } from "@/modules/customization/public-product";
-import { nativeCheckoutConfig } from "@/modules/customization/checkout-readiness";
-import { revalidateNativeCheckoutSnapshotDetailed, nativeCheckoutErrorMessages } from "@/modules/customization/native-checkout-selection";
+import { requiresNativeCustomization } from "@/modules/customization/published-customization";
+import { nativeCheckoutConfig } from "@/modules/customization/checkout-mode";
+import {
+  revalidateNativeCheckoutSnapshotDetailed,
+  nativeCheckoutErrorMessages,
+} from "@/modules/customization/customization-checkout";
 import { CartError } from "./rules";
 import { isNativeCustomization, snapshotIdentity, validCustomization } from "./customization";
 
@@ -22,7 +25,13 @@ export async function approveCartCustomization(lines: CartProduct[], userId?: nu
         !nativeCheckoutConfig()
       )
         throw new CartError("个性化结算暂未开放，请取消选择该商品");
-      const result = await revalidateNativeCheckoutSnapshotDetailed({productId:line.productId,skuId:line.skuId,lineKey:line.lineKey,snapshot:line.customization,userId});
+      const result = await revalidateNativeCheckoutSnapshotDetailed({
+        productId: line.productId,
+        skuId: line.skuId,
+        lineKey: line.lineKey,
+        snapshot: line.customization,
+        userId,
+      });
       if (!result.ok) throw new CartError(nativeCheckoutErrorMessages[result.reason]);
       approved.set(line.id, {
         lineKey: line.lineKey,

@@ -7,7 +7,7 @@ import { readCheckout } from "@/modules/cart/read";
 import { approveCartCustomization } from "@/modules/cart/checkout-policy";
 import { placeOrder } from "@/modules/orders/create";
 import { runNativePrintJob } from "./native-print-jobs";
-import { nativeCheckoutTestConfig } from "./checkout-readiness";
+import { nativeCheckoutTestConfig } from "./checkout-mode";
 import type { RowDataPacket } from "mysql2/promise";
 
 it.skipIf(process.env.MISHOP_NATIVE_CHECKOUT_TEST !== "1")(

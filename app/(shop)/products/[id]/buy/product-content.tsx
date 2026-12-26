@@ -5,7 +5,7 @@ import { useShopFormats, useShopT } from "@/i18n/shop/client";
 
 import Decimal from "decimal.js";
 import Button, { ButtonLink } from "@/components/ui/button";
-import popup from "@/components/ui/popup";
+import shopDialog from "@/components/ui/shop-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { useProduct } from "@/contexts/product-context";
 import { useUserInfo } from "@/contexts/user-info-context";
@@ -19,7 +19,7 @@ import { HeartIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as SolidHeartIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import styles from "./styles.module.css";
 import ProductGallery from "./product-gallery";
@@ -30,7 +30,7 @@ import { LaunchCountdown } from "../../../(home)/product-launch-section";
 import type { PublicLaunch } from "@/modules/product-launch/read";
 import { launchT } from "@/i18n/product-launch/messages";
 import { useLocale } from "next-intl";
-import { readNativePurchase } from "@/services/native-purchase";
+import { readNativePurchase } from "@/services/customization-purchase";
 import type { InlineNativeQuote } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 import NativePersonalizationSkeleton from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
 import { nativePurchaseFavoriteButtonProps } from "@pod/features/native-product-preview/purchase-action-style";
@@ -135,6 +135,17 @@ export default function ProductContent({
   const rich = native?.offer.kind === "native" ? native.offer.data : undefined;
   const simple = native?.offer.kind === "simple" ? native.offer.projection : undefined;
   const designKey = skuKey + ":" + (rich?.designRevision ?? simple?.designRevision ?? "");
+  const previewSelection = useRef<{ key: string; id: string | null }>({ key: "", id: null });
+  const onPreviewSelection = useCallback(
+    (id: string | null) => {
+      previewSelection.current = { key: designKey, id };
+    },
+    [designKey],
+  );
+  const getPreviewSelection = useCallback(
+    () => (previewSelection.current.key === designKey ? previewSelection.current.id : null),
+    [designKey],
+  );
   const estimatedFee = estimateState.key === designKey ? estimateState.value : 0;
   const quoteKey = designKey + ":" + quantity;
   const quote = quoteState.key === quoteKey ? quoteState.value : null;
@@ -172,7 +183,9 @@ export default function ProductContent({
                   />
                 ),
                 thumbnail: (
-                  <span className="text-xs text-neutral-600">{t("shop.customPreview")}</span>
+                  <span className="text-xs text-[var(--color-text-secondary)]">
+                    {t("shop.customPreview")}
+                  </span>
                 ),
               },
             ]
@@ -214,6 +227,7 @@ export default function ProductContent({
         live={live}
         order={rich?.galleryOrder}
         hiddenPictures={rich?.hiddenCatalogImages}
+        onPreviewSelection={onPreviewSelection}
       />
       <div className="shop-panel min-w-0 p-6">
         <h1 className={"shop-heading"}>{product.name}</h1>
@@ -284,6 +298,7 @@ export default function ProductContent({
                   ),
               onEstimate,
               onQuote,
+              getPreviewSelection,
             }}
           />
         )}
@@ -366,7 +381,7 @@ function ProductSkus({ categories, activeSkus, switchSku, notice }: ReturnType<t
                 aria-pressed={activeSkus[item.name] === item1}
                 className={clsx(
                   "shop-option flex min-h-[44px] px-3 py-2 cursor-pointer items-center justify-center border-1 text-base duration-200 ease-in-out select-none",
-                  "enabled:hover:text-primary enabled:hover:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-400",
+                  "enabled:hover:text-primary enabled:hover:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:border-[var(--color-border)] disabled:text-[var(--control-disabled-text)]",
                   activeSkus[item.name] === item1
                     ? "text-primary border-[var(--color-primary)]"
                     : "border-primary text-[var(--color-text-muted)]",
@@ -382,7 +397,7 @@ function ProductSkus({ categories, activeSkus, switchSku, notice }: ReturnType<t
           </div>
         </div>
       ))}
-      <p role="status" className="mt-2 text-sm text-neutral-600 empty:hidden">
+      <p role="status" className="mt-2 text-sm text-[var(--color-text-secondary)] empty:hidden">
         {notice}
       </p>
     </div>
@@ -500,7 +515,7 @@ function AddToCartButton({
             router.push(`/cart/success/${encodeURIComponent(name)}`);
           } catch (e) {
             if (e instanceof Error) {
-              popup.alert(localizeShopError(t, e.message, locale));
+              shopDialog.alert(localizeShopError(t, e.message, locale));
             }
           }
         });
@@ -547,7 +562,7 @@ function useFavoriteToggle(sku: ProductSku | undefined) {
         ? await deleteFavoriteProduct(product.id)
         : await addFavoriteProduct(sku.id);
       if (res.ok) setSelection({ identity, liked: !liked, animate: true });
-      else popup.alert(res.error);
+      else shopDialog.alert(res.error);
     });
   }
   return { liked, animate, isPending, toggleLiked };

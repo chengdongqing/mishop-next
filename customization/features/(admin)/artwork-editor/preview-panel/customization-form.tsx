@@ -11,7 +11,8 @@ import { useMemoizedFn } from "ahooks";
 import { App, ConfigProvider, Form, Row, Space, Tooltip, type ThemeConfig } from "antd";
 import { memo, useMemo } from "react";
 import { useNavigate, useParams } from "@pod/routing/navigation";
-import styles from "./styles.module.css";
+import { editorSideClasses as styles } from "../right-side/editor-side-classes";
+import overrides from "./preview-overrides.module.css";
 
 const previewTheme: ThemeConfig = { token: { colorPrimary: "#be4900" } };
 
@@ -38,7 +39,7 @@ const CustomizationForm = memo(function CustomizationForm({
       <Form
         size={"large"}
         layout={"vertical"}
-        className={styles.PreviewForm}
+        className={`bg-[var(--editor-surface)] rounded-[6px] flex-1 mt-[16px] p-[16px] [--color-primary:var(--color-primary1)] ${overrides.form}`}
         style={{
           overflowY: livePreview ? undefined : "auto",
         }}
@@ -136,16 +137,16 @@ const FormItemLabel = (props: { formGroup: IFormGroup }) => {
 
   return (
     <Row align={"middle"} style={{ flex: 1 }}>
-      <div className={styles.labelWrapper}>
-        <span className={styles.label}>{formGroup.label}</span>
+      <div className="flex-1">
+        <span className="[word-break:break-word] whitespace-pre-wrap">{formGroup.label}</span>
         {!!formGroup.extra && <span>{formGroup.extra}</span>}
         <ParagraphLinesDisplay formGroup={formGroup} />
-        {formGroup.required && <span className={styles.requiredMask}>*</span>}
+        {formGroup.required && <span className="text-[red] ms-[4px]">*</span>}
       </div>
 
       <Tooltip title={editorT("编辑")}>
         <div
-          className={styles.editBtn}
+          className="cursor-pointer ms-[20px]"
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {

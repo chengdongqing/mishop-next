@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
+import { localizeNativeCheckoutError, localizeShopError, localizeBuyerUploadError } from "./errors";
 import { createShopT, type ShopKey } from "./messages";
-import { localizeNativeCheckoutError, localizeShopError } from "./errors";
 
 const messages: Record<string, ShopKey> = {
   "个性化设计版本已更新，请刷新重试": "shop.nativeCheckoutVersion",
@@ -13,6 +13,19 @@ const messages: Record<string, ShopKey> = {
   "定制服务暂不可用，请稍后重试": "shop.nativeCheckoutUnavailable",
   请等待图片上传完成: "shop.nativeCheckoutUploadPending",
 };
+
+it.each(["zh-CN", "zh-TW", "en", "ar"])(
+  "localizes buyer image failures without leaking internal errors: %s",
+  (locale) => {
+    const t = createShopT(locale);
+    expect(localizeBuyerUploadError(t, "upload_crop")).toBe(t("shop.buyerUploadCrop"));
+    expect(localizeBuyerUploadError(t, "upload_format")).toBe(t("shop.buyerUploadFormat"));
+    expect(localizeBuyerUploadError(t, "upload_quota")).toBe(t("shop.buyerUploadQuota"));
+    expect(localizeBuyerUploadError(t, "unexpected internal SQL")).toBe(
+      t("shop.buyerUploadStorage"),
+    );
+  },
+);
 
 it.each(["zh-CN", "zh-TW", "en", "ar"])(
   "localizes the safe categorized native checkout messages: %s",

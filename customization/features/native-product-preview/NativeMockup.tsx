@@ -11,7 +11,6 @@ import {
   positiveMockupScale,
   verifyMockupImage,
 } from "@/modules/customization/native-mockup-readiness";
-import styles from "./NativeMockup.module.css";
 import { observeNativeArtworkReadiness } from "./native-artwork-readiness";
 
 function Mask({ layer, id }: { layer: NativeMockupLayer; id: string }) {
@@ -166,7 +165,7 @@ export default function NativeMockup({
   const Container = thumbnail ? "div" : "figure";
   return (
     <Container
-      className={styles.figure}
+      className="m-0 w-full"
       aria-label={thumbnail ? undefined : composition.name}
       aria-hidden={thumbnail || undefined}
       data-native-mockup={composition.id}
@@ -175,18 +174,23 @@ export default function NativeMockup({
     >
       <div
         ref={canvasRef}
-        className={styles.canvas}
+        className="relative isolate w-full overflow-hidden bg-white"
         style={{
           aspectRatio: `${composition.width} / ${composition.height}`,
           ...(composition.backgroundColor ? { backgroundColor: composition.backgroundColor } : {}),
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={baseKey} className={styles.base} src={composition.imageUrl} alt="" />
+        <img
+          key={baseKey}
+          className="absolute! inset-0 h-full w-full object-contain"
+          src={composition.imageUrl}
+          alt=""
+        />
         {show && !hasPerspective && (
           <svg
             aria-hidden="true"
-            className={styles.overlay}
+            className="pointer-events-none absolute! inset-0 h-full w-full object-contain"
             viewBox={`0 0 ${composition.width} ${composition.height}`}
           >
             <defs>
@@ -209,7 +213,7 @@ export default function NativeMockup({
         {show && hasPerspective && (
           <div
             aria-hidden="true"
-            className={styles.pixelStage}
+            className="pointer-events-none absolute! top-0 left-0 origin-top-left"
             style={{
               width: composition.width,
               height: composition.height,
@@ -222,7 +226,7 @@ export default function NativeMockup({
               return (
                 <div
                   key={layer.id}
-                  className={styles.pixelLayer}
+                  className="pointer-events-none absolute! origin-center"
                   data-mockup-layer={layer.id}
                   style={{
                     left: p.left,
@@ -264,7 +268,10 @@ export default function NativeMockup({
           </div>
         )}
         {!show && !thumbnail && (
-          <div role="status" className={styles.status}>
+          <div
+            role="status"
+            className="absolute! inset-x-0 bottom-0 bg-white/90 p-2 text-center text-[12px] text-[#262626]"
+          >
             {readiness === "asset-invalid"
               ? (labels?.assetInvalid ?? "样机图片不可用或尺寸不匹配")
               : readiness === "perspective-unsupported"
@@ -278,7 +285,7 @@ export default function NativeMockup({
         )}
       </div>
       {showCaption && !thumbnail && (
-        <figcaption className={styles.caption}>
+        <figcaption className="py-1.5 text-[12px] text-inherit">
           {composition.name} · {labels?.caption ?? "商品效果示意，非印刷文件"}
         </figcaption>
       )}

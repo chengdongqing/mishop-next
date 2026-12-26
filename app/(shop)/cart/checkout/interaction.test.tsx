@@ -9,7 +9,7 @@ vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
 vi.mock("@/services/shipping-address", () => ({}));
 vi.mock("@/app/(shop)/user/addresses/form", () => ({ default: vi.fn() }));
 vi.mock("./products", () => ({ default: () => null }));
-vi.mock("./submmary", () => ({ default: () => null }));
+vi.mock("./summary", () => ({ default: () => null }));
 vi.mock("./checkout-bar", () => ({
   default: ({ address }: { address?: { address: string } }) => <output>{address?.address}</output>,
 }));

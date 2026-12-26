@@ -43,6 +43,12 @@ describe("flash purchase links and live offer state", () => {
     expect(selectProductFlashOffer([base], 2, 8)).toBeUndefined();
     expect(selectProductFlashOffer([wrongProduct, another], 2, 3)?.id).toBe(11);
   });
+  it("never exposes an expired snapshot, but may select a later session for the same SKU", () => {
+    const upcoming = { ...base, id: 12, startsAt: 5000, endsAt: 8000 };
+    expect(selectProductFlashOffer([base], 2, 3, 20000, 22000)).toBeUndefined();
+    expect(selectProductFlashOffer([base, upcoming], 2, 3, 20000, 22000)?.id).toBe(12);
+    expect(selectProductFlashOffer([{ ...base, serverNow: base.endsAt }], 2, 3)).toBeUndefined();
+  });
   it("uses authoritative server-time offset, revision and capacity boundaries", () => {
     expect(flashAvailability(base, 20000, 4, 20000)).toBe("active");
     expect(flashAvailability({ ...base, startsAt: 2500 }, 20000, 4, 20000)).toBe("upcoming");

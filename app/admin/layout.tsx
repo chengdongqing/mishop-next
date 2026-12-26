@@ -115,7 +115,7 @@ async function AdminLayout({ children }: PropsWithChildren) {
           }
         />
       }
-      footerDetails={<bdi>{`© ${new Date().getFullYear()} 小米`}</bdi>}
+      footerDetails={<bdi>{`© ${new Date().getFullYear()} 小米科技`}</bdi>}
     >
       {children}
     </SharedAdminLayout>

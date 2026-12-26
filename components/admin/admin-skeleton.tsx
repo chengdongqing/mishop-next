@@ -1,8 +1,17 @@
 import type { CSSProperties } from "react";
 import { coreMessages } from "@/i18n/admin/core";
 import styles from "./admin-skeleton.module.css";
-import campaignStyles from "@/app/admin/customization/customized-products/campaign-table.module.css";
-import scaffoldStyles from "@pod/components/Scaffold/Scaffold.module.css";
+
+const spacerClass = "flex-1";
+const previewClass = "aspect-[4/3] w-full";
+const fieldClass = "grid gap-[8px] py-[3px]";
+const tinyThumbClass = "size-[34px]";
+const fontPreviewClass = "h-[84px] w-full";
+import {
+  campaignListSurfaceClass,
+  campaignSearchClass,
+} from "@/app/admin/customization/customized-products/list-layout";
+import { AdminPageHeaderFrame, adminWorkspacePageClass } from "@/components/admin/page-header";
 
 export type AdminSkeletonVariant =
   | "dashboard"
@@ -34,7 +43,7 @@ function Bar({ width = "60%", height = 14 }: { width?: string; height?: number }
 }
 function Rows({ count = 7, avatar = false }: { count?: number; avatar?: boolean }) {
   return (
-    <div className={styles.rows}>
+    <div>
       {Array.from({ length: count }, (_, i) => (
         <div className={styles.row} key={i}>
           {avatar && <span className={`${styles.block} ${styles.avatar}`} />}
@@ -52,7 +61,7 @@ function Filters() {
     <div className={styles.filters}>
       <Bar width="164px" height={34} />
       <Bar width="110px" height={34} />
-      <span className={styles.spacer} />
+      <span className={spacerClass} />
       <Bar width="96px" height={34} />
     </div>
   );
@@ -78,7 +87,7 @@ function Grid() {
       <div className={styles.grid}>
         {Array.from({ length: 8 }, (_, i) => (
           <div className={styles.card} key={i}>
-            <div className={`${styles.block} ${styles.preview}`} />
+            <div className={`${styles.block} ${previewClass}`} />
             <Bar width="74%" />
             <Bar width="44%" />
           </div>
@@ -93,7 +102,7 @@ function Detail() {
       <div className={styles.card}>
         <Bar width="32%" height={20} />
         {Array.from({ length: 6 }, (_, i) => (
-          <div className={styles.field} key={i}>
+          <div className={fieldClass} key={i}>
             <Bar width="24%" />
             <Bar width="100%" height={38} />
           </div>
@@ -101,7 +110,7 @@ function Detail() {
       </div>
       <div className={styles.card}>
         <Bar width="62%" height={20} />
-        <div className={`${styles.block} ${styles.preview}`} />
+        <div className={`${styles.block} ${previewClass}`} />
         <Bar width="88%" />
         <Bar width="62%" />
       </div>
@@ -119,9 +128,9 @@ function Resources() {
       </div>
       <div className={styles.card}>
         <Bar width="34%" height={22} />
-        <div className={styles.resourceGrid}>
+        <div className="grid grid-cols-3 gap-[12px]">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className={`${styles.block} ${styles.preview}`} />
+            <div key={i} className={`${styles.block} ${previewClass}`} />
           ))}
         </div>
         <Bar width="62%" />
@@ -180,7 +189,7 @@ function Toolbar({ tabs = 0 }: { tabs?: number }) {
       {Array.from({ length: tabs }, (_, i) => (
         <Bar key={i} width="90px" height={34} />
       ))}
-      <span className={styles.spacer} />
+      <span className={spacerClass} />
       <Bar width="130px" height={34} />
       <Bar width="190px" height={34} />
     </div>
@@ -213,7 +222,7 @@ function Promotion({ flash }: { flash: boolean }) {
               {flash && (
                 <div className={styles.thumbStrip}>
                   {[0, 1, 2].map((j) => (
-                    <span key={j} className={`${styles.block} ${styles.tinyThumb}`} />
+                    <span key={j} className={`${styles.block} ${tinyThumbClass}`} />
                   ))}
                 </div>
               )}
@@ -238,16 +247,16 @@ function Document() {
       <div className={styles.filters}>
         <Bar width="160px" height={32} />
         <Bar width="72px" />
-        <span className={styles.spacer} />
+        <span className={spacerClass} />
         <Bar width="112px" height={32} />
       </div>
       <div className={styles.equalCols}>
-        <section className={styles.field}>
+        <section className={fieldClass}>
           <Bar width="35%" height={20} />
           <Bar width="50%" height={12} />
           <span className={`${styles.block} ${styles.documentPane}`} />
         </section>
-        <section className={styles.field}>
+        <section className={fieldClass}>
           <Bar width="30%" height={20} />
           <div className={styles.paper}>
             {[90, 100, 97, 75, 94, 83, 100, 90, 60, 96, 90, 100].map((w, i) => (
@@ -264,7 +273,7 @@ function Campaign() {
     <>
       <div className={styles.card}>
         <Bar width="30%" height={22} />
-        <div className={styles.field}>
+        <div className={fieldClass}>
           <Bar width="18%" />
           <Bar width="min(100%,480px)" height={36} />
         </div>
@@ -276,7 +285,7 @@ function Campaign() {
           </div>
         </div>
         <Bar width="28%" />
-        <div className={styles.field}>
+        <div className={fieldClass}>
           {[0, 1].map((i) => (
             <div key={i} className={styles.identity}>
               <span className={`${styles.block} ${styles.thumbnail}`} />
@@ -291,15 +300,15 @@ function Campaign() {
       <div className={styles.card}>
         <Bar width="24%" height={22} />
         <div className={styles.equalCols} data-skeleton-region="composition">
-          <div className={styles.field}>
-            <div className={`${styles.block} ${styles.preview}`} />
+          <div className={fieldClass}>
+            <div className={`${styles.block} ${previewClass}`} />
             <div className={styles.thumbStrip}>
               {[0, 1, 2].map((i) => (
                 <span key={i} className={`${styles.block} ${styles.thumbnail}`} />
               ))}
             </div>
           </div>
-          <div className={styles.field}>
+          <div className={fieldClass}>
             <Bar width="70%" height={24} />
             <Bar width="25%" height={22} />
             <Toolbar tabs={2} />
@@ -315,7 +324,7 @@ function Fields({ count = 6 }: { count?: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, i) => (
-        <div className={styles.field} key={i}>
+        <div className={fieldClass} key={i}>
           <Bar width="28%" />
           <Bar width="100%" height={36} />
         </div>
@@ -328,8 +337,8 @@ function Form({ kind }: { kind: "form" | "import" | "roles" | "product" }) {
     <div className={styles.card}>
       {kind === "product" && (
         <div className={styles.equalCols}>
-          <div className={`${styles.block} ${styles.preview}`} />
-          <div className={styles.field}>
+          <div className={`${styles.block} ${previewClass}`} />
+          <div className={fieldClass}>
             <Fields count={4} />
           </div>
         </div>
@@ -362,7 +371,7 @@ function Form({ kind }: { kind: "form" | "import" | "roles" | "product" }) {
         </div>
       )}
       <div className={styles.filters}>
-        <span className={styles.spacer} />
+        <span className={spacerClass} />
         <Bar width="100px" height={36} />
         <Bar width="126px" height={36} />
       </div>
@@ -392,7 +401,7 @@ function Pairs({ count }: { count: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className={styles.pair}>
+        <div key={i} className="flex justify-between gap-[12px] py-[5px]">
           <Bar width="32%" />
           <Bar width="40%" />
         </div>
@@ -427,21 +436,25 @@ function CampaignList({ selecting }: { selecting: boolean }) {
     ? ["190px", undefined, undefined, "120px"]
     : ["190px", undefined, "120px", "166px", "105px", "156px"];
   return (
-    <div className={scaffoldStyles.page} data-skeleton-region="campaign-list">
-      <div className={scaffoldStyles.page_header} data-skeleton-region="campaign-header">
-        <div className={scaffoldStyles.heading}>
-          <Bar width={selecting ? "210px" : "180px"} height={28} />
-          <div className={styles.campaignDescription}>
-            <Bar width="420px" height={14} />
-          </div>
-        </div>
-        <div className={scaffoldStyles.actions}>
+    <div className={adminWorkspacePageClass} data-skeleton-region="campaign-list">
+      <AdminPageHeaderFrame
+        variant="workspace"
+        data-skeleton-region="campaign-header"
+        heading={
+          <>
+            <Bar width={selecting ? "210px" : "180px"} height={28} />
+            <div className={styles.campaignDescription}>
+              <Bar width="420px" height={14} />
+            </div>
+          </>
+        }
+        actions={
           <div className={styles.campaignActions}>
             <Bar width="84px" height={32} />
             {!selecting && <Bar width="132px" height={40} />}
           </div>
-        </div>
-      </div>
+        }
+      />
       {!selecting && (
         <div className={styles.campaignTabs} data-skeleton-region="campaign-tabs">
           {[64, 76, 76, 88].map((width, index) => (
@@ -451,8 +464,8 @@ function CampaignList({ selecting }: { selecting: boolean }) {
           ))}
         </div>
       )}
-      <div className={selecting ? campaignStyles.selector : campaignStyles.table}>
-        <div className={campaignStyles.search}>
+      <div className={campaignListSurfaceClass(selecting)}>
+        <div className={campaignSearchClass}>
           <Bar width="100%" height={40} />
         </div>
         <div className={styles.campaignTableViewport}>
@@ -535,7 +548,7 @@ function CampaignList({ selecting }: { selecting: boolean }) {
 }
 function Library({ fonts = false }: { fonts?: boolean }) {
   return (
-    <div className={fonts ? styles.field : styles.resources}>
+    <div className={fonts ? fieldClass : styles.resources}>
       {!fonts && (
         <aside className={styles.card}>
           <Bar width="100%" height={36} />
@@ -550,7 +563,7 @@ function Library({ fonts = false }: { fonts?: boolean }) {
           {Array.from({ length: 6 }, (_, i) => (
             <div className={styles.card} key={i}>
               <Bar width="65%" height={20} />
-              <div className={`${styles.block} ${fonts ? styles.fontPreview : styles.preview}`} />
+              <div className={`${styles.block} ${fonts ? fontPreviewClass : previewClass}`} />
               <Bar width="45%" />
             </div>
           ))}
@@ -564,7 +577,7 @@ function Layer() {
     <div className={styles.layer}>
       <Bar width="45%" height={20} />
       {Array.from({ length: 5 }, (_, i) => (
-        <div className={styles.field} key={i}>
+        <div className={fieldClass} key={i}>
           <Bar width="64%" />
           <Bar width="100%" height={32} />
         </div>
@@ -578,7 +591,7 @@ function Editor() {
       <div className={styles.editorHeader}>
         <Bar width="112px" height={24} />
         <Bar width="136px" height={18} />
-        <span className={styles.spacer} />
+        <span className={spacerClass} />
         <Bar width="80px" height={30} />
         <Bar width="72px" height={30} />
       </div>
@@ -605,7 +618,7 @@ function Editor() {
         </div>
         <div className={styles.editorSide}>
           <Bar width="70%" height={24} />
-          <div className={`${styles.block} ${styles.preview}`} />
+          <div className={`${styles.block} ${previewClass}`} />
           <Layer />
         </div>
       </div>
@@ -645,7 +658,7 @@ export default function AdminSkeleton({
         {!contentOnly &&
           !["editor", "layer", "campaign-list", "campaign-select"].includes(variant) && (
             <div className={styles.header}>
-              <div className={styles.heading}>
+              <div className="grid min-w-0 gap-[10px]">
                 <Bar width="180px" height={25} />
                 <Bar width="240px" height={12} />
               </div>

@@ -1,45 +1,4 @@
-.MockupThumbnail {
-  position: fixed;
-  right: 10px;
-  top: 10px;
-  z-index: 200;
-  border-radius: 3px;
-  overflow: hidden;
-  background-color: #fff;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-  will-change: transform;
-
-  &.autoMove {
-    transition: transform 0.25s ease-in-out;
-  }
-
-  &.scaleX {
-    border-radius: 6px;
-  }
-
-  .thumbnailImage {
-    width: 100%;
-    height: 100%;
-    object-fit: scale-down;
-  }
-}
-
-.mask {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 20px;
-  height: 100%;
-  background-color: #444;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  z-index: 100;
-
-  &.left {
-    left: unset;
-    right: 0;
-  }
+/* useTouchEvents adds/removes this class during the snap animation. */
+.MockupThumbnail.autoMove {
+  transition: transform 0.25s ease-in-out;
 }
