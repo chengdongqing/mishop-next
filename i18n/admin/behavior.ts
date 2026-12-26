@@ -51,10 +51,10 @@ export const behaviorMessages = {
   "behavior.unitSecond": ["秒", "秒", "sec", "ثانية"],
   "behavior.viewUnit": [" 次浏览", " 次瀏覽", " views", " مشاهدات"],
   "behavior.events": [
-    "近90天事件分布",
-    "近90天事件分布",
-    "90-day event breakdown",
-    "توزيع الأحداث خلال 90 يومًا",
+    "近30天事件分布",
+    "近30天事件分布",
+    "30-day event breakdown",
+    "توزيع الأحداث خلال 30 يومًا",
   ],
   "behavior.funnel": [
     "各购买阶段覆盖客户",

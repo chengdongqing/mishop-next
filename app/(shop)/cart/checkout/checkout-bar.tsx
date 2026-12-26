@@ -61,12 +61,13 @@ export default function CheckoutBar({
             startTransition(async () => {
               const res = await createOrder(
                 address.id,
-                products.map(({ id, skuId, quantity, price, lineKey }) => ({
+                products.map(({ id, skuId, quantity, price, lineKey, attributeRevision }) => ({
                   id,
                   skuId,
                   quantity,
                   price,
                   lineKey,
+                  attributeRevision,
                 })),
               );
               if (res.ok) {

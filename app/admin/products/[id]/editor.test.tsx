@@ -114,6 +114,7 @@ it("下架商品的详情和SKU画廊立即响应上下移除，保存提交真�
     stocks: 2,
     limits: null,
     attributes: [{ name: "颜色", value: "黑色" }],
+    attributeRevision: 1,
     pictureUrl: "/sample.png",
     gallery: ["/ga.png", "/gb.png", "/gc.png"],
   };
@@ -190,3 +191,114 @@ vi.mock("next-intl", async (importOriginal) => ({
 }));
 
 vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "light" }));
+
+it("商品标签保留原始选中和多值表单，权限只读时不提交标签", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const withTags = {
+    ...model,
+    labels: [...model.labels, { id: 3, categoryId: 1, name: "预售" }],
+    snapshot: { ...model.snapshot, labelIds: [2] },
+  };
+  try {
+    await act(async () => root.render(<Editor model={withTags} />));
+    const form = host.querySelector("form")!;
+    const inputs = form.querySelectorAll<HTMLInputElement>('input[name="label"]');
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
+    expect(new FormData(form).getAll("label")).toEqual(["2"]);
+    await act(async () => inputs[1].click());
+    expect(new FormData(form).getAll("label")).toEqual(["2", "3"]);
+    expect(
+      Array.from(host.querySelectorAll("button")).find((button) =>
+        button.textContent?.includes("上架"),
+      ),
+    ).toBeUndefined();
+    await act(async () =>
+      root.render(<Editor model={{ ...withTags, canEdit: false, canPublish: false }} />),
+    );
+    expect(inputs[0].disabled).toBe(true);
+    expect(new FormData(form).getAll("label")).toEqual([]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("已有 SKU 颜色可更正，原始 SKU ID 及库存、价格随表单维持", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const variant = {
+    id: 88,
+    name: "黑色",
+    price: "19.90",
+    originalPrice: null,
+    costPrice: null,
+    stocks: 3,
+    limits: null,
+    attributes: [{ name: "颜色", value: "黑色" }],
+    attributeRevision: 1,
+    pictureUrl: "/sample.png",
+    gallery: [],
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <Editor model={{ ...model, snapshot: { ...model.snapshot, variants: [variant] } }} />,
+      ),
+    );
+    const color = Array.from(host.querySelectorAll("label"))
+      .find((l) => l.textContent?.trim() === "颜色")!
+      .querySelector("input")!;
+    expect(color.readOnly).toBe(false);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        color,
+        "深黑色",
+      );
+      color.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    vi.mocked(updateCatalog).mockResolvedValue({ ok: false, error: "测试不写库" });
+    await act(async () =>
+      Array.from(host.querySelectorAll("button"))
+        .find((b) => b.textContent?.includes("保存商品资料"))!
+        .click(),
+    );
+    expect(updateCatalog).toHaveBeenLastCalledWith(
+      1,
+      "initial",
+      expect.objectContaining({
+        variants: [
+          expect.objectContaining({
+            id: 88,
+            attributes: [{ name: "颜色", value: "深黑色" }],
+            price: "19.90",
+            stocks: 3,
+          }),
+        ],
+      }),
+      [],
+    );
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

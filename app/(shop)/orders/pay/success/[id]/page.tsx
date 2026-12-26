@@ -1,3 +1,4 @@
+import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { getLocale } from "next-intl/server";
 import { shopPrice } from "@/i18n/shop/messages";
 import { getShopT } from "@/i18n/shop/server";
@@ -120,6 +121,11 @@ async function DetailsPanel({ order }: { order: Order }) {
           {order.items.map((item) => (
             <Fragment key={item.id}>
               {item.productName} {item.skuName}
+              {orderSkuAttributes(item.skuAttributes) && (
+                <span className="ms-1 text-xs text-[var(--color-text-secondary)]">
+                  ({orderSkuAttributes(item.skuAttributes)})
+                </span>
+              )}
               <span className={"ms-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
               <br />
             </Fragment>

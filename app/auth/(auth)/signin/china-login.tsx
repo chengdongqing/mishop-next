@@ -1,4 +1,5 @@
 "use client";
+import { setLoginTimezone } from "./login-timezone";
 import { useSearchParams } from "next/navigation";
 import { useAdminT } from "@/i18n/admin/client";
 import { signInWithAlipay, signInWithWechat } from "@/services/auth";
@@ -25,8 +26,10 @@ export default function ChinaLogin({
   return (
     <form
       action={provider === "wechat" ? signInWithWechat : signInWithAlipay}
+      onSubmit={setLoginTimezone}
       className="inline-flex items-center"
     >
+      <input type="hidden" name="timezone" />
       <input type="hidden" name="callback" value={params.get("callback") || "/"} />
       <button
         type="submit"

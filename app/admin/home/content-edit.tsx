@@ -3,6 +3,7 @@ import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
+import Checkbox from "@/components/ui/checkbox";
 import AdminModal from "@/components/admin/admin-modal";
 import { Button as AntdButton } from "antd";
 import { updateContent } from "./actions";
@@ -139,61 +140,63 @@ export default function ContentEdit({
             const items = Array.isArray(value) ? value : [];
             return (
               <div key={field.name} className="text-sm">
-                <label className="block text-neutral-700">
-                  {field.label}
-                  {field.type === "check" ? (
-                    <input
-                      type="checkbox"
-                      checked={Boolean(value)}
-                      onChange={(e) => change(field.name, e.target.checked)}
-                      className="ml-2 accent-[#ff6700]"
-                      disabled={pending}
-                    />
-                  ) : field.type === "select" ? (
-                    <AdminSelect
-                      className="mt-1 w-full"
-                      label={field.label}
-                      value={String(value ?? "")}
-                      onChange={(next) => change(field.name, next)}
-                      disabled={pending}
-                      options={field.options ?? []}
-                    />
-                  ) : field.type === "textarea" ? (
-                    <textarea
-                      value={String(value ?? "")}
-                      rows={3}
-                      onChange={(e) => change(field.name, e.target.value)}
-                      className={inputClass}
-                      disabled={pending}
-                    />
-                  ) : field.type === "items" ? (
-                    <AdminSelect
-                      className="mt-1 w-full"
-                      label={field.label}
-                      value=""
-                      onChange={(next) => {
-                        if (next && !items.includes(next) && items.length < (field.limit ?? 24))
-                          change(field.name, [...items, next]);
-                      }}
-                      disabled={pending || items.length >= (field.limit ?? 24)}
-                      placeholder={t("ops.field.related", {
-                        n: items.length,
-                        max: field.limit ?? 24,
-                      })}
-                      showSearch
-                      optionFilterProp="label"
-                      options={field.options?.filter((o) => !items.includes(o.value)) ?? []}
-                    />
-                  ) : (
-                    <input
-                      type={field.type === "number" ? "number" : "text"}
-                      value={String(value ?? "")}
-                      onChange={(e) => change(field.name, e.target.value)}
-                      className={inputClass}
-                      disabled={pending}
-                    />
-                  )}
-                </label>
+                {field.type === "check" ? (
+                  <Checkbox
+                    checked={Boolean(value)}
+                    onChange={(checked) => change(field.name, checked)}
+                    disabled={pending}
+                  >
+                    {field.label}
+                  </Checkbox>
+                ) : (
+                  <label className="block text-neutral-700">
+                    {field.label}
+                    {field.type === "select" ? (
+                      <AdminSelect
+                        className="mt-1 w-full"
+                        label={field.label}
+                        value={String(value ?? "")}
+                        onChange={(next) => change(field.name, next)}
+                        disabled={pending}
+                        options={field.options ?? []}
+                      />
+                    ) : field.type === "textarea" ? (
+                      <textarea
+                        value={String(value ?? "")}
+                        rows={3}
+                        onChange={(e) => change(field.name, e.target.value)}
+                        className={inputClass}
+                        disabled={pending}
+                      />
+                    ) : field.type === "items" ? (
+                      <AdminSelect
+                        className="mt-1 w-full"
+                        label={field.label}
+                        value=""
+                        onChange={(next) => {
+                          if (next && !items.includes(next) && items.length < (field.limit ?? 24))
+                            change(field.name, [...items, next]);
+                        }}
+                        disabled={pending || items.length >= (field.limit ?? 24)}
+                        placeholder={t("ops.field.related", {
+                          n: items.length,
+                          max: field.limit ?? 24,
+                        })}
+                        showSearch
+                        optionFilterProp="label"
+                        options={field.options?.filter((o) => !items.includes(o.value)) ?? []}
+                      />
+                    ) : (
+                      <input
+                        type={field.type === "number" ? "number" : "text"}
+                        value={String(value ?? "")}
+                        onChange={(e) => change(field.name, e.target.value)}
+                        className={inputClass}
+                        disabled={pending}
+                      />
+                    )}
+                  </label>
+                )}
                 {field.media && (
                   <div className="mt-2 flex items-center gap-3">
                     {field.media === "image" && typeof value === "string" && value && (

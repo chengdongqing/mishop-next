@@ -55,6 +55,7 @@ export default async function CustomizePage({
         <NativeProductPreview
           data={offer.data}
           skuId={sku.id}
+          attributeRevision={sku.attributeRevision}
           checkout={await nativeCheckoutReady(product.id, sku.id)}
         />
       ) : (

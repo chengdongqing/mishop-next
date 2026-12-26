@@ -8,17 +8,14 @@ import FormErrorTips from "@/components/ui/form-error-tips";
 import Input from "@/components/ui/input";
 import popup from "@/components/ui/popup";
 import toast from "@/components/ui/toast";
-import { signIn, signInLegacy } from "@/services/auth";
+import { signIn } from "@/services/auth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import Agreement from "../../agreement";
 
-export default function SignInForm({ legacy = false }: { legacy?: boolean }) {
+export default function SignInForm() {
   const t = useAdminT();
-  const [{ errors, success, message }, formAction, isPending] = useActionState(
-    legacy ? signInLegacy : signIn,
-    {},
-  );
+  const [{ errors, success, message }, formAction, isPending] = useActionState(signIn, {});
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -27,11 +24,11 @@ export default function SignInForm({ legacy = false }: { legacy?: boolean }) {
       toast.success(t("auth.success"));
 
       const callback = searchParams.get("callback");
-      router.replace(legacy && !callback ? "/account" : loginDestination(callback));
+      router.replace(loginDestination(callback));
     } else if (message) {
       popup.alert(message);
     }
-  }, [searchParams, message, router, success, t, legacy]);
+  }, [searchParams, message, router, success, t]);
 
   return (
     <form
@@ -47,8 +44,8 @@ export default function SignInForm({ legacy = false }: { legacy?: boolean }) {
       <Input
         name={"identifier"}
         autoComplete="username"
-        placeholder={t(legacy ? "auth.phone" : "auth.email")}
-        type={legacy ? "tel" : "email"}
+        placeholder={t("auth.email")}
+        type="email"
         required
         error={!!errors?.identifier?.length}
         aria-describedby="identifier-error"

@@ -45,6 +45,7 @@ async function requireOrdinarySku(skuId: number) {
 export async function addToCart(product: {
   productId?: number;
   skuId: number;
+  attributeRevision?: number;
   quantity?: number;
   checked?: boolean;
 }) {
@@ -76,6 +77,7 @@ export async function addNativeCustomizedToCart(request: {
   productId: number;
   skuId: number;
   revision: string;
+  attributeRevision?: number;
   selection: unknown;
   quantity: number;
 }) {
@@ -98,6 +100,9 @@ export async function addNativeCustomizedToCart(request: {
       [
         {
           skuId: selection.skuId,
+          ...(selection.attributeRevision === undefined
+            ? {}
+            : { attributeRevision: selection.attributeRevision }),
           quantity,
           trustedCustomization: trusted,
           trustedProductId: selection.productId,

@@ -38,7 +38,7 @@ const known = {
   没有商品资料维护权限: "catalog.errEditPermission",
   "商品资料或库存已变化，请刷新后重新核对": "catalog.errStaleProduct",
   "请先下架，维护完成后再审核上架": "catalog.errUnpublishFirst",
-  "已有规格不能删除或更换组合，请新增规格": "catalog.errExistingVariants",
+  "已有规格不能删除或更换编号，请新增规格": "catalog.errExistingVariants",
   "商品名或关联记录重复，请核对": "catalog.errProductDuplicate",
   请填写有效的处理原因: "catalog.errValidReason",
   不能禁用当前管理账号: "catalog.errNoSelfDisable",

@@ -36,7 +36,9 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
             ? "id INT PRIMARY KEY AUTO_INCREMENT"
             : c.name === "line_key"
               ? "line_key VARCHAR(64) NOT NULL DEFAULT ''"
-              : `\`${c.name}\` ${c.getSQLType()} NULL`,
+              : c.name === "attribute_revision"
+                ? "attribute_revision INT UNSIGNED NOT NULL DEFAULT 1"
+                : `\`${c.name}\` ${c.getSQLType()} NULL`,
         );
         if (name === "cart_items") definitions.push("UNIQUE(user_id,sku_id,line_key)");
         if (name === "order_items") definitions.push("UNIQUE(order_id,sku_id,line_key)");
@@ -48,7 +50,7 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
       );
       await pool.query("INSERT INTO products(id,name,enabled) VALUES (1,'phone',0)");
       await pool.query(
-        "INSERT INTO product_skus(id,product_id,name,price,picture_url,stocks) VALUES (1,1,'red',10,'a',3),(2,1,'blue',10,'b',1)",
+        "INSERT INTO product_skus(id,product_id,name,price,picture_url,stocks,attributes) VALUES (1,1,'red',10,'a',3,JSON_ARRAY(JSON_OBJECT('name','color','value','red'))),(2,1,'blue',10,'b',1,JSON_ARRAY())",
       );
       const add = () => writeCart(db, 1, [{ skuId: 1, quantity: 1 }], "add");
       await Promise.all([add(), add()]);
@@ -180,6 +182,30 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
         ]);
         expect(
           (await db.select().from(schema.orderItems)).filter((r) => r.orderId === mixed),
+        ).toEqual(saved);
+        expect(
+          saved.every(
+            (row) =>
+              JSON.stringify(row.skuAttributes) ===
+              JSON.stringify([{ name: "color", value: "red" }]),
+          ),
+        ).toBe(true);
+        await writeCart(db, 3, [{ skuId: 1, quantity: 1, attributeRevision: 1 }], "add");
+        const pending = (await db.select().from(schema.cartItems)).find((row) => row.userId === 3)!;
+        await pool.query("UPDATE cart_items SET checked=1 WHERE id=?", [pending.id]);
+        await pool.query(
+          "UPDATE product_skus SET attribute_revision=2,attributes=JSON_ARRAY(JSON_OBJECT('name','color','value','green')) WHERE id=1",
+        );
+        await expect(
+          writeCart(db, 3, [{ skuId: 1, quantity: 1, attributeRevision: 1 }], "add"),
+        ).rejects.toThrow("规格已变化");
+        await expect(
+          placeOrder(db, 3, 3, [
+            { id: pending.id, skuId: 1, quantity: 1, price: "10.00", attributeRevision: 1 },
+          ]),
+        ).rejects.toThrow("规格已变化");
+        expect(
+          (await db.select().from(schema.orderItems)).filter((row) => row.orderId === mixed),
         ).toEqual(saved);
       }
     } finally {

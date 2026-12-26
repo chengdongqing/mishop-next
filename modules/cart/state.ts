@@ -1,6 +1,6 @@
 import type { CartProduct } from "@/types/product";
 import { calcOrderSummary } from "@/modules/orders/summary";
-import { CartError, quantityError } from "./rules";
+import { CartError, quantityError, sameSkuAttributeRevision, skuAttributeChanged } from "./rules";
 
 export type CartChange =
   | { type: "add"; product: CartProduct }
@@ -64,6 +64,11 @@ export function reduceCart(products: CartProduct[], change: CartChange): CartPro
 }
 
 export function applyGuestChange(products: CartProduct[], change: CartChange) {
+  if (change.type === "add") {
+    const old = products.find((p) => sameCartLine(p, change.product));
+    if (old && !sameSkuAttributeRevision(old.attributeRevision, change.product.attributeRevision))
+      throw new CartError(skuAttributeChanged);
+  }
   if (change.type === "quantity") {
     const item = products.find((p) => sameCartLine(p, change));
     if (item) guestQuantity(item, change.quantity);
@@ -72,6 +77,7 @@ export function applyGuestChange(products: CartProduct[], change: CartChange) {
 }
 
 export function cartIssue(product: CartProduct) {
+  if (product.attributeIssue) return product.attributeIssue;
   if (product.customizationIssue) return product.customizationIssue;
   if (product.enabled === false) return "商品已下架";
   if (product.stocks === 0) return "该规格暂时缺货";

@@ -2,12 +2,15 @@
 import AdminCategoryCascader from "@/components/admin/admin-category-cascader";
 import { useAdminT } from "@/i18n/admin/client";
 import { catalogError } from "@/i18n/admin/catalog-errors";
-import { useState, useTransition, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import MediaUpload from "@/components/admin/media-upload";
 import PresentationEditor from "./presentation-editor";
 import ProductThumbnail from "../thumbnail";
 import Link from "next/link";
-import Button from "@/components/ui/button";
+import { Button } from "antd";
+import { PlusIcon } from "@heroicons/react/24/outline";
+import AdminAntdProvider from "@/components/admin/antd-provider";
+import Checkbox from "@/components/ui/checkbox";
 import type { getEditor } from "@/modules/admin/editor";
 import { validateCatalog } from "@/modules/products/maintenance";
 import { importCatalogDraft, updateCatalog } from "../../actions";
@@ -22,7 +25,7 @@ export type ImportModel = Pick<Existing, "categories" | "labels"> & {
   canPublish: false;
   snapshot: Omit<Snapshot, "id" | "variants"> & {
     id?: never;
-    variants: (Omit<Snapshot["variants"][number], "id"> & { id?: never })[];
+    variants: (Omit<Snapshot["variants"][number], "id" | "attributeRevision"> & { id?: never })[];
   };
   onCreated: (id: number) => void;
 };
@@ -49,6 +52,21 @@ export default function Editor({ model }: { model: Model }) {
   const { snapshot: item, canEdit, canPublish, categories, labels } = model;
   const importing = "source" in model;
   const editable = canEdit && !item.enabled;
+  const saveBar = useRef<HTMLDivElement>(null);
+  const saveSpace = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = saveBar.current,
+      space = saveSpace.current;
+    if (!bar || !space) return;
+    const resize = () => {
+      space.style.blockSize = `${bar.offsetHeight + 12}px`;
+    };
+    resize();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(resize);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [editable]);
   const [pending, start] = useTransition();
   const [dirty, setDirty] = useState(importing);
   const [error, setError] = useState("");
@@ -62,7 +80,6 @@ export default function Editor({ model }: { model: Model }) {
     tabs: item.staticDetails ?? [],
   });
   const [rows, setRows] = useState(() => initialRows(model));
-  const fixed = !importing && item.variants.length > 0;
   const options = labels.filter((label) => label.categoryId === category);
   function changed() {
     setDirty(true);
@@ -215,7 +232,7 @@ export default function Editor({ model }: { model: Model }) {
                 }}
               />
             </label>
-            <div>
+            <div className="flex flex-col gap-2">
               <label>
                 {t("catalog.mainImageAddress")}
                 <input
@@ -246,15 +263,15 @@ export default function Editor({ model }: { model: Model }) {
             <div className="col-span-2 flex flex-wrap items-center gap-4">
               {t("catalog.tags")}
               {options.map((l) => (
-                <label key={l.id} className="flex gap-2">
-                  <input
-                    type="checkbox"
-                    name="label"
-                    value={l.id}
-                    defaultChecked={item.labelIds.includes(l.id)}
-                  />
+                <Checkbox
+                  key={l.id}
+                  name="label"
+                  value={String(l.id)}
+                  defaultChecked={item.labelIds.includes(l.id)}
+                  disabled={!editable || pending}
+                >
                   {l.name}
-                </label>
+                </Checkbox>
               ))}
               {!options.length && <span className="text-neutral-500">{t("catalog.noTags")}</span>}
               {category !== item.categoryId && (
@@ -288,7 +305,7 @@ export default function Editor({ model }: { model: Model }) {
           <p className="my-3 text-neutral-600">
             {importing ? t("catalog.reviewVariants") : t("catalog.variantsNote")}
           </p>
-          {!fixed && editable && (
+          {editable && (
             <div className="mb-5 flex flex-wrap items-end gap-3">
               {axes.map((axis, i) => (
                 <label key={i}>
@@ -344,27 +361,46 @@ export default function Editor({ model }: { model: Model }) {
           ))}
           {!rows.length && <p className="my-5 text-amber-800">{t("catalog.noVariants")}</p>}
           {editable && (
-            <Button outlined type="button" onClick={add}>
-              {t("catalog.addVariant")}
-            </Button>
+            <AdminAntdProvider>
+              <Button
+                size="large"
+                htmlType="button"
+                icon={<PlusIcon className="size-4" aria-hidden="true" />}
+                onClick={add}
+                disabled={pending}
+              >
+                {t("catalog.addVariant")}
+              </Button>
+            </AdminAntdProvider>
           )}
         </section>
       </fieldset>
       {editable && (
-        <div className="sticky bottom-0 flex items-center justify-between gap-6 border-t border-neutral-200 bg-white py-4">
-          {error ? (
-            <p role="alert" className="text-red-800">
-              {error}
-            </p>
-          ) : (
-            <p role="status">
-              {dirty ? t("catalog.unsaved") : saved ? t("catalog.saved") : t("catalog.priceNote")}
-            </p>
-          )}
-          <Button type="submit" disabled={!dirty} loading={pending}>
-            {importing ? t("catalog.saveDraft") : t("catalog.saveProduct")}
-          </Button>
-        </div>
+        <>
+          <div ref={saveSpace} className={styles.saveSpace} aria-hidden="true" />
+          <div ref={saveBar} className={styles.saveBar} data-product-save-bar>
+            {error ? (
+              <p role="alert" className="text-red-800">
+                {error}
+              </p>
+            ) : (
+              <p role="status">
+                {dirty ? t("catalog.unsaved") : saved ? t("catalog.saved") : t("catalog.priceNote")}
+              </p>
+            )}
+            <AdminAntdProvider>
+              <Button
+                size="large"
+                type="primary"
+                htmlType="submit"
+                disabled={!dirty}
+                loading={pending}
+              >
+                {importing ? t("catalog.saveDraft") : t("catalog.saveProduct")}
+              </Button>
+            </AdminAntdProvider>
+          </div>
+        </>
       )}
     </form>
   );

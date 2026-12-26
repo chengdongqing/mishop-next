@@ -24,4 +24,4 @@ for attempt in $(seq 1 60); do
   if ! kill -0 "$PID" 2>/dev/null; then tail -50 "$TMP/server.log"; exit 1; fi
   sleep 1
 done
-if ! node scripts/test-auth-ui-browser.mjs; then tail -70 "$TMP/server.log"; exit 1; fi
+if ! node "${MISHOP_AUTH_BROWSER_SCRIPT:-scripts/test-auth-ui-browser.mjs}"; then tail -70 "$TMP/server.log"; exit 1; fi

@@ -23,7 +23,7 @@ function Links() {
       <a
         target={"_blank"}
         rel={"noopener noreferrer"}
-        href={"https://account.xiaomi.com/helpcenter/faq/_/01.guide/02.login/faq-3"}
+        href={"/legal/help#account-recovery"}
         className={"text-primary text-base hover:text-[#ff7e29]"}
       >
         {t("auth.forgotAccount")}

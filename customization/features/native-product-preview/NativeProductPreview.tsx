@@ -30,10 +30,12 @@ const PodFront = dynamic(() => import("@pod/features/(front)"), {
 export default function NativeProductPreview({
   data,
   skuId,
+  attributeRevision,
   checkout = false,
 }: {
   data: RichNativeClientData;
   skuId: number;
+  attributeRevision?: number;
   checkout?: boolean;
 }) {
   const router = useRouter();
@@ -43,6 +45,7 @@ export default function NativeProductPreview({
       productId: data.product.id,
       skuId,
       revision: data.designRevision,
+      attributeRevision,
       selection,
       quantity: 1,
     });

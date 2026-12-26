@@ -1,0 +1,78 @@
+body:has([data-legal-layout]) {
+  min-width: 0;
+}
+
+[data-legal-layout] {
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+
+.legal-document {
+  max-width: 1000px;
+  margin-inline: auto;
+  padding: 32px 36px 64px;
+  font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.legal-document h1 {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.legal-document .legal-date {
+  text-align: center;
+  color: var(--color-text-secondary);
+  margin-bottom: 24px;
+}
+
+.legal-document .legal-intro {
+  margin-bottom: 20px;
+}
+
+.legal-document h2 {
+  margin: 24px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.legal-document h3 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.legal-document p {
+  margin: 0 0 12px;
+}
+
+.legal-document section[id] {
+  scroll-margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+  .legal-document {
+    padding: 20px 18px 40px;
+  }
+
+  .legal-document h1 {
+    font-size: 22px;
+  }
+}
+
+/* Markdown is presented as a simple document, in both public and admin preview. */
+.legal-document h4 { margin: 12px 0 6px; font-size: 14px; font-weight: 700; }
+.legal-document ul, .legal-document ol { margin: 0 0 12px; padding-inline-start: 1.6em; }
+.legal-document ul { list-style: disc; }
+.legal-document ol { list-style: decimal; }
+.legal-document blockquote { border-inline-start: 2px solid var(--color-border); padding-inline-start: 12px; margin: 12px 0; color: var(--color-text-secondary); }
+.legal-document pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; background: var(--color-bg-secondary); }
+.legal-document hr { border-color: var(--color-border); margin: 20px 0; }

@@ -9,7 +9,7 @@ import type { readBehaviorReport } from "@/modules/admin/behavior-report";
 
 vi.mock("./behavior-actions", () => ({ refreshBehaviorReport: vi.fn() }));
 const report: Awaited<ReturnType<typeof readBehaviorReport>> = {
-  days: 90,
+  days: 30,
   summary: {
     views: 0,
     clicks: 0,

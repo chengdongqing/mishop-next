@@ -1,4 +1,7 @@
 "use client";
+import "@ant-design/v5-patch-for-react-19";
+import { Tooltip } from "antd";
+import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
@@ -87,6 +90,33 @@ export default function SignUpForm() {
       <Checkbox name={"agreed"} value={"1"} required preserveSelectionOnReset>
         <Agreement />
       </Checkbox>
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+        <Checkbox
+          name="analyticsOptIn"
+          value="1"
+          preserveSelectionOnReset
+          aria-describedby="signup-experience-description"
+        >
+          {t("shopHome.joinExperienceProgram")}
+        </Checkbox>
+        <span id="signup-experience-description" className="sr-only">
+          {t("shopHome.analyticsDescription")}
+        </span>
+        <Tooltip
+          title={<span className="leading-relaxed">{t("shopHome.analyticsDescription")}</span>}
+          placement="top"
+          trigger={["hover", "focus", "click"]}
+          styles={{ root: { maxWidth: "min(340px, calc(100vw - 32px))" } }}
+        >
+          <button
+            type="button"
+            aria-label={t("shopHome.analytics")}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:text-primary"
+          >
+            <InformationCircleIcon className="size-5" aria-hidden="true" />
+          </button>
+        </Tooltip>
+      </div>
       <Button type={"submit"} loading={isPending} size="xlarge" className="w-full rounded-sm">
         {t("shopHome.signUp")}
       </Button>

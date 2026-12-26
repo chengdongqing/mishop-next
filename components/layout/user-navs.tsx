@@ -92,7 +92,10 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
           transition={{ duration: 0.2 }}
         >
           <ul className={"py-2"}>
-            {menus.map((item) => (
+            {(userInfo.canAccessAdmin
+              ? [...menus, { label: "shop.enterAdmin" as const, href: "/admin", target: undefined }]
+              : menus
+            ).map((item) => (
               <li key={item.label}>
                 <Link
                   href={item.href}

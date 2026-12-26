@@ -1,4 +1,5 @@
 "use client";
+import { setLoginTimezone } from "./login-timezone";
 import { useSearchParams } from "next/navigation";
 import { useAdminT } from "@/i18n/admin/client";
 import { signInWithGoogle } from "@/services/auth";
@@ -7,7 +8,12 @@ export default function GoogleLogin({ configured }: { configured: boolean }) {
   const t = useAdminT();
   const label = t(configured ? "auth.google" : "auth.googleUnavailable");
   return (
-    <form action={signInWithGoogle} className="inline-flex items-center">
+    <form
+      action={signInWithGoogle}
+      onSubmit={setLoginTimezone}
+      className="inline-flex items-center"
+    >
+      <input type="hidden" name="timezone" />
       <input type="hidden" name="callback" value={params.get("callback") || "/"} />
       <button
         type="submit"

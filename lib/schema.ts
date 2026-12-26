@@ -12,6 +12,7 @@ import {
   decimal,
   int,
   index,
+  longtext,
   mysqlEnum,
   mysqlTable,
   serial,
@@ -72,6 +73,7 @@ export const productSkus = mysqlTable("product_skus", {
   pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
   gallery: customJson<string[]>("gallery").notNull(),
   attributes: customJson<SkuAttribute[]>("attributes").notNull(),
+  attributeRevision: int("attribute_revision", { unsigned: true }).default(1).notNull(),
   stocks: int("stocks").default(0).notNull(),
   limits: int("limits"),
   sales: int("sales").default(0).notNull(),
@@ -155,6 +157,7 @@ export const cartItems = mysqlTable(
     productId: int("product_id").notNull(),
     skuId: int("sku_id").notNull(),
     ...customizationLineColumns(),
+    attributeRevision: int("attribute_revision", { unsigned: true }).default(1).notNull(),
     quantity: int("quantity").default(1).notNull(),
     checked: boolean("checked").default(true).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -235,6 +238,7 @@ export const orderItems = mysqlTable(
     skuId: int("sku_id").notNull(),
     ...customizationLineColumns(),
     skuName: varchar("sku_name", { length: 255 }).notNull(),
+    skuAttributes: customJson<SkuAttribute[]>("sku_attributes"),
     pictureUrl: varchar("picture_url", { length: 500 }).notNull(),
     price: decimal("price", { precision: 19, scale: 2 }).notNull(),
     quantity: int("quantity").notNull(),
@@ -329,6 +333,27 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
+
+export const authSessions = mysqlTable(
+  "auth_sessions",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sessionVersion: int("session_version").notNull(),
+    loginMethod: varchar("login_method", { length: 20 }).notNull(),
+    browserFamily: varchar("browser_family", { length: 24 }).notNull(),
+    osFamily: varchar("os_family", { length: 24 }).notNull(),
+    loginAt: timestamp("login_at").notNull(),
+    lastActivityAt: timestamp("last_activity_at").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (t) => [
+    index("auth_sessions_expiry").on(t.expiresAt),
+    index("auth_sessions_user_version").on(t.userId, t.sessionVersion, t.expiresAt),
+  ],
+);
 
 export const oauthAccounts = mysqlTable(
   "oauth_accounts",
@@ -544,6 +569,20 @@ export const customerLoginEvents = mysqlTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [index("customer_login_user").on(t.userId, t.id)],
+);
+
+export const legalDocuments = mysqlTable(
+  "legal_documents",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    kind: varchar("kind", { length: 16 }).notNull(),
+    locale: varchar("locale", { length: 8 }).notNull(),
+    markdown: longtext("markdown").notNull(),
+    revision: int("revision").default(1).notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    updatedBy: int("updated_by"),
+  },
+  (t) => [uniqueIndex("legal_document_identity").on(t.kind, t.locale)],
 );
 
 export const contentEditEvents = mysqlTable(

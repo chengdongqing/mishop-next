@@ -8,17 +8,10 @@ export const authMessages = {
     "أدخل بريدك الإلكتروني.",
   ],
   "auth.emailLogin": [
-    "邮箱验证码登录",
-    "電子郵件驗證碼登入",
-    "Sign in with email code",
-    "تسجيل الدخول برمز البريد الإلكتروني",
-  ],
-  "auth.legacy": ["旧账号升级", "舊帳號升級", "Upgrade a legacy account", "ترقية حساب قديم"],
-  "auth.legacyHelp": [
-    "仅限尚未验证邮箱的旧账号。使用原手机号和密码登录，然后在个人中心验证邮箱。",
-    "僅限尚未驗證電子郵件的舊帳號。使用原手機號碼和密碼登入，再驗證電子郵件。",
-    "For existing accounts without a verified email only. Sign in with your previous phone and password, then verify email in account settings.",
-    "للحسابات القديمة دون بريد موثق فقط. سجل الدخول بهاتفك وكلمة المرور السابقة ثم وثق بريدك في الإعدادات.",
+    "邮箱登录",
+    "電子郵件登入",
+    "Email sign-in",
+    "تسجيل الدخول بالبريد الإلكتروني",
   ],
   "auth.google": ["Google 登录", "Google 登入", "Sign in with Google", "تسجيل الدخول عبر Google"],
   "auth.googleUnavailable": [

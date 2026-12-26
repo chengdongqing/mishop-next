@@ -58,7 +58,7 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
   const t = useShopT();
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
 
   const panels = useMemo(() => {
     const data = [];
@@ -71,11 +71,16 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
   }, [products]);
 
   return (
-    <div>
+    <div
+      onFocusCapture={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false);
+      }}
+    >
       <Carousel
         ref={carouselRef}
         interval={5000}
-        autoplay={!paused}
+        autoplay={!keyboardFocus}
         animation={"scrollX"}
         afterChange={setCurrent}
         style={{ height: 320 }}
@@ -103,17 +108,6 @@ export function ProductCarousel({ products }: { products: RecommendedProduct[] }
             />
           </li>
         ))}
-        {panels.length > 1 && (
-          <li>
-            <button
-              type="button"
-              className="ms-2 px-2 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:text-primary"
-              onClick={() => setPaused(!paused)}
-            >
-              {t(paused ? "shop.resumeCarousel" : "shop.pauseCarousel")}
-            </button>
-          </li>
-        )}
       </ul>
     </div>
   );

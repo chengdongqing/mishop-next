@@ -10,11 +10,9 @@ import { useRef, useState, type PointerEvent } from "react";
 import { containedImage, gallerySize, zoomAt, type ImageArea } from "./gallery-zoom";
 
 export default function ProductGallery({ pictures }: { pictures: string[] }) {
-  const t = useShopT();
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const [paused, setPaused] = useState(false);
   const { product } = useProduct();
   const urls = Array.from(new Set(pictures.filter((url) => url.trim())));
   const slides = urls.map((url, index) => (
@@ -28,17 +26,9 @@ export default function ProductGallery({ pictures }: { pictures: string[] }) {
     >
       {urls.length > 1 ? (
         <>
-          <Carousel ref={carouselRef} autoplay={!keyboardFocus && !paused} afterChange={setCurrent}>
+          <Carousel ref={carouselRef} autoplay={!keyboardFocus} afterChange={setCurrent}>
             {slides}
           </Carousel>
-          <button
-            type="button"
-            aria-label={paused ? t("shop.resumeCarousel") : t("shop.pauseCarousel")}
-            className="absolute end-3 bottom-12 z-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-xs text-[var(--color-text-secondary)] hover:text-primary cursor-pointer"
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? t("shop.resumeCarousel") : t("shop.pauseCarousel")}
-          </button>
           <Pagination
             pictures={urls}
             current={current}

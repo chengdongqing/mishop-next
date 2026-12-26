@@ -29,6 +29,7 @@ export interface ProductSku {
   pictureUrl: string;
   gallery: string[];
   attributes: SkuAttribute[];
+  attributeRevision?: number;
 }
 
 export interface SkuAttribute {
@@ -71,6 +72,8 @@ export interface CartProduct {
   lineKey?: string;
   customization?: CustomizationSnapshot | null;
   customizationIssue?: string;
+  attributeRevision?: number;
+  attributeIssue?: string;
 
   enabled?: boolean;
   stocks?: number;

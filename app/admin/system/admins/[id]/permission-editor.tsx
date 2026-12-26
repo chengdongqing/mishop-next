@@ -3,6 +3,7 @@ import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Checkbox from "@/components/ui/checkbox";
+import Radio from "@/components/ui/radio";
 import Button, { ButtonLink } from "@/components/ui/button";
 import {
   togglePermission,
@@ -76,16 +77,16 @@ export default function PermissionEditor({
             <h2 className="text-lg font-semibold">{t("system.business")}</h2>
             <div className="my-4 flex gap-6">
               {[t("system.custom"), t("system.byRole")].map((label, i) => (
-                <label key={label}>
-                  <input
-                    className="mr-2"
-                    type="radio"
-                    name="mode"
-                    checked={byRole === !!i}
-                    onChange={() => mode(!!i)}
-                  />
+                <Radio
+                  key={label}
+                  name="mode"
+                  value={i === 0 ? "custom" : "role"}
+                  checked={byRole === !!i}
+                  onClick={() => mode(!!i)}
+                  disabled={pending}
+                >
                   {label}
-                </label>
+                </Radio>
               ))}
             </div>
             {byRole ? (

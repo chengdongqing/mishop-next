@@ -1,57 +1,78 @@
 "use client";
+import "@ant-design/v5-patch-for-react-19";
+import { ConfigProvider, Switch, theme } from "antd";
+import { useLocale } from "next-intl";
 import { useShopT } from "@/i18n/shop/client";
-
+import { localeDirection, parseLocale } from "@/i18n/locales";
+import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { updateAnalyticsPreference } from "./analytics-action";
-import Button from "@/components/ui/button";
+
 export default function AnalyticsPreference() {
   const t = useShopT();
   const user = useUserInfo();
   const router = useRouter();
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
-  const [pending, startTransition] = useTransition(),
-    [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  const dark = useResolvedAdminAppearance() === "dark";
+  const direction = localeDirection(parseLocale(useLocale()));
   const enabled = confirmed ?? user?.analyticsOptIn === true;
   return (
-    <section className="mx-10 my-5 rounded-xl border border-neutral-200 p-5">
-      <h3 className="font-semibold">{t("shopHome.analytics")}</h3>
-      <p className="my-3 text-sm text-neutral-600">{t("shopHome.analyticsDescription")}</p>
-      <p className="mb-3 text-sm">
-        {t("shopHome.analyticsStatus", {
-          status: enabled ? t("shopHome.consented") : t("shopHome.notConsented"),
-        })}
-      </p>
-      <Button
-        type="button"
-        size="small"
-        outlined={enabled}
-        className="w-auto px-4"
-        loading={pending}
-        onClick={() =>
-          startTransition(async () => {
-            setError("");
-            try {
-              const next = !enabled;
-              if (!(await updateAnalyticsPreference(next))) setError(t("shopHome.settingsFailed"));
-              else {
-                setConfirmed(next);
-                router.refresh();
-              }
-            } catch {
-              setError(t("shopHome.settingsFailed"));
+    <ConfigProvider
+      direction={direction}
+      theme={{
+        algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+        token: { colorPrimary: "#be4900" },
+      }}
+    >
+      <section className="mx-10 my-5 rounded-xl border border-[var(--color-border)] p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h3 id="experience-program-title" className="font-semibold">
+              {t("shopHome.analytics")}
+            </h3>
+            <p className="mt-1 text-sm text-[var(--color-text-secondary)]" aria-live="polite">
+              {t(enabled ? "shopHome.consented" : "shopHome.notConsented")}
+            </p>
+          </div>
+          <Switch
+            aria-labelledby="experience-program-title"
+            aria-describedby="experience-program-description"
+            checked={enabled}
+            loading={pending}
+            disabled={pending || !user}
+            onChange={(next) =>
+              startTransition(async () => {
+                setError("");
+                try {
+                  if (!(await updateAnalyticsPreference(next))) {
+                    setError(t("shopHome.settingsFailed"));
+                    return;
+                  }
+                  setConfirmed(next);
+                  router.refresh();
+                } catch {
+                  setError(t("shopHome.settingsFailed"));
+                }
+              })
             }
-          })
-        }
-      >
-        {enabled ? t("shopHome.disableClear") : t("shopHome.acceptEnable")}
-      </Button>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
+          />
+        </div>
+        <p
+          id="experience-program-description"
+          className="mt-3 text-sm leading-relaxed text-[var(--color-text-secondary)]"
+        >
+          {t("shopHome.analyticsDescription")}
         </p>
-      )}
-    </section>
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+      </section>
+    </ConfigProvider>
   );
 }

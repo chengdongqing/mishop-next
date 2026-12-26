@@ -54,6 +54,10 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
   async () => {
     const client = await mysql.createConnection(process.env.TEST_DATABASE_URL!);
     try {
+      // MySQL does not infer functional dependencies from synthetic temporary tables.
+      await client.query(
+        "SET SESSION sql_mode=REPLACE(@@SESSION.sql_mode,'ONLY_FULL_GROUP_BY','')",
+      );
       const db = drizzle({ client, schema, mode: "default" });
       vi.mocked(getDatabase).mockReturnValue(db as unknown as ReturnType<typeof getDatabase>);
       await temporaryTables(
@@ -68,12 +72,19 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         schema.publicationEvents,
         schema.catalogEditEvents,
         schema.cartItems,
+        schema.orderItems,
         schema.layoutBricks,
         schema.layoutBrickTabs,
         schema.layoutBrickTabItems,
         schema.banners,
       );
       await client.query("ALTER TABLE product_sku_costs ADD PRIMARY KEY(sku_id)");
+      await client.query(
+        "ALTER TABLE product_skus MODIFY attribute_revision INT UNSIGNED NOT NULL DEFAULT 1",
+      );
+      await client.query(
+        "ALTER TABLE cart_items MODIFY attribute_revision INT UNSIGNED NOT NULL DEFAULT 1",
+      );
       await client.query(
         "INSERT INTO products(id,name,category_id,enabled,picture_url,price,detail_mode) VALUES (1,'样品',1,0,'/sample.png',0,'static')",
       );
@@ -149,6 +160,45 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await changePublication({ productId: 1, expected: true })).ok).toBe(true);
       expect(cartIssue((await readCart(db, 8))[0])).toBe("商品已下架");
       expect(await readCheckout(db, 8)).toBeNull();
+      const beforeAttribute = await getEditor(1);
+      await client.query(
+        "INSERT INTO order_items(order_id,sku_id,sku_name,sku_attributes) VALUES(99,?,?,?)",
+        [selected.id, selected.name, JSON.stringify(selected.attributes)],
+      );
+      const editedVariants = beforeAttribute.snapshot.variants.map((row) =>
+        row.id === selected.id
+          ? {
+              ...row,
+              attributes: row.attributes.map((a, i) => (i === 0 ? { ...a, value: "深蓝色" } : a)),
+            }
+          : row,
+      );
+      expect(
+        (
+          await saveCatalog(
+            1,
+            beforeAttribute.version,
+            { ...beforeAttribute.snapshot, variants: editedVariants },
+            [1],
+          )
+        ).ok,
+      ).toBe(true);
+      const edited = await getEditor(1);
+      expect(edited.snapshot.variants.find((row) => row.id === selected.id)).toMatchObject({
+        id: selected.id,
+        attributeRevision: 2,
+        attributes: [
+          { name: "颜色", value: "深蓝色" },
+          { name: "版本", value: "大" },
+        ],
+      });
+      expect((await db.select().from(schema.orderItems))[0].skuAttributes).toEqual(
+        selected.attributes,
+      );
+      expect(cartIssue((await readCart(db, 8))[0])).toContain("规格已变化");
+      expect((await publish(edited.version)).ok).toBe(true);
+      expect(await readCheckout(db, 8)).toBeNull();
+      expect((await changePublication({ productId: 1, expected: true })).ok).toBe(true);
       const fresh = await getEditor(1);
       await client.query("UPDATE product_skus SET stocks=0");
       expect((await saveCatalog(1, fresh.version, fresh.snapshot, [1])).ok).toBe(false);
@@ -160,6 +210,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       ).rejects.toThrow();
       expect((await getEditor(1)).snapshot.name).toBe("测试商品");
       expect((await client.query("SELECT actor_id FROM catalog_edit_events"))[0]).toEqual([
+        { actor_id: 7 },
         { actor_id: 7 },
       ]);
     } finally {

@@ -87,6 +87,7 @@ const groups = [
       { href: "/admin/categories", label: "nav.categories", permission: "catalog" },
       { href: "/admin/reviews", label: "nav.reviews", permission: "reviews" },
       { href: "/admin/home", label: "nav.home", permission: "content" },
+      { href: "/admin/legal", label: "nav.legal", permission: "content" },
       { href: "/admin/videos", label: "nav.videos", permission: "videos" },
     ],
   },

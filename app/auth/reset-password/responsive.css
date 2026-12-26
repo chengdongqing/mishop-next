@@ -1,0 +1,25 @@
+/* Keep the existing storefront's desktop sizing outside this route. */
+body:has([data-reset-layout]) { min-width: 0; }
+[data-reset-layout] main form > * { min-width: 0; }
+[data-reset-layout] main form input + label {
+  inset-inline-start: 20px;
+  inset-inline-end: auto;
+}
+@media (max-width: 639px) {
+  [data-reset-layout] main form input:not([type="checkbox"]):not([type="hidden"]) {
+    padding-inline: 14px;
+  }
+  [data-reset-layout] main form input + label {
+    inset-inline-start: 14px;
+    inset-inline-end: auto;
+    max-width: calc(100% - 28px);
+    font-size: 15px;
+  }
+  [data-reset-layout] main form input[autocomplete="one-time-code"] + label { max-width: 52%; }
+  [data-reset-layout] main form input[autocomplete="one-time-code"] ~ button {
+    max-width: 48%;
+    padding-inline: 8px;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+}

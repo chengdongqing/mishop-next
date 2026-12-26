@@ -1,3 +1,4 @@
+import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
 import Space from "@/components/ui/space";
 import { OrderStatus } from "@/enums/order";
@@ -113,6 +114,11 @@ function ProductList({ products }: { products: OrderItem[] }) {
               <Link href={productUrl} className={"hover:text-primary cursor-pointer duration-200"}>
                 {item.productName} {item.skuName}
               </Link>
+              {orderSkuAttributes(item.skuAttributes) && (
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  {orderSkuAttributes(item.skuAttributes)}
+                </p>
+              )}
               {item.customization && (
                 <div className="mt-1 text-xs text-[var(--color-text-muted)]">
                   {item.customization.display.map((entry, index) => (

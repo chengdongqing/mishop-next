@@ -8,7 +8,11 @@ export default function AccountSecurity() {
   return (
     <ul className={"p-5"}>
       <SettingItem icon={"/account/security.png"} label={t("shopHome.securityQuestion")} />
-      <SettingItem icon={"/account/device.png"} label={t("shopHome.deviceManagement")} />
+      <SettingItem
+        icon={"/account/device.png"}
+        label={t("shopHome.deviceManagement")}
+        href="/account/devices"
+      />
     </ul>
   );
 }

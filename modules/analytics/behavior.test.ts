@@ -76,10 +76,15 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(Number(report.summary.dwell)).toBe(25);
       expect(Number(report.summary.adds)).toBe(1);
       await client.query(
-        "INSERT INTO customer_behavior_events(user_id,event_key,event_type,created_at) VALUES(43,'old','page_view',date_sub(now(),interval 91 day))",
+        "INSERT INTO customer_behavior_events(user_id,event_key,event_type,created_at) VALUES(43,'old','page_view',date_sub(now(),interval 31 day)),(43,'recent','page_view',date_sub(now(),interval 29 day))",
       );
       await purgeOldBehavior();
-      expect((await db.select().from(schema.customerBehaviorEvents)).length).toBe(3);
+      const retained = await db.select().from(schema.customerBehaviorEvents);
+      expect(retained).toHaveLength(4);
+      expect(retained.map((row) => row.eventKey)).toContain("recent");
+      expect(retained.map((row) => row.eventKey)).not.toContain("old");
+      expect((await readBehaviorReport(42)).days).toBe(30);
+      await client.query("DELETE FROM customer_behavior_events WHERE user_id=43");
       for (let i = 0; i < 23; i++)
         await recordBehavior(42, { eventKey: randomUUID(), eventType: "page_view", page: "/" });
       const first = await readBehaviorReport(42, 1),

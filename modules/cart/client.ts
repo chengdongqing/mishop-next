@@ -8,7 +8,7 @@ interface CartApi {
   findCartItems(): Promise<CartProduct[]>;
   syncCart(products: CartProduct[]): Promise<void>;
   addToCart(
-    product: Pick<CartProduct, "skuId" | "productId" | "quantity">,
+    product: Pick<CartProduct, "skuId" | "productId" | "quantity" | "attributeRevision">,
   ): Promise<Result<unknown>>;
   modifyCartItem(patch: {
     id: number;
@@ -118,8 +118,13 @@ export function createCartStore(
       confirmed = await persist(api, confirmed, change);
       return;
     }
-    const { skuId, productId } = change.product;
-    const result = await api.addToCart({ skuId, productId, quantity: 1 });
+    const { skuId, productId, attributeRevision } = change.product;
+    const result = await api.addToCart({
+      skuId,
+      productId,
+      quantity: 1,
+      ...(attributeRevision === undefined ? {} : { attributeRevision }),
+    });
     if (!result.ok) throw new CartError(result.error);
     addedSku = skuId;
     if (active()) await refreshAfterAdd();

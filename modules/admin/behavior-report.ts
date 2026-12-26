@@ -1,3 +1,4 @@
+import { BEHAVIOR_RETENTION_DAYS } from "@/modules/analytics/policy";
 import { getDatabase } from "@/infrastructure/database";
 import { customerBehaviorEvents as events, productSkus, products } from "@/lib/schema";
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
@@ -10,7 +11,7 @@ export async function readBehaviorReport(customer?: number, requestedPage = 1) {
   );
   if (!grant.canReadBehavior) forbidden();
   const db = getDatabase(),
-    days = customer ? 90 : 7;
+    days = customer ? BEHAVIOR_RETENTION_DAYS : 7;
   const scope = and(
     gte(events.createdAt, sql`date_sub(now(),interval ${days} day)`),
     customer ? eq(events.userId, customer) : undefined,

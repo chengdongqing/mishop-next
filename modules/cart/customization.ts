@@ -62,6 +62,7 @@ export const nativeCustomizationRequest = z
     productId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     skuId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     revision: z.string().regex(/^[a-f0-9]{64}$/),
+    attributeRevision: z.number().int().positive().max(4294967295).optional(),
     selection: z.unknown().refine(boundedNativeSelection),
     quantity: z.number().int().positive().max(2147483647),
   })

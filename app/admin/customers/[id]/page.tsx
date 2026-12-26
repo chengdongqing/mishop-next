@@ -44,8 +44,8 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
         <div>
           <h1 className="text-2xl font-semibold">{customer.name || t("catalog.noNickname")}</h1>
           <p className="mt-2 text-sm text-neutral-500">
-            #{customer.id} · {customer.phone} ·{" "}
-            {t("catalog.registeredAt", { time: dateLabel(customer.createdAt) })}
+            #{customer.id}
+            {customer.phone ? ` · ${customer.phone}` : ""}
           </p>
         </div>
         <div className="ms-auto flex items-center gap-3">

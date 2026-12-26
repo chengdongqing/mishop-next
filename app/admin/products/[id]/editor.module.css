@@ -11,9 +11,9 @@
 }
 .editor
   :is(
-    input:not([type="checkbox"]):not([type="file"]):not([type="hidden"]):not(
-        .ant-select-selection-search-input
-      ):not([aria-hidden="true"]),
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(
+        [aria-hidden="true"]
+      ):not(:global(.ant-select) *),
     select,
     textarea
   ) {
@@ -26,8 +26,13 @@
   background: var(--admin-surface, #fff);
   font: inherit;
 }
-.editor :is(input, select, textarea):not(.ant-select-selection-search-input):disabled,
-.editor input:not(.ant-select-selection-search-input)[readonly] {
+.editor
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([aria-hidden="true"]),
+    select,
+    textarea
+  ):not(:global(.ant-select) *):disabled,
+.editor input:not(:global(.ant-select) *):not([aria-hidden="true"])[readonly] {
   background: var(--admin-subtle, #fafafa);
   color: var(--admin-editor-readonly-text, #525252);
 }
@@ -41,4 +46,70 @@
 .editor button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+/* Keep the SKU upload action on the image input's row, not the field caption. */
+.skuImageControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 12px;
+}
+.skuImageControls > div {
+  margin-top: 6px;
+}
+.skuImageControls > div > button {
+  box-sizing: border-box;
+  font: inherit;
+  height: calc(1lh + 20px);
+  white-space: nowrap;
+}
+
+/* The admin main has horizontal overflow, which prevents sticky bottom from
+   following the viewport. The fixed bar follows the same shell column tokens. */
+.saveSpace {
+  block-size: 80px;
+}
+.saveBar {
+  --save-edge: max(0px, calc((100% - var(--admin-ui-max-width, 1226px)) / 2));
+  position: fixed;
+  z-index: 20;
+  inset-block-end: 0;
+  inset-inline-start: calc(
+    var(--save-edge) + var(--admin-ui-sidebar-width, 200px) + var(--admin-ui-pad-inline, 28px)
+  );
+  inset-inline-end: calc(var(--save-edge) + var(--admin-ui-pad-inline, 28px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+  border: 1px solid var(--admin-border, #e5e5e5);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--admin-surface, #fff);
+  color: var(--admin-editor-ink, #262626);
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 6%);
+}
+.saveBar > p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.saveBar > button {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .saveBar {
+    inset-inline-start: var(--admin-ui-pad-inline, 16px);
+    inset-inline-end: var(--admin-ui-pad-inline, 16px);
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .saveBar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
 }

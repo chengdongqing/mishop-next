@@ -1,3 +1,4 @@
+import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { mayProcessOrder } from "@/modules/admin/orders";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -239,6 +240,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                       <div>
                         <p className="font-semibold">{item.productName}</p>
                         <p className="text-xs text-neutral-500">{item.skuName}</p>
+                        {orderSkuAttributes(item.skuAttributes) && (
+                          <p className="text-xs text-neutral-500">
+                            {orderSkuAttributes(item.skuAttributes)}
+                          </p>
+                        )}
                         <OrderCustomizationDetails
                           customization={item.customization}
                           lineKey={item.lineKey}

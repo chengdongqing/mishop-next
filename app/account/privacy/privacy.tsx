@@ -1,44 +1,85 @@
 "use client";
 import { useShopT } from "@/i18n/shop/client";
 
-import popup from "@/components/ui/popup";
-import toast from "@/components/ui/toast";
+import "@ant-design/v5-patch-for-react-19";
+import { Alert, ConfigProvider, Modal, theme } from "antd";
+import { useLocale } from "next-intl";
+import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
+import { localeDirection, parseLocale } from "@/i18n/locales";
 import { deleteUser } from "@/services/users";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 export default function Privacy({ action }: { action?: "delete" }) {
   const t = useShopT();
-  useEffect(() => {
-    if (action === "delete") {
-      handleDeleteAccount();
-    }
-  }, [action, t]);
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  const dark = useResolvedAdminAppearance() === "dark";
+  const direction = localeDirection(parseLocale(useLocale()));
 
-  function handleDeleteAccount() {
-    popup.confirm(
-      <>
-        {t("shopHome.deleteAccountAsk")}
-        <br />
-        <span className={"text-sm text-[var(--color-error)]"}>
-          {t("shopHome.deleteAccountPermanent")}
-        </span>
-      </>,
-      {
-        async onOk() {
-          const res = await deleteUser();
-          if (!res.ok) {
-            toast.warning(res.error);
-          }
-        },
-      },
-    );
+  function openDelete() {
+    setError("");
+    setDeleting(true);
   }
+
+  useEffect(() => {
+    if (action === "delete") openDelete();
+  }, [action]);
 
   return (
     <ul>
+      <ConfigProvider
+        direction={direction}
+        theme={{
+          algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+          token: { colorPrimary: "#be4900", borderRadius: 8, borderRadiusLG: 16 },
+        }}
+      >
+        <Modal
+          title={t("shopHome.deleteAccount")}
+          open={deleting}
+          centered
+          width={480}
+          destroyOnHidden
+          maskClosable={false}
+          keyboard={!pending}
+          closable={!pending}
+          confirmLoading={pending}
+          okText={t("shopHome.deleteAccount")}
+          cancelText={t("shopHome.cancel")}
+          okButtonProps={{ danger: true }}
+          cancelButtonProps={{ disabled: pending }}
+          onCancel={() => {
+            if (!pending) setDeleting(false);
+          }}
+          onOk={() => {
+            if (pending) return;
+            setError("");
+            startTransition(async () => {
+              try {
+                const res = await deleteUser();
+                if (!res.ok) {
+                  setError(res.error);
+                  return;
+                }
+                setDeleting(false);
+                router.replace("/auth/signin");
+              } catch {
+                setError(t("shopHome.actionUnconfirmed"));
+              }
+            });
+          }}
+        >
+          <p className="my-3 text-base font-medium">{t("shopHome.deleteAccountAsk")}</p>
+          <Alert type="warning" showIcon message={t("shopHome.deleteAccountPermanent")} />
+          {error && <Alert className="mt-3" type="error" showIcon message={error} />}
+        </Modal>
+      </ConfigProvider>
       <PrivacyItem
         icon={"/account/privacy/data.png"}
         label={t("shopHome.manageData")}
@@ -48,7 +89,7 @@ export default function Privacy({ action }: { action?: "delete" }) {
         icon={"/account/privacy/logoff.png"}
         label={t("shopHome.deleteAccount")}
         description={t("shopHome.deleteAccountDescription")}
-        onClick={handleDeleteAccount}
+        onClick={openDelete}
       />
       <PrivacyItem
         icon={"/account/privacy/revoke.png"}

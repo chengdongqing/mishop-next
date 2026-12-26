@@ -7,7 +7,14 @@ import { GenderType } from "@/enums/user";
 import { getDatabase } from "@/infrastructure/database";
 import { PASSWORD_REGEX, USERNAME_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
 import { Result } from "@/lib/result";
-import { cartItems, favoriteProducts, orders, shippingAddresses, users } from "@/lib/schema";
+import {
+  adminReaders,
+  cartItems,
+  favoriteProducts,
+  orders,
+  shippingAddresses,
+  users,
+} from "@/lib/schema";
 import { maskEmail, maskPhone } from "@/lib/utils";
 import { consumeCode } from "@/modules/auth/verification-code";
 import { accountChange } from "@/modules/auth/schemas";
@@ -17,7 +24,6 @@ import bcrypt from "bcryptjs";
 import { and, eq, ne, notInArray, or, sql } from "drizzle-orm";
 import { unlink } from "fs/promises";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import path from "path";
 import { z } from "zod";
 
@@ -40,8 +46,19 @@ export async function getUserInfo(): Promise<User | null> {
       avatarUrl: users.avatarUrl,
       gender: users.gender,
       analyticsOptIn: users.analyticsOptIn,
+      canAccessAdmin: sql<number>`CASE WHEN ${or(
+        eq(adminReaders.canManageAdministrators, true),
+        eq(adminReaders.canReadOverview, true),
+        eq(adminReaders.canReadCatalog, true),
+        eq(adminReaders.canReadOrders, true),
+        eq(adminReaders.canReadCustomers, true),
+        eq(adminReaders.canManageContent, true),
+        eq(adminReaders.canManageVideos, true),
+        eq(adminReaders.canManageReviews, true),
+      )} THEN 1 ELSE 0 END`,
     })
     .from(users)
+    .leftJoin(adminReaders, eq(adminReaders.userId, users.id))
     .where(eq(users.id, userId))
     .limit(1);
   if (!user) {
@@ -62,6 +79,7 @@ export async function getUserInfo(): Promise<User | null> {
     avatarUrl: user.avatarUrl ?? "/avatar.webp",
     gender: user.gender,
     analyticsOptIn: user.analyticsOptIn,
+    canAccessAdmin: Boolean(user.canAccessAdmin),
   };
 }
 
@@ -345,8 +363,7 @@ export async function deleteUser() {
     await tx.delete(favoriteProducts).where(eq(favoriteProducts.userId, userId));
   });
 
-  // 退出登录
-  await signOut();
-
-  redirect("/");
+  // Return the outcome before navigating, so the client can close its confirmation dialog.
+  await signOut({ redirect: false });
+  return Result.ok();
 }

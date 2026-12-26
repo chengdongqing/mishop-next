@@ -9,7 +9,6 @@ export const passwordLogin = z.object({
   identifier: email,
   password,
 });
-export const legacyPasswordLogin = z.object({ identifier: phone, password });
 export const emailLogin = z.object({ email, verificationCode });
 export function userId(value: unknown) {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;

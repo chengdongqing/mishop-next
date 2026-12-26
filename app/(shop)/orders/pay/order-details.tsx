@@ -1,4 +1,5 @@
 "use client";
+import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
 
 import popup from "@/components/ui/popup";
@@ -140,6 +141,11 @@ function OrderInfo({ order }: { order: Order }) {
           {order.items.map((item) => (
             <span key={item.id}>
               {item.productName} {item.skuName}
+              {orderSkuAttributes(item.skuAttributes) && (
+                <span className="ms-1 text-xs text-[var(--color-text-secondary)]">
+                  ({orderSkuAttributes(item.skuAttributes)})
+                </span>
+              )}
               <span className={"ms-1 text-[var(--color-text-secondary)]"}>x {item.quantity}</span>
               <br />
             </span>

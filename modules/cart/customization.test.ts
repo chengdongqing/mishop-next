@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import type { CartProduct } from "@/types/product";
 import type { CustomizationSnapshot } from "@/types/customization";
-import { reduceCart, cartLineIdentity } from "./state";
+import { reduceCart, cartLineIdentity, applyGuestChange } from "./state";
 import { checkoutInput, matchesCheckout, skuQuantities } from "./rules";
 import {
   customizationRequest,
@@ -117,4 +117,11 @@ it("所有订单和购物车行必须具备完整定制结构，缺列时拒绝"
       "line_key",
     ]);
   }
+});
+
+it("访客购物车不能把旧规格和新规格静默合并", () => {
+  const old = { ...original, attributeRevision: 1 };
+  expect(() =>
+    applyGuestChange([old], { type: "add", product: { ...old, attributeRevision: 2 } }),
+  ).toThrow("规格已变化");
 });

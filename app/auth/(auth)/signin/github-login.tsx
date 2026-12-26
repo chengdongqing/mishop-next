@@ -1,4 +1,5 @@
 "use client";
+import { setLoginTimezone } from "./login-timezone";
 import { GithubOutlined } from "@ant-design/icons";
 import { useSearchParams } from "next/navigation";
 import { useAdminT } from "@/i18n/admin/client";
@@ -8,7 +9,12 @@ export default function GithubLogin({ configured }: { configured: boolean }) {
   const t = useAdminT();
   const label = t(configured ? "auth.github" : "auth.githubUnavailable");
   return (
-    <form action={signInWithGithub} className="inline-flex items-center">
+    <form
+      action={signInWithGithub}
+      onSubmit={setLoginTimezone}
+      className="inline-flex items-center"
+    >
+      <input type="hidden" name="timezone" />
       <input type="hidden" name="callback" value={params.get("callback") || "/"} />
       <button
         type="submit"

@@ -41,3 +41,14 @@ it("结算价格按金额比较，保留分的差异", () => {
 it.each(["", "-1", "1e0", "Infinity", "1.001", "100000000"])("拒绝非法快照金额 %s", (price) => {
   expect(checkoutInput.safeParse([{ ...line, price }]).success).toBe(false);
 });
+
+it("旧结算确认不能提交变化后的规格版本，即使价格和SKU未变", () => {
+  expect(
+    matchesCheckout([{ ...line, attributeRevision: 2 }], [{ ...line, attributeRevision: 1 }]),
+  ).toBe(false);
+  expect(matchesCheckout([{ ...line, attributeRevision: 2 }], [line])).toBe(false);
+  expect(
+    matchesCheckout([{ ...line, attributeRevision: 2 }], [{ ...line, attributeRevision: 2 }]),
+  ).toBe(true);
+  expect(matchesCheckout([{ ...line, attributeRevision: 1 }], [line])).toBe(true);
+});

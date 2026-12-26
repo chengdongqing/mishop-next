@@ -5,7 +5,7 @@ export default async function Footer({ className }: { className?: string }) {
   return (
     <footer
       className={clsx(
-        "absolute right-0 bottom-4 left-0 px-5 text-center text-xs text-ellipsis text-[var(--color-text-secondary)]",
+        "mt-auto px-4 pb-4 pt-2 text-center text-xs leading-relaxed break-words text-[var(--color-text-secondary)]",
         className,
       )}
     >

@@ -77,7 +77,7 @@ it("仅在正确凭据之后显示禁用原因", async () => {
   });
 });
 
-it("主登录拒绝手机旧账号，仅旧账号升级可用，邮箱规范化", async () => {
+it("密码认证只接受已验证邮箱，拒绝手机号且规范化邮箱", async () => {
   vi.mocked(findPasswordAccount).mockResolvedValue({
     ...account,
     password: await bcrypt.hash("test1234", 4),
@@ -85,14 +85,11 @@ it("主登录拒绝手机旧账号，仅旧账号升级可用，邮箱规范化"
   expect(
     await authenticateWithPassword({ identifier: "13800000000", password: "test1234" }),
   ).toBeNull();
-  expect(
-    await authenticateWithPassword({ identifier: "13800000000", password: "test1234" }, true),
-  ).toEqual({ id: "7", sessionVersion: 3 });
-  expect(findPasswordAccount).toHaveBeenCalledWith("13800000000", true);
+  expect(findPasswordAccount).not.toHaveBeenCalled();
   expect(
     await authenticateWithPassword({ identifier: " Test@EXAMPLE.INVALID ", password: "test1234" }),
   ).toEqual({ id: "7", sessionVersion: 3 });
-  expect(findPasswordAccount).toHaveBeenCalledWith("test@example.invalid", false);
+  expect(findPasswordAccount).toHaveBeenCalledWith("test@example.invalid");
 });
 it("未注册邮箱验证码不自动注册", async () => {
   vi.mocked(consumeCode).mockResolvedValue(true);

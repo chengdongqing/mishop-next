@@ -3,6 +3,7 @@ import { GenderType } from "@/enums/user";
 export interface User {
   id: number;
   analyticsOptIn?: boolean;
+  canAccessAdmin?: boolean;
   name: string;
   avatarUrl: string;
   gender?: GenderType | null;

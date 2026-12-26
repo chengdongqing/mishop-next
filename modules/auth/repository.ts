@@ -4,15 +4,11 @@ import { googleId } from "./google-identity";
 import { users, customerStatusEvents, oauthAccounts } from "@/lib/schema";
 
 const identity = { id: users.id, sessionVersion: users.sessionVersion, enabled: users.enabled };
-export async function findPasswordAccount(identifier: string, legacy = false) {
+export async function findPasswordAccount(identifier: string) {
   const [account] = await getDatabase()
     .select({ ...identity, password: users.password })
     .from(users)
-    .where(
-      legacy
-        ? and(eq(users.phone, identifier), isNull(users.emailVerifiedAt))
-        : and(eq(users.email, identifier), isNotNull(users.emailVerifiedAt)),
-    )
+    .where(and(eq(users.email, identifier), isNotNull(users.emailVerifiedAt)))
     .limit(1);
   return account;
 }

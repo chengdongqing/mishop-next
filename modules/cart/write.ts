@@ -5,7 +5,7 @@ import { Result } from "@/lib/result";
 import type { CustomizationLine } from "@/types/customization";
 import { snapshotIdentity, validCustomization } from "./customization";
 import { assertLineSchema } from "./schema-readiness";
-import { CartError, quantityError } from "./rules";
+import { CartError, quantityError, sameSkuAttributeRevision, skuAttributeChanged } from "./rules";
 
 export async function lockCart(tx: Transaction, userId: number) {
   const [user] = await tx
@@ -18,6 +18,7 @@ export async function lockCart(tx: Transaction, userId: number) {
 
 type Item = {
   skuId: number;
+  attributeRevision?: number;
   quantity: number;
   checked?: boolean;
   trustedCustomization?: CustomizationLine;
@@ -54,10 +55,19 @@ export async function writeCart(
           productId: productSkus.productId,
           stocks: productSkus.stocks,
           limits: productSkus.limits,
+          attributeRevision: productSkus.attributeRevision,
         })
         .from(productSkus)
-        .where(eq(productSkus.id, item.skuId));
+        .where(eq(productSkus.id, item.skuId))
+        .for("share");
       if (!sku) throw new CartError("商品不存在");
+      if (
+        !sameSkuAttributeRevision(item.attributeRevision, sku.attributeRevision) ||
+        existingRows.some(
+          (line) => !sameSkuAttributeRevision(line.attributeRevision, sku.attributeRevision),
+        )
+      )
+        throw new CartError(skuAttributeChanged);
       if (custom) {
         if (item.trustedProductId !== sku.productId) throw new CartError("定制商品规格归属不符");
         const [product] = await tx
@@ -86,6 +96,7 @@ export async function writeCart(
           ...values,
           skuId: item.skuId,
           userId,
+          attributeRevision: sku.attributeRevision ?? 1,
           lineKey: key,
           customization: custom?.snapshot ?? null,
         });
@@ -104,17 +115,19 @@ export async function patchCart(
     await lockCart(tx, userId);
     const condition = and(eq(cartItems.id, id), eq(cartItems.userId, userId));
     const [item] = await tx
-      .select({ skuId: cartItems.skuId })
+      .select({ skuId: cartItems.skuId, attributeRevision: cartItems.attributeRevision })
       .from(cartItems)
       .where(condition)
       .for("update");
     if (!item) return Result.fail("该购物车商品不存在");
     if (quantity !== undefined) {
       const sku = await tx.query.productSkus.findFirst({
-        columns: { stocks: true, limits: true },
+        columns: { stocks: true, limits: true, attributeRevision: true },
         where: eq(productSkus.id, item.skuId),
       });
       if (!sku) return Result.fail("商品不存在");
+      if (!sameSkuAttributeRevision(item.attributeRevision, sku.attributeRevision))
+        return Result.fail(skuAttributeChanged);
       const siblings = await tx
         .select({ id: cartItems.id, quantity: cartItems.quantity })
         .from(cartItems)

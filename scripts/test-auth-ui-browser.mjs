@@ -36,8 +36,14 @@ try {
   await goto("/auth/signup");
   await page.locator("input[name=email][type=email]").waitFor();
   assert.equal(await page.locator("input[name=phone]").count(), 0);
-  await goto("/auth/signin/legacy?callback=/admin");
-  await page.locator("input[name=identifier][type=tel]").waitFor();
+  assert.equal(await page.locator("input[name=analyticsOptIn]").isChecked(), false);
+  assert.equal(await page.locator("input[name=analyticsOptIn]").getAttribute("required"), null);
+  assert((await page.locator("input[name=agreed]").getAttribute("required")) !== null);
+  const removed = await page.goto(base + "/auth/signin/legacy?callback=/admin", {
+    waitUntil: "domcontentloaded",
+    timeout: 60000,
+  });
+  assert.equal(removed.status(), 404);
   await goto("/auth/reset-password");
   await page.locator(".ant-select").waitFor();
   assert.equal(await page.locator("input[name=type]").inputValue(), "email");
@@ -95,7 +101,7 @@ try {
   assert.equal(dark.font, dark.selectFont);
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
   console.log(
-    "auth browser pass (matching select/input dimensions and colors, dark RTL): email/password/OTP/signup, disabled GitHub/Google, no QQ/Weibo, retained Alipay/WeChat, legacy form, AntD email-default reset phone switch",
+    "auth browser pass (matching select/input dimensions and colors, dark RTL): email/password/OTP/signup, disabled GitHub/Google, no QQ/Weibo, retained Alipay/WeChat, removed legacy route, AntD email-default reset phone switch",
   );
 } finally {
   await browser.close();

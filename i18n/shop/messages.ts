@@ -34,6 +34,7 @@ export const shopMessages = {
   "shop.account": ["个人中心", "個人中心", "My account", "حسابي"],
   "shop.reviews": ["评价晒单", "評價分享", "My reviews", "تقييماتي"],
   "shop.favorites": ["我的喜欢", "我的最愛", "Favorites", "المفضلة"],
+  "shop.enterAdmin": ["进入后台", "進入後台", "Admin dashboard", "لوحة الإدارة"],
   "shop.miAccount": ["小米账户", "小米帳戶", "Xiaomi Account", "حساب شاومي"],
   "shop.logout": ["退出登录", "登出", "Sign out", "تسجيل الخروج"],
   "shop.confirmLogout": [
@@ -320,8 +321,6 @@ export const shopMessages = {
     "Product image unavailable",
     "صورة المنتج غير متاحة",
   ],
-  "shop.pauseCarousel": ["暂停轮播", "暫停輪播", "Pause slideshow", "إيقاف العرض مؤقتًا"],
-  "shop.resumeCarousel": ["继续轮播", "繼續輪播", "Resume slideshow", "استئناف العرض"],
   "shop.previous": ["上一页", "上一頁", "Previous", "السابق"],
   "shop.next": ["下一页", "下一頁", "Next", "التالي"],
   "shop.selectVariant": ["选择{name}", "選擇{name}", "Choose {name}", "اختر {name}"],
@@ -711,6 +710,12 @@ export const shopMessages = {
     "個人化結帳尚未開放，請取消選取或刪除",
     "Personalized checkout is unavailable. Deselect or remove this item.",
     "الدفع المخصص غير متاح. ألغِ تحديد المنتج أو أزله.",
+  ],
+  "shop.skuAttributeChanged": [
+    "商品规格已变化，请删除后重新选择",
+    "商品規格已變化，請刪除後重新選擇",
+    "The variant has changed. Remove it and select it again.",
+    "تغيّر خيار المنتج. احذفه ثم اختره مجددًا.",
   ],
   "shop.customUpdated": [
     "个性化设计已更新，请重新设计",

@@ -1,3 +1,4 @@
+import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { getShopT } from "@/i18n/shop/server";
 import UserLayout from "@/components/ui/user-layout";
 import { getLocale } from "next-intl/server";
@@ -96,6 +97,11 @@ async function ProductList({ products }: { products: OrderItem[] }) {
             />
             <span className={"hover:text-primary w-[350] duration-200"}>
               {product.productName} {product.skuName}
+              {orderSkuAttributes(product.skuAttributes) && (
+                <span className="block mt-1 text-xs text-[var(--color-text-muted)]">
+                  {orderSkuAttributes(product.skuAttributes)}
+                </span>
+              )}
               {product.customization && (
                 <div className="mt-1 text-xs text-neutral-600">
                   {product.customization.display.map((entry, index) => (

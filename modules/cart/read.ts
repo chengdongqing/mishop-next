@@ -6,7 +6,12 @@ import type { CartCheckout } from "@/types/cart";
 import type { CartProduct } from "@/types/product";
 import { assertLineSchema } from "./schema-readiness";
 import { validCustomization } from "./customization";
-import { quantityError, skuQuantities } from "./rules";
+import {
+  quantityError,
+  skuQuantities,
+  sameSkuAttributeRevision,
+  skuAttributeChanged,
+} from "./rules";
 import { calcOrderSummary } from "../orders/summary";
 
 // 保留缺失的关联行，以免结算时静默漏掉已勾选商品。
@@ -19,6 +24,7 @@ async function rows(db: Database, userId: number, selected: boolean) {
       checked: cartItems.checked,
       lineKey: cartItems.lineKey,
       customization: cartItems.customization,
+      attributeRevision: cartItems.attributeRevision,
       product: {
         id: products.id,
         name: products.name,
@@ -33,6 +39,7 @@ async function rows(db: Database, userId: number, selected: boolean) {
         price: productSkus.price,
         limits: productSkus.limits,
         stocks: productSkus.stocks,
+        attributeRevision: productSkus.attributeRevision,
       },
     })
     .from(cartItems)
@@ -47,9 +54,13 @@ function toProduct(
 ): CartProduct | null {
   if (!product || !sku || product.id !== sku.productId) return null;
   const valid = validCustomization(line.lineKey, line.customization);
-  if (checkout && (!valid || !product.enabled || quantityError(line.quantity, sku))) return null;
+  const changed = !sameSkuAttributeRevision(line.attributeRevision, sku.attributeRevision);
+  if (checkout && (changed || !valid || !product.enabled || quantityError(line.quantity, sku)))
+    return null;
   return {
     ...line,
+    attributeRevision: line.attributeRevision ?? 1,
+    ...(changed ? { attributeIssue: skuAttributeChanged } : {}),
     ...(!valid
       ? { customization: null, customizationIssue: "个性化配置已损坏，请删除后重新设计" }
       : {}),

@@ -2,6 +2,7 @@ import { coreMessages } from "./core";
 import { orderMessages } from "./orders";
 import { operationsMessages } from "./operations";
 import { catalogMessages } from "./catalog";
+import { legalMessages } from "./legal";
 import { homeMessages } from "./home";
 import { overviewMessages } from "./overview";
 import { systemMessages } from "./system";
@@ -17,6 +18,7 @@ export const adminMessages = {
   ...operationsMessages,
   ...catalogMessages,
   ...homeMessages,
+  ...legalMessages,
   ...overviewMessages,
   ...systemMessages,
   ...authMessages,

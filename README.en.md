@@ -14,16 +14,16 @@ A modern full-stack storefront based on Next.js, with built-in print-on-demand (
 
 ## ✨ Features
 
-| Area           | Current capabilities                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storefront     | Home, categories, product details, variants, shopping cart, checkout, favorites, reviews and videos                                                                                   |
-| Product search | Redis Search indexing, Pinyin, synonyms, simplified/traditional Chinese, typo tolerance and relevance ranking; MySQL remains authoritative                                            |
-| Customization  | Built-in design editor, asset library, design import, Zustand state, text/image editing, templates, live previews, mockup perspective, image exports and customized order flow        |
-| Operations     | Products, categories, SKUs, customers, order fulfillment, after-sales, content, analytics, administrator roles and permissions                                                        |
-| Accounts       | Email verification codes and passwords, email binding, recovery, profiles and addresses; GitHub/Google OAuth, plus WeChat/Alipay website authorization requiring approved credentials |
-| Payments       | WeChat Native and Alipay PC payment verification, callbacks, amount checks, idempotent ledgers, whole-order refunds; separate local simulation                                        |
-| UI             | Ant Design, shared storefront/admin themes, responsive layouts, skeleton loading, four language options and RTL                                                                       |
-| Automation     | BullMQ order-expiry handling, Socket.IO status notifications, VP formatting/lint and regression tests                                                                                 |
+| Area           | Current capabilities                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Storefront     | Home, categories, product details, variants, shopping cart, checkout, favorites, reviews and videos                                                                                                                                                    |
+| Product search | Redis Search indexing, Pinyin, synonyms, simplified/traditional Chinese, typo tolerance and relevance ranking; MySQL remains authoritative                                                                                                             |
+| Customization  | Built-in design editor, asset library, design import, Zustand state, text/image editing, templates, live previews, mockup perspective, image exports and customized order flow                                                                         |
+| Operations     | Products, categories, SKUs, customers, order fulfillment, after-sales, content, analytics, administrator roles and permissions                                                                                                                         |
+| Accounts       | Verified-email codes and passwords, email binding, sign-in device management, recovery, profiles and addresses (phone is optional, not a sign-in method); GitHub/Google OAuth, plus WeChat/Alipay website authorization requiring approved credentials |
+| Payments       | WeChat Native and Alipay PC payment verification, callbacks, amount checks, idempotent ledgers, whole-order refunds; separate local simulation                                                                                                         |
+| UI             | Ant Design, shared storefront/admin themes, responsive layouts, skeleton loading, four language options and RTL                                                                                                                                        |
+| Automation     | BullMQ order-expiry handling, Socket.IO status notifications, VP formatting/lint and regression tests                                                                                                                                                  |
 
 ## 🧱 Technology stack
 

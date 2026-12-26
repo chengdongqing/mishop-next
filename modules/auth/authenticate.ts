@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { passwordLogin, legacyPasswordLogin, emailLogin } from "./schemas";
+import { passwordLogin, emailLogin } from "./schemas";
 import { findPasswordAccount, findEmailAccount, findDisabledReason } from "./repository";
 import { DisabledAccountError } from "./disabled-account";
 import { consumeCode } from "./verification-code";
@@ -8,11 +8,11 @@ function identity(account: { id: number; sessionVersion: number }) {
   return { id: String(account.id), sessionVersion: account.sessionVersion };
 }
 
-export async function authenticateWithPassword(input: unknown, legacy = false) {
-  const parsed = (legacy ? legacyPasswordLogin : passwordLogin).safeParse(input);
+export async function authenticateWithPassword(input: unknown) {
+  const parsed = passwordLogin.safeParse(input);
   if (!parsed.success) return null;
   const { identifier, password } = parsed.data;
-  const account = await findPasswordAccount(identifier, legacy);
+  const account = await findPasswordAccount(identifier);
   // Avoid a fast path for an unknown account that reveals it through timing.
   const matched = await bcrypt.compare(
     password,

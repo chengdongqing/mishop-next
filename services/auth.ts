@@ -5,13 +5,7 @@ import { getDatabase } from "@/infrastructure/database";
 import { PASSWORD_REGEX, VERIFICATION_CODE_REGEX } from "@/lib/regex";
 import { users } from "@/lib/schema";
 import { consumeCode } from "@/modules/auth/verification-code";
-import {
-  passwordLogin,
-  emailLogin,
-  legacyPasswordLogin,
-  email,
-  phone,
-} from "@/modules/auth/schemas";
+import { passwordLogin, emailLogin, email, phone } from "@/modules/auth/schemas";
 import { DisabledAccountError } from "@/modules/auth/disabled-account";
 import { CredentialsSignin } from "next-auth";
 import { ActionState } from "@/types/common";
@@ -21,8 +15,18 @@ import { z } from "zod";
 import { loginDestination } from "@/modules/auth/redirect";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { getShopT } from "@/i18n/shop/server";
 import { chinaLoginConfig, type ChinaProvider } from "@/modules/auth/china-oauth-config";
 import { reserveChinaState, secureStateCookie } from "@/modules/auth/china-oauth-state";
+import { loginTimezoneCookie, normalizeLoginTimezone } from "@/modules/auth/login-audit-context";
+
+function checked(formData: FormData, name: string) {
+  const values = formData.getAll(name);
+  return values.length === 1 && values[0] === "1";
+}
+async function agreementRequired() {
+  return { success: false, message: (await getShopT())("shopHome.agreementRequired") };
+}
 
 const createUserSchema = z
   .object({
@@ -47,6 +51,7 @@ type SignupState = ActionState<{
  * 用户注册
  */
 export async function signup(_: SignupState, formData: FormData): Promise<SignupState> {
+  if (!checked(formData, "agreed")) return agreementRequired();
   // 校验数据格式
   const validatedFields = createUserSchema.safeParse({
     email: formData.get("email"),
@@ -87,11 +92,14 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
 
   try {
     // 保存用户信息
-    await getDatabase().insert(users).values({
-      email,
-      emailVerifiedAt: new Date(),
-      password: hashedPassword,
-    });
+    await getDatabase()
+      .insert(users)
+      .values({
+        email,
+        emailVerifiedAt: new Date(),
+        password: hashedPassword,
+        analyticsOptIn: checked(formData, "analyticsOptIn"),
+      });
   } catch {
     return {
       success: false,
@@ -122,20 +130,12 @@ type AuthenticateState = ActionState<{
 }>;
 
 /**
- * 邮箱+密码认证（旧账号另走受限升级入口）
+ * 邮箱+密码认证
  */
 export async function signIn(_: AuthenticateState, formData: FormData): Promise<AuthenticateState> {
-  return passwordSignIn(formData, false);
-}
-export async function signInLegacy(
-  _: AuthenticateState,
-  formData: FormData,
-): Promise<AuthenticateState> {
-  return passwordSignIn(formData, true);
-}
-async function passwordSignIn(formData: FormData, legacy: boolean): Promise<AuthenticateState> {
+  if (!checked(formData, "agreed")) return agreementRequired();
   // 校验数据格式
-  const validatedFields = (legacy ? legacyPasswordLogin : passwordLogin).safeParse({
+  const validatedFields = passwordLogin.safeParse({
     identifier: formData.get("identifier"),
     password: formData.get("password"),
   });
@@ -146,8 +146,9 @@ async function passwordSignIn(formData: FormData, legacy: boolean): Promise<Auth
   }
 
   try {
-    await authService.signIn(legacy ? "legacy-password" : "password", {
+    await authService.signIn("password", {
       ...validatedFields.data,
+      agreed: "1",
       timezone: formData.get("timezone"),
       redirect: false,
       redirectTo: "/",
@@ -173,6 +174,7 @@ export async function signInByCode(
   _: AuthenticateByCodeState,
   formData: FormData,
 ): Promise<AuthenticateByCodeState> {
+  if (!checked(formData, "agreed")) return agreementRequired();
   // 校验数据格式
   const validatedFields = emailLogin.safeParse({
     email: formData.get("email"),
@@ -187,6 +189,7 @@ export async function signInByCode(
   try {
     await authService.signIn("email-code", {
       ...validatedFields.data,
+      agreed: "1",
       timezone: formData.get("timezone"),
       redirect: false,
       redirectTo: "/",
@@ -291,9 +294,21 @@ export async function signOut(redirect = false) {
   });
 }
 
+async function rememberLoginTimezone(formData: FormData) {
+  const timezone = normalizeLoginTimezone(formData.get("timezone"));
+  (await cookies()).set(loginTimezoneCookie, timezone ?? "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production" || process.env.AUTH_URL?.startsWith("https://"),
+    path: "/api/auth",
+    maxAge: timezone ? 600 : 0,
+  });
+}
+
 export async function signInWithGithub(formData: FormData) {
   if (!process.env.AUTH_GITHUB_ID?.trim() || !process.env.AUTH_GITHUB_SECRET?.trim())
     redirect("/auth/signin?error=GitHubNotConfigured");
+  await rememberLoginTimezone(formData);
   const callback = formData.get("callback");
   await authService.signIn("github", {
     redirectTo: loginDestination(typeof callback === "string" ? callback : null),
@@ -303,6 +318,7 @@ export async function signInWithGithub(formData: FormData) {
 export async function signInWithGoogle(formData: FormData) {
   if (!process.env.AUTH_GOOGLE_ID?.trim() || !process.env.AUTH_GOOGLE_SECRET?.trim())
     redirect("/auth/signin?error=GoogleNotConfigured");
+  await rememberLoginTimezone(formData);
   const callback = formData.get("callback");
   await authService.signIn("google", {
     redirectTo: loginDestination(typeof callback === "string" ? callback : null),
@@ -312,6 +328,7 @@ export async function signInWithGoogle(formData: FormData) {
 async function signInWithChina(provider: ChinaProvider, formData: FormData) {
   const config = chinaLoginConfig(provider);
   if (!config) redirect("/auth/signin?error=ProviderNotConfigured");
+  await rememberLoginTimezone(formData);
   const callback = formData.get("callback");
   let target: string;
   try {

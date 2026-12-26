@@ -64,7 +64,6 @@ export default function AccountLinks({ action }: { action?: "password" }) {
           }, t)
         }
       />
-      <SettingItem icon={"/account/account.png"} label={t("shopHome.thirdPartyAccount")} />
     </ul>
   );
 }

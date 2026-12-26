@@ -16,54 +16,60 @@ import { googleId, verifiedGoogleEmail } from "@/modules/auth/google-identity";
 import { fetchGithubEmailOutcome } from "@/modules/auth/github-email";
 import { recordGithubEmailStatus } from "@/modules/auth/github-email-diagnostics";
 import { recordSuccessfulLogin } from "@/modules/auth/login-events";
+import {
+  loginAuditContext,
+  loginAuditMethod,
+  loginMetadata,
+} from "@/modules/auth/login-audit-context";
 import { userId } from "@/modules/auth/schemas";
+
+import { consumeLink, linkContext, sessionRotationContext } from "@/modules/auth/social-link-state";
+import { classifyDevice, deviceContext } from "@/modules/auth/device-info";
+import {
+  createTrackedSession,
+  validateTrackedSession,
+  rotateTrackedSession,
+  revokeTrackedSession,
+  sessionId,
+  SESSION_MAX_AGE,
+} from "@/modules/auth/device-sessions";
+import { changeSocialLink } from "@/modules/auth/social-link-repository";
 
 const wechat = chinaLoginConfig("wechat");
 const alipay = chinaLoginConfig("alipay");
-export const { handlers, signIn, signOut, auth } = NextAuth({
-  session: { strategy: "jwt" },
+export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
+  session: { strategy: "jwt", maxAge: SESSION_MAX_AGE },
   providers: [
     Credentials({
       id: "password",
       name: "密码登录",
-      credentials: { identifier: {}, password: { type: "password" }, timezone: {} },
+      credentials: { identifier: {}, password: { type: "password" }, timezone: {}, agreed: {} },
       authorize: async (credentials, request) => {
+        if (credentials.agreed !== "1") return null;
         const account = await authenticateWithPassword(credentials);
-        if (account)
-          await recordSuccessfulLogin(
-            Number(account.id),
-            "password",
-            request,
-            credentials.timezone,
-          );
-        return account;
-      },
-    }),
-    Credentials({
-      id: "legacy-password",
-      name: "旧账号升级",
-      credentials: { identifier: {}, password: { type: "password" }, timezone: {} },
-      authorize: async (credentials, request) => {
-        const account = await authenticateWithPassword(credentials, true);
-        if (account)
-          await recordSuccessfulLogin(
-            Number(account.id),
-            "password",
-            request,
-            credentials.timezone,
-          );
-        return account;
+        return account
+          ? {
+              ...account,
+              sessionDevice: classifyDevice(request.headers.get("user-agent")),
+              sessionLoginMetadata: loginMetadata(request, credentials.timezone),
+            }
+          : null;
       },
     }),
     Credentials({
       id: "email-code",
       name: "邮箱验证码登录",
-      credentials: { email: {}, verificationCode: {}, timezone: {} },
+      credentials: { email: {}, verificationCode: {}, timezone: {}, agreed: {} },
       authorize: async (credentials, request) => {
+        if (credentials.agreed !== "1") return null;
         const account = await authenticateWithEmail(credentials);
-        if (account)
-          await recordSuccessfulLogin(Number(account.id), "email", request, credentials.timezone);
-        return account;
+        return account
+          ? {
+              ...account,
+              sessionDevice: classifyDevice(request.headers.get("user-agent")),
+              sessionLoginMetadata: loginMetadata(request, credentials.timezone),
+            }
+          : null;
       },
     }),
     ...(process.env.AUTH_GITHUB_ID?.trim() && process.env.AUTH_GITHUB_SECRET?.trim()
@@ -101,6 +107,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     ...(alipay ? [chinaProvider(alipay)] : []),
   ],
   pages: { signIn: "/auth/signin", error: "/auth/signin" },
+  events: {
+    async signOut(event) {
+      if (!("token" in event) || !event.token) return;
+      const id = userId(event.token.sub),
+        sid = sessionId(event.token.sid),
+        version = event.token.sessionVersion;
+      if (id && sid && typeof version === "number") await revokeTrackedSession(id, version, sid);
+    },
+  },
   callbacks: {
     async signIn({ account, profile }) {
       const provider = account?.provider;
@@ -111,6 +126,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           : provider === "google"
             ? googleId(profile?.sub)
             : validChinaIdentity(profile?.id);
+      const linking = linkContext.getStore();
+      if (linking) {
+        if (
+          !id ||
+          id !== account?.providerAccountId ||
+          provider !== linking.intent.provider ||
+          !(await consumeLink(linking.raw, linking.intent))
+        )
+          return "/account?social=failed";
+        const result = await changeSocialLink(linking.intent, id);
+        return "/account?social=" + result;
+      }
       if (!id || id !== account?.providerAccountId) return false;
       const label =
         typeof profile?.name === "string"
@@ -147,7 +174,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
       return true;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
       if (
         account &&
         (account.provider === "github" ||
@@ -168,17 +195,62 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         delete token.name;
         delete token.email;
         delete token.picture;
-        await recordSuccessfulLogin(local.id, provider);
       } else if (user) token.sessionVersion = user.sessionVersion;
       const id = userId(token.sub);
+      // Ignore all client-supplied update data. Only the direct unlink server
+      // action establishes this trusted in-process rotation context.
+      const rotation = sessionRotationContext.getStore();
+      const sid = sessionId(token.sid);
+      if (trigger === "update" && rotation) {
+        if (
+          id !== rotation.userId ||
+          token.sessionVersion !== rotation.previousVersion ||
+          (token.sid !== undefined && !sid) ||
+          sid !== rotation.sessionId ||
+          !(await sessionIsCurrent(rotation.userId, rotation.nextVersion))
+        )
+          return null;
+        if (
+          sid &&
+          !(await rotateTrackedSession(
+            rotation.userId,
+            sid,
+            rotation.previousVersion,
+            rotation.nextVersion,
+          ))
+        )
+          return null;
+        token.sessionVersion = rotation.nextVersion;
+      }
       const version = token.sessionVersion;
       if (!id || typeof version !== "number" || !Number.isSafeInteger(version) || version < 1)
         return null;
-      if (!user && !(await sessionIsCurrent(id, version))) return null;
+      if (account && user) {
+        const newSid = await createTrackedSession(
+          id,
+          version,
+          account.provider,
+          user.sessionDevice ?? deviceContext.getStore(),
+        );
+        if (!newSid) throw new Error("Login session could not be registered");
+        token.sid = newSid;
+        const method = loginAuditMethod(account.provider);
+        if (method)
+          await recordSuccessfulLogin(
+            id,
+            method,
+            user.sessionLoginMetadata ?? loginAuditContext.getStore(),
+          );
+      } else if (token.sid !== undefined) {
+        if (!sid || !(await validateTrackedSession(id, version, sid))) return null;
+      } else if (!(await sessionIsCurrent(id, version))) return null;
       return token;
     },
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
+      if (typeof token.sessionVersion === "number") session.sessionVersion = token.sessionVersion;
+      const sid = sessionId(token.sid);
+      if (sid) session.sessionId = sid;
       return session;
     },
   },

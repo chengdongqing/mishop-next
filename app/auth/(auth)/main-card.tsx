@@ -11,7 +11,7 @@ export default function MainCard({ children }: PropsWithChildren) {
     <main
       id="auth-main"
       tabIndex={-1}
-      className={"w-full rounded-sm p-[40_45] shadow-[var(--shadow-panel)] dark:bg-[#242424]"}
+      className={"w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[#242424]"}
     >
       <PanelTab />
       <div className={"px-0.5 pt-5"}>{children}</div>
@@ -26,7 +26,7 @@ function PanelTab() {
   const searchParams = useSearchParams();
 
   return (
-    <div className={"relative mb-3.5 flex gap-x-5"}>
+    <div className={"relative mb-3.5 flex flex-wrap gap-x-5 gap-y-2"}>
       <TabItem active={isFirst} href={`/auth/signin?${searchParams.toString()}`}>
         {t("auth.login")}
       </TabItem>

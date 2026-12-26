@@ -1,3 +1,5 @@
+import { useId } from "react";
+import styles from "./editor.module.css";
 import { useAdminT } from "@/i18n/admin/client";
 import MediaUpload from "@/components/admin/media-upload";
 import ImageListEditor from "@/components/admin/image-list-editor";
@@ -31,6 +33,7 @@ export default function VariantRow({
   remove: () => void;
 }) {
   const t = useAdminT();
+  const imageId = useId();
   return (
     <div
       role="group"
@@ -54,7 +57,6 @@ export default function VariantRow({
             <input
               required
               maxLength={32}
-              readOnly={!!r.id}
               value={r.values[i] ?? ""}
               onChange={(e) => update(r.key, { values: r.values.with(i, e.target.value) })}
             />
@@ -125,16 +127,19 @@ export default function VariantRow({
       </div>
       <div className="mt-4 flex items-start gap-4">
         <ProductThumbnail src={r.pictureUrl} />
-        <label className="flex-1">
-          {t("catalog.variantImage")}
-          <input
-            value={r.pictureUrl}
-            maxLength={200}
-            placeholder={t("catalog.inheritImage")}
-            onChange={(e) => update(r.key, { pictureUrl: e.target.value })}
-          />
-        </label>
-        <MediaUpload scope="product" onUploaded={(url) => update(r.key, { pictureUrl: url })} />
+        <div className="min-w-0 flex-1">
+          <label htmlFor={imageId}>{t("catalog.variantImage")}</label>
+          <div className={styles.skuImageControls}>
+            <input
+              id={imageId}
+              value={r.pictureUrl}
+              maxLength={200}
+              placeholder={t("catalog.inheritImage")}
+              onChange={(e) => update(r.key, { pictureUrl: e.target.value })}
+            />
+            <MediaUpload scope="product" onUploaded={(url) => update(r.key, { pictureUrl: url })} />
+          </div>
+        </div>
       </div>
       <details className="mt-4">
         <summary className="cursor-pointer font-medium">

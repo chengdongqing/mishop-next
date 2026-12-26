@@ -2,8 +2,13 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 
 export const positiveId = z.number().int().positive();
+export const skuAttributeChanged = "商品规格已变化，请删除后重新选择";
+export const skuAttributeRevision = z.number().int().positive().max(4294967295);
+export const sameSkuAttributeRevision = (a?: number | null, b?: number | null) =>
+  (a ?? 1) === (b ?? 1);
 export const cartInput = z.object({
   skuId: positiveId,
+  attributeRevision: skuAttributeRevision.optional(),
   quantity: z.number().int().positive().max(2147483647),
   checked: z.boolean().optional(),
 });
@@ -28,7 +33,7 @@ export const lineKey = z
 export const checkoutInput = z
   .array(
     cartInput
-      .pick({ skuId: true, quantity: true })
+      .pick({ skuId: true, quantity: true, attributeRevision: true })
       .extend({ id: positiveId, price: cartPrice, lineKey: lineKey.optional() }),
   )
   .min(1);
@@ -44,6 +49,7 @@ export function matchesCheckout(current: CheckoutLine[], expected: CheckoutLine[
         previous?.skuId === item.skuId &&
         (previous.lineKey ?? "") === (item.lineKey ?? "") &&
         previous.quantity === item.quantity &&
+        sameSkuAttributeRevision(previous.attributeRevision, item.attributeRevision) &&
         new Decimal(item.price).eq(previous.price)
       );
     })

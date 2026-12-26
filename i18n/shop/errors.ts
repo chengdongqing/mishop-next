@@ -1,6 +1,7 @@
 import type { ShopKey, createShopT } from "./messages";
 const known: Record<string, ShopKey> = {
   商品已下架: "shop.productRemoved",
+  "商品规格已变化，请删除后重新选择": "shop.skuAttributeChanged",
   商品数量无效: "shop.invalidQuantity",
   商品加入购物车数量超过限购数: "shop.limitExceeded",
   商品库存不足: "shop.stockInsufficient",

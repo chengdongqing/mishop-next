@@ -13,7 +13,15 @@ vi.mock("./repository", async (importOriginal) => {
     sessionIsCurrent: vi.fn(),
   };
 });
+vi.mock("./device-sessions", async (original) => ({
+  ...(await original<typeof import("./device-sessions")>()),
+  createTrackedSession: vi.fn(async () => "a".repeat(64)),
+}));
 vi.mock("./login-events", () => ({ recordSuccessfulLogin: vi.fn() }));
+vi.mock("./social-link-state", async (original) => ({
+  ...(await original<typeof import("./social-link-state")>()),
+  readLink: vi.fn(async () => null),
+}));
 it("真实 Auth.js GitHub 回调拿到 access_token、官方已验证主邮箱并绑定局部身份", async () => {
   vi.stubEnv("AUTH_URL", "http://localhost");
   vi.stubEnv("AUTH_TRUST_HOST", "true");
@@ -82,12 +90,30 @@ it("真实 Auth.js GitHub 回调拿到 access_token、官方已验证主邮箱�
     ])
       jar.set(pair.split("=")[0], pair);
     const callbackCookies = [...jar.values()].join("; ");
-    const callback = await handlers.GET(
+    const { GET } = await import("@/app/api/auth/[...nextauth]/route");
+    const { recordSuccessfulLogin } = await import("./login-events");
+    const callback = await GET(
       new NextRequest(
         root + "callback/github?" + new URLSearchParams({ code: "fixture-code", state: state! }),
-        { headers: { cookie: callbackCookies } },
+        {
+          headers: {
+            cookie: callbackCookies + "; mishop_login_timezone=Asia%2FShanghai",
+            "x-forwarded-for": "203.0.113.7",
+            "user-agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/130.0 Safari/537.36",
+          },
+        },
       ),
     );
+    expect(recordSuccessfulLogin).toHaveBeenCalledExactlyOnceWith(7, "github", {
+      sourceIp: "203.0.113.7",
+      ipSource: "unverified_proxy",
+      timezone: "Asia/Shanghai",
+      userAgent: "Chrome · macOS",
+    });
+    expect(
+      callback.headers.getSetCookie().some((c) => c.startsWith("mishop_login_timezone=;")),
+    ).toBe(true);
     expect(callback.headers.get("location")).toBe("http://localhost/account");
     expect(provisionSocialAccount).toHaveBeenCalledWith("github", "987654321", "Fixture");
     expect(bindSocialVerifiedEmail).toHaveBeenCalledWith(7, "verified@example.invalid");

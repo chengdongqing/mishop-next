@@ -46,3 +46,40 @@ it("单选控件的语义、选中视觉与表单真实值一致", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("非受控单选的默认值、原生分组、禁用和表单重置保持一致", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <form>
+          <Radio name="mode" value="custom" defaultChecked>
+            自定义
+          </Radio>
+          <Radio name="mode" value="role">
+            角色
+          </Radio>
+          <Radio name="mode" value="disabled" disabled>
+            禁用
+          </Radio>
+        </form>,
+      ),
+    );
+    const form = host.querySelector("form")!;
+    const inputs = host.querySelectorAll("input");
+    expect(new FormData(form).get("mode")).toBe("custom");
+    await act(async () => inputs[1].click());
+    expect(inputs[0].checked).toBe(false);
+    expect(new FormData(form).get("mode")).toBe("role");
+    await act(async () => inputs[2].click());
+    expect(new FormData(form).get("mode")).toBe("role");
+    await act(async () => form.reset());
+    expect(new FormData(form).get("mode")).toBe("custom");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

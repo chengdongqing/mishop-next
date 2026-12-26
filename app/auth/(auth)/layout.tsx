@@ -1,11 +1,14 @@
 import { getShopT } from "@/i18n/shop/server";
 import { getAdminT } from "@/i18n/admin/server";
-import { Metadata } from "next";
+import { Metadata, Viewport } from "next";
 import Image from "next/image";
 import { PropsWithChildren } from "react";
 import Footer from "./footer";
 import Header from "./header";
 import MainCard from "./main-card";
+import "./responsive.css";
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -18,15 +21,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AuthLayout({ children }: PropsWithChildren) {
   const t = await getAdminT();
   return (
-    <div className={"flex min-h-screen"}>
+    <div data-auth-layout className="flex min-h-dvh w-full">
       <a href="#auth-main" className="skip-link">
         {t("common.skip")}
       </a>
       <SideBar />
       <div className={"relative flex min-w-0 flex-1 flex-col"}>
         <Header />
-        <div className={"flex flex-1 items-center justify-center"}>
-          <div className={"my-20 w-[450px] min-h-[570px]"}>
+        <div className={"flex min-w-0 flex-1 items-center justify-center px-4 sm:px-6"}>
+          <div className={"my-6 w-full max-w-[450px] sm:my-12 xl:my-16 xl:min-h-[570px]"}>
             <MainCard>{children}</MainCard>
           </div>
         </div>
@@ -38,7 +41,7 @@ export default async function AuthLayout({ children }: PropsWithChildren) {
 
 function SideBar() {
   return (
-    <aside>
+    <aside className="hidden shrink-0 xl:block">
       <Image
         src={
           "https://cdn.web-global.fds.api.mi-img.com/mcfe--mi-account/static/static/media/banner.92c693b4..jpg"
@@ -48,7 +51,7 @@ function SideBar() {
         height={1800}
         unoptimized
         priority
-        className={"min-h-screen w-[375] object-cover"}
+        className={"h-full min-h-dvh w-[375px] object-cover"}
       />
     </aside>
   );

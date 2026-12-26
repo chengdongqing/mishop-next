@@ -10,7 +10,7 @@ import { HTMLAttributeAnchorTarget, PropsWithChildren } from "react";
 
 export default function SideBar() {
   return (
-    <aside className={"w-[260] rounded-sm shadow-[0_20px_50px_6px_#a3a3a31a]"}>
+    <aside className={"w-full shrink-0 lg:w-[260px] rounded-sm shadow-[0_20px_50px_6px_#a3a3a31a]"}>
       <UserInfo />
       <NavBar />
     </aside>
@@ -25,7 +25,7 @@ function NavBar() {
         <NavItem href={"/account"}>{t("shopHome.accountLoginSecurity")}</NavItem>
         <NavItem href={"/account/profile"}>{t("shopHome.personalInfo")}</NavItem>
         <NavItem href={"/account/privacy"}>{t("shopHome.accountPrivacy")}</NavItem>
-        <NavItem href={"https://account.xiaomi.com/helpcenter"} target={"_blank"}>
+        <NavItem href={"/legal/help"} target={"_blank"}>
           {t("shopHome.helpCenter")}
         </NavItem>
       </ul>
@@ -39,7 +39,7 @@ function NavItem({
   target,
 }: PropsWithChildren<{ href: string; target?: HTMLAttributeAnchorTarget }>) {
   const pathname = usePathname();
-  const isActive = href === pathname;
+  const isActive = href === pathname || (href === "/account" && pathname === "/account/devices");
 
   return (
     <li>
@@ -77,7 +77,7 @@ function UserInfo() {
           size={80}
           className="mb-1 inline size-20"
         />
-        <h4 className={"text-lg leading-[40px]"} dir={"ltr"}>
+        <h4 className={"break-words text-lg leading-[40px]"} dir={"ltr"}>
           {userInfo.name}
           <br />
           {userInfo.emailVerified ? userInfo.email : userInfo.phone ? `+86 ${userInfo.phone}` : ""}

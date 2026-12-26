@@ -33,6 +33,7 @@ CREATE TABLE order_items (
   line_key VARCHAR(64) NOT NULL DEFAULT '',
   customization JSON NULL,
   sku_name VARCHAR(255) NOT NULL,
+  sku_attributes JSON NULL,
   picture_url VARCHAR(500) NOT NULL,
   price DECIMAL(19,2) NOT NULL,
   quantity INT NOT NULL,

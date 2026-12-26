@@ -3,6 +3,11 @@ import bcrypt from "bcryptjs";
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 
+vi.mock("./device-sessions", async (original) => ({
+  ...(await original<typeof import("./device-sessions")>()),
+  createTrackedSession: vi.fn(async () => "a".repeat(64)),
+  validateTrackedSession: vi.fn(),
+}));
 vi.mock("./login-events", () => ({ recordSuccessfulLogin: vi.fn() }));
 vi.mock("./repository", () => ({
   sessionIsCurrent: vi.fn(),
@@ -16,7 +21,8 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
   try {
     const { handlers } = await import("@/auth");
 
-    const { sessionIsCurrent, findPasswordAccount } = await import("./repository");
+    const { findPasswordAccount } = await import("./repository");
+    const { validateTrackedSession } = await import("./device-sessions");
     const root = "http://localhost/api/auth/";
     const csrf = await handlers.GET(new NextRequest(root + "csrf"));
     const { csrfToken } = await csrf.json();
@@ -32,7 +38,34 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
     });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      for (const provider of ["password", "email-code", "legacy-password"]) {
+      const providers = await (await handlers.GET(new NextRequest(root + "providers"))).json();
+      expect(providers).not.toHaveProperty("legacy-password");
+      const removed = await handlers.POST(
+        new NextRequest(root + "callback/legacy-password", {
+          method: "POST",
+          headers: { cookie, "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ csrfToken, identifier: "13800000000", password: "test1234" }),
+        }),
+      );
+      expect(
+        removed.headers.getSetCookie().some((c) => c.startsWith("authjs.session-token=")),
+      ).toBe(false);
+      const unagreed = await handlers.POST(
+        new NextRequest(root + "callback/password", {
+          method: "POST",
+          headers: { cookie, "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            csrfToken,
+            identifier: "test@example.invalid",
+            password: "test1234",
+          }),
+        }),
+      );
+      expect(
+        unagreed.headers.getSetCookie().some((c) => c.startsWith("authjs.session-token=")),
+      ).toBe(false);
+      expect(findPasswordAccount).not.toHaveBeenCalled();
+      for (const provider of ["password", "email-code"]) {
         const invalid = await handlers.POST(
           new NextRequest(root + "callback/" + provider, {
             method: "POST",
@@ -52,14 +85,28 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
     const response = await handlers.POST(
       new NextRequest(root + "callback/password", {
         method: "POST",
-        headers: { cookie, "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+          cookie,
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-forwarded-for": "203.0.113.8",
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0",
+        },
         body: new URLSearchParams({
           csrfToken,
           identifier: "test@example.invalid",
           password: "test1234",
+          agreed: "1",
+          timezone: "Asia/Shanghai",
         }),
       }),
     );
+    const { recordSuccessfulLogin } = await import("./login-events");
+    expect(recordSuccessfulLogin).toHaveBeenCalledExactlyOnceWith(7, "password", {
+      sourceIp: "203.0.113.8",
+      ipSource: "unverified_proxy",
+      timezone: "Asia/Shanghai",
+      userAgent: "Firefox · Linux",
+    });
     const sessionCookie = response.headers
       .getSetCookie()
       .find((c) => c.startsWith("authjs.session-token="))
@@ -71,9 +118,9 @@ it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () =>
           new NextRequest(root + "session", { headers: { cookie: sessionCookie! } }),
         )
       ).json();
-    vi.mocked(sessionIsCurrent).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    vi.mocked(validateTrackedSession).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     expect((await read()).user).toEqual({ id: "7" });
-    expect(sessionIsCurrent).toHaveBeenCalledWith(7, 3);
+    expect(validateTrackedSession).toHaveBeenCalledWith(7, 3, "a".repeat(64));
     expect(await read()).toBeNull();
   } finally {
     vi.unstubAllEnvs();

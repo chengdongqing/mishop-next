@@ -65,3 +65,37 @@ it("普通非受控复选框遵守原生表单重置", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("默认多选保留原生 FormData，禁用项不提交，重置恢复初始选择", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <form>
+          <Checkbox name="label" value="1" defaultChecked>
+            已选
+          </Checkbox>
+          <Checkbox name="label" value="2">
+            未选
+          </Checkbox>
+          <Checkbox name="label" value="3" defaultChecked disabled>
+            禁用
+          </Checkbox>
+        </form>,
+      ),
+    );
+    const form = host.querySelector("form")!;
+    const inputs = host.querySelectorAll("input");
+    expect(new FormData(form).getAll("label")).toEqual(["1"]);
+    await act(async () => inputs[1].click());
+    expect(new FormData(form).getAll("label")).toEqual(["1", "2"]);
+    await act(async () => form.reset());
+    expect(new FormData(form).getAll("label")).toEqual(["1"]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

@@ -33,6 +33,7 @@ export interface OrderItem {
   productSlug: string | null;
   skuId: number;
   skuName: string;
+  skuAttributes?: import("@/types/product").SkuAttribute[] | null;
   pictureUrl: string;
   price: string;
   quantity: number;

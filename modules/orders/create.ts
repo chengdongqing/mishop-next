@@ -14,6 +14,8 @@ import Decimal from "decimal.js";
 import {
   CartError,
   matchesCheckout,
+  sameSkuAttributeRevision,
+  skuAttributeChanged,
   quantityError,
   skuQuantities,
   type CheckoutLine,
@@ -57,6 +59,7 @@ export async function placeOrder(
         quantity: cartItems.quantity,
         lineKey: cartItems.lineKey,
         customization: cartItems.customization,
+        attributeRevision: cartItems.attributeRevision,
       })
       .from(cartItems)
       .where(and(eq(cartItems.userId, userId), eq(cartItems.checked, true)))
@@ -67,6 +70,8 @@ export async function placeOrder(
       .select({
         id: productSkus.id,
         name: productSkus.name,
+        attributes: productSkus.attributes,
+        attributeRevision: productSkus.attributeRevision,
         price: productSkus.price,
         pictureUrl: productSkus.pictureUrl,
         stocks: productSkus.stocks,
@@ -87,6 +92,8 @@ export async function placeOrder(
     const lines = selected.map((item) => {
       const sku = skuMap.get(item.skuId);
       if (!sku || sku.productId !== item.productId) throw new CartError("商品不存在");
+      if (!sameSkuAttributeRevision(item.attributeRevision, sku.attributeRevision))
+        throw new CartError(skuAttributeChanged);
       if (!validCustomization(item.lineKey, item.customization))
         throw new CartError("个性化配置无效，请重新设计");
       if (item.lineKey) {
@@ -145,6 +152,7 @@ export async function placeOrder(
           lineKey: lineKey ?? "",
           customization: customization ?? null,
           skuName: sku.name,
+          skuAttributes: sku.attributes,
           pictureUrl: sku.pictureUrl,
           price,
           quantity,

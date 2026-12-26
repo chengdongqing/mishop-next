@@ -184,6 +184,7 @@ function AddToCartButton({
               productName: product.name,
               fullName: name,
               skuId: sku.id,
+              attributeRevision: sku.attributeRevision,
               skuName: sku.name,
               price: sku.price,
               pictureUrl: sku.pictureUrl,

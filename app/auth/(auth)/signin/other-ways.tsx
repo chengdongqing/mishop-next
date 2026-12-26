@@ -14,7 +14,7 @@ export default async function OtherWays() {
         {t("auth.other")}
       </h4>
       <div className={"mt-2.5 flex justify-center"}>
-        <Space size={24}>
+        <Space size={20} wrap className="justify-center">
           <ChinaLogin provider="alipay" configured={Boolean(chinaLoginConfig("alipay"))} />
           <ChinaLogin provider="wechat" configured={Boolean(chinaLoginConfig("wechat"))} />
           <GithubLogin

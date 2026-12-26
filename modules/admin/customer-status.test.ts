@@ -14,7 +14,11 @@ it("登录元数据校验与缺失值", () => {
   expect(
     loginMetadata(
       new Request("http://localhost", {
-        headers: { "x-forwarded-for": "203.0.113.1, 127.0.0.1", "user-agent": "test" },
+        headers: {
+          "x-forwarded-for": "203.0.113.1, 127.0.0.1",
+          "user-agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0 Safari/537.36",
+        },
       }),
       "Asia/Shanghai",
     ),
@@ -22,7 +26,7 @@ it("登录元数据校验与缺失值", () => {
     sourceIp: "203.0.113.1",
     ipSource: "unverified_proxy",
     timezone: "Asia/Shanghai",
-    userAgent: "test",
+    userAgent: "Chrome · macOS",
   });
   expect(
     loginMetadata(new Request("http://localhost", { headers: { "x-real-ip": "junk" } }), "invalid")
@@ -41,7 +45,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         "INSERT INTO admin_readers(user_id,can_manage_customers) VALUES(42,1),(2,0)",
       );
       await client.query(
-        "INSERT INTO users(id,phone,enabled,password,session_version) VALUES(1,'13800000001',1,'test',1),(2,'13800000002',1,'test',1)",
+        "INSERT INTO users(id,phone,email,email_verified_at,enabled,password,session_version) VALUES(1,'13800000001','test@example.invalid',CURRENT_TIMESTAMP,1,'test',1),(2,'13800000002','other@example.invalid',CURRENT_TIMESTAMP,1,'test',1)",
       );
       expect((await changeCustomerStatus({ id: 42, expected: true, reason: "测试" })).ok).toBe(
         false,
@@ -56,7 +60,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(await sessionIsCurrent(1, 1)).toBe(false);
       expect(await sessionIsCurrent(1, 2)).toBe(false);
       expect(await findPasswordAccount("13800000001")).toBeUndefined();
-      expect((await findPasswordAccount("13800000001", true))?.enabled).toBe(false);
+      expect((await findPasswordAccount("test@example.invalid"))?.enabled).toBe(false);
       expect((await changeCustomerStatus({ id: 1, expected: true, reason: "重复" })).ok).toBe(
         false,
       );
@@ -65,7 +69,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       );
       expect(await sessionIsCurrent(1, 1)).toBe(false);
       expect(await sessionIsCurrent(1, 3)).toBe(true);
-      expect(await findPasswordAccount("13800000001", true)).toBeDefined();
+      expect(await findPasswordAccount("test@example.invalid")).toBeDefined();
       expect(
         (await db.select().from(schema.customerStatusEvents)).map((row) => row.enabled),
       ).toEqual([false, true]);
@@ -76,7 +80,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await revokeCustomerSessions({ id: 1, reason: "异常登录" })).ok).toBe(true);
       expect(await sessionIsCurrent(1, 3)).toBe(false);
       expect(await sessionIsCurrent(1, 4)).toBe(true);
-      expect(await findPasswordAccount("13800000001", true)).toBeDefined();
+      expect(await findPasswordAccount("test@example.invalid")).toBeDefined();
       expect(
         (await db.select().from(schema.customerStatusEvents)).map((row) => row.action),
       ).toEqual(["status_change", "status_change", "force_logout"]);

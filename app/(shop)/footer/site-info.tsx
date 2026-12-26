@@ -77,19 +77,9 @@ async function Navs() {
         <Sep />
         <NavItem title={t("shopHome.tmall")} href={"https://xiaomi.tmall.com/"} />
         <Sep />
-        <NavItem title={t("shopHome.groupPrivacy")} href={"https://privacy.mi.com/all/zh_CN/"} />
+        <NavItem title={t("shopHome.shopPrivacy")} href="/legal/privacy" />
         <Sep />
-        <NavItem
-          title={t("shopHome.childPrivacy")}
-          href={"https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/f516fe9e2c01.html"}
-        />
-        <Sep />
-        <NavItem
-          title={t("shopHome.shopPrivacy")}
-          href={"https://m.mi.com/support/module?id=63&amp;headless=1"}
-        />
-        <Sep />
-        <NavItem title={t("shopHome.shopTerms")} href={"https://www.mi.com/aptitude/list?id=62"} />
+        <NavItem title={t("shopHome.shopTerms")} href="/legal/terms" />
         <Sep />
         <NavItem title={t("shopHome.feedback")} href={"https://static.mi.com/feedback/"} />
         <Sep />

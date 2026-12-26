@@ -17,6 +17,7 @@ import {
   seedProductLabelRelations,
 } from "./products";
 import { seedOwner } from "./users";
+import { seedLegalDocuments } from "@/modules/legal/repository";
 import { seedVideos } from "./videos";
 
 const marker = "mishop_local_initialization";
@@ -111,6 +112,7 @@ export async function initializeLocalDatabase() {
       await seedLayoutHeader(tx);
       await seedLayoutHeroCategories(tx);
       await seedLayoutBricks(tx);
+      await seedLegalDocuments(tx);
       await seedOwner(tx, email.data, passwordHash);
       await tx.execute(`UPDATE ${marker} SET completed=TRUE WHERE id=1`);
     });

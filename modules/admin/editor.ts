@@ -33,6 +33,7 @@ const skuFields = {
   id: productSkus.id,
   name: productSkus.name,
   attributes: productSkus.attributes,
+  attributeRevision: productSkus.attributeRevision,
   price: productSkus.price,
   originalPrice: productSkus.originalPrice,
   stocks: productSkus.stocks,
@@ -196,11 +197,9 @@ export async function saveCatalog(
       const existing = variants.filter((row) => row.id !== undefined);
       if (
         existing.length !== before.variants.length ||
-        before.variants.some(
-          (row, i) => existing[i]?.id !== row.id || identity(existing[i]) !== identity(row),
-        )
+        before.variants.some((row, i) => existing[i]?.id !== row.id)
       )
-        return Result.fail("已有规格不能删除或更换组合，请新增规格");
+        return Result.fail("已有规格不能删除或更换编号，请新增规格");
       const error = await referenceError(tx, categoryId, labelIds);
       if (error) return Result.fail(error);
       await tx
@@ -222,10 +221,18 @@ export async function saveCatalog(
         const { id: skuId, costPrice, ...values } = row;
         let targetSkuId = skuId;
         if (skuId) {
+          const original = before.variants.find((v) => v.id === skuId)!;
+          const changedIdentity = identity(original) !== identity(row);
           await tx
             .update(productSkus)
             .set({
               name: values.name,
+              ...(changedIdentity
+                ? {
+                    attributes: values.attributes,
+                    attributeRevision: (original.attributeRevision ?? 1) + 1,
+                  }
+                : {}),
               price: values.price,
               originalPrice: values.originalPrice,
               limits: values.limits,

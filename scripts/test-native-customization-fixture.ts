@@ -27,7 +27,7 @@ try {
  INSERT INTO admin_readers VALUES(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
  CREATE TABLE products(id INT PRIMARY KEY,import_source VARCHAR(256),name VARCHAR(100) NOT NULL,slug VARCHAR(100),picture_url VARCHAR(200) NOT NULL,description TEXT,price DECIMAL(10,2),original_price DECIMAL(10,2),has_multiple_skus BOOLEAN,sales INT,rating INT,category_id INT,static_details JSON,detail_mode VARCHAR(20),detail_template VARCHAR(80),enabled BOOLEAN,sort_no INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
  INSERT INTO products(id,name,slug,picture_url,description,price,has_multiple_skus,sales,rating,category_id,static_details,detail_mode,enabled,sort_no) VALUES(100,'合成定制商品（非销售）','native-fixture','/pod-demo/mug.svg','仅隔离测试',9.90,0,0,5,1,JSON_ARRAY(),'static',1,0),(101,'合成普通商品','ordinary-fixture','/pod-demo/mug.svg','仅隔离测试',7.25,0,0,5,1,JSON_ARRAY(),'static',1,0);
- CREATE TABLE product_skus(id BIGINT UNSIGNED PRIMARY KEY,product_id INT NOT NULL,name VARCHAR(32),price DECIMAL(10,2),original_price DECIMAL(10,2),picture_url VARCHAR(200),gallery JSON,attributes JSON,stocks INT,limits INT,sales INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+ CREATE TABLE product_skus(id BIGINT UNSIGNED PRIMARY KEY,product_id INT NOT NULL,name VARCHAR(32),price DECIMAL(10,2),original_price DECIMAL(10,2),picture_url VARCHAR(200),gallery JSON,attributes JSON,attribute_revision INT UNSIGNED NOT NULL DEFAULT 1,stocks INT,limits INT,sales INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
  INSERT INTO product_skus(id,product_id,name,price,picture_url,gallery,attributes,stocks,sales) VALUES(1000,100,'仅预览',9.90,'/pod-demo/mug.svg',JSON_ARRAY('/pod-demo/mug.svg'),JSON_ARRAY(),0,0),(1001,101,'普通规格',7.25,'/pod-demo/mug.svg',JSON_ARRAY('/pod-demo/mug.svg'),JSON_ARRAY(),4,0);
  CREATE TABLE layout_header_navs(id BIGINT UNSIGNED PRIMARY KEY,name VARCHAR(100),href VARCHAR(200),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
  `);
@@ -60,7 +60,9 @@ try {
           ? "id INT PRIMARY KEY AUTO_INCREMENT"
           : c.name === "line_key"
             ? "line_key VARCHAR(64) NOT NULL DEFAULT ''"
-            : `\`${c.name}\` ${c.getSQLType()} NULL`,
+            : c.name === "attribute_revision"
+              ? "attribute_revision INT UNSIGNED NOT NULL DEFAULT 1"
+              : `\`${c.name}\` ${c.getSQLType()} NULL`,
       );
       if (name === "cart_items") definitions.push("UNIQUE(user_id,sku_id,line_key)");
       if (name === "order_items") definitions.push("UNIQUE(order_id,sku_id,line_key)");
