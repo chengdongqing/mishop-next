@@ -57,8 +57,12 @@ vp install
 已有本地 MySQL 8.4+ 和 Redis 8（支持 `FT.CREATE` / `FT.SEARCH`）可跳过 Docker。以下是可选的 Docker 开发环境；如端口或容器名已占用，请另选名称及端口，勿覆盖已有实例。
 
 ```bash
-docker run -d --name mishop-mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=yourpassword -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=mishop -v mishop-mysql-data:/var/lib/mysql mysql:8.4
-docker run -d --name mishop-redis -p 127.0.0.1:6379:6379 -v mishop-redis-data:/data redis:8
+docker run --name mysql \
+-e MYSQL_ROOT_PASSWORD=yourpassword \
+-p 3306:3306 \
+-d mysql \
+-e MYSQL_DATABASE=mishop
+docker run --name redis -p 6379:6379 -d redis
 ```
 
 如果手动安装 MySQL，请创建一个**空库**，名称可自定义（默认 `mishop`）。本地初始化只会使用 `DATABASE_URL` 指定的数据库。真实生产库应采用独立账号及最小权限。

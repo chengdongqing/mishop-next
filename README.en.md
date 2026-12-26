@@ -57,8 +57,12 @@ vp install
 You can skip Docker if you already have local MySQL 8.4+ and Redis 8 with `FT.CREATE` / `FT.SEARCH`. This optional Docker setup uses persistent development volumes. Choose different container names and ports if occupied; never replace an existing instance.
 
 ```bash
-docker run -d --name mishop-mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=yourpassword -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=mishop -v mishop-mysql-data:/var/lib/mysql mysql:8.4
-docker run -d --name mishop-redis -p 127.0.0.1:6379:6379 -v mishop-redis-data:/data redis:8
+docker run --name mysql \
+-e MYSQL_ROOT_PASSWORD=yourpassword \
+-p 3306:3306 \
+-d mysql \
+-e MYSQL_DATABASE=mishop
+docker run --name redis -p 6379:6379 -d redis
 ```
 
 For a manual MySQL installation, create an **empty database** (default name `mishop`; other names are supported). Initialization targets only the database in `DATABASE_URL`. Use a dedicated least-privilege database user in production.

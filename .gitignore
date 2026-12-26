@@ -45,9 +45,3 @@ yarn-error.log*
 /.idea
 /scripts/dist/
 /public/uploads/
-
-# User-provided local product snapshots
-/.mishop-import-snapshots.json
-
-# Operator-provisioned POD product media (do not commit user assets)
-/public/pod-plugin-assets/
