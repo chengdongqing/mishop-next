@@ -1,4 +1,4 @@
-import { initializeLocalDatabase, InitializationError } from "../app/seed/initialize";
+import { initializeLocalDatabase, InitializationError } from "../src/app/seed/initialize";
 import { loadEnvironment } from "./runtime";
 
 loadEnvironment();

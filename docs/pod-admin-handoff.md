@@ -49,4 +49,4 @@ POD_MISHOP_SSO_SECRET=<两端一致的单独随机密钥>
 
 ## 验证
 
-`vp test modules/plugins/admin-handoff.test.ts app/admin/plugins/pod/launch/route.test.ts`：开发配置、POST 来源、当前所有者、已启用插件、签名格式、过期时间、唯一 nonce、未暴露密钥和不可信请求字段。POD 接收端单独验证一次性消费、过期、签名与权限隔离；完整浏览器检查使用隔离项目和合成凭据，不访问业务数据库或真实用户会话。
+`vp test src/modules/plugins/admin-handoff.test.ts src/app/admin/plugins/pod/launch/route.test.ts`：开发配置、POST 来源、当前所有者、已启用插件、签名格式、过期时间、唯一 nonce、未暴露密钥和不可信请求字段。POD 接收端单独验证一次性消费、过期、签名与权限隔离；完整浏览器检查使用隔离项目和合成凭据，不访问业务数据库或真实用户会话。

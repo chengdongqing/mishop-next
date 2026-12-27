@@ -18,18 +18,23 @@ const admin = await browser.newContext({
   colorScheme: "light",
 });
 await admin.addCookies([
+  { name: "locale", value: "zh-CN", url: origin },
   { name: "authjs.session-token", value: token, url: origin, httpOnly: true, sameSite: "Lax" },
 ]);
 const publicContext = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
   colorScheme: "light",
 });
+await publicContext.addCookies([{ name: "locale", value: "zh-CN", url: origin }]);
 const errors: string[] = [];
 for (const context of [admin, publicContext])
   await context.route(
     "**/*",
     (route: { request(): { url(): string }; continue(): Promise<void>; abort(): Promise<void> }) =>
-      route.request().url().startsWith(origin) || /^(data|blob):/.test(route.request().url())
+      route
+        .request()
+        .url()
+        .startsWith(origin + "/") || /^(data|blob):/.test(route.request().url())
         ? route.continue()
         : route.abort(),
   );
@@ -38,34 +43,35 @@ try {
   page.setDefaultNavigationTimeout(90000);
   page.on("pageerror", (error: Error) => errors.push(error.message));
   await page.goto(origin + "/admin/customization/customized-products/100");
+  await page.getByRole("textbox", { name: "名称", exact: true }).waitFor();
+  const picker = page.getByRole("dialog", { name: "选择设计", exact: true });
+  for (const id of [7, 8]) {
+    await page.getByRole("button", { name: "关联设计", exact: true }).click();
+    await picker.getByRole("button", { name: "合成姓名设计 " + id, exact: true }).click();
+    await picker.waitFor({ state: "hidden" });
+  }
+  const first = page.getByRole("button", { name: "合成姓名设计 7 拖动排序", exact: true });
+  const second = page.getByRole("button", { name: "合成姓名设计 8 拖动排序", exact: true });
+  await second.press("Space");
+  await second.press("ArrowUp");
+  await second.press("Space");
   await page
-    .getByRole("heading", { name: "合成定制商品（非销售）", exact: true })
-    .waitFor({ timeout: 45000 });
-  const select = page
-    .locator(".ant-select")
-    .filter({ has: page.getByRole("combobox", { name: "选择设计（最多 50 个）" }) });
-  await select.click();
-  await page
-    .locator(".ant-select-dropdown")
-    .getByText("合成姓名设计 7 #7", { exact: true })
-    .first()
+    .getByRole("button")
+    .filter({ hasText: /^保\s*存$/ })
     .click();
-  if (!(await page.locator(".ant-select-dropdown").isVisible())) await select.click();
-  await page
-    .locator(".ant-select-dropdown")
-    .getByText("合成姓名设计 8 #8", { exact: true })
-    .first()
-    .click();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "上移设计 8" }).click();
-  await page.getByRole("button", { name: "保存定制草稿", exact: true }).click();
   await page.getByText("草稿已保存", { exact: true }).waitFor();
   await page.reload();
-  await page.getByText("1. 合成姓名设计 8", { exact: true }).waitFor();
-  await page.getByText("2. 合成姓名设计 7", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "发布定制预览", exact: true }).click();
-  await page.getByText("公开此商品的定制预览？", { exact: true }).waitFor();
-  await page.getByRole("button", { name: /确\s*定/ }).click();
+  await first.waitFor();
+  await second.waitFor();
+  const [firstBox, secondBox] = await Promise.all([first.boundingBox(), second.boundingBox()]);
+  assert(firstBox && secondBox && secondBox.y < firstBox.y, "Design order persisted after reload");
+  await page.getByRole("button", { name: "保存 更多操作", exact: true }).click();
+  await page
+    .getByRole("button")
+    .filter({ hasText: /^保存&更新$/ })
+    .click();
+  const confirm = page.getByRole("dialog", { name: "公开此商品的定制预览？" });
+  await confirm.getByRole("button", { name: /^确\s*定$/ }).click();
   await page.getByText("顾客定制预览已发布", { exact: true }).first().waitFor();
   const publicPage = await publicContext.newPage();
   publicPage.setDefaultNavigationTimeout(90000);

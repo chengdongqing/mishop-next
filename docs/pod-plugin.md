@@ -45,7 +45,7 @@ MISHOP_POD_CATALOG_FILE=/绝对路径/mishop-pod-demo.json
 
 ## 持久化安装、启用、停用与卸载
 
-这是管理已随 MiShop 部署的 `shoppaas-pod` 包，不是从网络下载或执行任意代码。迁移文件 `migrations/025-plugin-registry.sql` 仅创建独立 `plugin_registry` 和 `plugin_registry_events` 表，并登记一个未安装状态，不新增角色授权、不改商品、订单、设计或资产。先备份、停止 Web/Worker、审阅 SQL，在独立测试库完成迁移验收后，再由数据库管理员部署。025 已在一次性 MySQL 中通过真实迁移、管理员权限/并发修订、事务回滚、卸载审计和历史购物车/订单快照不变测试。未自动执行真实库迁移或安装插件。
+这是管理已随 MiShop 部署的 `shoppaas-pod` 包，不是从网络下载或执行任意代码。历史迁移 `025-plugin-registry.sql` 仅创建独立 `plugin_registry` 和 `plugin_registry_events` 表，并登记一个未安装状态，不新增角色授权、不改商品、订单、设计或资产。先备份、停止 Web/Worker、审阅 SQL，在独立测试库完成迁移验收后，再由数据库管理员部署。025 已在一次性 MySQL 中通过真实迁移、管理员权限/并发修订、事务回滚、卸载审计和历史购物车/订单快照不变测试。未自动执行真实库迁移或安装插件。
 
 已执行 025 的部署设置 `MISHOP_PLUGIN_REGISTRY_READY=true`，其他环境变量与上方文件目录一致；总开关 `MISHOP_POD_ENABLED=true` 才能对顾客开放预览。切勿通过将 readiness 改回 false 来卸载；实际表存在但配置不符时插件会关闭并提示管理员。未执行 025 的原有部署保留兼容模式。
 
@@ -69,7 +69,7 @@ MISHOP_POD_CATALOG_FILE=/绝对路径/mishop-pod-demo.json
 
 ## 交易与数据迁移（仅在隔离库验收后启用）
 
-先备份、停止 Web 与 Worker 写入并审核 `migrations/024-pod-cart-order-lines.sql`，确认 MySQL 现有表/唯一索引/字段一致。**不要在业务数据库直接执行本次迁移。** 024 已在独立临时 MySQL 实例通过迁移、并发与混合定制订单测试；未在真实业务库执行。测试通过不代表可真实付款或正式印刷履约。
+先备份、停止 Web 与 Worker 写入并审核历史迁移 `024-pod-cart-order-lines.sql`，确认 MySQL 现有表/唯一索引/字段一致。**不要在业务数据库直接执行本次迁移。** 024 已在独立临时 MySQL 实例通过迁移、并发与混合定制订单测试；未在真实业务库执行。测试通过不代表可真实付款或正式印刷履约。
 
 迁移后的数据结构：购物车、订单明细增加 `line_key`（普通 SKU 为空字符串，定制为服务器根据可信规范快照计算的 SHA256）及 `customization` JSON（普通为 NULL）。唯一键由 `(user_id,sku_id)`/`(order_id,sku_id)` 扩展到对应三元组。一个 SKU 可以同时出现不同定制配置，其库存和限购仍按同一真实 SKU 总数计算。客户提交只有绑定、版本和选择，不信任客户端价格、展示标签、生产快照或自报行标识；服务端从当前绑定校验选择、重新计算规范快照和版本。订单事务仍使用 MiShop 的订单号、价格、地址、库存、订单事件和已选行消耗；取消仍释放真实 SKU 库存。历史快照保存可信设计投影 + 选择/展示字段，后续目录更新不会修改已保存的订单明细。
 
@@ -89,7 +89,7 @@ MISHOP_POD_CHECKOUT_ENABLED=true
 
 ## 验证和后续
 
-- `vp test modules/plugins modules/pod app/admin/plugins`：插件生命周期、 owner 权限入口、DTO 投影、版本、选项/文字校验及快照身份。
-- 在另外一次性、空的本机 `mishop_test` MySQL 实例中运行 `MISHOP_PLUGIN_DB_TEST=1 EMPTY_CHECKOUT_DATABASE_URL=<一次性本机测试库URL> vp test modules/plugins/lifecycle-db.test.ts`。该测试创建永久测试表，只能在全新可销毁库执行，不与其他空库测试并行。检查 025 迁移、并发修订冲突、角色/账号拒绝、事务审计回滚及卸载后历史快照保持不变。
+- `vp test src/modules/plugins src/modules/pod src/app/admin/plugins`：插件生命周期、 owner 权限入口、DTO 投影、版本、选项/文字校验及快照身份。
+- 在另外一次性、空的本机 `mishop_test` MySQL 实例中运行 `MISHOP_PLUGIN_DB_TEST=1 EMPTY_CHECKOUT_DATABASE_URL=<一次性本机测试库URL> vp test src/modules/plugins/lifecycle-db.test.ts`。该测试创建永久测试表，只能在全新可销毁库执行，不与其他空库测试并行。检查 025 迁移、并发修订冲突、角色/账号拒绝、事务审计回滚及卸载后历史快照保持不变。
 - `vp test`：现有及新增纯计算/组件、可选隔离 DB 测试。MySQL/Redis 集成按仓库的 `TEST_DATABASE_URL`/`EMPTY_CHECKOUT_DATABASE_URL`/`TEST_REDIS_URL` 规则运行，不使用现有数据库凭据。测试报告明确区分未运行的集成测试。
 - 下一阶段：完整 POD 设计编辑器使用 host admin adapter 和统一角色权限；发布资产与版本归档自动化；复用完整条件引擎/文字及打印渲染；商品与 SKU 绑定管理及审核；独立安装包交付与签名验证；真实付款、生产工作流、订单级打印件授权下载、退款与退货策略。逐阶段验收，不用 iframe 把第二个商城和账号系统藏在 MiShop 中。

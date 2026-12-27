@@ -10,7 +10,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports:
-          - 6379:6379
+          - 16379:6379
         options: >-
           --health-cmd="redis-cli ping"
           --health-interval=5s --health-timeout=5s --health-retries=10
@@ -22,7 +22,7 @@ jobs:
           MYSQL_USER: tester
           MYSQL_PASSWORD: test
         ports:
-          - 3306:3306
+          - 13306:3306
         options: >-
           --health-cmd="mysqladmin ping -h localhost"
           --health-interval=5s --health-timeout=5s --health-retries=20
@@ -36,9 +36,9 @@ jobs:
           version: 11.8.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vp check
-      - run: pnpm exec vp test
+      - run: pnpm exec vp test --maxWorkers=4
         env:
-          TEST_REDIS_URL: redis://127.0.0.1:6379/1
-          TEST_DATABASE_URL: mysql://tester:test@127.0.0.1:3306/mishop_test
-          EMPTY_CHECKOUT_DATABASE_URL: mysql://tester:test@127.0.0.1:3306/mishop_test
+          TEST_REDIS_URL: redis://127.0.0.1:16379/1
+          TEST_DATABASE_URL: mysql://tester:test@127.0.0.1:13306/mishop_test
+          EMPTY_CHECKOUT_DATABASE_URL: mysql://tester:test@127.0.0.1:13306/mishop_test
       - run: pnpm exec vp run build

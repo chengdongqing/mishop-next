@@ -48,14 +48,14 @@ run node_modules/.bin/vpx scripts/test-native-product-binding-browser.ts
 run node_modules/.bin/vpx scripts/test-native-rich-preview-browser.ts
 if node_modules/.bin/vpx scripts/test-native-print-profile.ts; then
   if node_modules/.bin/vpx scripts/test-native-checkout-browser.ts; then
-    run node_modules/.bin/vp test modules/customization/native-checkout-db.test.ts
+    run node_modules/.bin/vp test src/modules/customization/native-checkout-db.test.ts
   else FAIL=1; fi
 else FAIL=1; fi
 run node_modules/.bin/vpx scripts/test-native-mockup-browser.ts
 if node_modules/.bin/vpx scripts/test-native-perspective-browser.ts; then
   rm -f "$MISHOP_NATIVE_CHECKOUT_PROFILE_FILE"
   if node_modules/.bin/vpx scripts/test-native-checkout-browser.ts; then
-    MISHOP_NATIVE_ADVANCED_CHECKOUT_TEST=1 run node_modules/.bin/vp test modules/customization/native-checkout-db.test.ts
+    MISHOP_NATIVE_ADVANCED_CHECKOUT_TEST=1 run node_modules/.bin/vp test src/modules/customization/native-checkout-db.test.ts
   else FAIL=1; fi
 else FAIL=1; fi
 run node_modules/.bin/vpx scripts/test-native-customization-ui-browser.ts

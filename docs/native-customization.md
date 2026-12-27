@@ -2,15 +2,21 @@
 
 本项目直接包含原生设计编辑器、素材库、买家条件表单及 SVG 渲染引擎。设计与素材通过同一个 MiShop MySQL 连接存储；用户登录、权限、商品、SKU、价格、库存、购物车及订单仍由 MiShop 管理。没有第二个 Next.js 服务、跨应用 SSO、插件安装开关或本地 npm 压缩包依赖。
 
+## 设计库 ZIP
+
+在设计库的设计操作菜单中导出 ZIP。在目标商城的设计库中选择分类，再导入该 ZIP。导入以草稿保存，原有商品绑定和已发布状态由目标商城维护。向同一分类重复导入同一份 ZIP 会显示“已存在导入结果”。同名不同内容的资源会分别保存。
+
+ZIP 包含设计配置、关联分类和选项、自定义字体，以及可读取和验证的设计库媒体。资源缺失、来源未获批准或超限时，界面会显示操作失败。包上限为 64 MiB，单个资源上限为 20 MiB。请直接使用设计库导出的 ZIP；格式要求条目不压缩，并校验清单和资源的 SHA-256 摘要。
+
 ## 数据与入口
 
 - `/admin/customization/customized-products`：关联当前商城商品和一个或多个设计，调整设计顺序并保存草稿；明确发布后，商品选购页面根据已发布设置直接展示定制字段，或从购买页面打开定制弹窗。保存草稿不会影响当前已发布快照；顾客始终使用冻结发布版本。撤回后回到草稿。新发布、商品下架、规格归属或属性版本变化会阻止继续使用无效旧配置，避免绕开必选定制。
 - `/admin/customization/artworks`：设计库、全屏原生设计编辑器。其他原生素材管理页面由同组导航进入，使用 MiShop 当前语言、外观和权限。
 - `/products/<productId>/buy?sku=<skuId>`：同域原生买家表单与实时样机；旧独立定制页面已删除；服务端重新验证配置、设计修订及已批准资源。未支持的字段、资源、设计特效不会被伪装成完整可交付印刷设计。
-- `migrations/027-customization-store.sql`：设计资源及二进制媒体表。
-- `migrations/028-product-customization-drafts.sql`：以 MiShop `products.id` 的规范有符号 `INT` 外键关联，事务锁定、草稿/已发布修订分离。
-- `migrations/030-native-product-presentation.sql`：版本化规格映射、真实毫米尺寸及 DPI、样机图片和原生设计图层定位、锚点、角度、透明度和矩形裁剪，已批准图片摘要随发布存储，普通商品目录仍为唯一商品与 SKU 来源。
-- `migrations/029-native-print-proof.sql`：独立、追加式的模拟印刷任务与 PNG 证明；执行迁移本身不创建订单、收款或安排真实生产。
+- 基线中的 素材存储：设计资源及二进制媒体表。
+- 基线中的 商品绑定草稿：以 MiShop `products.id` 的规范有符号 `INT` 外键关联，事务锁定、草稿/已发布修订分离。
+- 基线中的 商品定制展示：版本化规格映射、真实毫米尺寸及 DPI、样机图片和原生设计图层定位、锚点、角度、透明度和矩形裁剪，已批准图片摘要随发布存储，普通商品目录仍为唯一商品与 SKU 来源。
+- 基线中的 印刷证明：独立、追加式的模拟印刷任务与 PNG 证明；执行迁移本身不创建订单、收款或安排真实生产。
 
 旧 SQLite 设计迁移使用 `docs/native-customization-migration.md`，先私有备份及只读预检，再明确确认摘要。只迁移设计、素材、引用媒体；旧 POD 商品、活动、订单、购物车不导入，不覆盖 MiShop 业务数据。旧 `docs/pod-plugin.md`、SSO、独立项目桥接文档是历史设计记录，不是当前安装指南。
 
@@ -20,7 +26,7 @@
 
 真实收款与真实履约尚未开放。隔离印刷证明仅能在 `development/test` 且 `MISHOP_NATIVE_CHECKOUT_TEST=1`、独立的 `127.0.0.1` 非 3306 端口 `/mishop_test` 数据库、明确的 `/tmp/mishop-native-*/profile.json` 匹配印刷区域、独立渲染密钥及测试同域地址同时满足时运行；真实本地开发库另有下述模拟结算模式，永远不运行该印刷工人。已有订单的定制快照仍保存，不因旧插件 UI 移除而丢弃。
 
-隔离回归文件：`scripts/test-native-customization-fixture.ts`、`scripts/test-native-customization-ui-browser.ts`、`scripts/test-native-product-binding-browser.ts`、`scripts/test-native-rich-fixture.ts`、`scripts/test-native-rich-preview-browser.ts`、`scripts/test-native-print-profile.ts`、`scripts/test-native-checkout-browser.ts`、`modules/customization/native-checkout-db.test.ts`。这些脚本要求隔离测试数据库或明确合成会话，禁止对真实商店数据使用。
+隔离回归文件：`scripts/test-native-customization-fixture.ts`、`scripts/test-native-customization-ui-browser.ts`、`scripts/test-native-product-binding-browser.ts`、`scripts/test-native-rich-fixture.ts`、`scripts/test-native-rich-preview-browser.ts`、`scripts/test-native-print-profile.ts`、`scripts/test-native-checkout-browser.ts`、`src/modules/customization/native-checkout-db.test.ts`。这些脚本要求隔离测试数据库或明确合成会话，禁止对真实商店数据使用。
 
 在已安装本地 `mysql:latest` Docker 镜像、Chrome 和项目依赖的情况下，执行 `MISHOP_NATIVE_INTEGRATED_TEST=1 bash scripts/test-native-checkout-fixture.sh` 可自动创建并清理唯一的隔离测试服务。不会拉取镜像或启动真实商城。
 

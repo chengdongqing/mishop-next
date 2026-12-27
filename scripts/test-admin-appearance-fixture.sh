@@ -21,13 +21,13 @@ cd "$APP"
 # Mock permission/data only inside disposable copy; retain actual admin shell, controls and auth page.
 python3 - <<'PY'
 from pathlib import Path
-p=Path('app/admin/layout.tsx');s=p.read_text();start=s.index('  const userId = await currentUserId();');end=s.index('  return (',start)
+p=Path('src/app/admin/layout.tsx');s=p.read_text();start=s.index('  const userId = await currentUserId();');end=s.index('  return (',start)
 s=s[:start]+'''  const userId = 1;
   const permission = {name:"主题测试管理员",avatar:null,system:true,overview:true,catalog:true,orders:true,reviewReturns:true,receiveReturns:true,videos:true,reviews:true,customers:true,content:true};
   const roles: {name:string}[] = [];
 '''+s[end:];p.write_text(s)
-Path('proxy.ts').unlink()
-Path('app/admin/(overview)/page.tsx').write_text('''"use client";
+Path('src/proxy.ts').unlink()
+Path('src/app/admin/(overview)/page.tsx').write_text('''"use client";
 import Link from "next/link";
 import { useState } from "react";
 import AdminModal from "@/components/admin/admin-modal";
@@ -49,7 +49,7 @@ export default function AppearanceFixture(){
  </div>
 }
 ''')
-p=Path('app/appearance-shop-fixture');p.mkdir();(p/'page.tsx').write_text('''import Link from "next/link";
+p=Path('src/app/appearance-shop-fixture');p.mkdir();(p/'page.tsx').write_text('''import Link from "next/link";
 export default function StoreFixture(){return <div className="storefront"><div data-testid="storefront-surface" className="bg-[var(--color-bg)]">商城示例</div><Link href="/admin">返回后台</Link></div>}
 ''')
 PY

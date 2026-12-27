@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
-import { getDatabase, closeDatabase } from "../infrastructure/database";
-import { readFlashOffers } from "../modules/flash-sale/read";
-import { cancelOrderTransaction } from "../modules/orders/cancel";
-import { saveFlashSession } from "../modules/flash-sale/admin-write";
-import { writeCart } from "../modules/cart/write";
-import { placeOrder } from "../modules/orders/create";
-import { applyVerifiedPayment, createOwnedPayment } from "../modules/payments/repository";
-import { applyVerifiedRefund, startWholeOrderRefund } from "../modules/payments/refunds";
+import { getDatabase, closeDatabase } from "../src/infrastructure/database";
+import { readFlashOffers } from "../src/modules/flash-sale/read";
+import { finalizeOrderCancellation } from "../src/modules/payments/repository";
+import { saveFlashSession } from "../src/modules/flash-sale/admin-write";
+import { writeCart } from "../src/modules/cart/write";
+import { placeOrder } from "../src/modules/orders/create";
+import { applyVerifiedPayment, createOwnedPayment } from "../src/modules/payments/repository";
+import { applyVerifiedRefund, startWholeOrderRefund } from "../src/modules/payments/refunds";
 import type {
   PaymentAdapter,
   PaymentQueryResult,
   RefundResult,
-} from "../modules/payments/protocol";
-import { admitFlash } from "../modules/flash-sale/admission";
+} from "../src/modules/payments/protocol";
+import { admitFlash } from "../src/modules/flash-sale/admission";
 import Redis from "ioredis";
 import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 const url = new URL(process.env.DATABASE_URL ?? "");
@@ -151,8 +151,8 @@ try {
   );
   await pool.query("UPDATE orders SET created_at='2000-01-01 00:00:00' WHERE id=?", [firstOrder]);
   const cancels = await Promise.all([
-    cancelOrderTransaction(db, firstOrder, { timeout: true }),
-    cancelOrderTransaction(db, firstOrder, { timeout: true }),
+    finalizeOrderCancellation(db, firstOrder, { timeout: true }),
+    finalizeOrderCancellation(db, firstOrder, { timeout: true }),
   ]);
   assert.equal(cancels.filter(Boolean).length, 1);
   assert.equal(

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/legacy-migration-fixture.sh
 TAG="mishop-auth-fixture-$$"
 DB="${TAG}-mysql"; REDIS="${TAG}-redis"
 PW="$(openssl rand -hex 12)"
@@ -18,7 +19,7 @@ CREATE TABLE users(id INT AUTO_INCREMENT PRIMARY KEY, phone VARCHAR(11) NOT NULL
 INSERT INTO users(id,phone,password,email) VALUES(17,'13800000001','hash-preserved',NULL),(42,'13800000002','hash-preserved2','old@example.invalid');
 SQL
 before=$("${MYSQL[@]}" -NBe 'SELECT SHA2(GROUP_CONCAT(CONCAT_WS("|", id,phone,password,IFNULL(email,"NULL")) ORDER BY id),256) FROM users')
-"${MYSQL[@]}" < migrations/033-email-identity.sql
+legacy_migration 033-email-identity.sql | "${MYSQL[@]}"
 after=$("${MYSQL[@]}" -NBe 'SELECT SHA2(GROUP_CONCAT(CONCAT_WS("|", id,phone,password,IFNULL(email,"NULL")) ORDER BY id),256) FROM users')
 test "$before" = "$after"
 "${MYSQL[@]}" <<'SQL'
@@ -27,8 +28,8 @@ INSERT INTO users(phone,password,email) VALUES(NULL,NULL,NULL),(NULL,NULL,NULL);
 INSERT INTO oauth_accounts SELECT 'github','1234',MAX(id) FROM users;
 SQL
 if "${MYSQL[@]}" -e "INSERT INTO oauth_accounts SELECT 'github','1234',MIN(id) FROM users" >/dev/null 2>&1; then exit 1; fi
-"${MYSQL[@]}" < migrations/035-login-device-sessions.sql
+legacy_migration 035-login-device-sessions.sql | "${MYSQL[@]}"
 echo "migration: existing ids & credential/email values unchanged; nullable identities and unique provider verified"
 DBPORT="$(docker port "$DB" 3306/tcp | sed 's/.*://')"
 REDISPORT="$(docker port "$REDIS" 6379/tcp | sed 's/.*://')"
-MISHOP_AUTH_FIXTURE=1 TEST_DATABASE_URL="mysql://root:$PW@127.0.0.1:$DBPORT/mishop_test" TEST_REDIS_URL="redis://127.0.0.1:$REDISPORT" node_modules/.bin/vp test modules/auth/device-sessions.integration.test.ts modules/auth/social-link.integration.test.ts modules/auth/china-state.integration.test.ts modules/auth/china-oauth.test.ts modules/auth/github.integration.test.ts modules/auth/session.integration.test.ts modules/auth/verification-code.test.ts modules/auth/mail.test.ts modules/admin/customer-status.test.ts
+MISHOP_AUTH_FIXTURE=1 TEST_DATABASE_URL="mysql://root:$PW@127.0.0.1:$DBPORT/mishop_test" TEST_REDIS_URL="redis://127.0.0.1:$REDISPORT" node_modules/.bin/vp test src/modules/auth/device-sessions.integration.test.ts src/modules/auth/social-link.integration.test.ts src/modules/auth/china-state.integration.test.ts src/modules/auth/china-oauth.test.ts src/modules/auth/github.integration.test.ts src/modules/auth/session.integration.test.ts src/modules/auth/verification-code.test.ts src/modules/auth/mail.test.ts src/modules/admin/customer-status.test.ts

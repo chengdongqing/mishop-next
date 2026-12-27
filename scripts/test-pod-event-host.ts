@@ -3,6 +3,7 @@
  * Requires a fresh disposable local MySQL database and synthetic POD fixture.
  * No production API or Next server, no real payment/order.
  */
+import { baselineStatements } from "@/tests/schema-fixture";
 import { createServer } from "node:http";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute } from "node:path";
@@ -59,17 +60,11 @@ async function main() {
     "CREATE TABLE order_items(id INT PRIMARY KEY,order_id INT,product_id INT,sku_id INT,quantity INT,line_key VARCHAR(64) NOT NULL,customization JSON NULL)",
   ])
     await db.execute(sql.raw(ddl));
-  const migration = await readFile(
-    new URL("../migrations/026-pod-order-event-outbox.sql", import.meta.url),
-    "utf8",
-  );
-  for (const ddl of migration
-    .split("\n")
-    .filter((s) => !s.trim().startsWith("--"))
-    .join("\n")
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean))
+  for (const ddl of baselineStatements(
+    "pod_order_outbox",
+    "pod_order_callbacks",
+    "pod_order_event_nonces",
+  ))
     await db.execute(sql.raw(ddl));
   const snapshot: CustomizationSnapshot = {
     version: 1,

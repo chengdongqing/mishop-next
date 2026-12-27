@@ -1,7 +1,0 @@
--- 独立私有表：前台商品与 SKU 查询不读取成本。
-CREATE TABLE product_sku_costs (
- sku_id INT PRIMARY KEY,
- cost_price DECIMAL(10,2) NOT NULL,
- updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- CONSTRAINT private_sku_cost FOREIGN KEY (sku_id) REFERENCES product_skus(id) ON DELETE CASCADE
-) ENGINE=InnoDB;

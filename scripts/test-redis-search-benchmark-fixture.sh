@@ -17,5 +17,5 @@ for i in $(seq 1 40); do
  if docker exec "$NAME" redis-cli PING >/dev/null 2>&1; then break; fi
  sleep 1
 done
-node_modules/.bin/vp test modules/products/redis-search.test.ts --run
+node_modules/.bin/vp test src/modules/products/redis-search.test.ts --run
 node_modules/.bin/vpx scripts/benchmark-redis-product-search.ts

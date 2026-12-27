@@ -1,0 +1,12 @@
+/* Account management is fluid even though the retail storefront keeps its
+ * original desktop canvas. Scope the viewport override to account routes. */
+body:has([data-account-layout]) {
+  min-width: 0;
+}
+[data-account-layout] > :is(header, .account-content) {
+  width: min(var(--width-primary), calc(100% - 2rem));
+  margin-inline: auto;
+}
+[data-account-layout] main {
+  min-width: 0;
+}

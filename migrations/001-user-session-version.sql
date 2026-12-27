@@ -1,1 +1,0 @@
-ALTER TABLE users ADD COLUMN session_version INT NOT NULL DEFAULT 1;

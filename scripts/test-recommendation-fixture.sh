@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/legacy-migration-fixture.sh
 TAG=mishop-recommend-fixture-$$
 PW=$(openssl rand -hex 12)
 REPORT=$(mktemp /tmp/mishop-recommend-report.XXXXXX)
@@ -15,7 +16,11 @@ PORT=$(docker port "$TAG" 3306/tcp | sed 's/.*://')
 export RECOMMEND_REPORT_FILE="$REPORT"
 export TEST_RECOMMEND_DATABASE_URL="mysql://root:$PW@127.0.0.1:$PORT/mishop_recommend_fixture"
 MYSQL=(docker exec -e MYSQL_PWD="$PW" -i "$TAG" mysql -uroot mishop_recommend_fixture)
-for migration in migrations/[0-9][0-9][0-9]-*.sql; do [[ "$(basename "$migration")" == 041-* ]] && break; "${MYSQL[@]}" < "$migration"; done
+migrations=$(git ls-tree --name-only "$legacy_schema_revision:migrations")
+while IFS= read -r migration; do
+  [[ "$migration" == 041-* ]] && break
+  legacy_migration "$migration" | "${MYSQL[@]}"
+done <<< "$migrations"
 "${MYSQL[@]}" <<'SQL'
 SET SESSION cte_max_recursion_depth=10000;
 INSERT INTO product_categories(id,parent_id,name,sort_no) VALUES (1,0,'Phones',1),(2,1,'Phone accessories',2),(3,0,'TVs',3),(4,0,'Audio',4),(5,0,'Home',5),(6,0,'Wearables',6);
@@ -68,5 +73,5 @@ WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i+1 FROM n WHERE i<30000)
 SELECT MOD(i,6000)+1,i,i+1000,MOD(i,4)+2,1,'Synthetic' FROM n;
 ANALYZE TABLE products,product_skus,product_categories,order_items,orders,product_reviews;
 SQL
-./node_modules/.bin/vp test --run --maxWorkers=1 modules/products/recommendation/model.test.ts modules/products/recommendation/integration.test.ts
+./node_modules/.bin/vp test --run --maxWorkers=1 src/modules/products/recommendation/model.test.ts src/modules/products/recommendation/integration.test.ts
 cat "$REPORT"

@@ -1,12 +1,12 @@
 /** Explicit, draft-only migration. Dry run reads source SQLite and never opens MySQL. */
 import { parseArgs } from "node:util";
-import { getDatabase, closeDatabase } from "../infrastructure/database";
-import { databaseUrl } from "../infrastructure/config";
+import { getDatabase, closeDatabase } from "../src/infrastructure/database";
+import { databaseUrl } from "../src/infrastructure/config";
 import {
   applyLegacyPodPlan,
   buildLegacyPodPlan,
   withLegacyPodSnapshot,
-} from "../customization/server/imports/legacy-pod-migration";
+} from "../src/customization/server/imports/legacy-pod-migration";
 const { values } = parseArgs({
   options: {
     source: { type: "string" },

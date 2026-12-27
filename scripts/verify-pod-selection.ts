@@ -1,7 +1,7 @@
 /** Offline host-side verification; never creates cart or order records. */
 import { readFile, stat } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { verifyNativeHandoff } from "../modules/pod/runtime-handoff";
+import { verifyNativeHandoff } from "../src/modules/pod/runtime-handoff";
 const { values } = parseArgs({
   options: {
     artifact: { type: "string" },

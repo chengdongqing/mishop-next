@@ -18,7 +18,10 @@ try {
     { name: "theme", value: "dark", url: base },
   ]);
   await ctx.route("**/*", (r) =>
-    r.request().url().startsWith(base) || /^(data|blob):/.test(r.request().url())
+    r
+      .request()
+      .url()
+      .startsWith(base + "/") || /^(data|blob):/.test(r.request().url())
       ? r.continue()
       : r.abort(),
   );
@@ -49,7 +52,13 @@ try {
   await page.waitForURL((url) => url.pathname === "/account", { timeout: 30000 });
   assert.equal((await (await ctx.request.get(base + "/api/auth/session")).json()).user.id, "1");
   console.log("Real credential login and return verified");
-  await page.goto(base + "/en/products/ssg-fixture-template");
+  await page.goto(base + "/videos?source=preview");
+  assert.equal(new URL(page.url()).pathname, "/en/videos");
+  assert.equal(new URL(page.url()).searchParams.get("source"), "preview");
+  await page.getByRole("heading", { name: "All videos", exact: true }).waitFor();
+  await page.goto(base + "/products/ssg-fixture-template");
+  assert.equal(new URL(page.url()).pathname, "/en/products/ssg-fixture-template");
+  await page.locator('main a[href$="/buy"]').first().waitFor();
   assert.match(await page.title(), /SSG_FIXTURE_TEMPLATE/);
   await page.goto(base + "/en/products/ssg-fixture-template/specs");
   assert.match(await page.title(), /SSG_FIXTURE_TEMPLATE/);
@@ -64,8 +73,19 @@ try {
     await page.locator("main").getByText("owner@example.invalid", { exact: true }).count(),
     0,
   );
+  await page.goto(base + "/products/ssg-fixture-template/buy?source=preview");
+  assert.equal(new URL(page.url()).pathname, "/en/products/ssg-fixture-template/buy");
+  assert.equal(new URL(page.url()).searchParams.get("source"), "preview");
+  const add = page.getByRole("button", { name: "Add to cart", exact: true });
+  await add.click();
+  await page.waitForURL("**/cart/success/**");
+  await page.goto(base + "/cart");
+  await page
+    .locator("[data-cart-product-name]")
+    .getByRole("link", { name: /SSG_FIXTURE_TEMPLATE/ })
+    .waitFor();
   console.log(
-    "Chromium: auth dark RTL/mob, query navigation, real credential login and return, template/spec static pages, normal redirect, disabled 404, real public review filtering passed",
+    "Chromium: auth dark RTL/mob, query navigation, real credential login and return, template/spec static pages, normal redirect, disabled 404, real public review filtering, live purchase and authenticated cart passed",
   );
 } finally {
   await browser.close();

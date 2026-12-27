@@ -160,7 +160,7 @@ VP checks staged files before Git commits; do not bypass the hook. Database/Redi
 
 ## 📦 Upgrades and production boundaries
 
-- **Do not initialize an existing database.** Back up the database and uploaded resources, stop Web/worker services, compare applied versions and actual schema, then review and apply missing [SQL migrations](./migrations/) individually. `000-base-schema.sql` is only a fresh-install baseline, not an incremental upgrade.
+- **Do not initialize an existing database.** Back up the database and uploaded resources, stop Web/worker services, compare applied versions and actual schema, then review and apply missing [historical migrations](./ARCHITECTURE.md#数据库基线) individually. `000-base-schema.sql` is only a fresh-install baseline, not an incremental upgrade.
 - The application updates the Redis Search index from authoritative data. Redis without the Search module only provides limited fallback matching, not full search.
 - Real mail, third-party authorization, and merchant payment credentials require operator configuration and acceptance. Local simulations do not represent real monetary transactions or production fulfillment. See [customization acceptance](./docs/native-production-parity.md) for advanced capabilities and launch boundaries.
 

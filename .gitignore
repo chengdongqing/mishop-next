@@ -47,3 +47,4 @@ yarn-error.log*
 /public/uploads/
 /.mishop-media/
 .vitest/
+/.vite-hooks/_/

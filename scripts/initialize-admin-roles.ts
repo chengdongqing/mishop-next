@@ -5,8 +5,8 @@ import {
   permissionTemplates,
   permissions,
   validGrant,
-} from "../modules/admin/admin-permissions";
-import { adminReaders } from "../lib/schema";
+} from "../src/modules/admin/admin-permissions";
+import { adminReaders } from "../src/lib/schema";
 import { isDeepStrictEqual } from "node:util";
 
 async function initialize() {

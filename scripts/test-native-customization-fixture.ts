@@ -1,6 +1,6 @@
 /** Synthetic admin/cat/ordinary product fixture. Requires a fresh disposable loopback mishop_test. */
+import { baselineStatements } from "@/tests/schema-fixture";
 import mysql, { type RowDataPacket } from "mysql2/promise";
-import { readFile } from "node:fs/promises";
 import { getTableConfig } from "drizzle-orm/mysql-core";
 import * as schema from "@/lib/schema";
 import fixture from "@/docs/examples/pod-campaign-text.json";
@@ -32,20 +32,16 @@ try {
  CREATE TABLE layout_header_navs(id BIGINT UNSIGNED PRIMARY KEY,name VARCHAR(100),href VARCHAR(200),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
  `);
   await pool.query(
-    await readFile(new URL("../migrations/027-customization-store.sql", import.meta.url), "utf8"),
-  );
-  await pool.query(
-    await readFile(
-      new URL("../migrations/028-product-customization-drafts.sql", import.meta.url),
-      "utf8",
+    baselineStatements("customization_meta", "customization_records", "customization_media").join(
+      ";\n",
     ),
   );
   await pool.query(
-    await readFile(
-      new URL("../migrations/030-native-product-presentation.sql", import.meta.url),
-      "utf8",
+    baselineStatements("product_customization_configs", "product_customization_designs").join(
+      ";\n",
     ),
   );
+  await pool.query(baselineStatements("product_customization_presentation").join(";\n"));
   if (process.env.MISHOP_NATIVE_CHECKOUT_TEST === "1") {
     for (const table of [
       schema.shippingAddresses,
@@ -69,21 +65,21 @@ try {
       await pool.query(`CREATE TABLE ${name} (${definitions.join(",")}) ENGINE=InnoDB`);
     }
     await pool.query(
-      await readFile(new URL("../migrations/037-flash-sales.sql", import.meta.url), "utf8"),
+      baselineStatements("flash_sale_sessions", "flash_sale_items", "flash_sale_allocations").join(
+        ";\n",
+      ),
     );
     await pool.query(
-      await readFile(
-        new URL("../migrations/043-customization-effect-previews.sql", import.meta.url),
-        "utf8",
-      ),
+      baselineStatements(
+        "customization_effect_previews",
+        "customization_effect_preview_orders",
+      ).join(";\n"),
     );
     await pool.query("UPDATE product_skus SET stocks=8 WHERE id=1000");
     await pool.query(
       "INSERT INTO shipping_addresses(id,user_id,recipient_name,recipient_phone,city,address) VALUES(1,1,'合成收件人','19900000001','[]','隔离测试地址')",
     );
-    await pool.query(
-      await readFile(new URL("../migrations/029-native-print-proof.sql", import.meta.url), "utf8"),
-    );
+    await pool.query(baselineStatements("native_print_jobs", "native_print_outputs").join(";\n"));
   }
   const epoch = Math.floor(Date.now() / 1000);
   await pool.execute(

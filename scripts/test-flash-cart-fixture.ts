@@ -1,19 +1,19 @@
 /** Transaction-level promotion cart tests; requires disposable fully initialized MySQL/Redis only. */
 import assert from "node:assert/strict";
-import { getDatabase, closeDatabase } from "../infrastructure/database";
-import { writeCart, patchCart, acceptCartReprice } from "../modules/cart/write";
-import { readCart, readCheckout } from "../modules/cart/read";
-import { placeOrder } from "../modules/orders/create";
-import { readFlashOrderInfo } from "../modules/flash-sale/read";
-import { cancelOrderSafely } from "../modules/payments/service";
-import { cancelOrderTransaction } from "../modules/orders/cancel";
-import { applyVerifiedPayment, createOwnedPayment } from "../modules/payments/repository";
-import { applyVerifiedRefund, startWholeOrderRefund } from "../modules/payments/refunds";
+import { getDatabase, closeDatabase } from "../src/infrastructure/database";
+import { writeCart, patchCart, acceptCartReprice } from "../src/modules/cart/write";
+import { readCart, readCheckout } from "../src/modules/cart/read";
+import { placeOrder } from "../src/modules/orders/create";
+import { readFlashOrderInfo } from "../src/modules/flash-sale/read";
+import { cancelOrderSafely } from "../src/modules/payments/service";
+import { finalizeOrderCancellation } from "../src/modules/payments/repository";
+import { applyVerifiedPayment, createOwnedPayment } from "../src/modules/payments/repository";
+import { applyVerifiedRefund, startWholeOrderRefund } from "../src/modules/payments/refunds";
 import type {
   PaymentAdapter,
   PaymentQueryResult,
   RefundResult,
-} from "../modules/payments/protocol";
+} from "../src/modules/payments/protocol";
 import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 const url = new URL(process.env.DATABASE_URL ?? "");
 assert.equal(process.env.MISHOP_FLASH_CART_FIXTURE, "1");
@@ -185,8 +185,8 @@ try {
   assert.equal(
     (
       await Promise.all([
-        cancelOrderTransaction(db, order, { userId: u.userId }),
-        cancelOrderTransaction(db, order, { userId: u.userId }),
+        finalizeOrderCancellation(db, order, { userId: u.userId }),
+        finalizeOrderCancellation(db, order, { userId: u.userId }),
       ])
     ).filter(Boolean).length,
     1,

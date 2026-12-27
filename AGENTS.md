@@ -41,7 +41,10 @@ release. Add a tool name to select part of the graph. For example, run
 
 ## 商城开发约定
 
+- 应用源码位于 `src/`，`@/` 和 `@pod/` 分别定位应用根及定制模块。`public/`、`migrations/`、`scripts/`、`tests/`、`docs/` 及配置保留仓库根目录。
+
 - 修改前先读 [架构与业务边界](./ARCHITECTURE.md)。调整订单状态或库存规则时同步更新文档与测试。
+- 跨模块重构遵循[商城架构收敛](./docs/architecture-migration.md)，依赖方向和循环由 `vp test tests/architecture.test.ts` 验证。
 - 将可独立计算的规则放入对应业务模块。页面、Server Action 与 Worker 复用规则，避免复制 SQL。
 - Server Action 从会话获取用户身份。支付回调处理函数仅由服务端路由调用。
 - 使用 Decimal 计算金额，跨边界传递十进制字符串。

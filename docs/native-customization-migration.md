@@ -46,9 +46,9 @@ MiShop 里的原生 URL 导入器使用同一设计/资源模型及官方 Google
 
 ## 测试范围
 
-`customization/server/imports/legacy-pod-migration.test.ts` 使用独立合成 SQLite 和事务连接替身，验证读只模式、来源摘要、准确资源字节、无未引用媒体/商业记录、原生 ID 和草稿状态、目标冲突拒绝。无真实数据库导入。
+`src/customization/server/imports/legacy-pod-migration.test.ts` 使用独立合成 SQLite 和事务连接替身，验证读只模式、来源摘要、准确资源字节、无未引用媒体/商业记录、原生 ID 和草稿状态、目标冲突拒绝。无真实数据库导入。
 
-`customization/server/imports/teeinblue-jobs.test.ts` 使用合成源配置及内存存储替身，运行实际任务协调、原生设计映射、重复导入和补全，验证不创建旧商品/活动/订单，并且不下载无关商品资源。
+`src/customization/server/imports/teeinblue-jobs.test.ts` 使用合成源配置及内存存储替身，运行实际任务协调、原生设计映射、重复导入和补全，验证不创建旧商品/活动/订单，并且不下载无关商品资源。
 
 ## 原生商品定制预览（同一商城）
 
@@ -59,7 +59,7 @@ MiShop 里的原生 URL 导入器使用同一设计/资源模型及官方 Google
 - 使用相同原生条件和剪贴画验证引擎校验选中的 SKU、设计版本、模板及当前可见/必填字段。当前验证不生成订单、打印文件、价格、生产凭证或付款权限。
 - 普通图片、文字/段落、图层、颜色、多个模板、条件和普通/分组剪贴画支持原生实时预览。上传照片、地图、音乐、外部服务及带费率规则的设计在此阶段不开放发布；日期或自选文字字体/颜色的实时效果可以显示，但尚未接入可信选择提交，界面明确提示并不提供验证按钮。当前所有复杂定制均不可结账。
 
-`modules/customization/native-preview-rich.test.ts` 对合成多模板/条件/剪贴画进行快照结构、公开 URL 重写、精确资源集合、篡改/缺失/外部引用拒绝及实际原生条件验证测试。`scripts/test-native-rich-fixture.ts` 和 `scripts/test-native-rich-preview-browser.ts` 仅在受保护的独立合成 MySQL/浏览器环境验证真实同域商品页面，不操作用户数据库。
+`src/modules/customization/native-preview-rich.test.ts` 对合成多模板/条件/剪贴画进行快照结构、公开 URL 重写、精确资源集合、篡改/缺失/外部引用拒绝及实际原生条件验证测试。`scripts/test-native-rich-fixture.ts` 和 `scripts/test-native-rich-preview-browser.ts` 仅在受保护的独立合成 MySQL/浏览器环境验证真实同域商品页面，不操作用户数据库。
 
 ## 已执行的本地开发迁移（2026-12-25）
 

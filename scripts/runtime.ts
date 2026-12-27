@@ -9,11 +9,17 @@ export function onShutdown(close: () => Promise<void>) {
   function shutdown() {
     if (closing) return;
     closing = true;
-    void close().catch((error) => {
-      console.error("关闭服务失败", error);
-      process.exitCode = 1;
-    });
+    void Promise.resolve()
+      .then(close)
+      .catch((error) => {
+        console.error("关闭服务失败", error);
+        process.exitCode = 1;
+      })
+      .finally(() => {
+        process.off("SIGINT", shutdown);
+        process.off("SIGTERM", shutdown);
+      });
   }
-  process.once("SIGINT", shutdown);
-  process.once("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }

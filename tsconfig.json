@@ -19,8 +19,11 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"],
-      "@pod/*": ["./customization/*"]
+      "@/*": ["./src/*"],
+      "@pod/*": ["./src/customization/*"],
+      "@/tests/*": ["./tests/*"],
+      "@/docs/*": ["./docs/*"],
+      "@/scripts/*": ["./scripts/*"]
     },
     "allowImportingTsExtensions": true
   },

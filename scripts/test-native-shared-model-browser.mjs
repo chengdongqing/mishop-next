@@ -224,7 +224,7 @@ try {
       assert.match(remoteHref, /^\/api\/customization\/media\//);
       console.log("ACTUAL Xiaomi catalog image imported as approved admin raster");
       await re.getByRole("button", { name: "取消", exact: true }).click();
-    } catch (e) {
+    } catch {
       console.log("CDN_IMPORT_NOT_VERIFIED", (await p.locator("body").innerText()).slice(-500));
     }
   }

@@ -15,4 +15,4 @@ docker restart -t 0 "$R" >/dev/null
 for i in $(seq 1 25);do docker exec "$R" redis-cli ping 2>/dev/null|grep -q PONG&&break;sleep 1;done
 RPORT=$(docker port "$R" 6379/tcp|tail -1|cut -d: -f2); export REDIS_URL="redis://127.0.0.1:$RPORT"
 node_modules/.bin/vpx scripts/test-auth-cache-fixture.ts post
-node_modules/.bin/vp test modules/auth/session-mutations-cache.integration.test.ts modules/auth/handlers.test.ts --maxWorkers=1
+node_modules/.bin/vp test src/modules/auth/session-mutations-cache.integration.test.ts src/modules/auth/handlers.test.ts --maxWorkers=1

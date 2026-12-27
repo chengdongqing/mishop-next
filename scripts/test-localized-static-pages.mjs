@@ -57,16 +57,47 @@ for (const suffix of [
   assert.equal(target.searchParams.get("callback"), "/admin");
   assert.equal(target.searchParams.get("error"), "OAuthCallback");
 }
-for (const route of Object.keys(manifest.routes).filter((path) =>
-  /\/products\/[^/]+(?:\/(?:buy|specs|reviews))?$/.test(path),
-)) {
-  const expected = route.endsWith("/buy") ? 300 : false;
-  assert.equal(
-    manifest.routes[route]?.initialRevalidateSeconds,
-    expected,
-    route + " wrong revalidation policy",
-  );
+const catalogRoutes = [
+  ["/videos", 300],
+  ["/products/ssg-fixture-template", false],
+  ["/products/ssg-fixture-template/buy", 300],
+  ["/products/ssg-fixture-template/specs", false],
+  ["/products/ssg-fixture-template/reviews", false],
+];
+for (const [path, revalidate] of catalogRoutes) {
+  assert.equal(manifest.routes[path], undefined, path + " must have no legacy static entry");
+  for (const locale of locales) {
+    const localized = "/" + locale + path;
+    assert.equal(manifest.routes[localized]?.initialRevalidateSeconds, revalidate, localized);
+    const redirect = await fetch(origin + path + "?sku=42&source=preview", {
+      method: "HEAD",
+      redirect: "manual",
+      headers: { Cookie: "locale=" + locale, "Accept-Language": "fr,en;q=0.7" },
+    });
+    assert.equal(redirect.status, 307, path);
+    assert.equal(redirect.headers.get("cache-control"), "private, no-store");
+    assert.equal(
+      new URL(redirect.headers.get("location"), origin).pathname +
+        new URL(redirect.headers.get("location"), origin).search,
+      localized + "?sku=42&source=preview",
+    );
+    const res = await fetch(origin + localized, { headers: { Cookie: "locale=en" } });
+    assert.equal(res.status, 200, localized);
+    const html = await res.text();
+    assert(html.includes('lang="' + locale + '"'), localized + " wrong locale");
+    assert(html.includes('rel="canonical"'), localized + " missing canonical");
+    assert(html.includes('hrefLang="ar"') || html.includes('hreflang="ar"'));
+    assert(!html.includes("owner@example.invalid"), localized + " leaked account data");
+  }
 }
+const negotiated = await fetch(origin + "/videos?source=preview", {
+  redirect: "manual",
+  headers: { "Accept-Language": "ar-EG, en;q=0.8" },
+});
+assert.equal(negotiated.status, 307);
+assert.equal(new URL(negotiated.headers.get("location"), origin).pathname, "/ar/videos");
+assert.equal((await fetch(origin + "/products/missing/buy")).status, 404);
+
 console.log(
-  "20 locale auth SSG HTML pages, 4 legacy redirects and public product cache manifest verified",
+  "Locale auth SSG, static catalog and videos, legacy redirects, and cache policies verified",
 );

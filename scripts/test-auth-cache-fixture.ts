@@ -5,8 +5,8 @@ import { NextRequest } from "next/server";
 import { encode, decode } from "next-auth/jwt";
 import Redis from "ioredis";
 import { eq, sql } from "drizzle-orm";
-import { getDatabase, closeDatabase } from "../infrastructure/database";
-import { users, authSessions } from "../lib/schema";
+import { getDatabase, closeDatabase } from "../src/infrastructure/database";
+import { users, authSessions } from "../src/lib/schema";
 import {
   createTrackedSession,
   validateTrackedSession,
@@ -15,7 +15,7 @@ import {
   rotateTrackedSession,
   migrateLegacyTrackedSession,
   listTrackedSessions,
-} from "../modules/auth/device-sessions";
+} from "../src/modules/auth/device-sessions";
 import {
   authMutation,
   lookupSession,
@@ -23,7 +23,7 @@ import {
   closeAuthCache,
   SESSION_IDLE_MS,
   SESSION_MAX_AGE,
-} from "../modules/auth/session-cache";
+} from "../src/modules/auth/session-cache";
 const dbURL = new URL(process.env.DATABASE_URL ?? ""),
   rURL = new URL(process.env.REDIS_URL ?? "");
 if (
@@ -74,15 +74,15 @@ try {
       salt: "authjs.session-token",
       maxAge: SESSION_MAX_AGE,
     });
-    const { handlers } = await import("../auth");
+    const { handlers } = await import("../src/auth");
     const pool = db.$client as unknown as Record<string, unknown>;
     let sqlCalls = 0,
       redisCalls = 0;
-    const originals = new Map<string, unknown>();
+    const originals = new Map<string, (...args: unknown[]) => unknown>();
     for (const method of ["query", "execute", "getConnection"]) {
       const fn = pool[method];
       if (typeof fn !== "function") continue;
-      originals.set(method, fn);
+      originals.set(method, fn as (...args: unknown[]) => unknown);
       pool[method] = function (this: unknown, ...args: unknown[]) {
         sqlCalls++;
         return fn.apply(this, args);
@@ -121,7 +121,7 @@ try {
     for (const [method, fn] of originals)
       pool[method] = function (this: unknown, ...args: unknown[]) {
         sqlCalls++;
-        return (fn as Function).apply(this, args);
+        return fn.apply(this, args);
       };
     assert(
       (
@@ -271,7 +271,7 @@ try {
     assert.notEqual(newClaims?.jti, oldClaims?.jti);
     assert.equal(newClaims?.sid, firstData.sessionId);
     assert.equal((await (await getSession(oldJwt)).json()).sessionId, firstData.sessionId);
-    const { POST } = await import("../app/api/auth/[...nextauth]/route");
+    const { POST } = await import("../src/app/api/auth/[...nextauth]/route");
     const csrfResponse = await handlers.GET(
       new NextRequest(process.env.AUTH_URL + "/api/auth/csrf"),
     );

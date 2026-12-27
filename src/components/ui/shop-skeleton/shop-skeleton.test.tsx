@@ -1,0 +1,108 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vite-plus/test";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import ShopSkeleton, { type ShopSkeletonVariant } from "./index";
+it("uses semantic placeholders only, and never fake interactive controls", () => {
+  const variants: ShopSkeletonVariant[] = [
+    "neutral",
+    "home",
+    "search",
+    "search-results",
+    "filters",
+    "cart",
+    "checkout",
+    "payment",
+    "success",
+    "product",
+    "introduction",
+    "specifications",
+    "reviews",
+    "review-list",
+    "videos",
+    "orders",
+    "order-list",
+    "order-detail",
+    "addresses",
+    "favorites",
+    "user",
+    "account",
+    "account-profile",
+    "account-devices",
+    "account-privacy",
+    "document",
+    "customize",
+  ];
+  for (const variant of variants) {
+    const html = renderToStaticMarkup(<ShopSkeleton variant={variant} />);
+    expect(html).toContain(`data-shop-skeleton="${variant}"`);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toMatch(/<(?:button|input|a)\b/);
+  }
+});
+it("distinct route boundaries prevent inheriting home or spinner loading", () => {
+  const paths = {
+    "src/app/(shop)/search/loading.tsx": "search",
+    "src/app/(shop)/cart/(cart)/loading.tsx": "cart",
+    "src/app/(shop)/cart/checkout/loading.tsx": "checkout",
+    "src/app/(shop)/orders/pay/(payment)/loading.tsx": "payment",
+    "src/app/(shop)/(account-center)/orders/(list)/loading.tsx": "orders",
+    "src/app/(shop)/(account-center)/orders/[id]/loading.tsx": "order-detail",
+    "src/app/(shop)/(account-center)/orders/reviews/(list)/loading.tsx": "orders",
+    "src/app/(shop)/(account-center)/user/(home)/loading.tsx": "user",
+    "src/app/(shop)/(account-center)/user/addresses/loading.tsx": "addresses",
+    "src/app/(shop)/(account-center)/user/favorites/loading.tsx": "favorites",
+    "src/app/[locale]/products/[id]/buy/loading.tsx": "product",
+    "src/app/[locale]/products/[id]/specs/loading.tsx": "specifications",
+    "src/app/[locale]/products/[id]/reviews/loading.tsx": "reviews",
+    "src/app/[locale]/category/[id]/loading.tsx": "search",
+    "src/app/[locale]/legal/[kind]/loading.tsx": "document",
+    "src/app/account/devices/loading.tsx": "account-devices",
+    "src/app/account/profile/loading.tsx": "account-profile",
+  };
+  for (const [path, variant] of Object.entries(paths)) {
+    expect(existsSync(path), path).toBe(true);
+    expect(readFileSync(path, "utf8"), path).toContain(`variant="${variant}"`);
+  }
+  expect(readFileSync("src/app/(shop)/search/page.tsx", "utf8")).toContain(
+    'variant="search-results"',
+  );
+  expect(readFileSync("src/app/(shop)/(account-center)/orders/(list)/page.tsx", "utf8")).toContain(
+    'variant="order-list"',
+  );
+  const frame = renderToStaticMarkup(<ShopSkeleton variant="product" frame />),
+    inner = renderToStaticMarkup(<ShopSkeleton variant="product" />);
+  expect(frame.length).toBeGreaterThan(inner.length);
+});
+
+it("keeps storefront page skeletons isolated from descendant routes", () => {
+  const walk = (root: string): string[] =>
+    readdirSync(root, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walk(join(root, entry.name)) : [join(root, entry.name)],
+    );
+  for (const root of ["src/app/(shop)", "src/app/[locale]", "src/app/account"]) {
+    for (const file of walk(root).filter((file) => file.endsWith("/loading.tsx"))) {
+      expect(
+        walk(dirname(file)).filter((page) => page.endsWith("/page.tsx")),
+        file,
+      ).toEqual([join(dirname(file), "page.tsx")]);
+    }
+  }
+});
+
+it("all account-center route loading states are confined to the persistent panel", () => {
+  for (const path of [
+    "orders/(list)",
+    "orders/[id]",
+    "orders/reviews/(list)",
+    "orders/reviews/[id]",
+    "user/(home)",
+    "user/addresses",
+    "user/favorites",
+  ]) {
+    expect(readFileSync(`src/app/(shop)/(account-center)/${path}/loading.tsx`, "utf8")).toContain(
+      "contentOnly",
+    );
+  }
+});

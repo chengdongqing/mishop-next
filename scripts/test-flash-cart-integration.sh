@@ -26,4 +26,4 @@ node_modules/.bin/vpx scripts/test-flash-cart-fixture.ts
 MYSQL=(docker exec -e MYSQL_PWD="$PW" -i "$DB" mysql -uroot)
 "${MYSQL[@]}" -e 'DROP DATABASE mishop_test; CREATE DATABASE mishop_test'
 export EMPTY_CHECKOUT_DATABASE_URL="$DATABASE_URL" TEST_DATABASE_URL="$DATABASE_URL"
-node_modules/.bin/vp test run --maxWorkers=1 modules/orders/create.test.ts modules/cart/persistence.test.ts modules/cart/client.test.ts modules/orders/summary.test.ts
+node_modules/.bin/vp test run --maxWorkers=1 src/modules/orders/create.test.ts src/modules/cart/persistence.test.ts src/modules/cart/client.test.ts src/modules/orders/summary.test.ts

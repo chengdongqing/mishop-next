@@ -1,0 +1,24 @@
+.ellipseRect {
+  stroke-linecap: round;
+  animation: loading-ellipse 2s linear infinite;
+}
+@keyframes loading-ellipse {
+  0% {
+    stroke-dasharray: 1, 433;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 217, 217;
+    stroke-dashoffset: -109;
+  }
+  100% {
+    stroke-dasharray: 1, 433;
+    stroke-dashoffset: -217;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ellipseRect {
+    animation: none;
+  }
+}

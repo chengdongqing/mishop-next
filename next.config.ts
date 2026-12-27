@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  outputFileTracingIncludes: {
+    "/*": ["./public/pod-{demo,assets,shapes,fonts,upload}/**/*"],
+  },
 };
 
 const withNextIntl = createNextIntlPlugin();

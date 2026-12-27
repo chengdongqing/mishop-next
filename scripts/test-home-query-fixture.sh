@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/legacy-migration-fixture.sh
 TAG=mishop-home-query-fixture-$$
 PW=$(openssl rand -hex 12)
 cleanup(){ docker rm -f "$TAG" >/dev/null 2>&1 || true; }
@@ -13,10 +14,11 @@ done
 PORT=$(docker port "$TAG" 3306/tcp | sed 's/.*://')
 export TEST_HOME_QUERY_DATABASE_URL="mysql://root:$PW@127.0.0.1:$PORT/mishop_home_query_fixture"
 MYSQL=(docker exec -e MYSQL_PWD="$PW" -i "$TAG" mysql -uroot mishop_home_query_fixture)
-for migration in migrations/[0-9][0-9][0-9]-*.sql; do
-  [[ "$(basename "$migration")" == 038-* ]] && break
-  "${MYSQL[@]}" < "$migration"
-done
+migrations=$(git ls-tree --name-only "$legacy_schema_revision:migrations")
+while IFS= read -r migration; do
+  [[ "$migration" == 038-* ]] && break
+  legacy_migration "$migration" | "${MYSQL[@]}"
+done <<< "$migrations"
 # Build an actual catalog fixture; no external seed assets, credentials, or live data.
 "${MYSQL[@]}" <<'SQL'
 SET SESSION cte_max_recursion_depth=10000;
@@ -39,7 +41,7 @@ ANALYZE TABLE products,product_skus,product_categories;
 SQL
 echo 'Before: catalog sort, SKU related rows, category children'
 "${MYSQL[@]}" -e 'EXPLAIN SELECT name FROM products WHERE enabled=1 ORDER BY sales DESC,RAND() LIMIT 10; EXPLAIN SELECT MAX(stocks) FROM product_skus WHERE product_id=10000; EXPLAIN SELECT * FROM product_categories WHERE parent_id=17 ORDER BY sort_no'
-"${MYSQL[@]}" < migrations/038-storefront-query-indexes.sql
+legacy_migration 038-storefront-query-indexes.sql | "${MYSQL[@]}"
 "${MYSQL[@]}" -e 'ANALYZE TABLE products,product_skus,product_categories'
 echo 'After: deterministic indexed sorting, indexed SKU aggregation and category children'
 plans=$("${MYSQL[@]}" -e 'EXPLAIN SELECT name FROM products WHERE enabled=1 ORDER BY sales DESC,id DESC LIMIT 100; EXPLAIN SELECT MAX(stocks) FROM product_skus WHERE product_id=10000; EXPLAIN SELECT * FROM product_categories WHERE parent_id=17 ORDER BY sort_no; EXPLAIN SELECT p.id,p.price,p.original_price,p.has_multiple_skus,MAX(s.stocks) FROM products p LEFT JOIN product_skus s ON s.product_id=p.id WHERE p.id IN (10000,10001,10002,10003) AND p.enabled=1 GROUP BY p.id,p.price,p.original_price,p.has_multiple_skus')
@@ -49,4 +51,4 @@ for index in products_enabled_sales_idx product_skus_product_stocks_idx product_
 done
 # Confirm all ten new indexes exist on the actual migrated base schema.
 test "$("${MYSQL[@]}" -N -e "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND INDEX_NAME IN ('products_category_enabled_idx','products_enabled_sales_idx','product_skus_product_stocks_idx','product_categories_parent_sort_idx','product_labels_category_idx','layout_header_nav_items_parent_idx','layout_hero_category_items_parent_idx','layout_brick_tabs_parent_idx','layout_brick_tab_items_parent_idx','banners_type_enabled_sort_idx')")" = 10
-./node_modules/.bin/vp test --run --maxWorkers=1 services/home-query-performance.test.ts
+./node_modules/.bin/vp test --run --maxWorkers=1 src/services/home-query-performance.test.ts

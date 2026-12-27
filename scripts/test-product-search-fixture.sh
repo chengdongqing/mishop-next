@@ -47,8 +47,8 @@ node_modules/.bin/vpx scripts/test-native-customization-fixture.ts
 MISHOP_STOREFRONT_THEME_TEST=1 node_modules/.bin/vpx scripts/test-storefront-appearance-seed.ts
 node_modules/.bin/vpx scripts/test-product-search-seed.ts
 if [[ ${MISHOP_SEARCH_BROWSER_ONLY:-} != 1 ]]; then
-  node_modules/.bin/vp test modules/products/redis-search.test.ts --run
-  node_modules/.bin/vp test modules/products/search-db.test.ts --run
+  node_modules/.bin/vp test src/modules/products/redis-search.test.ts --run
+  node_modules/.bin/vp test src/modules/products/search-db.test.ts --run
   if [[ ${MISHOP_REDIS_SEARCH_BENCH:-} == 1 ]]; then
     node_modules/.bin/vpx scripts/benchmark-redis-product-search.ts
   fi

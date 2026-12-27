@@ -35,7 +35,7 @@ async function checkReviews(total) {
 }
 async function checkProduct(name, description) {
   for (const locale of locales)
-    for (const suffix of ["", "/specs", "/reviews"]) {
+    for (const suffix of ["", "/specs", "/reviews", "/buy"]) {
       const path = "/" + locale + "/products/" + slug + suffix;
       const row = await read(path);
       assert.equal(row.status, 200, path);
@@ -57,7 +57,10 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, locale: "zh-CN" });
   await ctx.addCookies([{ name: "locale", value: "zh-CN", url: origin }]);
   await ctx.route("**/*", (r) =>
-    r.request().url().startsWith(origin) || /^(data|blob):/.test(r.request().url())
+    r
+      .request()
+      .url()
+      .startsWith(origin + "/") || /^(data|blob):/.test(r.request().url())
       ? r.continue()
       : r.abort(),
   );
@@ -97,9 +100,19 @@ try {
   };
   await changePublication("下架", "SSG_FIXTURE_TEMPLATE", "上架");
   for (const locale of locales)
-    for (const suffix of ["", "/specs", "/reviews"]) {
-      const row = await read("/" + locale + "/products/" + slug + suffix);
-      assert.equal(row.status, 404, locale + suffix + " withdrawn product must not be stale");
+    for (const suffix of ["", "/specs", "/reviews", "/buy"]) {
+      const path = "/" + locale + "/products/" + slug + suffix;
+      const row = await read(path);
+      // A streamed not-found response keeps HTTP 200 and includes a noindex marker.
+      assert(
+        row.status === 404 ||
+          (row.status === 200 && /<meta name="robots" content="noindex"/.test(row.html)),
+        path + " withdrawn product still renders (cache " + row.cache + ")",
+      );
+      assert(
+        !row.html.includes("SSG_FIXTURE_ORIGINAL_DESCRIPTION"),
+        path + " served stale content",
+      );
     }
   const editName = "SSG_FIXTURE_TEMPLATE_EDITED";
   const editDescription = "SSG_FIXTURE_UPDATED_DESCRIPTION";
