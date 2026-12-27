@@ -963,7 +963,7 @@ INSERT INTO layout_quick_links(title,icon,href,sort_no) VALUES
 ('米粉卡','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/43a3195efa6a3cc7662efed8e7abe8bf.png?w=48&h=48','https://10046.mi.com',30),
 ('以旧换新','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/f4846bca6010a0deb9f85464409862af.png?w=48&h=48','https://www.mi.com/a/h/16769.html',40),
 ('话费充值','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/9a76d7636b08e0988efb4fc384ae497b.png?w=48&h=48','https://recharge.10046.mi.com/',50);
-INSERT INTO plugin_registry (plugin_id) VALUES ('shoppaas-pod');
+INSERT INTO plugin_registry (plugin_id) VALUES ('mipod');
 INSERT INTO customization_meta(id,next_id) VALUES(1,1);
 
 SET FOREIGN_KEY_CHECKS = @mishop_previous_fk_checks;

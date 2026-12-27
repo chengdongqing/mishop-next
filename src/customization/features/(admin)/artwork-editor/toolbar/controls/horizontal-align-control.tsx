@@ -1,3 +1,4 @@
+import SegmentedControl from "@/components/ui/segmented-control";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useLayerEdit } from "../../layers/use-layer-edit";
 import { useToolbarFields } from "./toolbar-fields";
@@ -26,7 +27,8 @@ const HorizontalAlignControl = memo(function HorizontalAlignControl() {
         },
       }}
       content={
-        <Radio.Group
+        <SegmentedControl
+          as={Radio.Group}
           value={textAlign}
           buttonStyle={"solid"}
           onChange={(e) => {
@@ -51,7 +53,7 @@ const HorizontalAlignControl = memo(function HorizontalAlignControl() {
               <AlignRightOutlined />
             </Radio.Button>
           </Tooltip>
-        </Radio.Group>
+        </SegmentedControl>
       }
     >
       <EditorButton title={editorT("文本对齐")}>

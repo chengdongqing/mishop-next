@@ -254,9 +254,20 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
   }
   if (inline) {
     if (!inline.actionTarget) return null;
+    const unavailable = !inline.canBuy
+      ? t("shop.skuOut")
+      : !checkoutNative
+        ? inline.checkoutReason === "checkout_off"
+          ? t("shop.customCheckoutOff")
+          : inline.checkoutReason === "publication"
+            ? t("shop.customUnavailableMessage")
+            : inline.checkoutReason === "design" || inline.checkoutReason === "print_profile"
+              ? t("shop.nativeCheckoutPrintUnverified")
+              : t("shop.nativeCheckoutUnavailable")
+        : "";
     return createPortal(
       <div className="min-w-0" data-native-purchase-action-ready="">
-        {checkoutNative && inline.signinHref ? (
+        {checkoutNative && inline.canBuy && inline.signinHref ? (
           <ButtonLink href={inline.signinHref} {...nativePurchaseCartButtonProps}>
             {t("shop.signinCustomize")}
           </ButtonLink>
@@ -269,6 +280,11 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
           >
             {t("shop.addCart")}
           </ShopButton>
+        )}
+        {unavailable && (
+          <p role="status" className="mt-2 text-sm text-[var(--color-error)]">
+            {unavailable}
+          </p>
         )}
         {error && (
           <p role="alert" className="mt-2 text-sm text-[var(--color-error)]">

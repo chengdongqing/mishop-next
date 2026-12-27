@@ -24,7 +24,7 @@ const trust = {
   now: 1001,
 };
 const payload = {
-  kind: "shoppaas.pod.selection-handoff",
+  kind: "mishop.pod.selection-handoff",
   version: 1,
   issuer: "pod-test",
   audience: "mi-test",

@@ -1,5 +1,5 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
-import { LockOutlined, UnlockOutlined } from "@ant-design/icons";
+import { LockClosedIcon, LockOpenIcon } from "@heroicons/react/24/outline";
 import { Action, ActionProps } from "../Action";
 
 export interface LockProps extends ActionProps {
@@ -16,7 +16,13 @@ export const Lock = ({ locked, ...props }: LockProps) => {
       aria-label={locked ? editorT("解锁图层") : editorT("锁定图层")}
       highlight={locked === true}
     >
-      <span aria-hidden="true">{!locked ? <UnlockOutlined /> : <LockOutlined />}</span>
+      <span aria-hidden="true">
+        {!locked ? (
+          <LockOpenIcon data-layer-line-icon aria-hidden="true" />
+        ) : (
+          <LockClosedIcon data-layer-line-icon aria-hidden="true" />
+        )}
+      </span>
     </Action>
   );
 };

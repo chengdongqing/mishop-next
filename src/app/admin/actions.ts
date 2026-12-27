@@ -6,6 +6,7 @@ import { previewProvidedProduct } from "@/modules/admin/product-import";
 import { importProductDraft, createProductDraft } from "@/modules/admin/product-create";
 import { saveCatalog } from "@/modules/admin/editor";
 import { changePublication } from "@/modules/admin/publish";
+import { deleteProductDraft } from "@/modules/admin/product-delete";
 import { revalidatePath } from "next/cache";
 
 export async function publishProduct(productId: number, expected: boolean, version?: string) {
@@ -13,6 +14,12 @@ export async function publishProduct(productId: number, expected: boolean, versi
   if (result.ok) {
     refreshCatalog(productId);
   }
+  return result;
+}
+
+export async function removeCatalogDraft(id: number, expectedName: string) {
+  const result = await deleteProductDraft(id, expectedName);
+  if (result.ok) refreshCatalog(id);
   return result;
 }
 

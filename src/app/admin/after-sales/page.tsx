@@ -1,3 +1,10 @@
+import { Suspense } from "react";
+import AdminPageHeader from "@/components/admin/page-header";
+import { Bar } from "@/components/admin/admin-skeleton";
+import { RouteSegmentedControl } from "@/components/ui/segmented-control";
+import { RouteLoadingScope } from "@/components/ui/pagination/route-loading";
+import { AdminRouteRefreshButton } from "@/components/admin/collection-controls";
+import { CollectionRows } from "@/components/admin/collection-loading";
 import { RoutePagination } from "@/components/ui/pagination";
 import Link from "next/link";
 import { adminAfterSales } from "@/modules/after-sales/service";
@@ -18,19 +25,17 @@ export async function generateMetadata() {
   };
 }
 export default async function AfterSalesPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
+  const t = await getAdminT();
   const { page, view } = parseAfterSaleView(await searchParams);
-  const { canReview, canReceive, refundDetails, rows, events, counts, total, current, size } =
-    await adminAfterSales(page, view);
+  const result = adminAfterSales(page, view);
+  const key = afterSaleUrl(page, view);
+  const tabs = [undefined, ...(Object.keys(afterSaleLabels) as AfterSaleState[])].map((value) => ({
+    value,
+    label: value ? t(`order.afterSale.${value}`) : t("order.all"),
+  }));
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border admin-page-hero p-6">
-        <p className="text-xs font-semibold text-[var(--action-text)] mb-2">
-          {t("order.afterSalesCenter")}
-        </p>
-        <h1 className="text-3xl font-semibold">{t("nav.returns")}</h1>
-        <p className="text-sm text-neutral-600 mt-2">{t("order.afterSalesDescription")}</p>
-      </header>
+      <AdminPageHeader title={t("nav.returns")} description={t("order.afterSalesDescription")} />
       {view.orderId && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm">
           <Link
@@ -44,66 +49,136 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
           </Link>
         </div>
       )}
-      <section className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
-        <div className="p-5 space-y-4 border-b border-neutral-200">
-          <nav className="flex flex-wrap gap-2" aria-label={t("order.afterSalesStatus")}>
-            {[
-              [t("order.all"), undefined],
-              ...Object.keys(afterSaleLabels).map((key) => [
-                t(`order.afterSale.${key as AfterSaleState}`),
-                key,
-              ]),
-            ].map(([label, state]) => {
-              const key = state as AfterSaleState | undefined;
-              const n = key
-                ? (counts.find((c) => c.state === key)?.total ?? 0)
-                : counts.reduce((sum, c) => sum + c.total, 0);
-              return (
-                <Link
-                  key={label}
-                  scroll={false}
-                  href={afterSaleUrl(1, { ...view, state: key })}
-                  aria-current={view.state === key ? "page" : undefined}
-                  className={
-                    "rounded-lg px-3 py-2 text-sm " +
-                    (view.state === key
-                      ? "bg-orange-50 text-orange-800 font-semibold"
-                      : "text-neutral-600 hover:bg-neutral-100")
-                  }
-                >
-                  {label} <span className="tabular-nums text-xs">{n}</span>
-                </Link>
-              );
-            })}
-          </nav>
-          <AfterSaleSearch view={view} />
-        </div>
-        {!rows.length && (
-          <p className="text-center p-8 text-neutral-500">{t("order.afterSalesNoRequests")}</p>
-        )}
-        {rows.map(({ request: r, number }) => (
-          <div key={r.id} className="border-b border-neutral-100 last:border-0 p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <Link
-                  href={`/admin/orders/${r.orderId}`}
-                  className="font-medium hover:text-primary underline"
-                >
-                  {number}
-                </Link>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {t("order.afterSalesNumber")} #{r.id} · {t("order.customer")} #{r.userId} ·{" "}
-                  {r.createdAt.toLocaleString(locale, { timeZone: "Asia/Shanghai" })}
-                </p>
+      <RouteLoadingScope>
+        <section data-admin-collection-surface className="min-w-0">
+          <div data-admin-collection-toolbar className="border-b border-neutral-200 px-5 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-auto">
+                <AfterSaleSearch view={view} />
               </div>
-              <div className="text-end">
-                <span className="inline-block rounded px-2 py-1 bg-orange-50 text-sm text-orange-800">
-                  {t(`order.afterSale.${r.state}`)}
-                </span>
-                <p className="mt-1 text-sm font-semibold">¥{r.amount}</p>
-              </div>
+              <AdminRouteRefreshButton />
             </div>
-            <p className="mt-3 text-sm">
+            <div className="mt-3 overflow-x-auto pb-1 [scrollbar-width:thin]">
+              <RouteSegmentedControl
+                className="max-w-none!"
+                label={t("order.afterSalesStatus")}
+                value={String(view.state ?? "all")}
+                options={tabs.map(({ label, value }) => ({
+                  value: String(value ?? "all"),
+                  href: afterSaleUrl(1, { ...view, state: value }),
+                  label: (
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                      {label}
+                      <span className="min-w-5 text-xs tabular-nums">
+                        <Suspense key={key} fallback={<Bar width="20px" height={12} />}>
+                          <Count result={result} value={value} />
+                        </Suspense>
+                      </span>
+                    </span>
+                  ),
+                }))}
+              />
+            </div>
+          </div>
+          <div data-admin-collection-view="list" className="overflow-x-auto">
+            <table className="w-full min-w-[740px] table-fixed text-start">
+              <colgroup>
+                {["24%", "40%", "16%", "20%"].map((width, i) => (
+                  <col key={i} style={{ width }} />
+                ))}
+              </colgroup>
+              <thead className="text-xs text-neutral-600">
+                <tr>
+                  <th scope="col" className="px-4 py-4 text-start">
+                    {t("order.numberTime")}
+                  </th>
+                  <th scope="col" className="px-3 py-4 text-start">
+                    {t("order.afterSaleReason")}
+                  </th>
+                  <th scope="col" className="px-3 py-4 text-center">
+                    {t("order.afterSalesStatus")}
+                  </th>
+                  <th scope="col" className="px-3 py-4 text-center">
+                    {t("common.actions")}
+                  </th>
+                </tr>
+              </thead>
+              <Suspense
+                key={key}
+                fallback={
+                  <CollectionRows columns={4} count={0} loading>
+                    {null}
+                  </CollectionRows>
+                }
+              >
+                <Results result={result} />
+              </Suspense>
+            </table>
+          </div>
+          <div className="mt-5 flex justify-end border-t border-neutral-200 pt-4">
+            <Suspense key={key} fallback={<Bar width="180px" height={32} />}>
+              <AfterSalePagination result={result} view={view} />
+            </Suspense>
+          </div>
+        </section>
+      </RouteLoadingScope>
+    </div>
+  );
+}
+type Data = { result: ReturnType<typeof adminAfterSales> };
+async function Count({ result, value }: Data & { value?: AfterSaleState }) {
+  const { counts } = await result;
+  return value === undefined
+    ? counts.reduce((sum, c) => sum + c.total, 0)
+    : (counts.find((c) => c.state === value)?.total ?? 0);
+}
+async function AfterSalePagination({
+  result,
+  view,
+}: Data & { view: ReturnType<typeof parseAfterSaleView>["view"] }) {
+  const { current, total, size } = await result;
+  return (
+    <RoutePagination
+      compact
+      showTotal
+      current={current}
+      total={total}
+      pageSize={size}
+      href={afterSaleUrl(2, view)}
+    />
+  );
+}
+async function Results({ result }: Data) {
+  const [{ canReview, canReceive, refundDetails, rows, events }, t, locale] = await Promise.all([
+    result,
+    getAdminT(),
+    getLocale(),
+  ]);
+  return (
+    <CollectionRows columns={4} count={rows.length}>
+      {!rows.length && (
+        <tr>
+          <td colSpan={4} className="py-16 text-center text-sm text-neutral-500">
+            {t("order.afterSalesNoRequests")}
+          </td>
+        </tr>
+      )}
+      {rows.map(({ request: r, number }) => (
+        <tr key={r.id}>
+          <td className="p-4 align-top">
+            <Link
+              href={`/admin/orders/${r.orderId}`}
+              className="font-medium hover:text-primary underline"
+            >
+              {number}
+            </Link>
+            <p className="mt-1 text-xs text-neutral-500">
+              {t("order.afterSalesNumber")} #{r.id} · {t("order.customer")} #{r.userId} ·{" "}
+              {r.createdAt.toLocaleString(locale, { timeZone: "Asia/Shanghai" })}
+            </p>
+          </td>
+          <td className="px-3 py-4 align-top break-words">
+            <p className="text-sm">
               <strong>{t(`order.afterSaleKind.${r.kind}`)}</strong> · {r.reason}
             </p>
             {r.response && (
@@ -141,14 +216,22 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
                 </ol>
               </details>
             )}
+          </td>
+          <td className="px-3 py-4 text-center align-top">
+            <span className="inline-block rounded-full px-2 py-1 bg-orange-50 text-xs text-orange-800">
+              {t(`order.afterSale.${r.state}`)}
+            </span>
+            <p className="mt-1 text-sm font-semibold tabular-nums">¥{r.amount}</p>
+          </td>
+          <td className="px-3 py-4 text-center align-top">
             {canReview && r.state === "requested" && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 <AfterSaleControl admin action="approve" id={r.id} />
                 <AfterSaleControl admin action="reject" id={r.id} />
               </div>
             )}
             {canReview && r.state === "refund_pending" && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <div className="flex flex-wrap justify-center items-center gap-2 text-sm">
                 {refundDetails[r.id]?.state && (
                   <span>
                     {t(
@@ -168,19 +251,9 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
                 <AfterSaleControl admin action="receive-return" id={r.id} />
               </div>
             )}
-          </div>
-        ))}
-        <div className="flex justify-end p-4">
-          <RoutePagination
-            compact
-            showTotal
-            current={current}
-            total={total}
-            pageSize={size}
-            href={afterSaleUrl(2, view)}
-          />
-        </div>
-      </section>
-    </div>
+          </td>
+        </tr>
+      ))}
+    </CollectionRows>
   );
 }

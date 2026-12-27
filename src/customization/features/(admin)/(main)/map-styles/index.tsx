@@ -12,7 +12,7 @@ export default function MapStylesPage() {
   return (
     <ManagedResourceWorkspace
       titleKey="nativeLibrary.mapStyles"
-      helpUrl="https://doc.shoppaas.co/web/#/5/238"
+
       loading={loading}
       categories={tableData?.rows}
       cloneCategory={cloneMapStyle}

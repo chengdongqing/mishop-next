@@ -1,8 +1,8 @@
 "use client";
 
-import { CheckIcon, MinusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
-import { PropsWithChildren } from "react";
+import { Checkbox as AntdCheckbox } from "antd";
+import { type ComponentRef, type PropsWithChildren, useEffect, useRef, useState } from "react";
 import styles from "./checkbox.module.css";
 
 interface Props {
@@ -36,69 +36,39 @@ export default function Checkbox({
   alignToFirstLine = false,
   onChange,
 }: PropsWithChildren<Props>) {
+  const control = useRef<ComponentRef<typeof AntdCheckbox>>(null);
+  const [internal, setInternal] = useState(defaultChecked ?? false);
+  const checked = propChecked ?? internal;
+  useEffect(() => {
+    const input = control.current?.input;
+    if (!input) return;
+    input.defaultChecked = propChecked ?? (preserveSelectionOnReset ? checked : !!defaultChecked);
+    const form = input.form;
+    const reset = (event: Event) => {
+      if (!event.defaultPrevented && propChecked === undefined && !preserveSelectionOnReset)
+        setInternal(!!defaultChecked);
+    };
+    form?.addEventListener("reset", reset);
+    return () => form?.removeEventListener("reset", reset);
+  }, [checked, defaultChecked, propChecked, preserveSelectionOnReset]);
   return (
-    <span className={"flex"}>
-      <label
-        className={clsx(
-          "group relative flex gap-x-1.5 select-none has-[:disabled]:cursor-default",
-          alignToFirstLine ? "items-start" : "items-center",
-          disabled ? "cursor-default" : "cursor-pointer",
-        )}
-      >
-        <input
-          ref={(element) => {
-            if (element) element.indeterminate = !!indeterminate;
-          }}
-          aria-label={ariaLabel}
-          aria-describedby={ariaDescribedBy}
-          name={name}
-          value={value}
-          type="checkbox"
-          checked={propChecked}
-          defaultChecked={defaultChecked}
-          required={required}
-          disabled={disabled}
-          className={clsx(
-            styles.input,
-            "peer absolute start-0 h-4.5 w-4.5 opacity-0",
-            alignToFirstLine ? "top-px" : "top-0",
-          )}
-          onChange={(e) => {
-            const { checked } = e.target;
-            // Only preserve a choice made by this user in this form instance.
-            if (preserveSelectionOnReset && propChecked === undefined)
-              e.currentTarget.defaultChecked = checked;
-            onChange?.(checked);
-          }}
-        />
-        <span
-          className={clsx(
-            "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)] z-1 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-xs border-1 text-white duration-200",
-            styles.visual,
-            alignToFirstLine && "mt-px",
-            "border-[var(--control-border)] bg-[var(--color-bg)]",
-            {
-              "opacity-80": disabled,
-            },
-            !disabled &&
-              "group-hover:border-[var(--action-text)] peer-disabled:opacity-80 peer-disabled:group-hover:border-[var(--control-border)]",
-          )}
-        >
-          <CheckIcon aria-hidden="true" className={clsx("w-4", styles.check)} />
-          <MinusIcon aria-hidden="true" className={clsx("w-4", styles.minus)} />
-        </span>
-        {!!children && (
-          <span
-            className={clsx(
-              "text-sm text-[var(--color-text-secondary)]",
-              !disabled &&
-                "group-hover:text-[var(--action-text)] peer-disabled:group-hover:text-[var(--color-text-secondary)]",
-            )}
-          >
-            {children}
-          </span>
-        )}
-      </label>
-    </span>
+    <AntdCheckbox
+      ref={control}
+      aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
+      name={name}
+      value={value}
+      checked={checked}
+      required={required}
+      disabled={disabled}
+      indeterminate={indeterminate}
+      className={clsx(styles.control, alignToFirstLine && styles.firstLine)}
+      onChange={(e) => {
+        if (propChecked === undefined) setInternal(e.target.checked);
+        onChange?.(e.target.checked);
+      }}
+    >
+      {children}
+    </AntdCheckbox>
   );
 }

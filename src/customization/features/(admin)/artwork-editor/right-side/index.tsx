@@ -1,3 +1,4 @@
+import SegmentedControl from "@/components/ui/segmented-control";
 import { useLocale } from "next-intl";
 import { localeDirection, parseLocale } from "@/i18n/locales";
 import { useEditorT } from "@/i18n/admin/editor-client";
@@ -18,6 +19,7 @@ export default function RightSide() {
 
   return (
     <aside
+      data-artwork-preview-panel
       className={styles.bar}
       style={{
         transform: `translateX(${showPreview ? 0 : direction === "rtl" ? "-100%" : "100%"})`,
@@ -26,6 +28,7 @@ export default function RightSide() {
       <button
         type="button"
         aria-expanded={showPreview}
+        data-artwork-preview-toggle
         className={styles.toggle}
         onClick={() => {
           updateSettings({
@@ -47,10 +50,11 @@ const RightBarInner = memo(() => {
   const [mode, setMode] = useState(1);
 
   return (
-    <div className={styles.wrapper}>
+    <div data-artwork-preview-inner className={styles.wrapper}>
       <Space>
         {editorT("模式:")}
-        <Radio.Group
+        <SegmentedControl
+          as={Radio.Group}
           value={mode}
           buttonStyle={"solid"}
           onChange={(e) => {
@@ -59,7 +63,7 @@ const RightBarInner = memo(() => {
         >
           <Radio.Button value={1}>{editorT("预览")}</Radio.Button>
           <Radio.Button value={2}>{editorT("排序")}</Radio.Button>
-        </Radio.Group>
+        </SegmentedControl>
       </Space>
 
       {mode === 1 ? <PreviewPanel /> : <ReorderPanel />}

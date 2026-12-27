@@ -2,13 +2,8 @@
 import { useAdminT } from "@/i18n/admin/client";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { ICampaignLayer } from "@pod/types/campaign";
-import {
-  CloseOutlined,
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  GatewayOutlined,
-  PictureOutlined,
-} from "@ant-design/icons";
+import { GatewayOutlined, PictureOutlined } from "@ant-design/icons";
+import { EyeIcon, EyeSlashIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
@@ -69,6 +64,7 @@ const LayerItem = (props: LayerItemProps) => {
 
   return (
     <EditorLayerRow
+      data-selected={props.isActive || undefined}
       className={classNames(styles.LayerItem, props.isActive && styles.active)}
       ref={handleProps.setNodeRef}
       style={props.style}
@@ -85,7 +81,11 @@ const LayerItem = (props: LayerItemProps) => {
           });
         }}
       >
-        {layer.visible ? <EyeOutlined /> : <EyeInvisibleOutlined />}
+        {layer.visible ? (
+          <EyeIcon className="size-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <EyeSlashIcon className="size-4 shrink-0" aria-hidden="true" />
+        )}
       </button>
       <div
         className={classNames(
@@ -119,7 +119,7 @@ function RemoveButton({ onRemove }: { onRemove(): void }) {
       aria-label={t("binding.removeLayer")}
       onClick={onRemove}
     >
-      <CloseOutlined />
+      <TrashIcon className="size-4 shrink-0" aria-hidden="true" />
     </button>
   );
 }

@@ -12,20 +12,8 @@ import type { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { createStore } from "zustand/vanilla";
 import { SnapshotHistory } from "../../contexts/artwork/snapshot-history.ts";
 
-export type EditorSettings = {
-  showGrid: boolean;
-  smartGuides: boolean;
-  gridSnapping: boolean;
-  showPreview: boolean;
-  livePreview: boolean;
-};
-export const defaultEditorSettings: EditorSettings = {
-  showGrid: true,
-  smartGuides: true,
-  gridSnapping: false,
-  showPreview: true,
-  livePreview: true,
-};
+import { defaultEditorSettings, type EditorSettings } from "./editor-settings";
+export { defaultEditorSettings, type EditorSettings } from "./editor-settings";
 export type LayerEvent = {
   layerId: number;
   data: { personalizeEnabled: boolean };

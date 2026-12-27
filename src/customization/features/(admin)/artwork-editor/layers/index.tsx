@@ -9,7 +9,7 @@ import {
 import { LayerType } from "@pod/enums/layer";
 import { usePersonalizeStatusChange } from "@pod/hooks/artwork/usePersonalizeStatusChange";
 import { IArtworkLayer } from "@pod/types/artwork";
-import { LeftOutlined } from "@ant-design/icons";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { ConfigProvider } from "antd";
 import { useShallow } from "zustand/react/shallow";
 import classNames from "classnames";
@@ -101,7 +101,7 @@ const LayerHeader = memo(function LayerHeader({ title }: { title: string }) {
           })
         }
       >
-        <LeftOutlined aria-hidden="true" />
+        <ChevronLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
       </button>
 
       <div className={classNames(styles.headerTitle, "text-ellipsis")} title={title}>

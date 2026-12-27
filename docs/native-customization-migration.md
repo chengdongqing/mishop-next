@@ -15,12 +15,34 @@ pnpm exec vpx scripts/import-legacy-pod.ts \
 
 **范围：**
 
-- 设计、设计类目、素材类别和关系记录、字体、设计图片库及其实际引用的本地素材。保留原生记录/模板/图层/素材 ID、尺寸、条件、文件字节和资源标识；ID 分配器至少保留原来的 next_id。
+- 设计、素材类别和关系记录（不再导入旧设计类目）、字体、设计图片库及其实际引用的本地素材。保留原生记录/模板/图层/素材 ID、尺寸、条件、文件字节和资源标识；ID 分配器至少保留原来的 next_id。
 - 旧发布状态统一转为未发布草稿，不自动绑定商城商品、发布、启动打印或结账。
 - `/api/media/`、`/api/google-font/` 及等价旧 V1 文件地址改写为 `/api/customization/media/` / `/api/customization/google-font/`，设计导出路径同步。已复制的内置 `/pod-*` 静态资源引用保留。
 - 仅复制上述设计/资源实际引用的 blob 和相应 media 元数据；不会扫描未引用买家照片、订单附件或其他历史上传字节。内容哈希键按字节核验；Google 字体路径哈希键保留，另算实际字节 SHA-256。
 - 旧 `product`、`custom_activity`、`cart`、`orders`、历史导入任务及其商业数据不导入；附加商品选项/旧商品 ID 引用必须由操作者明确映射到 MiShop 商品，否则阻塞，绝不碰巧匹配相同数字 ID。
-- 缺失/损坏/超限素材、未知远程资产地址、非本地资源、缺失设计类目/资源类目等阻塞项需先在备份上审核与修复。不会从第三方网页补抓资源。报告最多列出 200 个问题标识，另显示完整阻塞计数。
+- 缺失/损坏/超限素材、未知远程资产地址、非本地资源、缺失资源类目等阻塞项需先在备份上审核与修复。不会从第三方网页补抓资源。报告最多列出 200 个问题标识，另显示完整阻塞计数。
+
+## 已有 MiShop 数据库中的旧设计类别
+
+新写入和新安装不再使用设计类别。它原本是 `customization_records` 中的 `custom_category` 集合及 `custom_template` 顶层 JSON 的 `category_id` / `categoryId`，不是独立 SQL 表或列。素材类别不受影响，旧设计包中的类别字段也会被忽略。已有设计更新或复制时会去除旧字段。
+
+现有数据库如需一次性物理清理，先备份该库并停止应用与工作进程，确认目标库无误。以下事务只覆盖废弃类别集合和设计记录顶层两个字段，不修改设计 ID、模板、资源关系、订单或商品绑定；先检查影响、审核后再决定 `COMMIT`，否则 `ROLLBACK`。
+
+```sql
+START TRANSACTION;
+SELECT next_id FROM customization_meta WHERE id = 1 FOR UPDATE;
+SELECT COUNT(*) AS obsolete_categories FROM customization_records WHERE collection = 'custom_category';
+SELECT COUNT(*) AS designs_with_obsolete_fields FROM customization_records
+WHERE collection = 'custom_template'
+  AND JSON_CONTAINS_PATH(payload, 'one', '$.category_id', '$.categoryId');
+UPDATE customization_records
+SET payload = JSON_REMOVE(payload, '$.category_id', '$.categoryId')
+WHERE collection = 'custom_template'
+  AND JSON_CONTAINS_PATH(payload, 'one', '$.category_id', '$.categoryId');
+DELETE FROM customization_records WHERE collection = 'custom_category';
+-- 检查影响行数和设计、资源、关联记录；确认后 COMMIT，否则 ROLLBACK。
+ROLLBACK;
+```
 
 ## 2. 审核后明确应用（不是自动执行）
 

@@ -24,7 +24,7 @@ import { MAX_PLAN_BYTES, type PrintPlan } from "./plan.ts";
 import { canonicalRuntimeJson } from "../portable/runtime-artifact.ts";
 export interface ProofManifest {
   v: 1;
-  kind: "shoppaas.pod.native-print-proof";
+  kind: "mishop.pod.native-print-proof";
   eventId: string;
   customizationId: string;
   designRevision: string;
@@ -171,7 +171,7 @@ export async function saveProof(
   }
   const proof: ProofManifest = {
     v: 1,
-    kind: "shoppaas.pod.native-print-proof",
+    kind: "mishop.pod.native-print-proof",
     eventId: plan.event.eventId,
     customizationId: plan.event.customizationId,
     designRevision: plan.event.designRevision,
@@ -189,7 +189,7 @@ export async function readProof(dir: string, plan: PrintPlan): Promise<ProofMani
   const p = (await optionalJson(join(dir, "proof.json"), 100_000)) as ProofManifest | null;
   if (!p) return null;
   if (
-    p.kind !== "shoppaas.pod.native-print-proof" ||
+    p.kind !== "mishop.pod.native-print-proof" ||
     p.v !== 1 ||
     p.eventId !== plan.event.eventId ||
     p.customizationId !== plan.event.customizationId ||

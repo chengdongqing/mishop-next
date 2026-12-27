@@ -13,7 +13,7 @@ export default function ColorsPage() {
   return (
     <ManagedResourceWorkspace
       titleKey="nativeLibrary.colorCategories"
-      helpUrl="https://doc.shoppaas.co/web/#/5/175"
+
       loading={loading}
       categories={categories}
       cloneCategory={cloneColorCategory}

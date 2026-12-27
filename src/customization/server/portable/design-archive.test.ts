@@ -90,7 +90,6 @@ function destination(): Fixture {
     state: {
       nextId: 100,
       records: {
-        custom_category: [{ id: 40, name: "Imported" }],
         custom_cli_part_category: [{ id: 41, name: "Group", pid: 0 }],
         custom_resource_relation: [{ id: 42, name: "Different", relation_id: 41, image }],
       },
@@ -105,7 +104,11 @@ it("round-trips multiple templates and shared resources, reuses bytes, and prese
   expect(readDesignZip(zip).assets.size).toBe(1);
   const original = destination();
   current.database = original;
-  const result = await importDesignArchive(zip, 40);
+  const { manifest, assets } = readDesignZip(zip);
+  const legacy = JSON.parse(manifest);
+  expect(legacy.design).not.toHaveProperty("category_id");
+  legacy.design.category_id = 987;
+  const result = await importDesignArchive(writeDesignZip(JSON.stringify(legacy), assets));
   expect(result.status).toBe("imported");
   const imported = current.database;
   expect(imported?.media.size).toBe(1);
@@ -124,7 +127,8 @@ it("round-trips multiple templates and shared resources, reuses bytes, and prese
     },
   ]);
   const record = imported?.state.records.custom_template[0];
-  expect(record).toMatchObject({ id: result.id, status: "0", publish: false, category_id: 40 });
+  expect(record).not.toHaveProperty("category_id");
+  expect(record).toMatchObject({ id: result.id, status: "0", publish: false });
   expect(record?.templates).toMatchObject(
     [1, 2].map((tid) => ({
       tid,
@@ -142,7 +146,7 @@ it("round-trips multiple templates and shared resources, reuses bytes, and prese
       ],
     })),
   );
-  await expect(importDesignArchive(zip, 40)).resolves.toEqual({ id: result.id, status: "skipped" });
+  await expect(importDesignArchive(zip)).resolves.toEqual({ id: result.id, status: "skipped" });
   expect(current.database).toEqual(imported);
 });
 
@@ -155,7 +159,7 @@ it("rolls back staged records and media when a referenced option is missing", as
   before.media.clear();
   current.database = before;
   await expect(
-    importDesignArchive(writeDesignZip(JSON.stringify(invalid), assets), 40),
+    importDesignArchive(writeDesignZip(JSON.stringify(invalid), assets)),
   ).rejects.toThrow();
   expect(current.database).toBe(before);
 });

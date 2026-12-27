@@ -6,7 +6,6 @@ import { ImageEffect, ImageUploadOption } from "@pod/types/artwork";
 import { generateId } from "@pod/utils/common";
 import {
   CloseOutlined,
-  ExportOutlined,
   HolderOutlined,
   PlusCircleOutlined,
   QuestionCircleOutlined,
@@ -103,14 +102,6 @@ export default function ImageEffects() {
           <Tooltip title={editorT("必须开通图像效果服务才可使用")}>
             <QuestionCircleOutlined className={styles.helpIcon} />
           </Tooltip>
-          <a
-            href={"https://doc.shoppaas.co/web/#/5/205"}
-            target={"_blank"}
-            rel="noopener noreferrer"
-            style={{ fontSize: "14px", color: "#add8ff" }}
-          >
-            {editorT("查看帮助文档")} <ExportOutlined />
-          </a>
         </Space>
       }
     >

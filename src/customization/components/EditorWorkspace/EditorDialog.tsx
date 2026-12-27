@@ -11,7 +11,10 @@ interface EditorDialogProps {
   title: string;
   onClose?: () => void;
   className?: string;
-  contentProps?: HTMLAttributes<HTMLDivElement> & { "data-artwork-editor-modal"?: string };
+  contentProps?: HTMLAttributes<HTMLDivElement> & {
+    "data-artwork-editor-modal"?: string;
+    "data-editor-shell"?: string;
+  };
   children: ReactNode;
 }
 

@@ -14,7 +14,7 @@ import createArtworkImage from "@pod/utils/artwork/createArtworkImage";
 import { adjustImageSize } from "@pod/utils/document";
 import { useEventEmitter, useMemoizedFn, useSize, useToggle } from "ahooks";
 import { Alert, Button, Modal, Row, Skeleton, Space, Spin, Switch } from "antd";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useState, type CSSProperties } from "react";
 import CustomizationForm from "./customization-form";
 import { editorSideClasses as styles } from "../right-side/editor-side-classes";
 import overrides from "./preview-overrides.module.css";
@@ -45,12 +45,7 @@ export default function PreviewPanel() {
 
   return (
     <Spin spinning={refreshing} wrapperClassName={`overflow-hidden ${overrides.spin}`}>
-      <div
-        className={styles.panel}
-        style={{
-          overflowY: livePreview ? "auto" : "hidden",
-        }}
-      >
+      <div className={overrides.previewScroll}>
         <div className={styles.remark}>
           {editorT("*编辑器上显示的不是最终效果，预览实际效果可开启【实时预览】或点击【预览效果】")}
         </div>
@@ -63,16 +58,21 @@ export default function PreviewPanel() {
 
         {/* 实时预览 */}
         {artwork && session && livePreview && (
-          <div className="sticky! top-0 z-[1060] mt-[10px] border border-[#ddd] shadow-[0_3px_10px_rgb(0_0_0/10%)] bg-[url('/pod-assets/transparent.png')] bg-repeat [background-position:0_0]">
-            <ArtworkMockup
-              idSuffix="_editor"
-              {...{
-                artwork,
-                layers: layers,
-                formGroups,
-                session,
-              }}
-            />
+          <div className={overrides.livePreviewDock}>
+            <div
+              className={overrides.livePreview}
+              style={{ "--preview-aspect": artwork.width / artwork.high } as CSSProperties}
+            >
+              <ArtworkMockup
+                idSuffix="_editor"
+                {...{
+                  artwork,
+                  layers,
+                  formGroups,
+                  session,
+                }}
+              />
+            </div>
           </div>
         )}
 
@@ -85,11 +85,7 @@ export default function PreviewPanel() {
             formGroups={formGroups}
             emitter={emitter}
           >
-            <CustomizationForm
-              templateId={templateId}
-              session={session}
-              livePreview={livePreview}
-            />
+            <CustomizationForm templateId={templateId} session={session} />
           </FormContext>
         )}
       </div>
@@ -122,7 +118,7 @@ const ActionBar = memo((props: ActionGroupProps) => {
   const editorT = useEditorT();
 
   return (
-    <Row justify={"space-between"}>
+    <Row justify="space-between" className={overrides.previewActions}>
       <Space>
         <Switch
           aria-label={editorT("实时预览")}
@@ -132,13 +128,7 @@ const ActionBar = memo((props: ActionGroupProps) => {
         {editorT("实时预览")}
       </Space>
       <Space>
-        <Button
-          ghost
-          size={"small"}
-          type={"primary"}
-          className="text-[12px] hover:opacity-80"
-          onClick={props.onRefresh}
-        >
+        <Button size={"small"} className="text-[12px]" onClick={props.onRefresh}>
           {editorT("刷新表单")}
         </Button>
         <Button

@@ -1,5 +1,6 @@
 "use client";
-import { Alert, Button, Input, Select, Tabs } from "antd";
+import { Alert, Button, Input, Select, Radio } from "antd";
+import SegmentedControl from "@/components/ui/segmented-control";
 import { useState, useTransition } from "react";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import { useAdminT } from "@/i18n/admin/client";
@@ -17,9 +18,11 @@ const key = (record: Pick<LegalDocumentRecord, "kind" | "locale">) =>
   record.kind + ":" + record.locale;
 type ErrorKey = "invalid" | "forbidden" | "conflict" | "migration" | "failed";
 export default function LegalEditor({
+  loading = false,
   initial,
   available,
 }: {
+  loading?: boolean;
   initial: LegalDocumentRecord[];
   available: boolean;
 }) {
@@ -30,13 +33,14 @@ export default function LegalEditor({
   const [locale, setLocale] = useState<LegalLocale>("zh-CN");
   const [status, setStatus] = useState<Record<string, ErrorKey | "saved">>({});
   const [pending, start] = useTransition();
-  const record = records.find((r) => r.kind === kind && r.locale === locale)!;
-  const id = key(record),
-    markdown = drafts[id] ?? record.markdown,
-    dirty = markdown !== record.markdown;
+  const record = records.find((r) => r.kind === kind && r.locale === locale);
+  const id = key({ kind, locale }),
+    markdown = drafts[id] ?? record?.markdown ?? "",
+    dirty = !!record && markdown !== record.markdown;
   const message = status[id];
   const save = () =>
     start(async () => {
+      if (!record || loading || !available) return;
       const target = id;
       try {
         const result = await saveLegal({
@@ -60,28 +64,41 @@ export default function LegalEditor({
     });
   return (
     <AdminAntdProvider>
-      <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
-        {!available && (
+      <div
+        aria-busy={loading || undefined}
+        className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4"
+      >
+        {!loading && !available && (
           <Alert type="warning" showIcon message={t("legal.migration")} className="mb-4" />
         )}
-        <Tabs
-          activeKey={kind}
-          onChange={(value) => setKind(value as LegalKind)}
-          items={kinds.map((k) => ({ key: k, label: t(`legal.${k}`) }))}
-        />
+        <div className="mb-4 overflow-x-auto">
+          <SegmentedControl
+            as={Radio.Group}
+            aria-label={t("legal.title")}
+            disabled={loading}
+            className="max-w-none!"
+            optionType="button"
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}
+            options={kinds.map((k) => ({ value: k, label: t(`legal.${k}`) }))}
+          />
+        </div>
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <label className="text-sm">{t("legal.language")}</label>
           <Select<LegalLocale>
             aria-label={t("legal.language")}
+            disabled={loading}
             value={locale}
             onChange={setLocale}
             options={languages}
             style={{ minWidth: 145 }}
           />
           <span className="text-xs text-[var(--admin-muted)]">
-            {record.revision === 0
-              ? t("legal.default")
-              : t("legal.version", { version: record.revision })}
+            {!record
+              ? t("common.loading")
+              : record.revision === 0
+                ? t("legal.default")
+                : t("legal.version", { version: record.revision })}
           </span>
           {dirty && (
             <span className="text-xs text-[var(--admin-accent)]">{t("legal.unsaved")}</span>
@@ -120,7 +137,7 @@ export default function LegalEditor({
               rows={26}
               value={markdown}
               maxLength={100000}
-              disabled={pending}
+              disabled={pending || !record}
               dir={locale === "ar" ? "rtl" : "ltr"}
               onChange={(event) => {
                 setDrafts((previous) => ({ ...previous, [id]: event.target.value }));
@@ -137,7 +154,11 @@ export default function LegalEditor({
           <section className="min-w-0">
             <h2 className="mb-2 font-medium">{t("legal.preview")}</h2>
             <div className="max-h-[650px] overflow-y-auto rounded-md border border-[var(--admin-border)]">
-              <LegalMarkdown record={{ ...record, markdown }} />
+              {record ? (
+                <LegalMarkdown record={{ ...record, markdown }} />
+              ) : (
+                <div className="h-[590px] bg-neutral-100 motion-safe:animate-pulse" />
+              )}
             </div>
           </section>
         </div>

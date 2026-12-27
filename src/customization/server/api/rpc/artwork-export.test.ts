@@ -9,7 +9,6 @@ vi.mock("next/headers", () => ({
 vi.mock("@pod/server/auth", () => ({ customizationPermission: mocks.permission }));
 vi.mock("@pod/server/api/operations", () => ({
   runDomain: mocks.runDomain,
-  importArtwork: vi.fn(),
 }));
 vi.mock("@pod/server/domain", () => ({ DomainError: class extends Error {} }));
 vi.mock("@pod/server/imports/teeinblue-jobs", () => ({
@@ -58,13 +57,12 @@ it("the actual design list client sends typed list filters to the named action, 
   mocks.permission.mockResolvedValue("reader");
   mocks.runDomain.mockReset();
   mocks.runDomain.mockResolvedValue({
-    rows: [{ id: 17, name: "Design", category_id: 4, width: 400, high: 300 }],
+    rows: [{ id: 17, name: "Design", width: 400, high: 300 }],
     total: 1,
   });
   expect(
     (
       await fetchArtworkPageable({
-        category_id: 4,
         page: 2,
         limit: 20,
         orderType: "asc",
@@ -76,7 +74,7 @@ it("the actual design list client sends typed list filters to the named action, 
   expect(mocks.runDomain).toHaveBeenLastCalledWith(
     "custom_template",
     "getList",
-    { page: 2, limit: 20, orderBy: "createtime", orderType: "asc", category_id: 4, status: "1" },
+    { page: 2, limit: 20, orderBy: "createtime", orderType: "asc", status: "1" },
     true,
   );
   mocks.runDomain.mockClear();

@@ -1,0 +1,21 @@
+.frame {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  width: 100%;
+  height: calc(100dvh - 45px);
+  min-height: 0;
+  overflow: hidden;
+  background: var(--editor-workspace);
+  color: var(--editor-text);
+  user-select: none;
+}
+.frame[data-preview-open="false"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) 0;
+}
+.slot {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}

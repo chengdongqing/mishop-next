@@ -7,6 +7,7 @@ import { editorChromeClasses as chrome } from "./editor-chrome-classes";
 export function EditorHeader({ className, ...props }: ComponentProps<typeof Row>) {
   return (
     <Row
+      data-editor-header
       align="middle"
       justify="space-between"
       className={classNames(chrome.header, className)}

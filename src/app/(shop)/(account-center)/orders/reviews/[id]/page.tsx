@@ -1,4 +1,5 @@
 import { getShopT } from "@/i18n/shop/server";
+import { DetailReturnLink } from "@/components/ui/list-detail-flow";
 import { UserPanelHeading } from "@/components/ui/user-layout";
 import { findOrderReview } from "@/services/order-reviews";
 import { Metadata } from "next";
@@ -30,6 +31,14 @@ export default async function OrderReviewPage({ params }: { params: Promise<{ id
           </span>
         }
       />
+      <div className="mb-5">
+        <DetailReturnLink
+          href="/orders/reviews"
+          className="text-primary underline underline-offset-4"
+        >
+          {t("shop.reviews")}
+        </DetailReturnLink>
+      </div>
       <OrderReviewForm id={id} orderReview={orderReview} />
 
       {items.map((item) => (

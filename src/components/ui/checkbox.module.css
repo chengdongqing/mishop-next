@@ -1,15 +1,10 @@
-.input:checked + .visual,
-.input:indeterminate + .visual {
-  border-color: var(--action-bg);
-  background-color: var(--action-bg);
+.control {
+  color: var(--color-text-secondary);
 }
-.check,
-.minus {
-  display: none;
+.firstLine {
+  align-items: flex-start;
 }
-.input:checked + .visual .check {
-  display: block;
-}
-.input:indeterminate:not(:checked) + .visual .minus {
-  display: block;
+.firstLine :global(.ant-checkbox) {
+  align-self: flex-start;
+  margin-top: 1px;
 }

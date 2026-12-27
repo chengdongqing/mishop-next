@@ -1,5 +1,6 @@
 import { PencilIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import { Input } from "antd";
 import { TextareaHTMLAttributes, useState } from "react";
 
 interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> {
@@ -45,8 +46,10 @@ export default function Textarea({
       {withPrefix && (
         <PencilIcon className="pointer-events-none absolute start-[18px] top-[18px] z-1 w-4 text-[var(--color-text-muted)]" />
       )}
-      <textarea
+      <Input.TextArea
         {...rest}
+        variant={gray ? "filled" : "outlined"}
+        status={error ? "error" : undefined}
         aria-invalid={error || rest["aria-invalid"]}
         aria-label={rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : placeholder)}
         value={value}

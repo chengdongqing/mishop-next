@@ -1,33 +1,24 @@
 "use client";
+import { AdminRefreshButton, AdminCollectionAction } from "@/components/admin/collection-controls";
+import { useRouteLoading, RouteLoadingScope } from "@/components/ui/pagination/route-loading";
 import Pagination from "@/components/ui/pagination";
+import { RouteSegmentedControl } from "@/components/ui/segmented-control";
 import { AdminSubmitSearch } from "@/components/admin/search-icon";
+import AdminMoreActions from "@/components/admin/more-actions";
+import { AdminRowActions, AdminRowAction } from "@/components/admin/row-actions";
 import { useAdminT } from "@/i18n/admin/client";
 import { localizeBindingError } from "@/i18n/admin/binding-errors";
 import type { CustomizationListStatus } from "@/modules/customization/product-binding-read";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Alert, Button, Space, Table, Tag, Switch, App, type TableColumnsType } from "antd";
+import { PictureOutlined } from "@ant-design/icons";
 import {
-  Alert,
-  Button,
-  Space,
-  Table,
-  Tag,
-  Tabs,
-  Tooltip,
-  Switch,
-  App,
-  Dropdown,
-  type TableColumnsType,
-} from "antd";
-import {
-  CloudUploadOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  EllipsisOutlined,
-  LinkOutlined,
-  PictureOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
+  CloudArrowUpIcon,
+  TrashIcon,
+  PencilSquareIcon,
+  EyeIcon,
+} from "@heroicons/react/24/outline";
 import { useState, useTransition } from "react";
 import { Scaffold } from "@pod/components/Scaffold/Scaffold";
 import {
@@ -70,7 +61,8 @@ function CampaignThumbnail({ url }: { url?: string }) {
     </span>
   );
 }
-export default function ProductBindingTable({
+function BindingList({
+  loading = false,
   items,
   total,
   pageSize,
@@ -82,6 +74,7 @@ export default function ProductBindingTable({
   mode = "configured",
   status = "all",
 }: {
+  loading?: boolean;
   items: Item[];
   total: number;
   pageSize: number;
@@ -97,21 +90,22 @@ export default function ProductBindingTable({
     locale = useLocale(),
     router = useRouter();
   const { modal, message } = App.useApp();
-  const [search, setSearch] = useState(query);
+  const navigation = useRouteLoading();
+  const busy = loading || navigation?.pending;
   const [pending, start] = useTransition();
   const [changing, setChanging] = useState<number>();
   const selecting = mode === "available";
   const listRoute = selecting ? route + "/new" : route;
+  const listHref = (next: number, q: string, state = status) =>
+    listRoute +
+    "?" +
+    new URLSearchParams({
+      page: String(next),
+      q,
+      ...(selecting ? {} : { status: state }),
+    }).toString();
   const go = (next: number, q: string, state = status) =>
-    router.push(
-      listRoute +
-        "?" +
-        new URLSearchParams({
-          page: String(next),
-          q,
-          ...(selecting ? {} : { status: state }),
-        }).toString(),
-    );
+    navigation?.start(() => router.push(listHref(next, q, state), { scroll: false }));
   const editUrl = (id: number) => route + "/" + id;
   const productUrl = (id: number) => "/products/" + id + "/buy";
   function changePublication(item: Item, publish: boolean) {
@@ -199,7 +193,7 @@ export default function ProductBindingTable({
       ellipsis: true,
       render: (_, item) => (
         <div className="grid min-w-0 gap-[3px]">
-          <Link className="truncate" href={editUrl(item.id)}>
+          <Link className="truncate" href={editUrl(item.id)} scroll={false}>
             {item.name}
           </Link>
           {item.productName && item.productName !== item.name && (
@@ -284,65 +278,45 @@ export default function ProductBindingTable({
         selecting ? (
           <Link href={editUrl(item.id)}>{t("binding.selectProduct")}</Link>
         ) : (
-          <Space
-            size={4}
-            className="[&_.ant-btn]:rounded-[var(--pod-admin-radius)]! [&_.ant-btn]:px-[8px]! [&_.ant-btn]:py-[4px]!"
-          >
-            <Tooltip title={t(editable ? "common.edit" : "binding.configure")}>
-              <Button
-                type="text"
-                aria-label={t(editable ? "common.edit" : "binding.configure")}
-                href={editUrl(item.id)}
-                icon={<EditOutlined />}
-              />
-            </Tooltip>
+          <AdminRowActions>
+            <AdminRowAction
+              label={t(editable ? "common.edit" : "binding.configure")}
+              href={editUrl(item.id)}
+              icon={<PencilSquareIcon className="size-[18px] shrink-0" aria-hidden="true" />}
+            />
             {publishable && item.previewState === "stale" && item.enabled && (
-              <Tooltip title={t("binding.publish")}>
-                <Button
-                  type="text"
-                  aria-label={t("binding.publish")}
-                  icon={<CloudUploadOutlined />}
-                  loading={changing === item.id}
-                  disabled={changing !== undefined}
-                  onClick={() => changePublication(item, true)}
-                />
-              </Tooltip>
+              <AdminRowAction
+                label={t("binding.publish")}
+                icon={<CloudArrowUpIcon className="size-[18px] shrink-0" aria-hidden="true" />}
+                loading={changing === item.id}
+                disabled={changing !== undefined}
+                onClick={() => changePublication(item, true)}
+              />
             )}
             {item.enabled && (
-              <Tooltip title={t("binding.viewProduct")}>
-                <Button
-                  type="text"
-                  aria-label={t("binding.viewProduct")}
-                  href={productUrl(item.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  icon={<LinkOutlined />}
-                />
-              </Tooltip>
+              <AdminRowAction
+                label={t("catalog.storePreview")}
+                href={productUrl(item.id)}
+                target="_blank"
+                rel="noreferrer"
+                icon={<EyeIcon className="size-[18px] shrink-0" aria-hidden="true" />}
+              />
             )}
             {editable && (
-              <Dropdown
-                menu={{
-                  items: [
-                    {
-                      key: "delete",
-                      danger: true,
-                      icon: <DeleteOutlined />,
-                      label: t("common.delete"),
-                      disabled: changing !== undefined || pending,
-                      onClick: () => removeConfiguration(item),
-                    },
-                  ],
-                }}
-              >
-                <Button
-                  type="text"
-                  aria-label={t("binding.moreActions")}
-                  icon={<EllipsisOutlined />}
-                />
-              </Dropdown>
+              <AdminMoreActions
+                items={[
+                  {
+                    key: "delete",
+                    danger: true,
+                    icon: <TrashIcon className="size-4 shrink-0" aria-hidden="true" />,
+                    label: t("common.delete"),
+                    disabled: changing !== undefined || pending,
+                    onClick: () => removeConfiguration(item),
+                  },
+                ]}
+              />
             )}
-          </Space>
+          </AdminRowActions>
         ),
     },
   ];
@@ -352,66 +326,102 @@ export default function ProductBindingTable({
       description={t(selecting ? "binding.chooseProductInfo" : "binding.overview")}
       actions={
         <Space wrap>
-          {selecting ? (
-            <Button href={route}>{t("binding.back")}</Button>
-          ) : (
-            <Button type="text" href="/admin/customization/artworks">
-              {t("binding.library")}
-            </Button>
-          )}
+          {selecting && <Button href={route}>{t("binding.back")}</Button>}
           {!selecting && editable && (
-            <Button type="primary" size="large" icon={<PlusOutlined />} href={route + "/new"}>
-              {t("binding.addProduct")}
-            </Button>
+            <AdminCollectionAction kind="create" href={route + "/new"}>
+              {t("common.addNew")}
+            </AdminCollectionAction>
           )}
         </Space>
       }
       cardWrap={false}
     >
-      {!selecting && (
-        <Tabs
-          type="card"
-          className="[&_.ant-tabs-nav]:mb-0!"
-          activeKey={status}
-          items={[
-            { key: "all", label: t("binding.all") },
-            { key: "published", label: t("binding.publishedShort") },
-            { key: "unpublished", label: t("binding.unpublishedShort") },
-            { key: "updateRequired", label: t("binding.stale") },
-          ]}
-          onChange={(key) => go(1, query, key as CustomizationListStatus)}
-        />
-      )}
-      <div className={campaignListSurfaceClass(selecting)}>
-        <AdminSubmitSearch
-          aria-label={t("binding.searchProduct")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onSearch={(q) => go(1, q)}
-          size="large"
-          allowClear
-          placeholder={t("binding.searchName")}
-          className={`admin-search-control ${campaignSearchClass}`}
-        />
-        <Table
-          style={{ marginTop: 20 }}
-          rowKey="id"
-          columns={columns}
-          dataSource={items}
-          scroll={{ x: selecting ? 600 : 830 }}
-          locale={{ emptyText: t(selecting ? "binding.noAvailable" : "binding.noConfigured") }}
-          pagination={false}
-        />
-        <div className="mt-4">
-          <Pagination
-            compact
-            showTotal
-            current={page}
-            pageSize={pageSize}
-            total={total}
-            onChange={(next) => go(next, query)}
+      <div
+        data-pod-campaign-list
+        data-admin-collection-surface
+        className={campaignListSurfaceClass}
+      >
+        <div data-admin-collection-toolbar>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <AdminSubmitSearch
+              aria-label={t("binding.searchProduct")}
+              key={query}
+              defaultValue={query}
+              disabled={loading}
+              onSearch={(q) => go(1, q)}
+              allowClear
+              placeholder={t("binding.searchName")}
+              className={`admin-search-control ${campaignSearchClass}`}
+            />
+            <AdminRefreshButton
+              loading={busy}
+              onRefresh={() => navigation?.start(() => router.refresh())}
+            />
+          </div>
+          {!selecting && (
+            <div className="mt-3 overflow-x-auto pb-1">
+              <RouteSegmentedControl
+                label={t("common.status")}
+                value={status}
+                className="max-w-none!"
+                options={(
+                  [
+                    { value: "all", label: t("binding.all") },
+                    { value: "published", label: t("binding.publishedShort") },
+                    { value: "unpublished", label: t("binding.unpublishedShort") },
+                    { value: "updateRequired", label: t("binding.stale") },
+                  ] satisfies { value: CustomizationListStatus; label: string }[]
+                ).map((option) => ({
+                  ...option,
+                  href: listHref(1, query, option.value),
+                }))}
+              />
+            </div>
+          )}
+        </div>
+        <div data-admin-collection-view="list" aria-busy={busy || undefined}>
+          <Table
+            rowKey="id"
+            columns={columns}
+            dataSource={busy ? [] : items}
+            scroll={{ x: selecting ? 600 : 830 }}
+            locale={{
+              emptyText: busy ? (
+                <div aria-hidden="true">
+                  {Array.from({ length: Math.min(items.length || 6, 10) }, (_, index) => (
+                    <div
+                      key={index}
+                      className="flex h-[109px] items-center gap-5 border-b border-[var(--pod-admin-border)]"
+                    >
+                      <span className="size-[76px] shrink-0 rounded-lg bg-neutral-100 motion-safe:animate-pulse" />
+                      {columns.slice(1).map((col) => (
+                        <span
+                          key={String(col.key)}
+                          className="h-4 flex-1 rounded bg-neutral-100 motion-safe:animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                t(selecting ? "binding.noAvailable" : "binding.noConfigured")
+              ),
+            }}
+            pagination={false}
           />
         </div>
+        {!loading && (
+          <div className="mt-5 flex justify-end border-t border-[var(--glass-border)] pt-4">
+            <Pagination
+              compact
+              showTotal
+              current={page}
+              pageSize={pageSize}
+              total={total}
+              onChange={(next) => go(next, query)}
+            />
+          </div>
+        )}
       </div>
     </Scaffold>
   );
@@ -425,5 +435,12 @@ export function CustomizationSchemaNotice() {
       message={t("binding.schema")}
       description={t("binding.schemaInfo")}
     />
+  );
+}
+export default function ProductBindingTable(props: React.ComponentProps<typeof BindingList>) {
+  return (
+    <RouteLoadingScope>
+      <BindingList {...props} />
+    </RouteLoadingScope>
   );
 }

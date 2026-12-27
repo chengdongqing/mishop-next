@@ -1,5 +1,5 @@
-import type { ArtworkDetail, ArtworkSummary, CategoryDto } from "@pod/contracts/api/v1";
-import type { IArtwork, IArtworkCategory, IBasicArtwork } from "@pod/types/artwork";
+import type { ArtworkDetail, ArtworkSummary } from "@pod/contracts/api/v1";
+import type { IArtwork, IBasicArtwork } from "@pod/types/artwork";
 
 function epoch(value: string | null) {
   return value ? Math.floor(new Date(value).getTime() / 1000) : 0;
@@ -14,7 +14,6 @@ export function legacyArtworkSummary(value: ArtworkSummary): IBasicArtwork {
   return {
     id: value.id,
     name: value.name,
-    category_id: value.categoryId,
     width: value.width,
     high: value.height,
     style: value.style,
@@ -42,15 +41,5 @@ export function legacyArtwork(value: ArtworkDetail): IArtwork {
     ...(document.simpleTemplates && {
       simple_templates: document.simpleTemplates as unknown as IArtwork["simple_templates"],
     }),
-  };
-}
-
-export function legacyArtworkCategory(value: CategoryDto): IArtworkCategory {
-  return {
-    id: value.id,
-    name: value.name,
-    pid: value.parentId ?? 0,
-    createtime: epoch(value.createdAt),
-    children: value.children.map(legacyArtworkCategory),
   };
 }

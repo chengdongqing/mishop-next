@@ -82,10 +82,6 @@ try {
     await pool.query(baselineStatements("native_print_jobs", "native_print_outputs").join(";\n"));
   }
   const epoch = Math.floor(Date.now() / 1000);
-  await pool.execute(
-    "INSERT INTO customization_records(collection,id,payload) VALUES('custom_category',1,?)",
-    [JSON.stringify({ id: 1, name: "原生测试分类", pid: 0, createtime: epoch, updatetime: epoch })],
-  );
   const template = structuredClone(fixture.products[0].printAreas[0].artwork.document.templates[0]);
   template.layers = template.layers.filter((layer) => ["text", "color"].includes(layer.type));
   for (const layer of template.layers)
@@ -104,7 +100,6 @@ try {
         JSON.stringify({
           id,
           name: "合成姓名设计 " + id,
-          category_id: 1,
           width: 500,
           high: 300,
           style: "PNG-RGB",

@@ -43,16 +43,14 @@ function appearance() {
   return (
     document.documentElement.lang +
     "|" +
-    (document.documentElement.classList.contains("dark") ? "dark" : "light") +
-    "|" +
-    (document.documentElement.dataset.mishopVisualPreview ?? "classic")
+    (document.documentElement.classList.contains("dark") ? "dark" : "light")
   );
 }
 function subscribeAppearance(notify: () => void) {
   const observer = new MutationObserver(notify);
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class", "lang", "dir", "data-theme", "data-mishop-visual-preview"],
+    attributeFilter: ["class", "lang", "dir", "data-theme"],
   });
   return () => observer.disconnect();
 }
@@ -90,7 +88,7 @@ export function ShopDialog({
   const busyRef = useRef(false);
   const pending = busy || confirmLoading;
   const appearanceKey = useSyncExternalStore(subscribeAppearance, appearance, () => "zh-CN|light");
-  const [language, mode, visualStyle] = appearanceKey.split("|");
+  const [language, mode] = appearanceKey.split("|");
   const locale = parseLocale(language);
   const direction = localeDirection(locale);
   const t = createShopT(locale);
@@ -145,7 +143,9 @@ export function ShopDialog({
             typeof window === "undefined" ||
             !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
         },
-        components: { Modal: { titleFontSize: 18 } },
+        components: {
+          Modal: { titleFontSize: 18, headerBg: "transparent", footerBg: "transparent" },
+        },
       }}
     >
       <Modal
@@ -166,14 +166,6 @@ export function ShopDialog({
         onCancel={cancel}
         afterClose={afterClose}
         styles={{
-          ...(visualStyle === "glass"
-            ? {}
-            : {
-                content: {
-                  border: "1px solid " + token("--color-border", "#e0e0e0"),
-                  boxShadow: "0 24px 72px rgb(0 0 0 / 22%)",
-                },
-              }),
           ...(!title ? { header: { marginBottom: 0, padding: 0 } } : {}),
           body: { paddingTop: 8 },
         }}

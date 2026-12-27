@@ -1,8 +1,8 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useReturnToList, DetailReturnLink } from "@/components/ui/list-detail-flow";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import {
   permissions,
@@ -12,14 +12,22 @@ import {
 } from "@/modules/admin/admin-permissions";
 import type { readRole } from "@/modules/admin/role-queries";
 import Checkbox from "@/components/ui/checkbox";
-import Button, { ButtonLink } from "@/components/ui/button";
+import Button from "@/components/ui/button";
 import AdminModal from "@/components/admin/admin-modal";
 import { mutateRole } from "./actions";
 const path = "/admin/system/roles";
 const groups = Object.groupBy(permissions, (p) => p.group);
-export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof readRole>> }) {
+export default function RoleForm({
+  role,
+  loading = false,
+  editing = !!role,
+}: {
+  loading?: boolean;
+  editing?: boolean;
+  role?: Awaited<ReturnType<typeof readRole>>;
+}) {
   const t = useAdminT();
-  const router = useRouter(),
+  const returnToList = useReturnToList(path),
     [name, setName] = useState(role?.name ?? ""),
     [grants, setGrants] = useState(combineRoles(role ? [role] : [])),
     [pending, start] = useTransition(),
@@ -30,7 +38,7 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
     !role ||
     role.name !== name.trim() ||
     permissions.some((p) => grants[p.key] !== role.grants[p.key]);
-  const disabled = !changed || !name.trim() || !validGrant(grants);
+  const disabled = loading || !changed || !name.trim() || !validGrant(grants);
   function save() {
     if (disabled || pending) return;
 
@@ -49,7 +57,7 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
           show(result.error);
           return;
         }
-        router.push(path);
+        returnToList();
       } catch {
         show(t("system.roleUnconfirmed"));
       }
@@ -59,25 +67,27 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (loading) return;
         if (role?.members) setConfirmOpen(true);
         else save();
       }}
-      className="space-y-5"
+      aria-busy={loading || undefined}
+      className="min-w-0 space-y-5"
     >
-      <Link
+      <DetailReturnLink
         className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-primary"
         href={path}
       >
-        <ArrowLeftIcon className="size-4" />
+        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
         {t("system.roleBack")}
-      </Link>
+      </DetailReturnLink>
       <header className="rounded-2xl border admin-page-hero p-6">
-        <p className="mb-2 text-xs font-semibold text-[var(--action-text)]">
-          {t("system.roleCrumb")}
-        </p>
         <h1 className="text-3xl font-semibold">
-          {role ? t("system.editRole") : t("system.addRole")}
+          {editing ? t("system.editRole") : t("system.addRole")}
         </h1>
+        {loading && editing && (
+          <div className="mt-2 h-5 w-48 max-w-full rounded bg-neutral-200 motion-safe:animate-pulse" />
+        )}
         {role && (
           <p className="mt-2 text-sm text-neutral-600">
             {t("system.roleLinked", { n: role.members })}
@@ -85,13 +95,14 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
         )}
       </header>
       <section className="rounded-xl border border-neutral-200 bg-white p-5">
-        <label className="flex items-center gap-5 font-medium">
+        <label className="flex flex-wrap items-center gap-3 font-medium">
           {t("system.roleName")}
-          <input
+          <FormInput
+            disabled={loading}
             required
             maxLength={64}
-            className="w-96 rounded-lg border border-neutral-300 px-3 py-2.5 text-sm font-normal focus:border-primary"
-            placeholder={t("system.rolePlaceholder")}
+            className="w-96 max-w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm font-normal focus:border-primary"
+            placeholder={loading ? "" : t("system.rolePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -103,8 +114,8 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
           <p className="mt-1 text-sm text-neutral-500">{t("system.dependencyInfo")}</p>
         </div>
         {Object.entries(groups).map(([group, items]) => (
-          <fieldset className="py-5" key={group}>
-            <legend className="float-start w-32 text-sm font-semibold">
+          <fieldset className="min-w-0 py-5" key={group}>
+            <legend className="mb-3 sm:float-start sm:w-32 text-sm font-semibold">
               {t(
                 (
                   {
@@ -117,10 +128,11 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
                 )[group as "运营总览" | "商品管理" | "订单管理" | "客户管理" | "运营配置"],
               )}
             </legend>
-            <div className="ms-32 grid grid-cols-2 gap-x-5 gap-y-4">
+            <div className="grid sm:ms-32 lg:grid-cols-2 gap-x-5 gap-y-4">
               {items.map((p) => (
                 <Checkbox
                   key={p.key}
+                  disabled={loading}
                   alignToFirstLine
                   aria-label={t(`permission.${p.key}`)}
                   checked={grants[p.key]}
@@ -145,9 +157,9 @@ export default function RoleForm({ role }: { role?: Awaited<ReturnType<typeof re
             {error}
           </span>
         )}
-        <ButtonLink href={path} outlined gray className="w-auto px-5">
+        <Button type="button" onClick={returnToList} outlined gray className="w-auto px-5">
           {t("common.cancel")}
-        </ButtonLink>
+        </Button>
         <Button type="submit" disabled={disabled} loading={pending} className="w-auto px-5">
           {t("system.saveRole")}
         </Button>

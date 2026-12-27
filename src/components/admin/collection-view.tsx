@@ -1,13 +1,14 @@
 "use client";
 import { useAdminT } from "@/i18n/admin/client";
 
-import { ListBulletIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import {
+  AdminViewSwitcher,
+  AdminRouteRefreshButton,
+  type CollectionViewMode,
+} from "./collection-controls";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 
-const switchButtonClass =
-  "inline-grid size-[38px] cursor-pointer place-items-center bg-[var(--admin-surface,#fff)] text-[var(--admin-muted,#616161)] hover:bg-[var(--admin-hover,#f5f5f5)] hover:text-[var(--admin-accent,#ae4200)] aria-pressed:bg-[var(--admin-active,#fff7ed)] aria-pressed:text-[var(--admin-accent,#ae4200)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--admin-focus,#b54700)] [&>svg]:size-[20px]";
-
-type View = "list" | "grid";
+type View = CollectionViewMode;
 const changed = "mishop:collection-view";
 const fallback = new Map<string, View>();
 
@@ -41,12 +42,14 @@ export default function AdminCollectionView({
   filters,
   list,
   grid,
+  refresh = false,
 }: {
   collection: "products" | "customers";
   search: ReactNode;
   filters?: ReactNode;
   list: ReactNode;
   grid: ReactNode;
+  refresh?: boolean;
 }) {
   const t = useAdminT();
   const key = "mishop.admin." + collection + ".view";
@@ -55,39 +58,22 @@ export default function AdminCollectionView({
   return (
     <>
       <div
+        data-admin-collection-toolbar
         className={
           filters ? "border-b border-neutral-200 px-5 pt-5" : "border-b border-neutral-200 p-5"
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-[12px]">
-          <div className="min-w-0 flex-1">{search}</div>
-          <div
-            className="inline-flex shrink-0 items-center overflow-hidden rounded-[8px] border border-[var(--admin-border,#e5e5e5)]"
-            role="group"
-            aria-label={
-              collection === "products" ? t("catalog.productMode") : t("catalog.customerMode")
-            }
-          >
-            <button
-              type="button"
-              className={switchButtonClass}
-              title={t("catalog.grid")}
-              aria-label={t("catalog.grid")}
-              aria-pressed={view === "grid"}
-              onClick={() => choose(key, "grid")}
-            >
-              <Squares2X2Icon aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`${switchButtonClass} border-s border-[var(--admin-border,#e5e5e5)]`}
-              title={t("catalog.list")}
-              aria-label={t("catalog.list")}
-              aria-pressed={view === "list"}
-              onClick={() => choose(key, "list")}
-            >
-              <ListBulletIcon aria-hidden="true" />
-            </button>
+          <div className="min-w-0 flex-auto">{search}</div>
+          <div className="flex shrink-0 items-center gap-2">
+            <AdminViewSwitcher
+              value={view}
+              onChange={(next) => choose(key, next)}
+              label={
+                collection === "products" ? t("catalog.productMode") : t("catalog.customerMode")
+              }
+            />
+            {refresh && <AdminRouteRefreshButton />}
           </div>
         </div>
         {filters}

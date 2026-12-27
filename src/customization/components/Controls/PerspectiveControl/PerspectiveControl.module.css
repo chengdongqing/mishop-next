@@ -16,10 +16,12 @@
     width: 14px;
     height: 14px;
     border-radius: 100%;
-    background-color: #fff;
-    box-shadow:
+    background-color: var(--editor-handle-surface, #fff);
+    box-shadow: var(
+      --editor-handle-shadow,
       0 0 5px 1px rgba(57, 76, 96, 0.15),
-      0 0 0 1px rgba(53, 71, 90, 0.2);
+      0 0 0 1px rgba(53, 71, 90, 0.2)
+    );
     transform: translate(-50%, -50%);
     cursor: grab;
   }

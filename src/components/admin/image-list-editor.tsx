@@ -1,4 +1,5 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
 import { useState } from "react";
 import MediaUpload from "./media-upload";
 import ProductThumbnail from "@/app/admin/products/thumbnail";
@@ -50,7 +51,7 @@ export default function ImageListEditor({
           }
         >
           <ProductThumbnail src={image} />
-          <input
+          <FormInput
             aria-label={
               detailActions ? t("catalog.detailImageAddress", { n: i + 1 }) : `图片 ${i + 1} 地址`
             }
@@ -140,7 +141,7 @@ export default function ImageListEditor({
                 : "flex min-w-60 flex-1 items-center gap-2"
             }
           >
-            <input
+            <FormInput
               aria-label={detailActions ? t("catalog.detailNewImage") : "新图片地址"}
               value={url}
               disabled={disabled}

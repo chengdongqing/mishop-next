@@ -9,6 +9,13 @@
   min-inline-size: 0;
   min-block-size: 0;
   max-inline-size: 100%;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+  border-radius: 22px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--glass-panel) 78%, transparent);
+  box-shadow:
+    var(--glass-highlight),
+    0 4px 18px rgb(0 0 0 / 4%);
 }
 .grid > :global([data-resource-pane="categories"]) {
   grid-area: categories;
@@ -23,7 +30,6 @@
 .grid > :global([data-resource-pane="details"]) {
   grid-area: details;
   overflow: auto;
-  padding-inline-end: 4px;
 }
 .grid > :global([data-resource-pane="assets"]) {
   grid-area: assets;
@@ -75,12 +81,9 @@
   }
   .grid > :global([data-resource-pane="categories"]) {
     max-block-size: min(340px, 60dvh);
-    border: 0;
-    padding-inline-end: 0;
   }
   .grid > :global([data-resource-pane="details"]) {
     overflow: visible;
-    padding-inline-end: 0;
   }
   .grid > :global([data-resource-pane="assets"]) {
     overflow: visible;

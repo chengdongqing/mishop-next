@@ -4,7 +4,7 @@ import {
   selectArtworkSize,
   useEditorActions,
 } from "@pod/contexts/artwork/ArtworkEditorContext";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 /**
  * 初始化缩放比例
@@ -17,7 +17,7 @@ export function useInitialZoom() {
 
   const artworkZoomInitialized = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       artworkZoomInitialized.current !== artworkId &&
       containerSize?.width &&

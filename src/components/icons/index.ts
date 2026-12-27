@@ -22,7 +22,6 @@ export {
   CheckIcon as CustomizationCheckIcon,
   LocationIcon as CustomizationLocationIcon,
   PaintBrushIcon,
-  SearchIcon as CustomizationSearchIcon,
 } from "./customization/common";
 export {
   AdditionalIcon,

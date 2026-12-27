@@ -1,9 +1,11 @@
 "use client";
-import AdminSkeleton from "@/components/admin/admin-skeleton";
+import AdminPageLoading from "@/components/admin/admin-page-loading";
 import dynamic from "next/dynamic";
 const Feature = dynamic(() => import("@pod/features/(admin)/(main)/fonts"), {
   ssr: false,
-  loading: () => <AdminSkeleton variant="resources" />,
+  loading: () => (
+    <AdminPageLoading variant="resources" title="nativeLibrary.fontCategories" workspace />
+  ),
 });
 export default function FeaturePage() {
   return <Feature />;

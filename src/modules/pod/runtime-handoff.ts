@@ -33,7 +33,7 @@ export interface NativeHandoffPreview {
  * renderer version and all approved print areas, raster dimensions/density
  * and byte digests. This is a protocol boundary, not authorization. */
 export interface NativePrintProofV1 {
-  kind: "shoppaas.pod.native-print";
+  kind: "mishop.pod.native-print";
   version: 1;
   designRevision: string;
   selectionDigest: string;
@@ -89,7 +89,7 @@ export function verifyNativeHandoff(
     "fulfillment",
   ]);
   if (
-    p.kind !== "shoppaas.pod.selection-handoff" ||
+    p.kind !== "mishop.pod.selection-handoff" ||
     p.version !== 1 ||
     p.issuer !== trust.issuer ||
     p.audience !== trust.audience

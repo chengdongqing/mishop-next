@@ -1,5 +1,5 @@
 {
-  "kind": "shoppaas.pod.runtime",
+  "kind": "mishop.pod.runtime",
   "version": 1,
   "profile": "native-preview",
   "campaignId": 910001,
@@ -40,7 +40,6 @@
         "printAreas": [
           {
             "artwork": {
-              "categoryId": 1,
               "createdAt": null,
               "document": {
                 "planConfig": {
@@ -618,5 +617,5 @@
       "bytes": 3991
     }
   ],
-  "designRevision": "e7da4eac88a7211d5c77b25e44a10070e6aabc23e6d8d88da20f696d8d870d91"
+  "designRevision": "d884584ac84ca5472aaf4273a100a65b18576bd30895ba24900f02cacc388688"
 }

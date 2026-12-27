@@ -111,7 +111,14 @@ export default function ProductContent({
             previous.data.offer.data.designRevision === data.offer.data.designRevision &&
             previous.data.offer.data.revision === data.offer.data.revision
           ) {
-            return { key: skuKey, data: { ...previous.data, checkout: data.checkout } };
+            return {
+              key: skuKey,
+              data: {
+                ...previous.data,
+                checkout: data.checkout,
+                checkoutReason: data.checkoutReason,
+              },
+            };
           }
           return { key: skuKey, data };
         });
@@ -293,6 +300,7 @@ export default function ProductContent({
               basePrice: effectivePrice,
               quote,
               canBuy: maxQuantity > 0,
+              checkoutReason: native?.checkoutReason,
               estimate: estimatedFee,
               signinHref: viewer?.id
                 ? undefined

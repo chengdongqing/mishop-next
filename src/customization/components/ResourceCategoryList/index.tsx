@@ -1,16 +1,17 @@
 "use client";
 
 import Pagination, { type PaginationProps } from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
-import { CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { App, Input, Row, Space } from "antd";
+import { DocumentDuplicateIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { App, Row, Space } from "antd";
 import { useState, type KeyboardEvent } from "react";
 import type { SimpleResourceCategory } from "@pod/types/resource";
 import type { ActionData } from "@pod/utils/request";
 
 type PaginationState = PaginationProps & { onChange: NonNullable<PaginationProps["onChange"]> };
 type Props = {
+  loading?: boolean;
   categories: readonly Pick<SimpleResourceCategory, "id" | "name">[];
   selectedId: number | null;
   onSearch: (value: string) => void;
@@ -45,7 +46,7 @@ export function ResourceCategoryRow({
     <div
       data-resource-category-row
       data-selected={selected}
-      className={`group/resource-row relative flex min-h-[38px] min-w-0 items-center gap-[4px] ${selected ? "bg-[var(--pod-admin-active)] text-[var(--pod-admin-action-text)] hover:bg-[var(--pod-admin-active-hover)]" : "hover:bg-[var(--pod-admin-hover)]"}`}
+      className={`group/resource-row relative flex min-h-[38px] rounded-lg min-w-0 items-center gap-[4px] ${selected ? "bg-[var(--pod-admin-active)] text-[var(--pod-admin-action-text)] hover:bg-[var(--pod-admin-active-hover)]" : "hover:bg-[var(--pod-admin-hover)]"}`}
     >
       <button
         type="button"
@@ -59,38 +60,38 @@ export function ResourceCategoryRow({
       </button>
       <Space
         size={4}
-        className={`z-1 me-[4px] flex-[0_0_auto] rounded-[3px] border border-[var(--pod-admin-border)] bg-[var(--pod-admin-surface)] px-[4px] opacity-0 transition-opacity duration-200 group-hover/resource-row:opacity-100 group-focus-within/resource-row:opacity-100 [@media(hover:none)]:opacity-100 ${tree ? "leading-[22px]" : ""}`}
+        className={`z-1 me-[4px] flex-[0_0_auto] rounded-full bg-[var(--pod-admin-surface)] px-1 shadow-sm opacity-0 transition-opacity duration-200 group-hover/resource-row:opacity-100 group-focus-within/resource-row:opacity-100 [@media(hover:none)]:opacity-100 ${tree ? "leading-[22px]" : ""}`}
       >
         <button
           type="button"
           title={t("common.delete")}
           aria-label={t("common.delete")}
-          className="inline-grid size-[20px] cursor-pointer place-items-center rounded-sm hover:text-[var(--pod-admin-danger)] focus-visible:outline-[var(--pod-admin-focus)]"
+          className="inline-grid size-6 cursor-pointer place-items-center rounded-sm hover:text-[var(--pod-admin-danger)] focus-visible:outline-[var(--pod-admin-focus)]"
           onKeyDown={stopTreeKeyboard}
           onClick={() => onDelete(item.id)}
         >
-          <DeleteOutlined aria-hidden />
+          <TrashIcon className="size-4" aria-hidden="true" />
         </button>
         <button
           type="button"
           title={t("nativeLibrary.copy")}
           aria-label={t("nativeLibrary.copy")}
-          className="inline-grid size-[20px] cursor-pointer place-items-center rounded-sm hover:text-[var(--pod-admin-action-text)] focus-visible:outline-[var(--pod-admin-focus)]"
+          className="inline-grid size-6 cursor-pointer place-items-center rounded-sm hover:text-[var(--pod-admin-action-text)] focus-visible:outline-[var(--pod-admin-focus)]"
           onKeyDown={stopTreeKeyboard}
           onClick={() => onClone(item.id)}
         >
-          <CopyOutlined aria-hidden />
+          <DocumentDuplicateIcon className="size-4" aria-hidden="true" />
         </button>
         {onAddChild && (
           <button
             type="button"
             title={t("nativeLibrary.addChild")}
             aria-label={t("nativeLibrary.addChild")}
-            className="inline-grid size-[20px] cursor-pointer place-items-center rounded-sm hover:text-[var(--pod-admin-action-text)]"
+            className="inline-grid size-6 cursor-pointer place-items-center rounded-sm hover:text-[var(--pod-admin-action-text)]"
             onKeyDown={stopTreeKeyboard}
             onClick={() => onAddChild(item.id)}
           >
-            <PlusOutlined aria-hidden />
+            <PlusIcon className="size-4" aria-hidden="true" />
           </button>
         )}
       </Space>
@@ -100,6 +101,7 @@ export function ResourceCategoryRow({
 
 /** Presentation shared by local-filter and server-paginated resource screens. */
 export default function ResourceCategoryList({
+  loading,
   categories,
   selectedId,
   onSearch,
@@ -109,7 +111,9 @@ export default function ResourceCategoryList({
   pagination,
 }: Props) {
   const t = useAdminT();
-  const rows = categories.length ? (
+  const rows = loading ? (
+    <CategoryRowsLoading />
+  ) : categories.length ? (
     categories.map((item) => {
       const selected = item.id === selectedId;
       return (
@@ -130,17 +134,14 @@ export default function ResourceCategoryList({
   );
 
   return (
-    <div
-      className="min-h-0 min-w-0 border-e border-[var(--pod-admin-border)] pe-[8px]"
-      data-resource-pane="categories"
-    >
-      <Input
+    <div className="min-h-0 min-w-0" data-resource-pane="categories">
+      <AdminSubmitSearch
         className="admin-search-control"
         allowClear
         size="large"
         placeholder={t("nativeLibrary.enter")}
-        suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
-        onChange={(e) => onSearch(e.target.value)}
+
+        onSearch={onSearch}
       />
       {pagination ? (
         <div className="mt-[2px] flex min-h-0 min-w-0 flex-[1_1_auto] flex-col select-none">
@@ -178,6 +179,7 @@ type ManagedProps = Omit<Props, "onSearch" | "onSelect" | "onDelete" | "onClone"
   );
 
 export function ManagedResourceCategoryList({
+  loading,
   categories,
   selectedId,
   pagination,
@@ -230,6 +232,7 @@ export function ManagedResourceCategoryList({
 
   return (
     <ResourceCategoryList
+      loading={loading}
       categories={visible}
       selectedId={selectedId}
       pagination={pagination}
@@ -238,5 +241,22 @@ export function ManagedResourceCategoryList({
       onDelete={handleDelete}
       onClone={handleClone}
     />
+  );
+}
+
+export function CategoryRowsLoading() {
+  return (
+    <div aria-busy="true" className="min-w-0 overflow-hidden">
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <div key={i} aria-hidden="true" className="flex h-[38px] items-center ps-3">
+          <span
+            className={
+              "h-3.5 rounded bg-neutral-200 motion-safe:animate-pulse " +
+              (i % 2 ? "w-1/2" : "w-3/4")
+            }
+          />
+        </div>
+      ))}
+    </div>
   );
 }

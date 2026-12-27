@@ -472,6 +472,12 @@ export const orderMessages = {
   ],
   "order.customerPicker.label": ["筛选客户", "篩選客戶", "Filter by customer", "تصفية حسب العميل"],
   "order.customerPicker.id": ["客户 #{id}", "客戶 #{id}", "Customer #{id}", "العميل #{id}"],
+  "order.customerPicker.placeholder": [
+    "搜索客户",
+    "搜尋客戶",
+    "Search customers",
+    "البحث عن العملاء",
+  ],
   "order.customerPicker.all": ["全部客户", "全部客戶", "All customers", "جميع العملاء"],
   "order.customerPicker.hint": [
     "输入昵称或至少四位手机号数字",

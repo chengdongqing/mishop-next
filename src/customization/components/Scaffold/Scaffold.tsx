@@ -1,5 +1,3 @@
-import { Spin } from "antd";
-import AdminSkeleton, { type AdminSkeletonVariant } from "@/components/admin/admin-skeleton";
 import { PropsWithChildren, ReactNode } from "react";
 import AdminPageHeader, { adminWorkspacePageClass } from "@/components/admin/page-header";
 
@@ -8,8 +6,6 @@ interface ScaffoldProps extends PropsWithChildren {
   description?: string;
   actions?: ReactNode;
   loading?: boolean;
-  initialLoading?: boolean;
-  initialSkeleton?: Extract<AdminSkeletonVariant, "table" | "resources" | "grid" | "fonts">;
   cardWrap?: boolean;
 }
 
@@ -30,15 +26,7 @@ export function Scaffold({ cardWrap = true, ...props }: ScaffoldProps) {
             : undefined
         }
       >
-        {props.initialSkeleton ? (
-          props.initialLoading ? (
-            <AdminSkeleton variant={props.initialSkeleton} contentOnly />
-          ) : (
-            props.children
-          )
-        ) : (
-          <Spin spinning={props.loading === true}>{props.children}</Spin>
-        )}
+        {props.children}
       </div>
     </div>
   );

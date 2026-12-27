@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea, FormInput } from "@/components/ui/form-fields";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
@@ -161,7 +162,7 @@ export default function ContentEdit({
                         options={field.options ?? []}
                       />
                     ) : field.type === "textarea" ? (
-                      <textarea
+                      <FormTextarea
                         value={String(value ?? "")}
                         rows={3}
                         onChange={(e) => change(field.name, e.target.value)}
@@ -187,7 +188,7 @@ export default function ContentEdit({
                         options={field.options?.filter((o) => !items.includes(o.value)) ?? []}
                       />
                     ) : (
-                      <input
+                      <FormInput
                         type={field.type === "number" ? "number" : "text"}
                         value={String(value ?? "")}
                         onChange={(e) => change(field.name, e.target.value)}

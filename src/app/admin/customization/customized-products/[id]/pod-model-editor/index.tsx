@@ -51,6 +51,7 @@ export default function MockupEditor({
   return (
     <EditorDialog
       open={open}
+      contentProps={{ "data-editor-shell": "" }}
       onClose={onCancel}
       className="bg-[var(--editor-workspace)] text-[color:var(--editor-text)]"
       title={t("binding.mockupEditor")}
@@ -62,7 +63,12 @@ export default function MockupEditor({
       >
         <MockupComputedContext>
           <Header onCancel={onCancel} onOk={onOk} />
-          <Row wrap={false} className="h-[calc(100vh_-_45px)] overflow-hidden select-none">
+          <Row
+            data-editor-workspace
+            data-model-editor-workspace
+            wrap={false}
+            className="h-[calc(100vh_-_45px)] overflow-hidden select-none"
+          >
             <LeftSide />
             <EditorMain />
           </Row>

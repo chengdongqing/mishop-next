@@ -1,6 +1,5 @@
 "use client";
 import { usePublicHref } from "@/contexts/public-route-locale";
-import styles from "./reset-form.module.css";
 import { useShopT } from "@/i18n/shop/client";
 
 import Button from "@/components/ui/button";
@@ -50,7 +49,7 @@ export default function ResetForm() {
         label={t("shopHome.resetMethod")}
         name={"type"}
         value={type}
-        className={`w-full ${styles.method}`}
+        className="auth-field-select w-full"
         size="large"
         options={types.map((item) => ({ value: item.key, label: t(item.label) }))}
         required

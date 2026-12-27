@@ -1,3 +1,4 @@
+import SegmentedControl from "@/components/ui/segmented-control";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { wouldCreateConditionCycle } from "@pod/utils/artwork/condition-engine";
 import { useConditionChoices } from "./use-condition-choices";
@@ -137,7 +138,8 @@ export default function AdvancedPrecondition() {
         <Form.Item>
           <Form.Item>
             <Space>
-              <Radio.Group
+              <SegmentedControl
+                as={Radio.Group}
                 size={"middle"}
                 buttonStyle={"solid"}
                 value={condition.action}
@@ -149,7 +151,7 @@ export default function AdvancedPrecondition() {
               >
                 <Radio.Button value={"show"}>{editorT("显示")}</Radio.Button>
                 <Radio.Button value={"hide"}>{editorT("隐藏")}</Radio.Button>
-              </Radio.Group>
+              </SegmentedControl>
               {editorT("此图层")}
             </Space>
           </Form.Item>
@@ -230,7 +232,8 @@ function ConditionItem({
     <Form.Item>
       {!isFirst && (
         <Form.Item>
-          <Radio.Group
+          <SegmentedControl
+            as={Radio.Group}
             size={"middle"}
             buttonStyle={"solid"}
             value={condition.combination_operator}
@@ -242,7 +245,7 @@ function ConditionItem({
           >
             <Radio.Button value={"and"}>{editorT("并且")}</Radio.Button>
             <Radio.Button value={"or"}>{editorT("或者")}</Radio.Button>
-          </Radio.Group>
+          </SegmentedControl>
         </Form.Item>
       )}
 

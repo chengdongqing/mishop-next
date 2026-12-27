@@ -2,6 +2,11 @@
 body:has([data-auth-layout]) {
   min-width: 0;
 }
+/* Base the card offset on the viewport, not the active form's height. */
+[data-auth-form-region] {
+  padding-block-start: clamp(24px, calc((100dvh - 760px) / 2), 128px);
+  padding-block-end: 24px;
+}
 [data-auth-layout] main form > * {
   min-width: 0;
 }

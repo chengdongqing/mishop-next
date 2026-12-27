@@ -1,4 +1,5 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
 import { useShopT } from "@/i18n/shop/client";
 
 import { OrderStatus, OrderStatusMap } from "@/enums/order";
@@ -104,7 +105,7 @@ function SearchBar() {
       action={formAction}
       className="group flex h-[42px] w-full shrink-0 items-center rounded-[var(--control-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-primary)] transition-[border-color,box-shadow] duration-200 hover:border-[var(--control-border)] focus-within:border-[var(--color-focus)] focus-within:shadow-[0_0_0_1px_var(--color-focus)] sm:w-[220px]"
     >
-      <input
+      <FormInput
         aria-label={t("shop.productOrOrder")}
         name={"q1"}
         autoComplete={"off"}

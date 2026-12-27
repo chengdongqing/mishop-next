@@ -1,3 +1,4 @@
+import { FormInput } from "@/components/ui/form-fields";
 import { useId } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import MediaUpload from "@/components/admin/media-upload";
@@ -55,7 +56,7 @@ export default function VariantRow({
         {axes.map((a, i) => (
           <label key={i}>
             {a || t("catalog.attributeN", { n: i + 1 })}
-            <input
+            <FormInput
               required
               maxLength={32}
               value={r.values[i] ?? ""}
@@ -68,7 +69,7 @@ export default function VariantRow({
       <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr] gap-4">
         <label>
           {t("catalog.variantName")}
-          <input
+          <FormInput
             required
             maxLength={32}
             value={r.name}
@@ -78,7 +79,7 @@ export default function VariantRow({
         </label>
         <label>
           {t("catalog.salePrice")}
-          <input
+          <FormInput
             required
             inputMode="decimal"
             value={r.price}
@@ -87,7 +88,7 @@ export default function VariantRow({
         </label>
         <label>
           {t("catalog.originalPrice")}
-          <input
+          <FormInput
             inputMode="decimal"
             value={r.originalPrice}
             onChange={(e) => update(r.key, { originalPrice: e.target.value })}
@@ -95,7 +96,7 @@ export default function VariantRow({
         </label>
         <label>
           {t("catalog.privateCost")}
-          <input
+          <FormInput
             inputMode="decimal"
             readOnly={importing}
             value={r.costPrice}
@@ -105,7 +106,7 @@ export default function VariantRow({
         </label>
         <label>
           {t("catalog.availableStock")}
-          <input
+          <FormInput
             type="number"
             required
             min={0}
@@ -118,7 +119,7 @@ export default function VariantRow({
         </label>
         <label>
           {t("catalog.limit")}
-          <input
+          <FormInput
             type="number"
             min={1}
             step={1}
@@ -133,7 +134,7 @@ export default function VariantRow({
         <div className="min-w-0 flex-1">
           <label htmlFor={imageId}>{t("catalog.variantImage")}</label>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-[12px] [&>div]:mt-[6px] [&>div>button]:box-border [&>div>button]:[font:inherit] [&>div>button]:h-[calc(1lh+20px)] [&>div>button]:whitespace-nowrap">
-            <input
+            <FormInput
               id={imageId}
               value={r.pictureUrl}
               maxLength={200}

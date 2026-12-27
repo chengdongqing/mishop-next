@@ -96,7 +96,7 @@ async function OrderItem({ order }: { order: ReviewOrder }) {
           >
             {t("shop.orderDetail")}
           </Link>
-          <ButtonLink href={`/orders/reviews/${order.id}`} size={"small"}>
+          <ButtonLink href={`/orders/reviews/${order.id}`} scroll={false} size={"small"}>
             {t("shop.reviewNow")}
           </ButtonLink>
         </div>

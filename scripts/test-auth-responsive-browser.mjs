@@ -112,12 +112,9 @@ try {
         if (width === 1280) {
           const sideEdge = locale === "ar" ? info.side.right : info.side.left;
           const layoutEdge = locale === "ar" ? info.layout.right : info.layout.left;
-          assert(Math.abs(sideEdge - layoutEdge) < 1, "classic banner must touch the inline edge");
-          assert(Math.abs(info.side.top - info.layout.top) < 1, "classic banner must touch top");
-          assert(
-            Math.abs(info.side.bottom - info.layout.bottom) < 1,
-            "classic banner must touch bottom",
-          );
+          assert(Math.abs(Math.abs(sideEdge - layoutEdge) - 16) < 1, "inline banner inset");
+          assert(Math.abs(info.side.top - info.layout.top - 16) < 1, "top banner inset");
+          assert(Math.abs(info.layout.bottom - info.side.bottom - 16) < 1, "bottom banner inset");
         }
         if (path === "/auth/signup") {
           assert(await page.locator("input[name=agreed]").evaluate((e) => e.required));
@@ -139,7 +136,7 @@ try {
     }
     if (width === 1280) {
       await page.goto(base + "/zh-CN/auth/signin?ui=glass", { waitUntil: "domcontentloaded" });
-      await page.locator("html[data-mishop-visual-preview=glass]").waitFor();
+      assert.equal(new URL(page.url()).searchParams.has("ui"), false);
       const margins = await page.locator("[data-auth-layout] aside").evaluate((element) => {
         const style = getComputedStyle(element);
         return [

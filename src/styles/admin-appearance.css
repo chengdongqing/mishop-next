@@ -164,7 +164,7 @@
   --color-field-error: var(--admin-error-bg);
   --color-success: var(--admin-success);
 }
-:root[data-mishop-admin-theme] :is([data-admin-header], [data-admin-frame] > aside) {
+:root[data-mishop-admin-theme] [data-admin-frame] > aside {
   background: var(--admin-shell-material, var(--admin-surface));
   border-color: var(--admin-shell-border, var(--admin-border));
 }
@@ -306,14 +306,14 @@
   border-radius: 12px;
 }
 .shop-theme-controls {
-  width: min(244px, calc(100vw - 64px));
+  width: min(200px, calc(100vw - 64px));
   color: var(--color-text-primary);
   white-space: normal;
 }
 .shop-theme-controls .shop-theme-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-block-start: 12px;
+  margin-block-start: 8px;
   width: 100%;
 }
 .shop-theme-controls .shop-theme-options .ant-radio-button-wrapper {
@@ -411,9 +411,109 @@
   cursor: not-allowed;
 }
 
+/* All submitted admin searches share field geometry and interaction states. */
+.admin-compact-filter {
+  width: 176px;
+  max-width: 100%;
+}
+
+[data-admin-layout] {
+  --admin-sticky-header-offset: calc(var(--admin-ui-header-height, 64px) + 1px);
+}
+.admin-search-native-form,
+.admin-search-control.ant-input-search .ant-input-group {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  height: 40px;
+  gap: 2px;
+  padding-block: 3px;
+  padding-inline: 10px 3px;
+  border: 1px solid var(--admin-border, var(--color-border));
+  border-radius: 8px;
+  background: var(--admin-surface, var(--color-bg));
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+.admin-search-native-form > label > input,
+.admin-search-native-form > .admin-search-field,
+.admin-search-native-form > .admin-search-field .ant-input,
+.admin-search-control.ant-input-search
+  .ant-input-group
+  > :is(.ant-input, .ant-input-affix-wrapper) {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+.admin-search-control.ant-input-search .ant-input-group-addon {
+  display: flex;
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.admin-search-native-submit,
+.admin-search-control.ant-input-search .ant-input-search-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--admin-subtle, var(--color-bg-secondary));
+  color: var(--admin-text, var(--color-text-primary));
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-search-native-submit,
+  .admin-search-control.ant-input-search .ant-input-search-button {
+    transition: none;
+  }
+}
+.admin-search-native-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.admin-search-native-form:hover,
+.admin-search-control.ant-input-search:hover .ant-input-group {
+  border-color: var(--color-focus);
+}
+.admin-search-native-form:focus-within,
+.admin-search-control.ant-input-search:focus-within .ant-input-group {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 1px var(--color-focus);
+}
+.admin-search-native-submit:not(:disabled):is(:hover, :focus-visible),
+.admin-search-control.ant-input-search
+  .ant-input-search-button:not(:disabled):is(:hover, :focus-visible) {
+  color: var(--action-on-bg);
+  background: var(--action-bg);
+}
+
+/* Keep the same clickable magnifier even when used inside a portalled modal. */
+.admin-search-native-form > .admin-search-field {
+  padding-inline: 4px;
+}
+.admin-search-native-submit svg {
+  color: inherit;
+}
 /* Dedicated shared search surface: the same capsule material as the storefront
    search, applied only to Liquid Glass admin search controls, not edit fields. */
-:root[data-mishop-visual-preview="glass"][data-mishop-admin-theme] {
+:root[data-mishop-admin-theme] {
   .admin-search-control:not(.ant-input-search):not(.ant-select),
   .admin-search-control.ant-input-search .ant-input-group,
   :is(
@@ -456,6 +556,8 @@
 
   .admin-search-control:not(.ant-input-search):not(.ant-select) > input,
   .admin-search-native-form > label > input,
+  .admin-search-native-form > :is(.admin-search-field, .ant-input, .ant-input-affix-wrapper),
+  .admin-search-native-form > .admin-search-field :is(.ant-input, .ant-input-affix-wrapper),
   .admin-search-control.ant-input-search
     .ant-input-group
     > :is(.ant-input, .ant-input-affix-wrapper),
@@ -484,10 +586,10 @@
   .admin-search-control.ant-select .ant-select-prefix {
     order: 2;
     display: grid;
-    flex: 0 0 34px;
+    flex: 0 0 32px;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     margin: 0;
     padding: 0;
     border-radius: 999px;
@@ -498,14 +600,6 @@
   .admin-search-control > .admin-search-glass-icon {
     box-sizing: border-box;
     padding: 7px;
-  }
-  .admin-search-control .admin-search-glyph-classic {
-    display: none;
-  }
-  .admin-search-control .admin-search-glyph-glass {
-    display: block;
-    width: 20px;
-    height: 20px;
   }
   .admin-search-control > .ant-input-prefix svg {
     width: 20px;
@@ -523,10 +617,6 @@
   .admin-search-control > .admin-search-native-submit:not(:disabled):is(:hover, :focus-visible) {
     color: var(--action-on-bg);
     background: var(--action-bg);
-  }
-  .admin-search-native-form:has(.admin-search-native-submit) > label > svg,
-  .admin-search-native-form:has(.admin-search-native-submit) ~ .admin-search-external-submit {
-    display: none;
   }
   .admin-search-native-submit {
     cursor: pointer;
@@ -610,8 +700,18 @@
     outline: none;
     box-shadow: 0 0 0 1px var(--color-focus) !important;
   }
-  .admin-search-control input::placeholder {
-    color: var(--glass-muted);
+  .admin-search-native-form input,
+  .admin-search-select .ant-select-selector,
+  .admin-search-select .ant-select-selection-item,
+  .admin-search-select .ant-select-selection-search-input,
+  .admin-search-select .ant-select-selection-placeholder {
+    font-size: 14px !important;
+  }
+  .admin-search-control input::placeholder,
+  .admin-search-select .ant-select-selection-placeholder,
+  .admin-search-select.ant-select .ant-select-selection-placeholder {
+    color: var(--glass-muted) !important;
+    opacity: 1;
   }
   .admin-search-control:not(.ant-input-search):not(.ant-select):has(input:disabled),
   .admin-search-control.ant-input-search:has(input:disabled) .ant-input-group,

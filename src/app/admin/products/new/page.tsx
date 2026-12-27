@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getAdminT } from "@/i18n/admin/server";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
@@ -11,8 +12,6 @@ export async function generateMetadata() {
 export default async function NewProductPage() {
   const t = await getAdminT();
 
-  const { categories, canCreate } = await readTaxonomy();
-  if (!canCreate) forbidden();
   return (
     <section className="space-y-5">
       <Link
@@ -23,19 +22,25 @@ export default async function NewProductPage() {
         {t("catalog.backProducts")}
       </Link>
       <header className="rounded-2xl border admin-page-hero p-6">
-        <p className="mb-2 text-xs font-semibold text-[var(--action-text)]">
-          {t("catalog.newProductCenter")}
-        </p>
         <h1 className="text-3xl font-semibold">{t("catalog.newProduct")}</h1>
         <p className="mt-2 text-sm text-neutral-600">{t("catalog.createProductNote")}</p>
       </header>
-      <NewProductForm
-        categories={categories.map((row) => ({
-          id: row.id,
-          name: row.name,
-          parentId: row.parentId,
-        }))}
-      />
+      <Suspense fallback={<NewProductForm loading categories={[]} />}>
+        <AuthorizedForm />
+      </Suspense>{" "}
     </section>
+  );
+}
+async function AuthorizedForm() {
+  const { categories, canCreate } = await readTaxonomy();
+  if (!canCreate) forbidden();
+  return (
+    <NewProductForm
+      categories={categories.map((row) => ({
+        id: row.id,
+        name: row.name,
+        parentId: row.parentId,
+      }))}
+    />
   );
 }

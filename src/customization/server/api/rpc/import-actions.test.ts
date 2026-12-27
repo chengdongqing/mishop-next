@@ -36,7 +36,6 @@ beforeEach(() => {
 it("existing import UI uses named action with typed job DTO and actual guarded job operations", async () => {
   const input = {
     sourceUrl: "https://example.test/campaign",
-    categoryId: 4,
     downloadAssets: false,
   };
   mocks.start.mockResolvedValue({ id: 7, status: "queued" });
@@ -51,13 +50,14 @@ it("existing import UI uses named action with typed job DTO and actual guarded j
   expect(mocks.clear).toHaveBeenLastCalledWith();
 });
 it("rejects malformed import fields and non-editors before queue operations", async () => {
-  expect(await startTeeinblueImport({ sourceUrl: "", categoryId: 4 })).toMatchObject({
+  expect(await startTeeinblueImport({ sourceUrl: "" })).toMatchObject({
     ok: false,
     error: { code: "BAD_REQUEST" },
   });
   mocks.permission.mockResolvedValue("reader");
-  expect(
-    await startTeeinblueImport({ sourceUrl: "https://example.test/campaign", categoryId: 4 }),
-  ).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  expect(await startTeeinblueImport({ sourceUrl: "https://example.test/campaign" })).toMatchObject({
+    ok: false,
+    error: { code: "FORBIDDEN" },
+  });
   expect(mocks.start).not.toHaveBeenCalled();
 });

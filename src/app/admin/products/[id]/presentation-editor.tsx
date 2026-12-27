@@ -1,4 +1,5 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
 import type { ProductDetailItem } from "@/types/product";
@@ -105,7 +106,7 @@ export default function PresentationEditor({
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <label className="flex-1">
               {t("catalog.groupName")}
-              <input
+              <FormInput
                 required
                 maxLength={50}
                 value={tab.name}

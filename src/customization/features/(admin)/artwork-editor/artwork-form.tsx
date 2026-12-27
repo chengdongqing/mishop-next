@@ -1,57 +1,26 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
-import {
-  ArtworkCreationRequest,
-  createArtwork,
-  fetchArtworkCategoryTree,
-} from "@pod/services/artwork";
+import { ArtworkCreationRequest, createArtwork } from "@pod/services/artwork";
 import { IArtwork, IBasicArtwork } from "@pod/types/artwork";
-import { useRequest } from "ahooks";
-import { Button, Form, Input, InputNumber, Modal, TreeSelect } from "antd";
+import { Button, Form, Input, InputNumber, Modal } from "antd";
 import { memo, useEffect, useState } from "react";
-import { useParams, useSearchParams } from "@pod/routing/navigation";
+import { useParams } from "@pod/routing/navigation";
 
 interface ArtworkFormProps {
   artwork?: IArtwork | null;
   open?: boolean;
-  selectedCategoryId?: number; // 选中的分类id
   onCancel: () => void;
   onOk: (artwork: IBasicArtwork) => void;
 }
 
-const ArtworkForm = memo(function ArtworkForm({
-  open,
-  artwork,
-  selectedCategoryId: _unusedSelectedCategoryId,
-  ...props
-}: ArtworkFormProps) {
+const ArtworkForm = memo(function ArtworkForm({ open, artwork, ...props }: ArtworkFormProps) {
   const editorT = useEditorT();
 
   const { artworkId: id } = useParams();
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
-  const [searchParams] = useSearchParams();
-  const categoryId = searchParams.get("categoryId")
-    ? Number(searchParams.get("categoryId"))
-    : undefined;
-
-  const { data: treeData, loading: treeDataLoading } = useRequest(async () => {
-    return (await fetchArtworkCategoryTree()).data;
-  });
-
-  /**
-   * 编辑时给表单赋初始值
-   */
   useEffect(() => {
-    if (open) {
-      if (artwork) {
-        form.setFieldsValue(artwork);
-      } else if (treeData?.[0]?.id !== undefined || categoryId) {
-        form.setFieldsValue({
-          category_id: categoryId ?? treeData?.[0]?.id,
-        });
-      }
-    }
-  }, [artwork, open, treeData]);
+    if (open && artwork) form.setFieldsValue(artwork);
+  }, [artwork, open, form]);
 
   /**
    * 处理修改
@@ -125,27 +94,6 @@ const ArtworkForm = memo(function ArtworkForm({
       >
         <Form.Item label={editorT("设计名称")} name={"name"} rules={[{ required: true }]}>
           <Input placeholder={editorT("请输入")} maxLength={100} showCount />
-        </Form.Item>
-        <Form.Item
-          label={editorT("所属类别")}
-          name={"category_id"}
-          rules={[
-            {
-              validator: (_, value) =>
-                value ? Promise.resolve() : Promise.reject(new Error(editorT("请选择所属类别"))),
-            },
-          ]}
-        >
-          <TreeSelect
-            aria-label={editorT("所属类别（必选）")}
-            showSearch
-            placeholder={editorT("请选择")}
-            treeDefaultExpandAll
-            virtual={false}
-            treeData={treeData}
-            loading={treeDataLoading}
-            fieldNames={{ label: "name", value: "id" }}
-          />
         </Form.Item>
         <Form.Item label={editorT("设计尺寸:")} />
         <Form.Item

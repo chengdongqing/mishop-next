@@ -4,7 +4,7 @@ import { useAdminT } from "@/i18n/admin/client";
 import { useLocale } from "next-intl";
 import { HorizontalBarChart } from "@/components/ui/charts";
 import type { readBehaviorReport } from "@/modules/admin/behavior-report";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/button";
 import Pagination from "@/components/ui/pagination";
@@ -137,11 +137,8 @@ export default function BehaviorPanelView({
   const stats = report.summary;
   return (
     <section className="space-y-4" aria-label={t("overview.behavior")}>
-      <div className="rounded-xl border border-neutral-200 bg-white p-5">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="font-semibold">
-            {customer ? t("behavior.customer") : t("behavior.store")}
-          </h2>
+      <div className={customer ? "rounded-xl border border-neutral-200 bg-white p-5" : "space-y-3"}>
+        <BehaviorSummaryHeader customer={!!customer} days={report.days}>
           <div className="flex items-center gap-3">
             <span
               className="w-[132px] shrink-0 text-end text-xs tabular-nums text-neutral-500 whitespace-nowrap"
@@ -176,23 +173,28 @@ export default function BehaviorPanelView({
               </Button>
             )}
           </div>
-        </div>
-        <p className="mt-2 text-xs text-neutral-500">{t("behavior.intro", { n: report.days })}</p>
-        <div className="mt-4 grid grid-cols-4 gap-3">
-          {[
-            [t("behavior.views"), Number(stats.views)],
-            [t("behavior.clicks"), Number(stats.clicks)],
-            [t("behavior.dwell"), time(Number(stats.dwell))],
-            [t("behavior.add"), Number(stats.adds)],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-lg bg-neutral-50 p-4">
-              <p className="text-xs text-neutral-500">{label}</p>
-              <p className="mt-2 text-xl font-semibold tabular-nums">{value}</p>
-            </div>
-          ))}
-        </div>
+        </BehaviorSummaryHeader>
+        {customer ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {[
+              [t("behavior.views"), Number(stats.views)],
+              [t("behavior.clicks"), Number(stats.clicks)],
+              [t("behavior.dwell"), time(Number(stats.dwell))],
+              [t("behavior.add"), Number(stats.adds)],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-neutral-50 p-4">
+                <p className="text-xs text-neutral-500">{label}</p>
+                <p className="mt-2 text-xl font-semibold tabular-nums">{value}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <BehaviorMetrics summary={stats} />
+        )}
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div
+        className={customer ? "grid grid-cols-1 gap-4 xl:grid-cols-2" : "grid grid-cols-1 gap-4"}
+      >
         <HorizontalBarChart
           title={t("behavior.ranking")}
           subtitle={t("behavior.rankNote")}
@@ -206,36 +208,23 @@ export default function BehaviorPanelView({
             detail: formatQuantity(locale, Number(row.views), "view"),
           }))}
         />
-        <HorizontalBarChart
-          title={customer ? t("behavior.events") : t("behavior.funnel")}
-          subtitle={customer ? t("behavior.actual") : t("behavior.note")}
-          locale={locale}
-          unit={customer ? "event" : "person"}
-          data={
-            Number(stats.views) || Number(stats.adds)
-              ? customer
+        {customer && (
+          <HorizontalBarChart
+            title={t("behavior.events")}
+            subtitle={t("behavior.actual")}
+            locale={locale}
+            unit="event"
+            data={
+              Number(stats.views) || Number(stats.adds)
                 ? [
                     { key: "view", label: t("behavior.browse"), value: Number(stats.views) },
                     { key: "click", label: t("behavior.clicks"), value: Number(stats.clicks) },
                     { key: "add", label: t("behavior.add"), value: Number(stats.adds) },
                   ]
-                : [
-                    { key: "visit", label: t("behavior.visit"), value: Number(stats.visits) },
-                    {
-                      key: "product",
-                      label: t("behavior.viewProduct"),
-                      value: Number(stats.viewedProduct),
-                    },
-                    { key: "add", label: t("behavior.add"), value: Number(stats.addedUsers) },
-                    {
-                      key: "checkout",
-                      label: t("behavior.enterCheckout"),
-                      value: Number(stats.checkout),
-                    },
-                  ]
-              : []
-          }
-        />
+                : []
+            }
+          />
+        )}
       </div>
       {customer && (
         <section className="rounded-xl border border-neutral-200 bg-white p-5">
@@ -291,5 +280,92 @@ export default function BehaviorPanelView({
         </section>
       )}
     </section>
+  );
+}
+
+export function BehaviorSummaryHeader({
+  customer = false,
+  days = 7,
+  children,
+}: {
+  customer?: boolean;
+  days?: number;
+  children?: ReactNode;
+}) {
+  const t = useAdminT();
+  return (
+    <div
+      data-admin-collection-toolbar={customer ? undefined : ""}
+      className={
+        customer
+          ? "space-y-2"
+          : "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4"
+      }
+    >
+      <div>
+        <h2 className="font-semibold">{customer ? t("behavior.customer") : t("behavior.store")}</h2>
+        <p className="mt-2 text-xs text-neutral-500">{t("behavior.intro", { n: days })}</p>
+      </div>
+      {children ?? (
+        <div className="flex items-center gap-3">
+          <div
+            className="h-3 w-[132px] rounded-md bg-[var(--admin-hover)] motion-safe:animate-pulse"
+            aria-hidden="true"
+          />
+          <Button
+            outlined
+            gray
+            size="small"
+            disabled
+            className="min-w-[106px] shrink-0 whitespace-nowrap gap-1.5 rounded-md px-2"
+          >
+            <ArrowPathIcon className="size-4 shrink-0" aria-hidden="true" />
+            {t("behavior.manual")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Store-stage counts are independently deduplicated, not a conversion funnel. */
+export function BehaviorMetrics({
+  summary,
+}: {
+  summary?: Awaited<ReturnType<typeof readBehaviorReport>>["summary"];
+}) {
+  const t = useAdminT();
+  const locale = useLocale();
+  const metrics = [
+    { title: t("behavior.visit"), value: summary?.visits },
+    { title: t("behavior.viewProduct"), value: summary?.viewedProduct },
+    { title: t("behavior.add"), value: summary?.addedUsers },
+    { title: t("behavior.enterCheckout"), value: summary?.checkout },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {metrics.map(({ title, value }) => (
+          <div
+            key={title}
+            data-admin-overview-card
+            className="min-w-0 rounded-lg border border-neutral-200 bg-white p-4"
+          >
+            <p className="text-sm text-neutral-600">{title}</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">
+              {value === undefined ? (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-[0.9em] w-16 rounded-md bg-[var(--admin-hover)] motion-safe:animate-pulse"
+                />
+              ) : (
+                formatQuantity(locale, Number(value), "person")
+              )}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-neutral-500">{t("behavior.note")}</p>
+    </>
   );
 }

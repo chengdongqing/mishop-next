@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getDatabase } from "@/infrastructure/database";
 import {
   users,
@@ -25,11 +26,11 @@ const paid = and(
   ne(orders.status, OrderStatus.REFUNDED),
 );
 const size = 20;
-async function requireCustomerReader(callback: string) {
+export const requireCustomerReader = cache(async (callback: string) => {
   const reader = await requireCatalogReader(callback);
   if (!reader.canReadCustomers) forbidden();
   return reader;
-}
+});
 const visiblePhone = (phone: string | null | undefined) =>
   phone && phone.length >= 7 ? maskPhone(phone) : "—";
 

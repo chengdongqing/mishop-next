@@ -1,13 +1,9 @@
 "use client";
-import { Alert, Button, Checkbox, Empty, Input, Modal, Skeleton, Tag } from "antd";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
+import { Alert, Button, Checkbox, Empty, Modal, Skeleton, Tag } from "antd";
 import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import {
-  MagnifyingGlassIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CheckCircleIcon,
-} from "@heroicons/react/24/outline";
+import { ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import type {
   FlashCatalogPage,
   FlashCatalogProduct,
@@ -189,17 +185,15 @@ export default function CatalogPicker({
         <section className={pickerPaneClass} aria-label={u("productList")}>
           <div className={styles.pickerHeader}>
             <h3>{u("productList")}</h3>
-            <Input
+            <AdminSubmitSearch
               className="admin-search-control"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
+              onSearch={(value) => {
+                setQuery(value);
                 setProductPage(1);
               }}
               allowClear
               placeholder={u("searchProduct")}
               aria-label={u("searchProduct")}
-              prefix={<MagnifyingGlassIcon className="size-4" />}
             />
           </div>
           <div className={styles.pickerList} aria-busy={productSearch.loading}>
@@ -272,18 +266,18 @@ export default function CatalogPicker({
         <section className={pickerPaneClass} aria-label={u("variantList")}>
           <div className={styles.pickerHeader}>
             <h3 title={product?.name}>{product?.name ?? u("variantList")}</h3>
-            <Input
+            <AdminSubmitSearch
+              key={product?.id}
               className="admin-search-control"
-              value={skuQuery}
-              onChange={(e) => {
-                setSkuQuery(e.target.value);
+              defaultValue={skuQuery}
+              onSearch={(value) => {
+                setSkuQuery(value);
                 setSkuPage(1);
               }}
               allowClear
               disabled={!product}
               placeholder={u("searchSku")}
               aria-label={u("searchSku")}
-              prefix={<MagnifyingGlassIcon className="size-4" />}
             />
           </div>
           <div className="border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-[12px] py-[8px] text-[12px]">

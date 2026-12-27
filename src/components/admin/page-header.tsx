@@ -24,11 +24,15 @@ export function AdminPageHeaderFrame({
   return (
     <header
       {...props}
-      className={`${headerBase} ${workspace ? "mb-[20px] flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[18px]" : actions ? "admin-page-hero-soft flex items-end justify-between gap-5" : "admin-page-hero-soft"} ${className ?? ""}`}
+      className={`${headerBase} ${workspace ? "mb-[20px] flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[18px]" : actions ? "admin-page-hero-soft flex flex-wrap items-end justify-between gap-5" : "admin-page-hero-soft"} ${className ?? ""}`}
     >
       <div className={workspace ? workspaceHeadingClass : undefined}>{heading}</div>
       {actions && (
-        <div className={workspace ? workspaceActionsClass : "flex shrink-0 items-center gap-3"}>
+        <div
+          className={
+            workspace ? workspaceActionsClass : "flex max-w-full flex-wrap items-center gap-3"
+          }
+        >
           {actions}
         </div>
       )}
@@ -38,13 +42,13 @@ export function AdminPageHeaderFrame({
 
 export default function AdminPageHeader({
   variant = "catalog",
-  eyebrow,
+
   title,
   description,
   actions,
 }: {
   variant?: Variant;
-  eyebrow?: ReactNode;
+
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -56,11 +60,6 @@ export default function AdminPageHeader({
       actions={actions}
       heading={
         <>
-          {eyebrow && (
-            <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-              {eyebrow}
-            </p>
-          )}
           <h1
             className={
               workspace

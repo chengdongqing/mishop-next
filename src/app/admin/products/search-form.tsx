@@ -1,9 +1,9 @@
 "use client";
-import { AdminQueryField, AdminQueryActions } from "@/components/admin/search-icon";
-import CategoryFilter, { type CategoryFilterHandle } from "./category-filter";
+import { AdminQueryField } from "@/components/admin/search-icon";
+import CategoryFilter from "./category-filter";
 import { useAdminT } from "@/i18n/admin/client";
 
-import { useRef } from "react";
+import { Suspense, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Form from "next/form";
 import type { CatalogFilter, CatalogSort, CatalogDirection } from "@/modules/admin/catalog";
@@ -13,27 +13,26 @@ export default function CatalogSearchForm({
   filter,
   query,
   category,
-  categories = [],
+  categories,
   sort = "newest",
   direction = "desc",
 }: {
   filter: CatalogFilter;
   query: string;
   category?: number;
-  categories?: { id: number; name: string; parentId: number }[];
+  categories?: Promise<{ id: number; name: string; parentId: number }[]>;
   sort?: CatalogSort;
   direction?: CatalogDirection;
 }) {
   const t = useAdminT();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const categoryFilter = useRef<CategoryFilterHandle>(null);
-  function reset() {
-    categoryFilter.current?.clear();
-    router.push("/admin/products", { scroll: false });
-  }
   return (
-    <Form action="/admin/products" scroll={false} className="flex flex-wrap items-center gap-3">
+    <Form
+      action="/admin/products"
+      scroll={false}
+      className="flex w-full max-w-[440px] flex-wrap items-center gap-2"
+    >
       {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
       {sort !== "newest" && (
         <>
@@ -41,33 +40,40 @@ export default function CatalogSearchForm({
           <input type="hidden" name="dir" value={direction} />
         </>
       )}
-      <CategoryFilter
-        ref={categoryFilter}
-        key={category ?? 0}
-        categories={categories}
-        category={category}
-        label={t("catalog.productCategory")}
-        placeholder={t("catalog.allCategories")}
-        onChange={(value) =>
-          router.push(
-            catalogUrl(1, {
-              filter,
-              query: input.current?.value.trim() ?? query,
-              category: value,
-              sort,
-              direction,
-            }),
-            { scroll: false },
-          )
+      <Suspense
+        fallback={
+          <>
+            <span className="inline-block h-10 max-w-full w-44 rounded-full bg-neutral-100 motion-safe:animate-pulse" />
+            <input type="hidden" name="category" value={category ?? ""} />
+          </>
         }
-      />
+      >
+        <CategoryFilter
+          key={category ?? 0}
+          categories={categories ?? []}
+          category={category}
+          label={t("catalog.productCategory")}
+          placeholder={t("catalog.searchCategory")}
+          onChange={(value) =>
+            router.push(
+              catalogUrl(1, {
+                filter,
+                query: input.current?.value.trim() ?? query,
+                category: value,
+                sort,
+                direction,
+              }),
+              { scroll: false },
+            )
+          }
+        />
+      </Suspense>
       <AdminQueryField
         inputRef={input}
         query={query}
         placeholder={t("catalog.searchProduct")}
         maxLength={100}
       />
-      <AdminQueryActions inputRef={input} onReset={reset} />
     </Form>
   );
 }

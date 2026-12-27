@@ -1,3 +1,6 @@
+import { DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { Suspense } from "react";
+import { Bar } from "@/components/admin/admin-skeleton";
 import { currentUserId } from "@/modules/auth/session";
 import { effectPreviewUrls } from "@/modules/customization/effect-preview-repository";
 import { readFlashOrderInfo } from "@/modules/flash-sale/read";
@@ -31,8 +34,77 @@ export async function generateMetadata() {
 }
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
+  const t = await getAdminT();
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
+  return (
+    <section className="min-w-0 space-y-5">
+      <DetailReturnLink
+        href="/admin/orders"
+        className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-primary"
+      >
+        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+        {t("order.back")}
+      </DetailReturnLink>
+      <Suspense
+        key={id}
+        fallback={
+          <div aria-busy="true" className="space-y-5">
+            <header className={heroClass}>
+              <div className="min-w-0 flex-1">
+                <p className="mb-2 text-xs text-neutral-500">{t("order.detail")}</p>
+                <Bar width="min(100%,260px)" height={32} />
+                <div className="mt-2 flex items-center gap-2 text-sm text-neutral-500">
+                  {t("order.created")}
+                  <Bar width="140px" />
+                </div>
+              </div>
+              <Bar width="68px" height={24} />
+            </header>
+            <div className="grid gap-4 md:grid-cols-2">
+              {(["order.trade", "order.customerPayment"] as const).map((k, i) => (
+                <section key={k} className="rounded-xl border border-neutral-200 bg-white p-5">
+                  <h2 className="mb-4 font-semibold">{t(k)}</h2>
+                  {i === 0 ? (
+                    <>
+                      <Bar width="110px" height={32} />
+                      <div className="mt-4 grid gap-2">
+                        {(
+                          ["order.productsAmount", "order.shippingFee", "order.discount"] as const
+                        ).map((label) => (
+                          <div
+                            key={label}
+                            className="flex items-center justify-between text-sm text-neutral-600"
+                          >
+                            {t(label)}
+                            <Bar width="65px" />
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="grid gap-3">
+                      {(["order.buyer", "order.paymentTime"] as const).map((label) => (
+                        <div key={label} className="text-xs text-neutral-500">
+                          {t(label)}
+                          <Bar height={20} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
+          </div>
+        }
+      >
+        <Details id={id} />
+      </Suspense>
+    </section>
+  );
+}
+const heroClass = "flex items-start justify-between gap-4 rounded-2xl border admin-page-hero p-6";
+async function Details({ id }: { id: string }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   const order = await readAdminOrder(Number(id));
   if (!order) notFound();
   const readerId = await currentUserId();
@@ -59,15 +131,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     [t("order.timeline.refunded"), order.events?.refundedAt],
   ] as const;
   return (
-    <section className="space-y-5">
-      <Link
-        href="/admin/orders"
-        className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-primary"
-      >
-        <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-        {t("order.back")}
-      </Link>
-      <header className="flex items-start justify-between gap-4 rounded-2xl border admin-page-hero p-6">
+    <>
+      <header className={heroClass}>
         <div>
           <p className="mb-2 text-xs text-neutral-500">{t("order.detail")}</p>
           <h1 className="break-all text-2xl font-semibold">{order.number}</h1>
@@ -107,7 +172,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border border-neutral-200 bg-white p-5">
           <h2 className="mb-4 font-semibold">{t("order.trade")}</h2>
-          <p className="mb-4 text-2xl font-semibold text-[#ae4200]">{money(order.amount)}</p>
+          <p className="mb-4 text-2xl font-semibold text-[var(--action-text)]">
+            {money(order.amount)}
+          </p>
           {flash.map((promotion) => (
             <p
               key={promotion.skuId}
@@ -332,6 +399,6 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           </ul>
         </section>
       )}
-    </section>
+    </>
   );
 }

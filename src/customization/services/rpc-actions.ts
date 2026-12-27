@@ -8,7 +8,6 @@ import * as jobs from "@pod/server/api/rpc/teeinblue-imports";
 import type {
   ArtworkInput,
   ArtworkListInput,
-  CategoryInput,
   ListInput,
   MusicSearchInput,
 } from "@pod/contracts/api/v1";
@@ -108,18 +107,6 @@ export async function createAdditionalProducts(input: ResourceCategoryInput) {
     "edit",
     input,
   );
-}
-export async function updateArtworkCategory(id: number, input: Partial<CategoryInput>) {
-  return invokeBusinessRpc(artworks.updateArtworkCategory, "edit", id, input);
-}
-export async function deleteArtworkCategory(id: number) {
-  return invokeBusinessRpc(artworks.deleteArtworkCategory, "edit", id);
-}
-export async function listArtworkCategories() {
-  return invokeBusinessRpc(artworks.listArtworkCategories, "read");
-}
-export async function createArtworkCategory(input: CategoryInput) {
-  return invokeBusinessRpc(artworks.createArtworkCategory, "edit", input);
 }
 export async function cloneArtwork(id: number) {
   return invokeBusinessRpc(artworks.cloneArtwork, "edit", id);

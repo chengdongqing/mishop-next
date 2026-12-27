@@ -18,6 +18,16 @@
     background: var(--control-disabled-bg);
   }
   .input {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 17px;
+    padding-inline: 20px;
+    padding-block: 20px;
+    color: var(--color-text-primary);
+    &.floatingInput {
+      padding-block: 30px 10px;
+    }
     &::-webkit-outer-spin-button,
     &::-webkit-inner-spin-button {
       -webkit-appearance: none !important;

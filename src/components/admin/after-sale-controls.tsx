@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea, FormInput } from "@/components/ui/form-fields";
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
 import AdminModal from "@/components/admin/admin-modal";
@@ -65,7 +66,7 @@ export default function AfterSaleControl({
       {needsReason && (
         <label className="block">
           {admin ? t("order.response") : "处理说明"}
-          <textarea
+          <FormTextarea
             className="block w-full rounded border border-neutral-300 p-2 mt-1"
             rows={3}
             maxLength={500}
@@ -79,7 +80,7 @@ export default function AfterSaleControl({
         <>
           <label className="block">
             快递公司
-            <input
+            <FormInput
               className="block w-full rounded border border-neutral-300 p-2"
               value={company}
               disabled={admin && pending}
@@ -88,7 +89,7 @@ export default function AfterSaleControl({
           </label>
           <label className="block">
             运单号
-            <input
+            <FormInput
               className="block w-full rounded border border-neutral-300 p-2"
               value={tracking}
               disabled={admin && pending}

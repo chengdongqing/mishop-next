@@ -4,10 +4,10 @@ import { fetchClipartCategoryTreeLazy } from "@pod/services/clipart";
 import { useResourcePoolStore } from "@pod/stores/artwork/resourcePool";
 import { IResourceCategory } from "@pod/types/resource";
 import { updateTreeData } from "@pod/utils/tree";
-import { PlusOutlined, QuestionCircleOutlined } from "@ant-design/icons";
+import { AdminCollectionAction } from "@/components/admin/collection-controls";
 import { useRequest, useUnmount } from "ahooks";
-import { Button, Space, Typography } from "antd";
-import ResourceWorkspace from "@pod/components/ResourceWorkspace";
+import { Space } from "antd";
+import ResourceWorkspace, { CategoryHelp } from "@pod/components/ResourceWorkspace";
 import { useRef, useState } from "react";
 import BasicInformation from "./basic-information";
 import CategoryChildren from "./category-children";
@@ -20,7 +20,6 @@ export default function ClipartsPage() {
   const [params, setParams] = useState({ limit: 20, page: 1, keyword: "" });
   const [total, setTotal] = useState(0);
   const generation = useRef(0);
-  const [hasLoadedTree, setHasLoadedTree] = useState(false);
 
   // Root searches and pages have one request authority. Child loads cannot
   // overwrite a new search/page, even if their requests finish later.
@@ -46,7 +45,6 @@ export default function ClipartsPage() {
         setTotal(0);
         // The RPC adapter already displays the failed request.
       },
-      onFinally: () => setHasLoadedTree(true),
     },
   );
 
@@ -94,30 +92,26 @@ export default function ClipartsPage() {
   return (
     <Scaffold
       title={t("nativeLibrary.clipartCategories")}
+      cardWrap={false}
       loading={loading}
-      initialSkeleton="resources"
-      initialLoading={loading && !hasLoadedTree}
+
       actions={
         <Space>
-          <Button type={"text"} href={"https://doc.shoppaas.co/web/#/5/170"} target={"_blank"}>
-            {t("nativeLibrary.help")} <QuestionCircleOutlined />
-          </Button>
-          <Button
-            type={"primary"}
-            size={"large"}
-            icon={<PlusOutlined />}
+          <AdminCollectionAction
+            kind="create"
             onClick={() => {
               setSelectedId(null);
               setCreating(true);
             }}
           >
-            {t("nativeLibrary.createCategory")}
-          </Button>
+            {t("common.addNew")}
+          </AdminCollectionAction>
         </Space>
       }
     >
       <ResourceWorkspace>
         <CategoryTree
+          loading={loading}
           categoryTree={categoryTree}
           onChange={refresh}
           selectedId={selectedId}
@@ -150,22 +144,7 @@ export default function ClipartsPage() {
             parentId={parentId}
           />
         ) : (
-          <div data-resource-pane="empty">
-            <Space wrap>
-              <Typography.Text type={"secondary"}>
-                {t("nativeLibrary.createCategoryHelp")}
-              </Typography.Text>
-              <Button
-                ghost
-                type={"primary"}
-                onClick={() => {
-                  setCreating(true);
-                }}
-              >
-                {t("nativeLibrary.createCategory")}
-              </Button>
-            </Space>
-          </div>
+          <CategoryHelp onCreate={() => setCreating(true)} />
         )}
       </ResourceWorkspace>
     </Scaffold>

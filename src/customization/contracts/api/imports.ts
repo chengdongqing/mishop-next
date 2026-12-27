@@ -35,7 +35,6 @@ export interface TeeinblueCommitResult {
 
 export interface TeeinblueJobInput {
   sourceUrl: string;
-  categoryId: number;
   downloadAssets?: boolean;
 }
 

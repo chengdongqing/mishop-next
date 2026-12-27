@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, createRef } from "react";
+import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
-import CategoryFilter, { type CategoryFilterHandle } from "./category-filter";
+import CategoryFilter from "./category-filter";
 
 vi.mock("next-intl", () => ({ useLocale: () => "ar" }));
 vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "dark" }));
@@ -25,7 +25,6 @@ it("real AntD Cascader restores selected path, drills into three levels without 
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const onChange = vi.fn();
-  const ref = createRef<CategoryFilterHandle>();
   const render = (category?: number) =>
     root.render(
       <form>
@@ -36,7 +35,6 @@ it("real AntD Cascader restores selected path, drills into three levels without 
           label="Category"
           placeholder="All categories"
           onChange={onChange}
-          ref={ref}
         />
       </form>,
     );
@@ -67,7 +65,12 @@ it("real AntD Cascader restores selected path, drills into three levels without 
     await act(async () => item("Leaf").click());
     expect(onChange).toHaveBeenCalledExactlyOnceWith(3);
     expect(formValue()).toBe("3");
-    await act(async () => ref.current!.clear());
+    await act(async () =>
+      host
+        .querySelector<HTMLElement>(".ant-select-clear")!
+        .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
+    );
+    await act(async () => host.querySelector<HTMLElement>(".ant-select-clear")?.click());
     expect(formValue()).toBe("");
     expect(host.textContent).toContain("All categories");
     onChange.mockClear();

@@ -57,6 +57,7 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
   return (
     <>
       <li
+        data-shop-account-menu
         className={"group relative z-11"}
         onFocus={() => setOpen(true)}
         onBlur={(event) => {
@@ -75,6 +76,7 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
       >
         <Link
           href="/user"
+          data-shop-account-trigger
           aria-expanded={open}
           aria-controls={panelId}
           className={`relative z-13 block leading-[40px] group-hover:bg-[var(--color-bg)] group-hover:text-[var(--color-text-primary)] focus-visible:bg-[var(--color-bg)] focus-visible:text-[var(--color-text-primary)] ${isCartHeader ? "text-[var(--color-text-muted)]" : ""}`}
@@ -89,6 +91,7 @@ function NavsWithSignIn({ isCartHeader }: { isCartHeader?: boolean }) {
 
         <motion.div
           id={panelId}
+          data-shop-account-panel
           inert={!open}
           aria-hidden={!open}
           className={

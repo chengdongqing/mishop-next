@@ -48,7 +48,6 @@ try {
     const [[meta]] = await db.query("SELECT next_id FROM customization_meta WHERE id=1");
     assert.equal(meta.next_id, 1);
   }
-  await seed(source, "custom_category", 1, { name: "Synthetic source", pid: 0, type: "1" });
   await seed(source, "custom_cli_part_category", 2, { name: "Shared", pid: 0, type: "1" });
   await seed(source, "custom_resource_relation", 3, {
     name: "Image",
@@ -83,7 +82,6 @@ try {
     name,
     width: 300,
     high: 300,
-    category_id: 1,
     type: "1",
     style: "PNG-RGB",
     status: "0",
@@ -103,7 +101,6 @@ try {
     ["zip-source-image", png],
   );
   await source.query("UPDATE customization_meta SET next_id=10 WHERE id=1");
-  await seed(target, "custom_category", 10, { name: "Synthetic destination", pid: 0, type: "1" });
   await target.query("UPDATE customization_meta SET next_id=20 WHERE id=1");
 
   browser = await chromium.launch({
@@ -150,37 +147,34 @@ try {
   assert(file);
 
   const to = await setup(origins[1]);
-  const forbidden = await to.request.post(
-    origins[1] + "/api/admin/customization/design-archive?categoryId=10",
-    {
-      headers: { origin: "http://other.invalid", "content-type": "application/zip" },
-      data: png,
-    },
-  );
+  const forbidden = await to.request.post(origins[1] + "/api/admin/customization/design-archive", {
+    headers: { origin: "http://other.invalid", "content-type": "application/zip" },
+    data: png,
+  });
   assert.equal(forbidden.status(), 403);
   const entries = unzipSync(await readFile(file));
-  const incomplete = JSON.parse(strFromU8(entries["manifest.json"]));
+  const legacy = JSON.parse(strFromU8(entries["manifest.json"]));
+  assert(!("category_id" in legacy.design));
+  legacy.design.category_id = 987;
+  const incomplete = structuredClone(legacy);
   incomplete.options = [];
   entries["manifest.json"] = strToU8(JSON.stringify(incomplete));
   entries["manifest.sha256"] = strToU8(
     createHash("sha256").update(entries["manifest.json"]).digest("hex"),
   );
-  const rejected = await to.request.post(
-    origins[1] + "/api/admin/customization/design-archive?categoryId=10",
-    {
-      headers: { origin: origins[1], "content-type": "application/zip" },
-      data: Buffer.from(zipSync(entries, { level: 0 })),
-    },
-  );
+  const rejected = await to.request.post(origins[1] + "/api/admin/customization/design-archive", {
+    headers: { origin: origins[1], "content-type": "application/zip" },
+    data: Buffer.from(zipSync(entries, { level: 0 })),
+  });
   assert.equal(rejected.status(), 400);
   const [[afterRejection]] = await target.query(
     "SELECT next_id, (SELECT COUNT(*) FROM customization_records) AS records, (SELECT COUNT(*) FROM customization_media) AS assets FROM customization_meta",
   );
-  assert.deepEqual({ ...afterRejection }, { next_id: 20, records: 1, assets: 0 });
-  async function importZip(expectedMessage) {
-    await to.getByRole("button", { name: "导入设计", exact: true }).click();
+  assert.deepEqual({ ...afterRejection }, { next_id: 20, records: 0, assets: 0 });
+  async function importZip(expectedMessage, input = file) {
+    await to.getByRole("button", { name: "导入", exact: true }).click();
     const dialog = to.getByRole("dialog", { name: "导入设计" });
-    await dialog.getByLabel("设计 ZIP 包").setInputFiles(file);
+    await dialog.getByLabel("设计 ZIP 包").setInputFiles(input);
     const response = to.waitForResponse(
       (res) => res.url().includes("/design-archive") && res.request().method() === "POST",
     );
@@ -190,13 +184,22 @@ try {
     await to.getByText(expectedMessage, { exact: true }).waitFor();
     await dialog.waitFor({ state: "hidden" });
   }
-  await importZip("设计包已导入");
+  entries["manifest.json"] = strToU8(JSON.stringify(legacy));
+  entries["manifest.sha256"] = strToU8(
+    createHash("sha256").update(entries["manifest.json"]).digest("hex"),
+  );
+  await importZip("设计包已导入", {
+    name: "legacy.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(entries, { level: 0 })),
+  });
   await importZip("已存在导入结果");
   const [records] = await target.execute(
     "SELECT id,payload FROM customization_records WHERE collection='custom_template'",
   );
   assert.equal(records.length, 1);
   const { id, payload: design } = records[0];
+  assert(!("category_id" in design));
   assert.equal(design.templates.length, 2);
   assert.equal(design.publish, false);
   const [assets] = await target.query("SELECT bytes FROM customization_media");

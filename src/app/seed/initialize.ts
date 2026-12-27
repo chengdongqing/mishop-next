@@ -22,9 +22,10 @@ import { seedVideos } from "./videos";
 import { seedDemoData } from "./demo";
 
 const marker = "mishop_local_initialization";
-// These two fingerprints describe the same schema. This aliases only the
-// consolidated baseline and does not accept future unapplied migrations.
-const consolidatedBaseline = "3fd5ae238c6de9f2e558049f12c280ea7717f967f7840a36ea90e1cc2568893c";
+// These fingerprints differ only in consolidated schema or retired plugin identity.
+// Accept known initialized local databases without applying future migrations.
+const consolidatedBaseline = "21e0ee4fcb6bca74141189b71bfa0485fbfa5f27cbd03060dde9de7a2ba1498c";
+const previousBaseline = "3fd5ae238c6de9f2e558049f12c280ea7717f967f7840a36ea90e1cc2568893c";
 const legacyBaseline = "d2086e666cfe74dfcfbbbf95e3b15ff8b3e8f651ceb8e66b882eee720f4c7e03";
 export class InitializationError extends Error {}
 
@@ -131,7 +132,8 @@ export async function initializeLocalDatabase() {
         if (
           state?.completed === 1 &&
           (state.version === version ||
-            (version === consolidatedBaseline && state.version === legacyBaseline))
+            (version === consolidatedBaseline &&
+              [legacyBaseline, previousBaseline].includes(state.version)))
         ) {
           return { status: "already_initialized" as const, migrationCount: files.length };
         }

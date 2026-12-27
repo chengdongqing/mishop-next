@@ -7,6 +7,7 @@ import { VerticalDividingLine } from "@pod/components/VerticalDividingLine/Verti
 export function EditorToolbar({ className, ...props }: ComponentProps<typeof Space>) {
   return (
     <Space
+      data-editor-toolbar
       size={0}
       split={<VerticalDividingLine />}
       className={classNames(chrome.toolbar, className)}

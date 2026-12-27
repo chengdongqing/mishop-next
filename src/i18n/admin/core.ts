@@ -5,6 +5,8 @@ export type AdminPhrase = readonly [
   arabic: string,
 ];
 export const coreMessages = {
+  "common.import": ["导入", "匯入", "Import", "استيراد"],
+  "common.addNew": ["新增", "新增", "New", "إضافة"],
   "common.pageNotFound": ["页面不存在", "頁面不存在", "Page not found", "الصفحة غير موجودة"],
   "common.pageNotFoundDescription": [
     "抱歉，您访问的页面不存在、已被移除或地址有误。",
@@ -56,8 +58,6 @@ export const coreMessages = {
     "Choose theme manually",
     "اختيار المظهر يدويًا",
   ],
-  "header.visualStyle": ["界面风格", "介面風格", "Visual style", "نمط الواجهة"],
-  "header.styleClassic": ["默认", "預設", "Default", "افتراضي"],
   "header.account": ["个人账户", "個人帳戶", "My account", "حسابي"],
   "header.password": ["修改密码", "修改密碼", "Change password", "تغيير كلمة المرور"],
   "header.logout": ["退出登录", "登出", "Sign out", "تسجيل الخروج"],

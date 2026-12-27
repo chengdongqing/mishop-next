@@ -20,9 +20,15 @@ export function EditorCanvasViewport({
   controls,
 }: Props) {
   return (
-    <div dir="ltr" className={classNames(chrome.canvas, className)} ref={containerRef}>
+    <div
+      data-editor-viewport
+      dir="ltr"
+      className={classNames(chrome.canvas, className)}
+      ref={containerRef}
+    >
       <div style={size} />
       <div
+        data-editor-canvas-surface
         className={classNames(chrome.canvasSurface, layerContainerClassName)}
         style={{ position: "absolute", ...margin, ...size }}
       >

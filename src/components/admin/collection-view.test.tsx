@@ -24,7 +24,7 @@ it("defaults to list and keeps product/customer display preferences independent"
   const mode = () =>
     host.querySelector("[data-admin-collection-view]")?.getAttribute("data-admin-collection-view");
   const click = async (name: string) => {
-    const button = host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+    const button = host.querySelector<HTMLInputElement>(`input[aria-label="${name}"]`);
     expect(button).not.toBeNull();
     await act(async () => button!.click());
   };
@@ -44,8 +44,8 @@ it("defaults to list and keeps product/customer display preferences independent"
     expect(localStorage.getItem("mishop.admin.customers.view")).toBe("list");
     await render("products");
     expect(mode()).toBe("grid");
-    expect(host.querySelector('[aria-label="网格模式"]')?.getAttribute("aria-pressed")).toBe(
-      "true",
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="网格模式"]')?.checked).toBe(
+      true,
     );
   } finally {
     await act(async () => root.unmount());

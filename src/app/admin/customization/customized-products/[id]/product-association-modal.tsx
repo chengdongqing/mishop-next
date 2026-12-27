@@ -1,5 +1,4 @@
 "use client";
-import { useDebounce } from "ahooks";
 import { useEffect, useState } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import AssociationPicker, { type AssociationItem } from "../association-picker";
@@ -21,7 +20,7 @@ export default function ProductAssociationModal({
 }) {
   const t = useAdminT();
   const [query, setQuery] = useState("");
-  const term = useDebounce(query, { wait: 250 });
+  const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<{ items: AssociationItem[]; total: number; pageSize: number }>({
@@ -73,19 +72,17 @@ export default function ProductAssociationModal({
         title={t("binding.changeProduct")}
         placeholder={t("binding.searchProduct")}
         query={query}
-        onQueryChange={(value) => {
-          setQuery(value);
-          setPage(1);
-        }}
+        onQueryChange={setQuery}
         onSearch={(value) => {
           setQuery(value);
+          setTerm(value);
           setPage(1);
           setReload((r) => r + 1);
         }}
         onCancel={() => {
           if (!changing) onCancel();
         }}
-        loading={loading || changing || term !== query}
+        loading={loading || changing}
         items={error ? [] : data.items}
         page={page}
         pageSize={data.pageSize}

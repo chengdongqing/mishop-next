@@ -31,8 +31,11 @@ export default async function AuthLayout({
       <SideBar />
       <div className={"relative flex min-w-0 flex-1 flex-col"}>
         <Header staticRoute={staticRoute} />
-        <div className="flex min-w-0 flex-1 flex-col items-center px-4 py-[clamp(1rem,4dvh,3rem)] sm:px-6">
-          <div className="my-auto w-full max-w-[450px]">
+        <div
+          data-auth-form-region
+          className="flex min-w-0 flex-1 flex-col items-center px-4 sm:px-6"
+        >
+          <div className="w-full max-w-[450px]">
             <MainCard>{children}</MainCard>
           </div>
         </div>

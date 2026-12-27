@@ -38,6 +38,12 @@ export function adminAppearanceScope(
 
 // Inline, synchronous, before first body paint. No user-supplied JS or external request.
 export const ADMIN_APPEARANCE_BOOTSTRAP = `(function(){
+  try{localStorage.removeItem("mishop.visual-style")}catch(e){}
+  try{sessionStorage.removeItem("mishop.visual-preview")}catch(e){}
+  try{
+    var url=new URL(location.href),ui=url.searchParams.get("ui");
+    if(ui==="classic"||ui==="glass"){url.searchParams.delete("ui");history.replaceState(history.state,"",url)}
+  }catch(e){}
   var path=location.pathname.replace(/^\\/(zh-CN|zh-TW|en|ar)(?=\\/)/,""),cb=new URLSearchParams(location.search).get("callback"),scope=null;
   if(path==="/admin"||path.startsWith("/admin/"))scope="admin";
   else if(/^\\/auth\\/(signin|signup)(?:\\/|$)/.test(path)&&cb&&cb.startsWith("/")&&!cb.startsWith("//")&&!cb.includes("\\\\")&&!/[\\t\\r\\n]/.test(cb)){

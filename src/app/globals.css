@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
-@import "../styles/glass-preview.css";
+@import "../styles/glass.css";
 
 @custom-variant dark (&:where(.dark:not([data-mishop-admin-theme="light"]), .dark:not([data-mishop-admin-theme="light"]) *, [data-mishop-admin-theme="dark"], [data-mishop-admin-theme="dark"] *):not([data-admin-layout].storefront *));
 

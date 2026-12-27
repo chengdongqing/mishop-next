@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import { App, ConfigProvider } from "antd";
 import AdminSkeleton from "@/components/admin/admin-skeleton";
+import ArtworkEditorLoading from "@pod/components/EditorWorkspace/ArtworkEditorLoading";
 import { useAdminT } from "@/i18n/admin/client";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { artworkEditorTheme, darkArtworkEditorTheme } from "@pod/features/standalone/admin-theme";
@@ -11,7 +12,7 @@ import { EmbeddedArtworkNavigationProvider, type NavigateFunction } from "@pod/r
 import type { IBasicArtwork } from "@pod/types/artwork";
 const ArtworkEditor = dynamic(() => import("@pod/features/(admin)/artwork-editor"), {
   ssr: false,
-  loading: () => <AdminSkeleton variant="editor" />,
+  loading: () => <ArtworkEditorLoading />,
 });
 const LayerEditor = dynamic(() => import("@pod/features/(admin)/artwork-editor/layers"), {
   ssr: false,

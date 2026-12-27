@@ -290,10 +290,8 @@ export async function seedDemoData(db: Transaction, now: Date = new Date()) {
     campaign.products[0].printAreas[0].artwork.document.templates[0],
   );
   template.layers = template.layers.filter((layer) => ["text", "color"].includes(layer.type));
-  const category = { id: 1, name: "本地示例", pid: 0, createtime: epoch, updatetime: epoch };
   const design = {
     id: 2,
-    category_id: 1,
     name: "本地示例 · 姓名定制",
     width: 500,
     high: 300,
@@ -383,7 +381,7 @@ export async function seedDemoData(db: Transaction, now: Date = new Date()) {
   await db.execute(sql`INSERT INTO customization_media(media_key,mime,bytes)
     VALUES(${mockupKey},'image/png',${mockupBytes})`);
   await db.execute(sql`INSERT INTO customization_records(collection,id,payload)
-    VALUES('custom_category',1,${JSON.stringify(category)}),('custom_template',2,${JSON.stringify(design)}),('media',3,${JSON.stringify(media)})`);
+    VALUES('custom_template',2,${JSON.stringify(design)}),('media',3,${JSON.stringify(media)})`);
   await db.execute(sql`UPDATE customization_meta SET next_id=4 WHERE id=1`);
   await db.execute(sql`INSERT INTO product_customization_configs(product_id,revision,updated_by)
     VALUES(${demoIds.customization},1,1)`);

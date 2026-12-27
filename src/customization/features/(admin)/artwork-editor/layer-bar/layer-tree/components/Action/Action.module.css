@@ -53,3 +53,18 @@
     fill: var(--editor-action);
   }
 }
+
+.Action svg[data-layer-line-icon] {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  color: var(--editor-muted);
+  transition: color 150ms ease;
+}
+.Action:hover svg[data-layer-line-icon],
+.Action:focus-visible svg[data-layer-line-icon],
+.highlight svg[data-layer-line-icon] {
+  fill: none;
+  color: var(--editor-action);
+}

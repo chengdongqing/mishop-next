@@ -1,26 +1,26 @@
+import { AdminRowActions, AdminRowAction } from "@/components/admin/row-actions";
+import AdminMoreActions from "@/components/admin/more-actions";
 import { useAdminT } from "@/i18n/admin/client";
 import { useLocale } from "next-intl";
 import { ArtworkRequest, cloneArtwork, deleteArtwork, exportArtwork } from "@pod/services/artwork";
 import { IBasicArtwork } from "@pod/types/artwork";
 import { downloadBlobFile } from "@pod/utils/file";
 import {
-  CopyOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  EllipsisOutlined,
-  ExportOutlined,
-  PictureOutlined,
-  ZoomInOutlined,
-} from "@ant-design/icons";
-import { App, Button, Dropdown, Space, Spin, Tag, Tooltip } from "antd";
+  DocumentDuplicateIcon,
+  TrashIcon,
+  PencilSquareIcon,
+  ArrowDownTrayIcon,
+  PhotoIcon,
+  EyeIcon,
+} from "@heroicons/react/24/outline";
+import { App, Spin, Tag } from "antd";
 import { useState, useTransition } from "react";
-import { Link } from "@pod/routing/navigation";
+import { Link, useNavigate } from "@pod/routing/navigation";
 import { useAdminSession } from "@pod/contexts/admin-session";
 import styles from "./styles.module.css";
 
 const artwork_thumbnailClass = "block size-full object-contain";
-const thumbnail_placeholderClass =
-  "grid justify-items-center gap-[8px] text-[12px] text-[#626262] [&_.anticon]:text-[24px]!";
+const thumbnail_placeholderClass = "grid justify-items-center gap-[8px] text-[12px] text-[#626262]";
 const statusClass = "m-0!";
 const secondary_actionsClass = "flex min-w-0 flex-wrap items-center";
 
@@ -42,7 +42,12 @@ export default function ArtworkCard(props: ArtworkCardProps) {
   const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
 
   return (
-    <article className={styles.artwork} aria-label={artwork.name} data-artwork-card-view={viewMode}>
+    <article
+      data-admin-collection-card
+      className={styles.artwork}
+      aria-label={artwork.name}
+      data-artwork-card-view={viewMode}
+    >
       {readOnly ? (
         <button
           type="button"
@@ -62,7 +67,7 @@ export default function ArtworkCard(props: ArtworkCardProps) {
             />
           ) : (
             <span className={thumbnail_placeholderClass}>
-              <PictureOutlined aria-hidden="true" />
+              <PhotoIcon className="size-6 shrink-0" aria-hidden="true" />
               {t("nativeLibrary.noPreview")}
             </span>
           )}
@@ -85,7 +90,7 @@ export default function ArtworkCard(props: ArtworkCardProps) {
             />
           ) : (
             <span className={thumbnail_placeholderClass}>
-              <PictureOutlined aria-hidden="true" />
+              <PhotoIcon className="size-6 shrink-0" aria-hidden="true" />
               {t("nativeLibrary.noPreview")}
             </span>
           )}
@@ -167,6 +172,7 @@ function ActionBar(props: ArtworkCardProps) {
   const readOnly = useAdminSession()?.readOnly === true;
   const { modal, notification } = App.useApp();
   const [isPending, startTransition] = useTransition();
+  const navigate = useNavigate();
 
   function handleClone() {
     startTransition(async () => {
@@ -217,87 +223,51 @@ function ActionBar(props: ArtworkCardProps) {
     <>
       <div className={styles.action_bar} aria-busy={isPending}>
         <div className={secondary_actionsClass}>{isPending && <Spin size="small" />}</div>
-        <div className={secondary_actionsClass}>
-          <Tooltip title={t("nativeLibrary.preview")}>
-            <Button
-              type={"text"}
-              aria-label={t("nativeLibrary.previewName", { name: artwork.name })}
-              onClick={() => {
-                props.onPreview(artwork);
-              }}
-            >
-              <ZoomInOutlined />
-            </Button>
-          </Tooltip>
+        <AdminRowActions>
+          <AdminRowAction
+            label={t("nativeLibrary.preview")}
+            aria-label={t("nativeLibrary.previewName", { name: artwork.name })}
+            icon={<EyeIcon className="size-[18px] shrink-0" aria-hidden="true" />}
+            onClick={() => props.onPreview(artwork)}
+          />
           {!readOnly && (
             <>
-              <Tooltip title={t("common.edit")}>
-                <Link
-                  to={`/artworks/${artwork.id}`}
-                  className={styles.icon_link}
-                  aria-label={t("nativeLibrary.editName", { name: artwork.name })}
-                >
-                  <EditOutlined aria-hidden="true" />
-                </Link>
-              </Tooltip>
-              <Tooltip title={t("nativeLibrary.copy")}>
-                <Button
-                  type={"text"}
-                  aria-label={t("nativeLibrary.copyName", { name: artwork.name })}
-                  disabled={isPending}
-                  onClick={handleClone}
-                >
-                  <CopyOutlined />
-                </Button>
-              </Tooltip>
-              <MoreActions {...{ handleExport, handleDelete }} disabled={isPending} />
+              <AdminRowAction
+                label={t("common.edit")}
+                aria-label={t("nativeLibrary.editName", { name: artwork.name })}
+                icon={<PencilSquareIcon className="size-[18px] shrink-0" aria-hidden="true" />}
+                onClick={() => navigate(`/artworks/${artwork.id}`)}
+              />
+              <AdminRowAction
+                label={t("nativeLibrary.copy")}
+                aria-label={t("nativeLibrary.copyName", { name: artwork.name })}
+                icon={<DocumentDuplicateIcon className="size-[18px] shrink-0" aria-hidden="true" />}
+                disabled={isPending}
+                onClick={handleClone}
+              />
+              <AdminMoreActions
+                label={t("nativeLibrary.moreDesignActions")}
+                disabled={isPending}
+                items={[
+                  {
+                    key: "export",
+                    label: t("nativeLibrary.exportDesign"),
+                    icon: <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />,
+                    onClick: handleExport,
+                  },
+                  {
+                    key: "delete",
+                    danger: true,
+                    label: t("nativeLibrary.deleteDesign"),
+                    icon: <TrashIcon className="size-4 shrink-0" aria-hidden="true" />,
+                    onClick: handleDelete,
+                  },
+                ]}
+              />
             </>
           )}
-        </div>
+        </AdminRowActions>
       </div>
     </>
-  );
-}
-
-function MoreActions(props: {
-  handleExport: () => void;
-  handleDelete: () => void;
-  disabled: boolean;
-}) {
-  const t = useAdminT();
-  return (
-    <Dropdown
-      disabled={props.disabled}
-      trigger={["click"]}
-      menu={{
-        items: [
-          {
-            key: 1,
-            label: (
-              <Space>
-                <ExportOutlined />
-                {t("nativeLibrary.exportDesign")}
-              </Space>
-            ),
-            onClick: props.handleExport,
-          },
-          {
-            key: 2,
-            danger: true,
-            label: (
-              <Space>
-                <DeleteOutlined />
-                {t("nativeLibrary.deleteDesign")}
-              </Space>
-            ),
-            onClick: props.handleDelete,
-          },
-        ],
-      }}
-    >
-      <Button type={"text"} aria-label={t("nativeLibrary.moreDesignActions")}>
-        <EllipsisOutlined />
-      </Button>
-    </Dropdown>
   );
 }

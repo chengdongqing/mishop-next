@@ -2,7 +2,7 @@
 
 import { useState, type ComponentProps, type ComponentType, type PropsWithChildren } from "react";
 import { Button, Space, Typography } from "antd";
-import { PlusOutlined, QuestionCircleOutlined } from "@ant-design/icons";
+import { AdminCollectionAction } from "@/components/admin/collection-controls";
 import { useAdminT } from "@/i18n/admin/client";
 import type { AdminKey } from "@/i18n/admin/messages";
 import { Scaffold } from "../Scaffold/Scaffold";
@@ -21,7 +21,6 @@ export default function ResourceWorkspace({ children }: PropsWithChildren) {
 type ListProps = ComponentProps<typeof ManagedResourceCategoryList>;
 type ManagedWorkspaceProps = Pick<ListProps, "cloneCategory" | "deleteCategory" | "onChange"> & {
   titleKey: AdminKey;
-  helpUrl: string;
   loading: boolean;
   categories: ListProps["categories"] | undefined;
   BasicInformation: ComponentType<{ id: number | null; onChange(id: number): void }>;
@@ -36,7 +35,6 @@ type ManagedWorkspaceProps = Pick<ListProps, "cloneCategory" | "deleteCategory" 
 
 export function ManagedResourceWorkspace({
   titleKey,
-  helpUrl,
   loading,
   categories,
   BasicInformation,
@@ -54,23 +52,20 @@ export function ManagedResourceWorkspace({
   return (
     <Scaffold
       title={t(titleKey)}
+      cardWrap={false}
       loading={loading}
-      initialSkeleton="resources"
-      initialLoading={loading && categories === undefined}
       actions={
         <Space>
-          <Button type="text" href={helpUrl} target="_blank">
-            {t("nativeLibrary.help")} <QuestionCircleOutlined />
-          </Button>
-          <Button type="primary" size="large" onClick={createCategory}>
-            <PlusOutlined /> {t("nativeLibrary.createCategory")}
-          </Button>
+          <AdminCollectionAction kind="create" onClick={createCategory}>
+            {t("common.addNew")}
+          </AdminCollectionAction>
         </Space>
       }
     >
       <ResourceWorkspace>
         <ManagedResourceCategoryList
           {...list}
+          loading={loading}
           categories={categories ?? []}
           selectedId={selectedId}
           onSelect={(id) => {
@@ -94,18 +89,22 @@ export function ManagedResourceWorkspace({
             </div>
           </>
         ) : (
-          <div data-resource-pane="empty">
-            <Space wrap>
-              <Typography.Text type="secondary">
-                {t("nativeLibrary.createCategoryHelp")}
-              </Typography.Text>
-              <Button ghost type="primary" onClick={createCategory}>
-                {t("nativeLibrary.createCategory")}
-              </Button>
-            </Space>
-          </div>
+          <CategoryHelp onCreate={createCategory} />
         )}
       </ResourceWorkspace>
     </Scaffold>
+  );
+}
+export function CategoryHelp({ onCreate }: { onCreate?: () => void }) {
+  const t = useAdminT();
+  return (
+    <div data-resource-pane="empty">
+      <Space wrap>
+        <Typography.Text type="secondary">{t("nativeLibrary.createCategoryHelp")}</Typography.Text>
+        <Button ghost type="primary" disabled={!onCreate} onClick={onCreate}>
+          {t("nativeLibrary.createCategory")}
+        </Button>
+      </Space>
+    </div>
   );
 }

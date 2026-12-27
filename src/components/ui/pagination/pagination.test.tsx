@@ -40,6 +40,13 @@ it("展示真实总数、切换页码与空状态", async () => {
 
 it("bounds the visible window and resets page one when changing size", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const change = vi.fn();
@@ -59,12 +66,16 @@ it("bounds the visible window and resets page one when changing size", async () 
     );
     expect(host.querySelectorAll("button").length).toBeLessThanOrEqual(7);
     expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("5000");
-    const select = host.querySelector("select")!;
-    expect([...select.options].map((option) => option.value)).toEqual(["20", "40", "80"]);
-    await act(async () => {
-      select.value = "40";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    expect(host.querySelector("[role=combobox]")).not.toBeNull();
+    await act(async () =>
+      host
+        .querySelector(".ant-select-selector")!
+        .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
+    );
+    const options = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")];
+    expect(options).toHaveLength(3);
+    const option = options.find((item) => item.textContent?.includes("40"))!;
+    await act(async () => option.click());
     expect(change).toHaveBeenCalledExactlyOnceWith(1, 40);
     await act(async () =>
       root.render(<Pagination current={9} total={25} pageSize={10} onChange={change} />),

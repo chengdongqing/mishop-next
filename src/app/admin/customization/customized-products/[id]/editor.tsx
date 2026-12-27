@@ -41,6 +41,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Scaffold } from "@pod/components/Scaffold/Scaffold";
 import { useRouter } from "next/navigation";
+import { useReturnToList } from "@/components/ui/list-detail-flow";
 import StepCard from "./step-card";
 import DesignPicker from "./design-picker";
 import ProductAssociationModal from "./product-association-modal";
@@ -78,6 +79,7 @@ export default function ProductBindingEditor({
   const t = useAdminT(),
     locale = useLocale(),
     router = useRouter();
+  const backToList = useReturnToList("/admin/customization/customized-products");
   const { modal, message } = App.useApp();
   const [model, setModel] = useState(initialModel);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
@@ -290,9 +292,9 @@ export default function ProductBindingEditor({
     if (dirty)
       modal.confirm({
         title: t("binding.discardChanges"),
-        onOk: () => router.push("/admin/customization/customized-products"),
+        onOk: backToList,
       });
-    else router.push("/admin/customization/customized-products");
+    else backToList();
   }
   function publishCurrent() {
     setStatus("");

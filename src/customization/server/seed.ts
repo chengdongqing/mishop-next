@@ -7,7 +7,6 @@ export type State = { nextId: number; records: Record<string, Row[]> };
 export function createSeed(): State {
   const now = Math.floor(Date.now() / 1000);
   const timestamp = new Date(now * 1000).toISOString().slice(0, 19).replace("T", " ");
-  const categories = [{ id: 1, name: "示例设计", pid: 0, createtime: now, children: [] }];
   const items = [
     {
       id: 2,
@@ -82,7 +81,6 @@ export function createSeed(): State {
     update: false,
     width: item.width,
     high: item.height,
-    category_id: 1,
     style: "PNG-RGB",
     clipart_categories: [],
     plan_config: { type: 1, title: "个性化文字", placeholder: "输入您的文字" },
@@ -335,7 +333,6 @@ export function createSeed(): State {
   return {
     nextId: 30,
     records: {
-      custom_category: categories,
       product: products,
       custom_template: artworks,
       custom_activity: campaigns,

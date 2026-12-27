@@ -1,14 +1,14 @@
 import Pagination, { type PaginationProps } from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
 import { cloneClipartCategory, deleteClipartCategory } from "@pod/services/clipart";
 import { IResourceCategory } from "@pod/types/resource";
-import { SearchOutlined } from "@ant-design/icons";
-import { App, ConfigProvider, Input, Row, Tree } from "antd";
+import { App, ConfigProvider, Row, Tree } from "antd";
 
-import { ResourceCategoryRow } from "@pod/components/ResourceCategoryList";
+import { CategoryRowsLoading, ResourceCategoryRow } from "@pod/components/ResourceCategoryList";
 
 export default function CategoryTree({
+  loading,
   categoryTree,
   selectedId,
   onSelect,
@@ -18,6 +18,7 @@ export default function CategoryTree({
   searchKeyword,
   pagination,
 }: {
+  loading: boolean;
   categoryTree: IResourceCategory[];
   selectedId: number | null;
   onSelect(id: number | null): void;
@@ -79,74 +80,75 @@ export default function CategoryTree({
   }
 
   return (
-    <div
-      className="min-h-0 min-w-0 border-e border-[var(--pod-admin-border)] pe-[8px]"
-      data-resource-pane="categories"
-    >
-      <Input
+    <div className="min-h-0 min-w-0" data-resource-pane="categories">
+      <AdminSubmitSearch
         className="admin-search-control"
         allowClear
         size={"large"}
         placeholder={t("nativeLibrary.enter")}
-        suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
-        onChange={(e) => searchKeyword(e.target.value)}
+
+        onSearch={searchKeyword}
       />
-      <ConfigProvider
-        theme={{
-          components: {
-            Tree: {
-              titleHeight: 38,
+      {loading ? (
+        <CategoryRowsLoading />
+      ) : (
+        <ConfigProvider
+          theme={{
+            components: {
+              Tree: {
+                titleHeight: 38,
+              },
             },
-          },
-        }}
-      >
-        <div data-resource-category-scroll>
-          <Tree
-            blockNode
-            virtual={false}
-            treeData={categoryTree}
-            fieldNames={{ key: "id", title: "name" }}
-            loadedKeys={[]}
-            loadData={async (node) => {
-              return loadTreeNode(node.key as number, { orderType: "asc" });
-            }}
-            titleRender={(node) => {
-              const item = node as IResourceCategory;
+          }}
+        >
+          <div data-resource-category-scroll>
+            <Tree
+              blockNode
+              virtual={false}
+              treeData={categoryTree}
+              fieldNames={{ key: "id", title: "name" }}
+              loadedKeys={[]}
+              loadData={async (node) => {
+                return loadTreeNode(node.key as number, { orderType: "asc" });
+              }}
+              titleRender={(node) => {
+                const item = node as IResourceCategory;
 
-              return (
-                <ResourceCategoryRow
-                  item={item}
-                  selected={item.id === selectedId}
-                  tree
-                  onSelect={onSelect}
-                  onDelete={() => {
-                    if (!item.isLeaf)
-                      return notification.warning({
-                        message: t("nativeLibrary.operationFailed"),
-                        description: t("nativeLibrary.deleteChildrenFirst"),
-                      });
-                    handleDelete(item.id);
-                  }}
-                  onClone={handleClone}
-                  onAddChild={() => onAdd(item.id, item.pid as number)}
-                />
-              );
-            }}
-            className="mt-[10px]"
-          />
-        </div>
+                return (
+                  <ResourceCategoryRow
+                    item={item}
+                    selected={item.id === selectedId}
+                    tree
+                    onSelect={onSelect}
+                    onDelete={() => {
+                      if (!item.isLeaf)
+                        return notification.warning({
+                          message: t("nativeLibrary.operationFailed"),
+                          description: t("nativeLibrary.deleteChildrenFirst"),
+                        });
+                      handleDelete(item.id);
+                    }}
+                    onClone={handleClone}
+                    onAddChild={() => onAdd(item.id, item.pid as number)}
+                  />
+                );
+              }}
+              className="mt-[10px]"
+            />
+          </div>
 
-        {!categoryTree.length ? (
-          <Row justify={"center"} className="mt-[40px]">
-            {t("common.empty")}
-          </Row>
-        ) : null}
-        {Boolean(pagination.total) && (
-          <Row data-resource-pagination justify={"center"} className="py-[10px]">
-            <Pagination compact {...pagination} />
-          </Row>
-        )}
-      </ConfigProvider>
+          {!categoryTree.length ? (
+            <Row justify={"center"} className="mt-[40px]">
+              {t("common.empty")}
+            </Row>
+          ) : null}
+          {Boolean(pagination.total) && (
+            <Row data-resource-pagination justify={"center"} className="py-[10px]">
+              <Pagination compact {...pagination} />
+            </Row>
+          )}
+        </ConfigProvider>
+      )}
     </div>
   );
 }

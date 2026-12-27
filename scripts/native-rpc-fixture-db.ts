@@ -39,7 +39,6 @@ export async function fixtureUploadUrl(name: string) {
 }
 export async function seedFixtureArtwork(input: {
   name: string;
-  categoryId: number;
   width: number;
   height: number;
   style: string;
@@ -62,7 +61,6 @@ export async function seedFixtureArtwork(input: {
         JSON.stringify({
           id,
           name: input.name,
-          category_id: input.categoryId,
           width: input.width,
           high: input.height,
           style: input.style,

@@ -12,13 +12,13 @@ const heroCompact = {
 
 export function OperationsHero({
   variant,
-  eyebrow,
+
   title,
   description,
   actions,
 }: {
   variant: Variant;
-  eyebrow: ReactNode;
+
   title: ReactNode;
   description: ReactNode;
   actions: ReactNode;
@@ -26,7 +26,6 @@ export function OperationsHero({
   return (
     <header className={`${heroBase} ${heroCompact[variant]}`}>
       <div>
-        <div className="mb-[8px] text-[12px] font-[650] text-[var(--action-text)]">{eyebrow}</div>
         <h1 className="m-0 text-[clamp(24px,2.4vw,32px)] font-[650] leading-[1.25] text-[var(--color-text-primary)]">
           {title}
         </h1>
@@ -92,7 +91,10 @@ const metricBase =
   "flex min-w-0 items-center gap-[13px] rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg)] p-[18px]";
 export function OperationMetric(
   props: MetricInfo &
-    ({ variant: "flash" } | { variant: "launch"; pressed: boolean; onClick: () => void }),
+    (
+      | { variant: "flash" }
+      | { variant: "launch"; disabled?: boolean; pressed: boolean; onClick: () => void }
+    ),
 ) {
   if (props.variant === "flash")
     return (
@@ -106,6 +108,7 @@ export function OperationMetric(
     <button
       type="button"
       className={`${metricBase} cursor-pointer text-start transition-[border-color,background] duration-[180ms] hover:border-[color-mix(in_srgb,var(--color-primary)_55%,var(--color-border))] aria-pressed:border-[color-mix(in_srgb,var(--color-primary)_55%,var(--color-border))] aria-pressed:bg-[color-mix(in_srgb,var(--color-primary)_4%,var(--color-bg))] [@media(max-width:580px)]:gap-[8px] [@media(max-width:580px)]:p-[12px]`}
+      disabled={props.disabled}
       aria-pressed={props.pressed}
       onClick={props.onClick}
     >

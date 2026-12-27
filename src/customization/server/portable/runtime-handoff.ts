@@ -130,7 +130,7 @@ export function canonicalHandoffSelection(
 }
 
 export interface RuntimeHandoffPayload {
-  kind: "shoppaas.pod.selection-handoff";
+  kind: "mishop.pod.selection-handoff";
   version: 1;
   issuer: string;
   audience: string;
@@ -157,7 +157,7 @@ export function signRuntimeHandoff(
   const key = createPrivateKey(privateKeyPem);
   if (key.asymmetricKeyType !== "ed25519") throw Error("交接签名必须使用 Ed25519");
   const payload: RuntimeHandoffPayload = {
-    kind: "shoppaas.pod.selection-handoff",
+    kind: "mishop.pod.selection-handoff",
     version: 1,
     issuer: identity.issuer,
     audience: identity.audience,

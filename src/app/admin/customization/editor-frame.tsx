@@ -1,10 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
-import AdminSkeleton from "@/components/admin/admin-skeleton";
+import ArtworkEditorLoading from "@pod/components/EditorWorkspace/ArtworkEditorLoading";
 import { useEffect, type ReactNode } from "react";
 const Editor = dynamic(() => import("@pod/features/(admin)/artwork-editor"), {
   ssr: false,
-  loading: () => <AdminSkeleton variant="editor" />,
+  loading: () => <ArtworkEditorLoading />,
 });
 export default function EditorFrame({ children }: { children: ReactNode }) {
   useEffect(() => {

@@ -3,7 +3,6 @@ import type { ResourceRecord, AssetResult } from "@pod/contracts/api/resources";
 import { pageParams, resourcePage, legacyResource, removeResource } from "./resource-adapter";
 import {
   IArtwork,
-  IArtworkCategory,
   IArtworkImage,
   IArtworkSong,
   IBasicArtwork,
@@ -15,65 +14,13 @@ import type {
   ArtworkInput,
   JsonObject,
   ArtworkSummary,
-  CategoryDto,
   PageResult,
 } from "@pod/contracts/api/v1";
-import { legacyArtwork, legacyArtworkSummary, legacyArtworkCategory } from "./artwork-adapter";
+import { legacyArtwork, legacyArtworkSummary } from "./artwork-adapter";
 import type { MusicCatalogInfo } from "@pod/utils/music-metadata";
-
-/**
- * 查询设计类别树
- */
-export function fetchArtworkCategoryTree() {
-  return requestRpc<CategoryDto[], IArtworkCategory[]>(
-    () => rpc.listArtworkCategories(),
-    (items) => items.map(legacyArtworkCategory),
-  );
-}
-
-/**
- * 删除设计类别
- */
-export function deleteArtworkCategory(id: number) {
-  return requestRpc<{ id: number }, boolean>(
-    () => rpc.deleteArtworkCategory(id),
-    () => true,
-  );
-}
-
-/**
- * 创建设计类别
- */
-export function createArtworkCategory(data: Partial<IArtworkCategory>) {
-  return requestRpc<CategoryDto, IArtworkCategory>(
-    () =>
-      rpc.createArtworkCategory({
-        name: data.name ?? "",
-        parentId: data.pid ? Number(data.pid) : null,
-      }),
-    legacyArtworkCategory,
-  );
-}
-
-/**
- * 修改设计类别
- */
-export function modifyArtworkCategory(data: Partial<IArtworkCategory>) {
-  return requestRpc<CategoryDto, IArtworkCategory>(
-    () =>
-      rpc.updateArtworkCategory(data.id ?? 0, {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.pid !== undefined && {
-          parentId: data.pid ? Number(data.pid) : null,
-        }),
-      }),
-    legacyArtworkCategory,
-  );
-}
 
 export interface ArtworkRequest extends PageRequest {
   name: string;
-  category_id?: number;
   status: string;
 }
 
@@ -92,10 +39,8 @@ export function fetchArtworkPageable(data: Partial<ArtworkRequest> = {}) {
     "1": "active",
     to_be_updated: "needsUpdate",
   };
-  const category = Number(data.category_id);
   const params = {
     ...(data.name !== undefined && { search: data.name }),
-    ...(Number.isSafeInteger(category) && category > 0 && { categoryId: category }),
     ...(data.status &&
       Object.hasOwn(statusMap, data.status) && {
         status: statusMap[data.status],
@@ -157,8 +102,8 @@ export async function exportArtwork(id: number) {
   return { name: "artwork-" + id + ".zip", blob: await response.blob() };
 }
 
-export async function importArtworkZip(file: File, categoryId: number) {
-  const response = await fetch(archiveEndpoint + "?categoryId=" + categoryId, {
+export async function importArtworkZip(file: File) {
+  const response = await fetch(archiveEndpoint, {
     method: "POST",
     headers: { "Content-Type": "application/zip" },
     body: file,
@@ -187,7 +132,6 @@ function artworkInput(data: ArtworkCreationRequest): ArtworkInput {
   const thumbnail = data.thumb_image;
   return {
     name: data.name,
-    categoryId: Number(data.category_id),
     width: Number(data.width),
     height: Number(data.high),
     ...(data.style && { style: data.style }),

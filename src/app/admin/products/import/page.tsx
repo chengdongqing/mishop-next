@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getAdminT } from "@/i18n/admin/server";
 import { forbidden } from "next/navigation";
 import Link from "next/link";
@@ -11,8 +12,6 @@ export async function generateMetadata() {
 export default async function ImportPage() {
   const t = await getAdminT();
 
-  const { categories, labels, canImport } = await readTaxonomy();
-  if (!canImport) forbidden();
   return (
     <section className="min-w-0 space-y-5">
       <Link
@@ -22,10 +21,19 @@ export default async function ImportPage() {
         <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("catalog.backProducts")}
       </Link>
-      <ImportForm
-        categories={categories.map(({ id, name, parentId }) => ({ id, name, parentId }))}
-        labels={labels.map(({ id, name, categoryId }) => ({ id, name, categoryId }))}
-      />
+      <Suspense fallback={<ImportForm loading categories={[]} labels={[]} />}>
+        <AuthorizedForm />
+      </Suspense>{" "}
     </section>
+  );
+}
+async function AuthorizedForm() {
+  const { categories, labels, canImport } = await readTaxonomy();
+  if (!canImport) forbidden();
+  return (
+    <ImportForm
+      categories={categories.map(({ id, name, parentId }) => ({ id, name, parentId }))}
+      labels={labels.map(({ id, name, categoryId }) => ({ id, name, categoryId }))}
+    />
   );
 }

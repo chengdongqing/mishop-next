@@ -1,6 +1,7 @@
+import SegmentedControl from "@/components/ui/segmented-control";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useLayerEdit } from "../use-layer-edit";
-import { ConfigProvider, Form, Space, Tooltip, Segmented } from "antd";
+import { ConfigProvider, Form, Space, Tooltip, Radio } from "antd";
 import Switch from "@pod/features/(admin)/artwork-editor/layers/switch";
 import { UploadInput } from "@pod/components";
 import libraryUpload from "./library-upload";
@@ -42,21 +43,20 @@ export default function UploadStyleSettings(props: UploadStyleSettingsProps) {
       {imageUpload?.uploadStyle?.enabled && (
         <div className={styles.insetPanel} style={{ padding: "12px", marginBottom: "16px" }}>
           <ConfigProvider theme={{}}>
-            <Segmented
+            <SegmentedControl
+              as={Radio.Group}
+              optionType="button"
               options={[
                 { label: editorT("从资源库选择"), value: 1 },
                 { label: editorT("自定义上传"), value: 2 },
               ]}
               value={imageUpload?.uploadStyle.type}
-              onChange={(value) => {
+              onChange={({ target: { value } }) => {
                 editLayerDraft((draft) => {
                   const imageUpload = draft.property.imageUpload!;
 
                   imageUpload!.uploadStyle!.type = value === 2 ? 2 : 1;
                 });
-              }}
-              onFocus={(e) => {
-                e.target.blur();
               }}
             />
           </ConfigProvider>

@@ -210,7 +210,6 @@ it("shared workspace retains create, edit and selected asset behavior", async ()
       root.render(
         <ManagedResourceWorkspace
           titleKey="nativeLibrary.colorCategories"
-          helpUrl="/help"
           loading={false}
           categories={props.categories}
           onChange={refresh}

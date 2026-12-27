@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 
-/** File-only consumer for the Shoppaas-POD native-preview v1 contract.
+/** File-only consumer for the MiPOD native-preview v1 contract.
  * MiShop verifies the operator's artifact and constructs a trusted runtime
  * link. It does not duplicate the native renderer or enable checkout. */
 const MAX_JSON = 16 * 1024 * 1024;
@@ -29,7 +29,7 @@ export interface PortableRuntimeAsset {
   bytes: number;
 }
 export interface PortableRuntimeArtifact {
-  kind: "shoppaas.pod.runtime";
+  kind: "mishop.pod.runtime";
   version: 1;
   profile: "native-preview";
   campaignId: number;
@@ -110,7 +110,7 @@ export function parsePortableRuntimeArtifact(
 ): PortableRuntimeArtifact {
   const value = record(JSON.parse(canonicalRuntimeJson(raw)));
   if (
-    value.kind !== "shoppaas.pod.runtime" ||
+    value.kind !== "mishop.pod.runtime" ||
     value.version !== 1 ||
     value.profile !== "native-preview" ||
     Object.keys(value).some(

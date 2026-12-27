@@ -44,20 +44,19 @@
   > [data-native-action-skeleton] {
   display: none;
 }
-:global(:root[data-mishop-visual-preview="glass"]) .NativeSkeletonBlock {
+:global(:root) .NativeSkeletonBlock {
   background: var(--glass-soft);
 }
-:global(:root[data-mishop-visual-preview="glass"]) .NativeMediaSkeleton {
+:global(:root) .NativeMediaSkeleton {
   background: var(--glass-panel);
 }
-:global(:root[data-mishop-visual-preview="glass"]) .NativeActionSkeleton {
+:global(:root) .NativeActionSkeleton {
   border-radius: 999px;
 }
 
-/* Buyer-only glass styling. Real artwork, photo and color pixels are not themed;
- * only the form controls, tile frames and drawer chrome are. Classic and the
- * administrative design editor's original UI retain their current styling. */
-:global(:root[data-mishop-visual-preview="glass"]) .CustomizationForm[data-native-buyer-form] {
+/* Buyer form and its administrative preview share surface controls. Real
+ * artwork, photo and color pixels are never themed. */
+:global(:root) .CustomizationForm:is([data-native-buyer-form], [data-native-admin-preview-form]) {
   --color-bg: var(--glass-panel);
   --color-bg-secondary: var(--glass-soft);
   --color-border: var(--glass-border);
@@ -70,86 +69,8 @@
     color: var(--glass-ink);
   }
 
-  :global(
-    :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, .ant-picker)
-  ) {
-    border-color: var(--glass-border);
-    border-radius: 14px !important;
-    background: var(--glass-overlay, var(--glass-control));
-    color: var(--glass-ink);
-    box-shadow: var(--glass-highlight);
-  }
-
-  /* Inner native text controls are part of their surrounding AntD field. */
-  :global(.ant-input-affix-wrapper .ant-input),
-  :global(.ant-input-number-input),
-  :global(.ant-picker-input input),
-  :global(.ant-select-selection-search-input) {
-    border-radius: 0 !important;
-    background: transparent;
-    color: var(--glass-ink);
-    box-shadow: none;
-    border: 0;
-  }
-
-  :global(:is(.ant-input, .ant-input-number-input, .ant-picker-input input))::placeholder,
-  :global(.ant-select-selection-placeholder),
-  :global(.ant-input-show-count-suffix) {
-    color: var(--glass-muted);
-  }
-
-  :global(:is(.ant-input-affix-wrapper, .ant-input-number, .ant-select, .ant-picker):focus-within),
-  :global(.ant-input:not(.ant-input-affix-wrapper .ant-input):focus) {
-    border-color: var(--action-text, #be4900);
-  }
-
-  :global(.ant-select-focused .ant-select-selector) {
-    border-color: var(--action-text, #be4900) !important;
-  }
-
-  /* Keep validation feedback distinctly colored, even when a field is focused. */
-  :global(
-    .ant-form-item-has-error
-      :is(
-        .ant-input,
-        .ant-input-affix-wrapper,
-        .ant-input-number,
-        .ant-select-selector,
-        .ant-picker
-      )
-  ),
-  :global(
-    :is(
-      .ant-input-status-error,
-      .ant-input-affix-wrapper-status-error,
-      .ant-input-number-status-error,
-      .ant-picker-status-error
-    )
-  ),
-  :global(.ant-select-status-error .ant-select-selector) {
-    border-color: var(--color-error, #b42318) !important;
-  }
-
-  :global(.ant-input-affix-wrapper .ant-input) {
-    border: 0 !important;
-    background: transparent;
-    box-shadow: none;
-  }
-
   :global(.ant-form-item-explain-error) {
     color: var(--color-error, #b42318);
-  }
-
-  :global(
-    :is(
-      .ant-input-disabled,
-      .ant-input-affix-wrapper-disabled,
-      .ant-input-number-disabled,
-      .ant-select-disabled .ant-select-selector
-    )
-  ) {
-    opacity: 0.65;
-    box-shadow: none;
   }
 
   :global([data-native-color-control]),
@@ -181,9 +102,8 @@
 
 /* AntD select options are portals, so they carry a buyer-specific class instead
  * of relying on a .storefront DOM ancestor or changing global popup styles. */
-:global(:root[data-mishop-visual-preview="glass"]) .BuyerDropdown {
+:global(:root) .BuyerDropdown {
   color: var(--glass-ink);
-  background: var(--glass-overlay, var(--glass-control));
 
   :global(.ant-select-item) {
     color: var(--glass-ink);
@@ -207,7 +127,7 @@
 
 /* Only the native buyer drawer opts in. The editor's separate draft preview
  * remains opaque; the preview canvas and thumbnail image contents stay white. */
-:global(:root[data-mishop-visual-preview="glass"]) .BuyerDrawer[data-native-buyer-drawer] {
+:global(:root) .BuyerDrawer[data-native-buyer-drawer] {
   --color-bg: var(--glass-panel);
   --color-bg-secondary: var(--glass-soft);
   --color-border: var(--glass-border);

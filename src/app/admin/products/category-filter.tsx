@@ -1,7 +1,8 @@
 "use client";
 
 import { Cascader } from "antd";
-import { useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { use, useMemo, useRef, useState } from "react";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import {
   categoryOptions,
@@ -10,23 +11,20 @@ import {
   type CategoryRow,
 } from "@/lib/category-tree";
 
-export type CategoryFilterHandle = { clear: () => void };
-
 export default function CategoryFilter({
-  categories,
+  categories: source,
   category,
   label,
   placeholder,
   onChange,
-  ref,
 }: {
-  categories: readonly CategoryRow[];
+  categories: readonly CategoryRow[] | Promise<readonly CategoryRow[]>;
   category?: number;
   label: string;
   placeholder: string;
   onChange: (category?: number) => void;
-  ref?: Ref<CategoryFilterHandle>;
 }) {
+  const categories = source instanceof Promise ? use(source) : source;
   const options = useMemo(() => categoryOptions(categories), [categories]);
   const [path, setPath] = useState(() => categoryPath(options, category));
   const staged = useRef(path);
@@ -39,27 +37,18 @@ export default function CategoryFilter({
     onChange(id);
   }
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      clear() {
-        staged.current = [];
-        committed.current = undefined;
-        setPath([]);
-      },
-    }),
-    [],
-  );
-
   return (
     <AdminAntdProvider>
-      <span className="inline-block shrink-0" style={{ width: 240, maxWidth: "100%" }}>
+      <span className="admin-search-select admin-compact-filter inline-block shrink-0">
         <Cascader<CategoryOption, "value">
           aria-label={label}
           size="large"
           style={{ width: "100%" }}
           options={options}
           placeholder={placeholder}
+          prefix={
+            <MagnifyingGlassIcon className="size-4 text-[var(--glass-muted)]" aria-hidden="true" />
+          }
           value={path}
           allowClear
           showSearch

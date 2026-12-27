@@ -4,7 +4,8 @@ import { useAdminT } from "@/i18n/admin/client";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import Button from "@/components/ui/button";
+import { AdminRowAction } from "@/components/admin/row-actions";
+import { TrashIcon } from "@heroicons/react/24/outline";
 import AdminModal from "@/components/admin/admin-modal";
 import { mutateRole } from "./actions";
 const path = "/admin/system/roles";
@@ -41,21 +42,17 @@ export function DeleteRole({
   const [error, setError] = useState("");
   return (
     <>
-      <Button
-        type="button"
-        size="small"
-        outlined
-        gray
-        className="w-auto rounded-md px-3 enabled:!text-red-700"
+      <AdminRowAction
+        danger
+        label={assigned ? t("system.roleAssigned") : t("system.deleteRole")}
+        icon={<TrashIcon className="size-[18px]" />}
         disabled={assigned || pending}
-        title={assigned ? t("system.roleAssigned") : t("system.deleteRole")}
+
         onClick={() => {
           setError("");
           setOpen(true);
         }}
-      >
-        {t("common.delete")}
-      </Button>
+      />
       <AdminModal
         open={open}
         title={t("system.deleteRole")}

@@ -1,4 +1,5 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
 import { useShopT } from "@/i18n/shop/client";
 
 import { MinusIcon, PlusIcon } from "@heroicons/react/16/solid";
@@ -54,7 +55,8 @@ export default function NumberInput({
       >
         <MinusIcon className={"w-4"} />
       </button>
-      <input
+      <FormInput
+        variant="borderless"
         type={"number"}
         aria-label={labels?.quantity ?? t("shopHome.quantity")}
         min={min}

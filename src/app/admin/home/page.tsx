@@ -1,3 +1,8 @@
+import { Suspense } from "react";
+import { Bar } from "@/components/admin/admin-skeleton";
+import { RouteSegmentedControl } from "@/components/ui/segmented-control";
+import { RouteLoadingScope } from "@/components/ui/pagination/route-loading";
+import { AdminRouteRefreshButton } from "@/components/admin/collection-controls";
 import { getAdminT } from "@/i18n/admin/server";
 import Link from "next/link";
 import { readHomeContent } from "@/modules/admin/content";
@@ -11,12 +16,6 @@ export const metadata = { title: "首页管理 · 商城管理", robots: { index
 type Banner = typeof banners.$inferSelect;
 export default async function HomeManager({ searchParams }: { searchParams: Promise<Query> }) {
   const t = await getAdminT();
-  const bannerLabels: Record<BannerType, string> = {
-    home_hero: t("home.hero"),
-    home_hero_sub: t("home.promo"),
-    home_banner: t("home.banner"),
-    home_brick: t("home.floorAd"),
-  };
   const sections = [
     ["banners", t("home.ads")],
     ["navigation", t("home.navigation")],
@@ -25,8 +24,88 @@ export default async function HomeManager({ searchParams }: { searchParams: Prom
     ["quick", t("home.quick")],
   ] as const;
 
-  const view = first((await searchParams).view) ?? "banners";
-  const data = await readHomeContent();
+  const requested = first((await searchParams).view);
+  const view = sections.find(([k]) => k === requested)?.[0] ?? "banners";
+  const result = readHomeContent();
+  return (
+    <section className="space-y-5 min-w-0">
+      <header className="rounded-2xl border admin-page-hero admin-page-hero-soft p-6">
+        <div className="flex flex-wrap justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold">{t("nav.home")}</h1>
+            <p className="mt-2 text-sm text-neutral-600">{t("home.info")}</p>
+          </div>
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
+          >
+            {t("home.preview")}
+          </Link>
+        </div>
+      </header>
+      <RouteLoadingScope>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 overflow-x-auto pb-1">
+            <RouteSegmentedControl
+              className="max-w-none!"
+              label={t("nav.home")}
+              value={view}
+              options={sections.map(([value, label], index) => ({
+                value,
+                label: (
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    {label}
+                    <Suspense fallback={<Bar width="20px" height={14} />}>
+                      <Count result={result} index={index} />
+                    </Suspense>
+                  </span>
+                ),
+                href: value === "banners" ? "/admin/home" : "/admin/home?view=" + value,
+              }))}
+            />
+          </div>
+          <AdminRouteRefreshButton />
+        </div>
+        <Suspense
+          key={view}
+          fallback={
+            <Panel
+              title={
+                view === "quick" ? t("home.heroLinks") : sections.find(([k]) => k === view)![1]
+              }
+              add={<Bar width="100px" height={36} />}
+            >
+              <div className="grid gap-4 p-5" aria-busy="true">
+                {[0, 1, 2].map((i) => (
+                  <Bar key={i} width="100%" height={56} />
+                ))}
+              </div>
+            </Panel>
+          }
+        >
+          <Content result={result} view={view} />
+        </Suspense>
+      </RouteLoadingScope>
+      <p className="text-xs text-neutral-500">{t("home.videoRule")}</p>
+    </section>
+  );
+}
+type HomeData = ReturnType<typeof readHomeContent>;
+async function Count({ result, index }: { result: HomeData; index: number }) {
+  const data = await result;
+  return [data.ads, data.navs, data.hero, data.bricks, data.quickLinks][index].length;
+}
+async function Content({ result, view }: { result: HomeData; view: string }) {
+  const t = await getAdminT();
+  const bannerLabels: Record<BannerType, string> = {
+    home_hero: t("home.hero"),
+    home_hero_sub: t("home.promo"),
+    home_banner: t("home.banner"),
+    home_brick: t("home.floorAd"),
+  };
+  const data = await result;
   const products = data.productOptions.map((p) => ({
     value: String(p.id),
     label: p.name + (p.enabled ? "" : t("home.unpublished")),
@@ -97,53 +176,7 @@ export default async function HomeManager({ searchParams }: { searchParams: Prom
     { name: "enabled", label: t("ops.visible.store"), type: "check", value: row?.enabled ?? true },
   ];
   return (
-    <section className="space-y-5 min-w-0">
-      <header className="rounded-2xl border admin-page-hero admin-page-hero-soft p-6">
-        <div className="flex justify-between gap-4">
-          <div>
-            <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--action-text)]">
-              {t("home.crumb")}
-            </p>
-            <h1 className="text-3xl font-semibold">{t("nav.home")}</h1>
-            <p className="mt-2 text-sm text-neutral-600">{t("home.info")}</p>
-          </div>
-          <Link
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="self-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
-          >
-            {t("home.preview")}
-          </Link>
-        </div>
-      </header>
-      <div className="grid grid-cols-5 gap-3">
-        {sections.map(([key, label], i) => (
-          <Link
-            key={key}
-            aria-current={view === key ? "page" : undefined}
-            href={key === "banners" ? "/admin/home" : "/admin/home?view=" + key}
-            scroll={false}
-            className={
-              "rounded-xl border bg-white p-4 shadow-sm " +
-              (view === key ? "border-orange-400" : "border-neutral-200 hover:border-orange-300")
-            }
-          >
-            <p className="text-xs text-neutral-500">{label}</p>
-            <p className="mt-2 text-2xl font-semibold">
-              {
-                [
-                  data.ads.length,
-                  data.navs.length,
-                  data.hero.length,
-                  data.bricks.length,
-                  data.quickLinks.length,
-                ][i]
-              }
-            </p>
-          </Link>
-        ))}
-      </div>
+    <>
       {view === "quick" ? (
         <Panel
           title={t("home.heroLinks")}
@@ -456,8 +489,7 @@ export default async function HomeManager({ searchParams }: { searchParams: Prom
           </div>
         </Panel>
       )}
-      <p className="text-xs text-neutral-500">{t("home.videoRule")}</p>
-    </section>
+    </>
   );
 }
 function Panel({

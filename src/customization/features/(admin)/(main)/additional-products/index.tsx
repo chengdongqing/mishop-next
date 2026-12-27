@@ -19,7 +19,7 @@ export default function AdditionalProductsPage() {
   return (
     <ManagedResourceWorkspace
       titleKey="nativeLibrary.additionalProducts"
-      helpUrl="https://doc.shoppaas.co/web/#/5/173"
+
       loading={loading}
       categories={tableData?.rows}
       cloneCategory={cloneAdditionalCategory}

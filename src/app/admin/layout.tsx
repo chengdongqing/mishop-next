@@ -19,7 +19,6 @@ import { eq, sql } from "drizzle-orm";
 import { forbidden } from "next/navigation";
 import AdminNavigation from "./navigation";
 import { AdminLayout as SharedAdminLayout } from "@/components/admin/workspace";
-import AdminAntdStyleRegistry from "@/components/admin/antd-style-registry";
 
 async function AdminLayout({ children }: PropsWithChildren) {
   const [t, rawLocale] = await Promise.all([getAdminT(), getLocale()]);
@@ -127,9 +126,7 @@ export const viewport = rootViewport;
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <DynamicRootDocument>
-      <AdminAntdStyleRegistry>
-        <AdminLayout>{children}</AdminLayout>
-      </AdminAntdStyleRegistry>
+      <AdminLayout>{children}</AdminLayout>
     </DynamicRootDocument>
   );
 }

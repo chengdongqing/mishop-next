@@ -1,31 +1,123 @@
+import { Suspense } from "react";
+import { Bar } from "@/components/admin/admin-skeleton";
 import { getAdminT } from "@/i18n/admin/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { DetailReturnLink } from "@/components/ui/list-detail-flow";
 import { getEditor } from "@/modules/admin/editor";
+import { readProductAudit } from "@/modules/admin/product-audit";
+import { getLocale } from "next-intl/server";
+import { dateLabel } from "../../orders/presentation";
 import Editor from "./editor";
+import { catalogReturnUrl } from "../query";
 
 export async function generateMetadata() {
   const t = await getAdminT();
   return { title: t("catalog.productDetailsTitle"), robots: { index: false, follow: false } };
 }
-export default async function ProductAdmin({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProductAdmin({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ from?: string | string[] }>;
+}) {
   const t = await getAdminT();
 
-  const { id } = await params;
+  const [{ id }, source] = await Promise.all([params, searchParams]);
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
-  const model = await getEditor(Number(id));
   return (
     <section className="min-w-0">
       <div className="mb-6 flex items-center justify-between">
-        <Link
-          href="/admin/products"
+        <DetailReturnLink
+          href={catalogReturnUrl(id, source?.from)}
           className="text-sm font-medium text-[var(--action-text)] hover:underline"
         >
           {t("catalog.backProductsArrow")}
-        </Link>
+        </DetailReturnLink>
         <span className="text-sm text-neutral-500">{t("catalog.productId", { n: id })}</span>
       </div>
-      <Editor key={model.version} model={model} />
+      <Suspense
+        key={id}
+        fallback={
+          <div aria-busy="true">
+            <h1 className="text-2xl font-semibold">{t("catalog.productDetails")}</h1>
+            <div className="mt-1.5 h-[21px]">
+              <Bar width="45%" />
+            </div>
+            <div className={auditClass}>
+              {(
+                ["catalog.createdTime", "catalog.publishedTime", "catalog.unpublishedTime"] as const
+              ).map((k) => (
+                <div key={k} className="grid gap-1 text-xs text-[var(--admin-muted)]">
+                  {t(k)}
+                  <Bar height={20} />
+                  <Bar height={14} />
+                </div>
+              ))}
+            </div>
+            <section
+              className={
+                fieldsClass +
+                " mt-6 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6"
+              }
+            >
+              <Bar width="56px" height={56} />
+              <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
+                {(
+                  ["catalog.productName", "catalog.category", "catalog.mainImageAddress"] as const
+                ).map((k) => (
+                  <div key={k} className="grid gap-1.5 text-sm">
+                    {t(k)}
+                    <Bar width="100%" height={40} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        }
+      >
+        <Details id={id} />
+      </Suspense>
     </section>
+  );
+}
+const auditClass =
+  "mt-4 grid gap-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 sm:grid-cols-3";
+const fieldsClass = "flex items-start gap-4 sm:gap-8";
+async function Details({ id }: { id: string }) {
+  const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
+  const model = await getEditor(Number(id));
+  const audit = await readProductAudit(Number(id));
+  const actor = (value: { actorId: number; actorName: string | null } | null) =>
+    value ? value.actorName || "#" + value.actorId : "—";
+  const entries = [
+    [t("catalog.createdTime"), dateLabel(audit.createdAt, locale), actor(audit.creator)],
+    [t("catalog.publishedTime"), dateLabel(audit.published?.time, locale), actor(audit.published)],
+    [
+      t("catalog.unpublishedTime"),
+      dateLabel(audit.unpublished?.time, locale),
+      actor(audit.unpublished),
+    ],
+  ];
+  return (
+    <>
+      <Editor
+        key={model.version}
+        model={model}
+        audit={
+          <dl className={auditClass}>
+            {entries.map(([label, time, name]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-[var(--admin-muted)]">{label}</dt>
+                <dd className="mt-1 text-sm font-medium tabular-nums">{time}</dd>
+                <dd className="mt-0.5 truncate text-xs text-[var(--admin-muted)]" title={name}>
+                  {name}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        }
+      />
+    </>
   );
 }

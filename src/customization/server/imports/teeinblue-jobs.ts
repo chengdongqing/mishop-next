@@ -40,7 +40,6 @@ type Claim = {
   id: number;
   token: string;
   sourceUrl: string;
-  categoryId: number;
   downloadAssets: boolean;
   repairOfJobId?: number;
 };
@@ -146,7 +145,6 @@ async function claim(): Promise<Claim | undefined> {
         id: job.id,
         token,
         sourceUrl: job.sourceUrl,
-        categoryId: job.categoryId,
         downloadAssets: job.downloadAssets,
         repairOfJobId: job.repairOfJobId,
       };
@@ -175,7 +173,6 @@ function fingerprint(config: RecordValue) {
 const collections = [
   ...new Set([
     COLLECTION,
-    "custom_category",
     "media",
     ...domainCollections("custom_template").filter(
       (collection) => collection !== "custom_activity",
@@ -328,8 +325,6 @@ async function run(job: Claim) {
         const stored = jobs(state).find((j) => j.id === jobId);
         if (!stored || stored.status !== "running" || stored.leaseToken !== token)
           throw new SourceError("导入任务已被接管", 409);
-        if (!rows(state, "custom_category").some((c) => c.id === job.categoryId))
-          throw new DomainError("目标设计分类不存在");
         const prior = originalImport(state, source.sourceIdentity, jobId);
         let result: TeeinblueCommitResult;
         if (prior?.result) {
@@ -387,7 +382,6 @@ async function run(job: Claim) {
           const imported = importArtworks(
             state,
             source.config,
-            job.categoryId,
             warnings,
             assets.assetUrls,
             resolvedGoogleFonts,
@@ -464,13 +458,10 @@ export async function startTeeinblueJob(input: TeeinblueJobInput): Promise<Teein
   const value = await accessState(
     true,
     (state) => {
-      if (!rows(state, "custom_category").some((c) => c.id === input.categoryId))
-        throw new DomainError("目标设计分类不存在");
       const all = jobs(state);
       const same = all.find(
         (j) =>
           j.sourceUrl === parsed.sourceUrl &&
-          j.categoryId === input.categoryId &&
           j.downloadAssets === downloadAssets &&
           !j.repairOfJobId &&
           j.status !== "failed",
@@ -488,7 +479,6 @@ export async function startTeeinblueJob(input: TeeinblueJobInput): Promise<Teein
       const job: StoredJob = {
         id: state.nextId++,
         sourceUrl: parsed.sourceUrl,
-        categoryId: input.categoryId,
         downloadAssets,
         status: "queued",
         phase: "queued",
@@ -500,7 +490,7 @@ export async function startTeeinblueJob(input: TeeinblueJobInput): Promise<Teein
       all.push(job);
       return publicJob(job);
     },
-    [COLLECTION, "custom_category", "custom_template"],
+    [COLLECTION, "custom_template"],
   );
   kickTeeinblueJobs();
   return value;
@@ -579,7 +569,6 @@ export async function startTeeinblueRepair(originalId: number): Promise<Teeinblu
       const job: StoredJob = {
         id: state.nextId++,
         sourceUrl: original.sourceUrl,
-        categoryId: original.categoryId,
         downloadAssets: true,
         repairOfJobId: originalId,
         status: "queued",

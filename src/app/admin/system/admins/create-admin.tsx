@@ -1,4 +1,5 @@
 "use client";
+import { FormInput, FormTextarea } from "@/components/ui/form-fields";
 import { AdminNativeSearchField } from "@/components/admin/search-icon";
 import AdminSelect from "@/components/admin/admin-select";
 import AdminModal from "@/components/admin/admin-modal";
@@ -6,7 +7,7 @@ import { Button as AntdButton } from "antd";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
 import Button, { ButtonLink } from "@/components/ui/button";
-import { MagnifyingGlassIcon, UserPlusIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { UserPlusIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { combineRoles } from "@/modules/admin/admin-permissions";
 import { addAdministratorAccount, findAdminCandidates } from "./actions";
@@ -149,11 +150,7 @@ export default function CreateAdminForm({
                 pending={pending}
                 className="flex min-w-0 flex-1 items-stretch"
               >
-                <MagnifyingGlassIcon
-                  aria-hidden="true"
-                  className="admin-search-glass-icon hidden size-5 shrink-0"
-                />
-                <input
+                <FormInput
                   className="flex-1 min-w-0 rounded-lg border border-neutral-300 p-2.5"
                   aria-label={t("system.createAdmin.searchExisting")}
                   placeholder={t("system.createAdmin.searchPlaceholder")}
@@ -161,15 +158,6 @@ export default function CreateAdminForm({
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </AdminNativeSearchField>
-              <AntdButton
-                htmlType="submit"
-                type="primary"
-                loading={pending}
-                disabled={!query.trim()}
-                className="admin-search-external-submit w-auto px-4"
-              >
-                {t("common.search")}
-              </AntdButton>
             </form>
             {searched && (
               <div className="divide-y divide-neutral-100 border rounded-lg border-neutral-200">
@@ -227,7 +215,7 @@ export default function CreateAdminForm({
             >
               <label className="block text-sm">
                 {t("system.createAdmin.name")}
-                <input
+                <FormInput
                   className={input}
                   value={name}
                   required
@@ -237,7 +225,7 @@ export default function CreateAdminForm({
               </label>
               <label className="block text-sm">
                 {t("system.createAdmin.phone")}
-                <input
+                <FormInput
                   className={input}
                   value={phone}
                   required
@@ -248,7 +236,7 @@ export default function CreateAdminForm({
               </label>
               <label className="block text-sm">
                 {t("system.createAdmin.password")}
-                <input
+                <FormInput
                   className={input}
                   type="password"
                   value={password}
@@ -278,7 +266,7 @@ export default function CreateAdminForm({
               </label>
               <label className="block text-sm">
                 {t("system.createAdmin.note")}
-                <textarea
+                <FormTextarea
                   className={input}
                   value={reason}
                   maxLength={240}

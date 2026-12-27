@@ -1,6 +1,6 @@
 import "server-only";
 import { accessState } from "@pod/server/store";
-import { domain, domainCollections, DomainError, isRead } from "@pod/server/domain";
+import { domain, domainCollections, isRead } from "@pod/server/domain";
 import { createPersonalizedOrder } from "@pod/server/orders";
 import { musicCatalog } from "@pod/server/music-catalog";
 import { googleFonts } from "@pod/server/google-fonts-instance";
@@ -25,45 +25,6 @@ export async function createOrder(input: Row) {
     "media",
     "orders",
   ]);
-}
-
-export async function importArtwork(file: File, categoryId: number, enableTranslation: boolean) {
-  if (!(file instanceof File) || file.size > 8 * 1024 * 1024)
-    throw new DomainError("请选择设计 JSON 文件");
-  if (enableTranslation) throw new DomainError("自动翻译未配置，请关闭后导入");
-  let data: Row;
-  try {
-    data = JSON.parse(await file.text());
-  } catch {
-    throw new DomainError("仅支持本项目导出的设计 JSON");
-  }
-  if (
-    !data ||
-    !Array.isArray(data.templates) ||
-    !data.templates.every(
-      (t: unknown) =>
-        typeof t === "object" && t !== null && "layers" in t && Array.isArray(t.layers),
-    ) ||
-    !data.width ||
-    !data.high
-  )
-    throw new DomainError("设计文件格式不正确");
-  // Deliberately preserve the legacy import flow's exact transaction scope.
-  const result = (await accessState(true, (state) =>
-    domain(
-      state,
-      "custom_template",
-      "create",
-      {
-        ...data,
-        category_id: categoryId,
-        status: "0",
-        publish: false,
-      },
-      true,
-    ),
-  )) as Row;
-  return { id: Number(result.id), mode: "synchronous" as const };
 }
 
 export const googleFontFamilies = (name: unknown) => googleFonts.families(name);

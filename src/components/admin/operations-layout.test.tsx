@@ -16,7 +16,7 @@ it("shared operations layout retains title, filter controls and accessible nonin
       <OperationsHero
         variant="flash"
         title="Flash sales"
-        eyebrow="Marketing"
+
         description="Edit sales"
         actions={<button>Create</button>}
       />

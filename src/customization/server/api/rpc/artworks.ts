@@ -3,10 +3,8 @@ import type {
   ArtworkDetail,
   ArtworkListInput,
   ArtworkInput,
-  CategoryInput,
   ArtworkDocumentV1,
   ArtworkSummary,
-  CategoryDto,
 } from "@pod/contracts/api/v1";
 import type { Row } from "@pod/server/seed";
 import { runDomain } from "@pod/server/api/operations";
@@ -31,7 +29,6 @@ import {
   nullableStr,
   num,
   row,
-  rows,
   str,
   strings,
   summary,
@@ -41,7 +38,6 @@ const table = "custom_template";
 function artworkSummary(value: Row): ArtworkSummary {
   return {
     ...summary(value),
-    categoryId: num(value.category_id),
     width: num(value.width),
     height: num(value.high),
     style: str(value.style),
@@ -78,7 +74,6 @@ function artworkInput(input: unknown, partial: boolean): InputRecord {
   const body = object(input);
   keys(body, [
     "name",
-    "categoryId",
     "width",
     "height",
     "style",
@@ -92,7 +87,6 @@ function artworkInput(input: unknown, partial: boolean): InputRecord {
   if (partial && !Object.keys(body).length) invalid("body", "至少修改一个字段");
   const result: InputRecord = {};
   if (!partial || "name" in body) result.name = string(body.name, "name");
-  if (!partial || "categoryId" in body) result.category_id = integer(body.categoryId, "categoryId");
   if (!partial || "width" in body) result.width = integer(body.width, "width", 100, 12000);
   if (!partial || "height" in body) result.high = integer(body.height, "height", 100, 12000);
   if ("style" in body) result.style = string(body.style, "style", 64);
@@ -142,9 +136,6 @@ export const listArtworks = (filters: ArtworkListInput) =>
     {
       sorts: normalSorts,
       filters: {
-        categoryId: (value) => ({
-          category_id: integer(value, "categoryId"),
-        }),
         status: (value) => ({
           status: ({ draft: "0", active: "1", needsUpdate: "to_be_updated" } as const)[
             enumValue(value, "status", ["draft", "active", "needsUpdate"] as const)
@@ -180,49 +171,6 @@ export const deleteArtwork = async (artworkId: number) => {
 };
 export const cloneArtwork = async (artworkId: number) =>
   artworkDto(row(await runDomain(table, "clone", { id: integer(artworkId, "id") }, true)));
-
-const categoryTable = "custom_category";
-function categoryDto(value: Row): CategoryDto {
-  return {
-    ...summary(value),
-    parentId: num(value.pid) || null,
-    children: rows(value.children).map(categoryDto),
-  };
-}
-function categoryInput(input: unknown, partial: boolean): InputRecord {
-  const value = object(input);
-  keys(value, ["name", "parentId"]);
-  if (partial && !Object.keys(value).length) invalid("body", "至少修改一个字段");
-  const result: InputRecord = {};
-  if (!partial || "name" in value) result.name = string(value.name, "name");
-  if (!partial || "parentId" in value)
-    result.pid = value.parentId === null ? 0 : integer(value.parentId, "parentId");
-  return result;
-}
-
-export const listArtworkCategories = async () =>
-  rows(await runDomain(categoryTable, "getTreeList", {}, true)).map(categoryDto);
-export const createArtworkCategory = async (input: CategoryInput) =>
-  categoryDto(row(await runDomain(categoryTable, "create", categoryInput(input, false), true)));
-export const updateArtworkCategory = async (artworkId: number, input: Partial<CategoryInput>) =>
-  categoryDto(
-    row(
-      await runDomain(
-        categoryTable,
-        "update",
-        {
-          ...categoryInput(input, true),
-          id: integer(artworkId, "id"),
-        },
-        true,
-      ),
-    ),
-  );
-export const deleteArtworkCategory = async (artworkId: number) => {
-  const id = integer(artworkId, "id");
-  await runDomain(categoryTable, "delete", { id }, true);
-  return { id };
-};
 
 export const getArtworkExport = async (artworkId: number) => {
   const id = integer(artworkId, "id");

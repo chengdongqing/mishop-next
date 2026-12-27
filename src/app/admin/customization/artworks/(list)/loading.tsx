@@ -1,5 +1,12 @@
-import AdminSkeleton from "@/components/admin/admin-skeleton";
+import AdminPageLoading from "@/components/admin/admin-page-loading";
 
 export default function Loading() {
-  return <AdminSkeleton variant="library" />;
+  return (
+    <AdminPageLoading
+      variant="library"
+      title="nativeLibrary.designLibrary"
+      description="nativeLibrary.designDescription"
+      workspace
+    />
+  );
 }

@@ -1,9 +1,10 @@
 "use client";
+import { FormTextarea } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Checkbox from "@/components/ui/checkbox";
-import Radio from "@/components/ui/radio";
+import { Radio } from "antd";
 import Button, { ButtonLink } from "@/components/ui/button";
 import {
   togglePermission,
@@ -75,23 +76,20 @@ export default function PermissionEditor({
         {!remove ? (
           <>
             <h2 className="text-lg font-semibold">{t("system.business")}</h2>
-            <div className="my-4 flex gap-6">
-              {[t("system.custom"), t("system.byRole")].map((label, i) => (
-                <Radio
-                  key={label}
-                  name="mode"
-                  value={i === 0 ? "custom" : "role"}
-                  checked={byRole === !!i}
-                  onClick={() => mode(!!i)}
-                  disabled={pending}
-                >
-                  {label}
-                </Radio>
-              ))}
-            </div>
+            <Radio.Group
+              name="mode"
+              value={byRole ? "role" : "custom"}
+              disabled={pending}
+              onChange={(e) => mode(e.target.value === "role")}
+              className="my-4 flex gap-6"
+              options={[
+                { label: t("system.custom"), value: "custom" },
+                { label: t("system.byRole"), value: "role" },
+              ]}
+            />
             {byRole ? (
               <>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
                   {roles.map((r) => (
                     <Checkbox
                       key={r.id}
@@ -157,7 +155,7 @@ export default function PermissionEditor({
         )}
         <label className="block my-5 text-sm">
           {remove ? t("system.removeReason") : t("system.grantNote")}
-          <textarea
+          <FormTextarea
             className="mt-2 block w-full border rounded-lg border-neutral-300 p-3"
             rows={3}
             maxLength={240}
@@ -172,7 +170,7 @@ export default function PermissionEditor({
           </p>
         )}
       </section>
-      <div className="sticky bottom-0 flex justify-end gap-3 border border-neutral-200 bg-white p-4 rounded-xl">
+      <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border border-neutral-200 bg-white p-4 rounded-xl">
         <ButtonLink outlined gray className="w-auto px-5" href="/admin/system/admins">
           {t("common.cancel")}
         </ButtonLink>

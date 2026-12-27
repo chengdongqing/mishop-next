@@ -6,11 +6,15 @@ import { maxDesignArchiveBytes } from "@pod/server/portable/design-zip";
 
 export const runtime = "nodejs";
 
-async function archiveRequest(request: Request, parameter: string) {
+async function archiveRequest(request: Request) {
   const query = new URL(request.url).searchParams;
-  const value = query.get(parameter);
-  if (query.size !== 1 || !value || !/^[1-9]\d{0,9}$/.test(value) || Number(value) > 4_294_967_295)
-    throw new ApiError("BAD_REQUEST", "设计或分类编号无效", 400);
+  const value = query.get("artworkId");
+  if (
+    request.method === "POST"
+      ? query.size !== 0
+      : query.size !== 1 || !value || !/^[1-9]\d{0,9}$/.test(value) || Number(value) > 4_294_967_295
+  )
+    throw new ApiError("BAD_REQUEST", "设计包请求参数无效", 400);
   const userId = await currentUserId();
   if (!userId) throw new ApiError("UNAUTHORIZED", "请先登录 MiShop", 401);
   const count = await getRedis().eval(
@@ -25,7 +29,7 @@ async function archiveRequest(request: Request, parameter: string) {
 
 export const GET = endpoint(
   async ({ request }) => {
-    const id = await archiveRequest(request, "artworkId");
+    const id = await archiveRequest(request);
     return new Response(await exportDesignArchive(id), {
       headers: {
         "Content-Type": "application/zip",
@@ -39,8 +43,8 @@ export const GET = endpoint(
 
 export const POST = endpoint(
   async ({ request }) => {
-    const id = await archiveRequest(request, "categoryId");
-    return importDesignArchive(await readZipBody(request, maxDesignArchiveBytes), id);
+    await archiveRequest(request);
+    return importDesignArchive(await readZipBody(request, maxDesignArchiveBytes));
   },
   { requiresEdit: true, maxBodyBytes: maxDesignArchiveBytes },
 );

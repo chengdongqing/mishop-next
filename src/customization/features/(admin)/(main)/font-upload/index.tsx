@@ -1,5 +1,6 @@
+import AdminSkeleton from "@/components/admin/admin-skeleton";
 import Pagination from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useLocale } from "next-intl";
 import { useAdminT } from "@/i18n/admin/client";
 import { Grid, Scaffold } from "@pod/components";
@@ -20,8 +21,6 @@ import {
   CloudDownloadOutlined,
   CloudUploadOutlined,
   DeleteOutlined,
-  QuestionCircleOutlined,
-  SearchOutlined,
 } from "@ant-design/icons";
 import { useMount } from "ahooks";
 import {
@@ -76,45 +75,41 @@ export default function FontUploadPage() {
   return (
     <Scaffold
       title={t("nativeLibrary.uploadFonts")}
+      cardWrap={false}
       loading={loading}
-      initialSkeleton="fonts"
-      initialLoading={loading && tableData === undefined}
+
       actions={
         <Space>
-          <Button type={"text"} href={"https://doc.shoppaas.co/web/#/5/176"} target={"_blank"}>
-            {t("nativeLibrary.help")} <QuestionCircleOutlined />
-          </Button>
-
           <Upload
             multiple
             showUploadList={false}
             accept={[".otf", ".ttf"].join(",")}
             beforeUpload={handleUpload}
           >
-            <Button type={"primary"} size={"large"} loading={uploading}>
+            <Button type="primary" size="middle" loading={uploading}>
               <CloudUploadOutlined /> {t("nativeLibrary.uploadFonts")}
             </Button>
           </Upload>
         </Space>
       }
     >
-      <Space direction={"vertical"} size={"large"} style={{ width: "100%" }}>
-        <Input
-          className="admin-search-control"
-          allowClear
-          size={"large"}
-          placeholder={t("nativeLibrary.enter")}
-          style={{ width: "250px" }}
-          suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
-          onChange={(e) => {
-            setParams({
-              name: e.target.value,
-            });
-          }}
-        />
-        {tableData?.rows.length ? (
+      <div className="min-w-0 space-y-4">
+        <div data-admin-collection-toolbar>
+          <AdminSubmitSearch
+            className="admin-search-control"
+            allowClear
+            size={"large"}
+            placeholder={t("nativeLibrary.enter")}
+            style={{ width: "min(250px,100%)" }}
+
+            onSearch={(name) => setParams({ name })}
+          />
+        </div>
+        {loading ? (
+          <AdminSkeleton variant="fonts" contentOnly />
+        ) : tableData?.rows.length ? (
           <>
-            <Grid minWidth={"300px"} gap={"16px"}>
+            <Grid minWidth="min(100%,300px)" gap={"16px"}>
               {tableData?.rows.map((item) => (
                 <CustomFont
                   key={item.id}
@@ -132,7 +127,7 @@ export default function FontUploadPage() {
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ lineHeight: "200px" }} />
         )}
-      </Space>
+      </div>
     </Scaffold>
   );
 }

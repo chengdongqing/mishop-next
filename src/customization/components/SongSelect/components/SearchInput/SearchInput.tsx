@@ -1,5 +1,5 @@
+import { FormInput } from "@/components/ui/form-fields";
 import { AdminSearchGlyph } from "@/components/admin/search-icon";
-import { SearchIcon } from "@/components/icons/customization/common/SearchIcon";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { CloseCircleFilled } from "@ant-design/icons";
 import classNames from "classnames";
@@ -33,23 +33,13 @@ export function SearchInput(props: SearchInputProps) {
           aria-label="Search songs"
           onClick={props.onConfirm}
         >
-          <AdminSearchGlyph
-            classic={
-              <SearchIcon className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]" />
-            }
-          />
+          <AdminSearchGlyph />
         </button>
       ) : (
-        <AdminSearchGlyph
-          classic={
-            <SearchIcon
-              className="me-2.5 text-[20px] text-[var(--color-text-muted,#9ca3af)]"
-              style={{ cursor: props.readOnly ? "pointer" : undefined }}
-            />
-          }
-        />
+        <AdminSearchGlyph />
       )}
-      <input
+      <FormInput
+        variant="borderless"
         placeholder={props.placeholder}
         readOnly={props.readOnly}
         style={{

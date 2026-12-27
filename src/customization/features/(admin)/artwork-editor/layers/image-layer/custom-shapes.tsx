@@ -1,8 +1,9 @@
+import SegmentedControl from "@/components/ui/segmented-control";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useLayerEdit } from "../use-layer-edit";
 import { UploadInput } from "@pod/components";
 import { ImageUploadOption } from "@pod/types/artwork";
-import { ConfigProvider, Form, Segmented } from "antd";
+import { ConfigProvider, Form, Radio } from "antd";
 import ImageGroup from "../image-group";
 import Switch from "../switch";
 import libraryShapes from "./library-shapes";
@@ -37,21 +38,20 @@ export default function CustomShapes({
       {imageUpload?.customShape?.enabled && (
         <div className={styles.insetPanel} style={{ padding: "12px", marginBottom: "16px" }}>
           <ConfigProvider theme={{}}>
-            <Segmented
+            <SegmentedControl
+              as={Radio.Group}
+              optionType="button"
               options={[
                 { label: editorT("从资源库选择"), value: 1 },
                 { label: editorT("自定义上传"), value: 2 },
               ]}
               value={imageUpload?.customShape.type}
-              onChange={(value) => {
+              onChange={({ target: { value } }) => {
                 editLayerDraft((draft) => {
                   const imageUpload = draft.property.imageUpload!;
 
                   imageUpload!.customShape!.type = value === 2 ? 2 : 1;
                 });
-              }}
-              onFocus={(e) => {
-                e.target.blur();
               }}
             />
           </ConfigProvider>

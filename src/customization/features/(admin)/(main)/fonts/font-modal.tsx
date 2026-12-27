@@ -1,5 +1,5 @@
 import Pagination from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useLocale } from "next-intl";
 import { useAdminT } from "@/i18n/admin/client";
 import { Grid } from "@pod/components";
@@ -10,9 +10,8 @@ import { fetchCustomFontPageable } from "@pod/services/font";
 import { IFont } from "@pod/types/font";
 import { IResource } from "@pod/types/resource";
 import { loadFont } from "@pod/utils/text";
-import { SearchOutlined } from "@ant-design/icons";
 import { useMount } from "ahooks";
-import { Button, Empty, Input, Modal, Row, Spin } from "antd";
+import { Button, Empty, Modal, Row, Spin } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FontPreviewCard, FontPreviewSample } from "@pod/components/ResourceFontPreview";
@@ -46,18 +45,14 @@ export default function FontModal({
       footer={null}
     >
       <Spin spinning={loading}>
-        <Input
+        <AdminSubmitSearch
           className="admin-search-control"
           size={"large"}
           placeholder={t("nativeLibrary.enter")}
-          suffix={<AdminSearchGlyph classic={<SearchOutlined />} />}
+
           defaultValue={params.name as string}
           style={{ width: "250px", margin: "20px 0" }}
-          onChange={(e) => {
-            setParams({
-              name: e.target.value,
-            });
-          }}
+          onSearch={(name) => setParams({ name })}
         />
         {tableData?.rows.length ? (
           <>

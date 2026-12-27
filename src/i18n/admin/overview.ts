@@ -23,6 +23,42 @@ export const overviewMessages = {
     "Last year {amount}",
     "العام الماضي {amount}",
   ],
+  "overview.queueNote": [
+    "当前待处理的订单，不受销售时间范围影响",
+    "目前待處理的訂單，不受銷售時間範圍影響",
+    "Open orders across all dates",
+    "الطلبات المعلقة عبر جميع التواريخ",
+  ],
+  "overview.actionProducts": [
+    "亟待处理的商品",
+    "亟待處理的商品",
+    "Products needing attention",
+    "المنتجات التي تحتاج إلى متابعة",
+  ],
+  "overview.actionProductsNote": [
+    "优先处理已上架但缺少规格或库存的商品",
+    "優先處理已上架但缺少規格或庫存的商品",
+    "Published products missing variants or stock",
+    "المنتجات المنشورة التي تفتقر إلى المتغيرات أو المخزون",
+  ],
+  "overview.noStockIssues": [
+    "已上架商品暂无缺规格或库存问题",
+    "已上架商品暫無缺規格或庫存問題",
+    "No published products missing variants or stock",
+    "لا توجد منتجات منشورة تفتقر إلى المتغيرات أو المخزون",
+  ],
+  "overview.missingAction": [
+    "已上架但没有 SKU",
+    "已上架但沒有 SKU",
+    "Published without SKUs",
+    "منشور دون وحدات SKU",
+  ],
+  "overview.unpublishedAction": [
+    "尚未上架的商品",
+    "尚未上架的商品",
+    "Products not published",
+    "المنتجات غير المنشورة",
+  ],
   "overview.crumb": [
     "商城运营 / 工作台",
     "商城營運 / 工作台",
@@ -251,10 +287,10 @@ export const overviewMessages = {
   ],
   "overview.period": ["销售统计时间范围", "銷售統計時間範圍", "Sales period", "فترة المبيعات"],
   "overview.yoyRule": [
-    "按付款时间及数据库日期统计，已取消订单排除；同比采用去年相同起止时间。",
-    "按付款時間及資料庫日期統計，已取消訂單排除；同比採用去年相同起止時間。",
-    "Based on payment time and database date, excluding canceled orders; comparisons use the same dates last year.",
-    "استنادًا إلى وقت الدفع وتاريخ قاعدة البيانات مع استبعاد الملغاة؛ تستخدم المقارنة التواريخ نفسها من العام الماضي.",
+    "按付款时间统计，排除已取消及已退款订单；同比采用去年相同起止时间。",
+    "按付款時間統計，排除已取消及已退款訂單；同比採用去年相同起止時間。",
+    "By payment time, excluding canceled and refunded orders; comparisons use the same time range last year.",
+    "حسب وقت الدفع، مع استبعاد الطلبات الملغاة والمستردة؛ تستخدم المقارنة الفترة الزمنية نفسها من العام الماضي.",
   ],
   "overview.totalOrders": ["累计订单", "累計訂單", "Total orders", "إجمالي الطلبات"],
   "overview.totalNote": [

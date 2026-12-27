@@ -8,7 +8,7 @@ import { useTemplateSummaries } from "../template-bar/use-template-summaries";
 import { useMemoizedFn } from "ahooks";
 import { ImageLayerOption, LayerType } from "@pod/enums/layer";
 import { IArtworkLayer } from "@pod/types/artwork";
-import { HolderOutlined } from "@ant-design/icons";
+import { DragHandleIcon } from "@/components/icons/customization/drag-handle";
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { restrictToVerticalAxis, restrictToWindowEdges } from "@dnd-kit/modifiers";
 import {
@@ -19,7 +19,6 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Form, Select } from "antd";
-import classNames from "classnames";
 import { CSSProperties, useEffect, useState } from "react";
 import { editorSideClasses as styles } from "../right-side/editor-side-classes";
 
@@ -35,7 +34,7 @@ export default function ReorderPanel() {
       <div className={styles.remark}>{editorT("*排序后将会应用到所有关联的营销活动")}</div>
 
       {templates.length > 1 && (
-        <Form layout={"vertical"} style={{ marginTop: "20px" }}>
+        <Form layout="vertical">
           <Form.Item label={editorT("当前排序模板")} required>
             <Select size={"large"} value={templateId} onChange={setTemplate}>
               {templates.map((item) => (
@@ -54,6 +53,7 @@ export default function ReorderPanel() {
 }
 
 function SortableLayerList({ templateId }: { templateId: number | null }) {
+  const editorT = useEditorT();
   const api = useEditorApi();
   const updateEvent$ = useEditor((state) => state.updateEvent$);
   const { editLayers } = useEditorActions();
@@ -103,21 +103,22 @@ function SortableLayerList({ templateId }: { templateId: number | null }) {
   }
 
   if (!layers.length) {
-    return <em style={{ color: "#6c757d" }}>No options to reorder yet.</em>;
+    return <p className={styles.remark}>{editorT("暂无可预览的个性化选项。")}</p>;
   }
 
   return (
-    <div className="flex-1 overflow-x-hidden overflow-y-auto">
+    <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto p-1 space-y-2 [scrollbar-width:thin]">
       <DndContext
         onDragEnd={handleDragEnd}
         accessibility={{ container: document.body }}
         modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
       >
         <SortableContext items={layers} strategy={verticalListSortingStrategy}>
-          {layers.map((layer) => (
+          {layers.map((layer, index) => (
             <SortableLayerItem
               key={layer.id}
               layer={layer}
+              position={index + 1}
               onMove={(direction) => moveWithinForm(layer.id, direction)}
             />
           ))}
@@ -129,25 +130,29 @@ function SortableLayerList({ templateId }: { templateId: number | null }) {
 
 const SortableLayerItem = function ({
   layer,
+  position,
   onMove,
 }: {
   layer: IArtworkLayer;
+  position: number;
   onMove(direction: -1 | 1): void;
 }) {
   const editorT = useEditorT();
 
-  const { attributes, listeners, setNodeRef, transform, transition, active } = useSortable({
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: layer.id,
   });
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
-    zIndex: layer.id === active?.id ? 1 : 0,
+    zIndex: isDragging ? 1 : 0,
     transition,
   };
 
   return (
     <div
-      className="bg-[var(--editor-surface)] -mb-px border border-[rgba(0,0,0,0.225)] cursor-move"
+      data-editor-sort-row
+      data-dragging={isDragging || undefined}
+      className="relative flex min-w-0 items-center gap-3 rounded-md border border-[var(--editor-border)] bg-[var(--editor-surface)] px-3 py-2 cursor-grab select-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
       ref={setNodeRef}
       style={style}
       {...attributes}
@@ -162,17 +167,22 @@ const SortableLayerItem = function ({
         } else listeners?.onKeyDown?.(e);
       }}
     >
-      <div className="flex items-center justify-between bg-[var(--editor-border)] py-[5px] px-[10px]">
-        <div className="flex-1 overflow-hidden me-[10px]">
-          <div className={classNames("text-[13px]", "text-ellipsis")} title={layer.title}>
-            {renderTitle(layer) || layer.title}
-          </div>
-          <div className="text-[11px] text-[color:var(--editor-muted)]">
-            {renderType(layer.type, editorT)} (layer-{layer.layer_id})
-          </div>
+      <span
+        data-editor-sort-position
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--editor-subtle)] text-[11px] tabular-nums text-[var(--editor-muted)]"
+        aria-hidden="true"
+      >
+        {position}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13px] font-medium" title={layer.title}>
+          {renderTitle(layer) || layer.title}
         </div>
-        <HolderOutlined style={{ fontSize: "16px" }} />
+        <div className="truncate text-[11px] text-[var(--editor-muted)]">
+          {renderType(layer.type, editorT)} (layer-{layer.layer_id})
+        </div>
       </div>
+      <DragHandleIcon className="size-4 shrink-0 fill-current text-[var(--editor-muted)]" />
     </div>
   );
 };

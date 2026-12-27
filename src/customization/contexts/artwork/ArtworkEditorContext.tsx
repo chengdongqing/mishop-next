@@ -6,17 +6,17 @@ import {
   type PropsWithChildren,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   useRef,
 } from "react";
 import { useStore } from "zustand";
+import { readEditorSettings, persistEditorSettings } from "@pod/stores/artwork/editor-settings";
 import { type IArtwork } from "@pod/types/artwork";
 import {
   createEditorStore,
-  defaultEditorSettings,
   type EditorState,
   type EditorStore,
-  type EditorSettings,
   type LayerEvent,
 } from "@pod/stores/artwork/editor-store";
 import type { AlignTypes } from "@pod/enums/layer";
@@ -43,28 +43,6 @@ export function useEditorActions() {
   return useEditor((state) => state.actions);
 }
 
-function loadSettings(): EditorSettings {
-  try {
-    const persisted =
-      JSON.parse(localStorage.getItem("artworkEditor") || "{}")?.state?.settings || {};
-    const known = Object.fromEntries(
-      Object.keys(defaultEditorSettings)
-        .filter((key) => typeof persisted[key] === "boolean")
-        .map((key) => [key, persisted[key]]),
-    );
-    return { ...defaultEditorSettings, ...known };
-  } catch {
-    return { ...defaultEditorSettings };
-  }
-}
-function persistSettings(settings: EditorSettings) {
-  try {
-    localStorage.setItem("artworkEditor", JSON.stringify({ state: { settings }, version: 0 }));
-  } catch {
-    /* storage can be unavailable */
-  }
-}
-
 export function ArtworkEditorContext({
   children,
   artwork,
@@ -76,8 +54,8 @@ export function ArtworkEditorContext({
   const [store] = useState(() =>
     createEditorStore(
       { updateEvent$, alignEvent$, layerEvent$ },
-      defaultEditorSettings,
-      persistSettings,
+      readEditorSettings(),
+      persistEditorSettings,
     ),
   );
   const gesture = useRef(false);
@@ -87,7 +65,6 @@ export function ArtworkEditorContext({
     store.getState().actions.beginGesture();
   };
   useEffect(() => {
-    store.getState().actions.updateSettings(loadSettings());
     const end = () => {
       if (!gesture.current) return;
       gesture.current = false;
@@ -105,7 +82,7 @@ export function ArtworkEditorContext({
       store.getState().actions.dispose();
     };
   }, [store]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     store.getState().actions.reset(artwork, layerId);
     // Route layer changes do not reset history.
     // eslint-disable-next-line react-hooks/exhaustive-deps

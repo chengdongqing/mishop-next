@@ -155,7 +155,7 @@ async function verifiedSelection(
     "receipt",
   ]);
   if (
-    raw.kind !== "shoppaas.pod.native-customization" ||
+    raw.kind !== "mishop.pod.native-customization" ||
     raw.version !== 1 ||
     raw.customizationId !== event.customizationId ||
     raw.artifactRevision !== event.designRevision ||
@@ -182,7 +182,7 @@ async function verifiedSelection(
     "designRevision",
   ] as const;
   if (
-    p.kind !== "shoppaas.pod.buyer-customization" ||
+    p.kind !== "mishop.pod.buyer-customization" ||
     p.version !== 1 ||
     p.issuer !== config.podOrigin ||
     p.audience !== config.hostOrigin ||
@@ -839,7 +839,6 @@ export function materializePrintPlan(
       publish: true,
       status: "1",
       update: false,
-      category_id: art!.categoryId,
       preview_image: "",
       clipart_categories: [],
       templates: [],

@@ -1,4 +1,5 @@
 "use client";
+import { FormInput, FormTextarea } from "@/components/ui/form-fields";
 import AdminCategoryCascader from "@/components/admin/admin-category-cascader";
 import { useAdminT } from "@/i18n/admin/client";
 import { catalogError } from "@/i18n/admin/catalog-errors";
@@ -10,8 +11,10 @@ import ProductThumbnail from "../thumbnail";
 import MediaUpload from "@/components/admin/media-upload";
 
 export default function NewProductForm({
+  loading = false,
   categories,
 }: {
+  loading?: boolean;
   categories: { id: number; name: string; parentId: number }[];
 }) {
   const t = useAdminT();
@@ -20,10 +23,10 @@ export default function NewProductForm({
     [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const control =
-    "mt-1 block w-full rounded-lg border border-neutral-300 p-3 text-sm outline-none focus:border-[#ff6700]";
+    "mt-1 block w-full rounded-lg border border-neutral-300 p-3 text-sm outline-none focus:border-primary";
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (loading || pending) return;
     const data = new FormData(event.currentTarget);
     setError("");
     startTransition(async () => {
@@ -46,11 +49,15 @@ export default function NewProductForm({
     });
   }
   return (
-    <form onSubmit={submit} className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-      <fieldset disabled={pending} className="grid grid-cols-2 gap-5 text-sm">
+    <form
+      aria-busy={loading || undefined}
+      onSubmit={submit}
+      className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+    >
+      <fieldset disabled={loading || pending} className="grid min-w-0 sm:grid-cols-2 gap-5 text-sm">
         <label>
           {t("catalog.productName")}
-          <input
+          <FormInput
             name="name"
             className={control}
             maxLength={100}
@@ -66,13 +73,13 @@ export default function NewProductForm({
             name="category"
             label={t("catalog.categoryRequired")}
             required
-            disabled={pending}
+            disabled={loading || pending}
             placeholder={t("catalog.chooseCategory")}
           />
         </label>
         <label>
           {t("catalog.slug")}
-          <input
+          <FormInput
             name="slug"
             maxLength={100}
             className={control}
@@ -84,7 +91,7 @@ export default function NewProductForm({
             {t("catalog.productImageOptional")}
             <span className="mt-1 flex items-center gap-3">
               <ProductThumbnail key={photo} src={photo} />
-              <input
+              <FormInput
                 name="pictureUrl"
                 className={control + " mt-0"}
                 value={photo}
@@ -95,12 +102,12 @@ export default function NewProductForm({
             </span>
           </label>
           <div className="mt-2">
-            <MediaUpload scope="product" onUploaded={setPhoto} disabled={pending} />
+            <MediaUpload scope="product" onUploaded={setPhoto} disabled={loading || pending} />
           </div>
         </div>
-        <label className="col-span-2">
+        <label className="sm:col-span-2">
           {t("catalog.descriptionOptional")}
-          <textarea
+          <FormTextarea
             name="description"
             rows={4}
             maxLength={4000}

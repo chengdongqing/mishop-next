@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { catalogError } from "@/i18n/admin/catalog-errors";
 import { useState, useTransition } from "react";
@@ -10,9 +11,10 @@ import Editor, { type ImportModel } from "../[id]/editor";
 import type { ImportedProduct } from "@/modules/products/static-import";
 
 export default function ImportForm({
+  loading = false,
   categories,
   labels,
-}: Pick<ImportModel, "categories" | "labels">) {
+}: Pick<ImportModel, "categories" | "labels"> & { loading?: boolean }) {
   const t = useAdminT();
   const router = useRouter();
   const [pending, start] = useTransition(),
@@ -20,7 +22,7 @@ export default function ImportForm({
     [draft, setDraft] = useState<ImportedProduct>(),
     [raw, setRaw] = useState("");
   function load(text = raw) {
-    if (pending) return;
+    if (loading || pending) return;
     setError("");
     if (!text.trim()) {
       setError(t("catalog.importNeedJson"));
@@ -111,6 +113,7 @@ export default function ImportForm({
       <h1 className="text-2xl font-semibold">{t("catalog.importProduct")}</h1>
       <p className="mt-2 text-sm text-neutral-600">{t("catalog.importExplain")}</p>
       <form
+        aria-busy={loading || undefined}
         onSubmit={(event) => {
           event.preventDefault();
           load();
@@ -119,26 +122,26 @@ export default function ImportForm({
       >
         <label className="block text-sm font-medium">
           {t("catalog.rawJson")}
-          <textarea
+          <FormTextarea
             rows={12}
             className="mt-2 block w-full rounded-lg border border-neutral-300 px-3 py-2.5 font-mono text-xs focus:border-primary"
             placeholder={t("catalog.jsonPlaceholder")}
             value={raw}
-            disabled={pending}
+            disabled={loading || pending}
             onChange={(event) => {
               setRaw(event.target.value);
               setError("");
             }}
           />
         </label>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-50 focus-within:ring-2">
             {t("catalog.chooseJson")}
             <input
               type="file"
               accept=".json,.txt,application/json,text/plain"
               className="sr-only"
-              disabled={pending}
+              disabled={loading || pending}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
@@ -156,7 +159,7 @@ export default function ImportForm({
               }}
             />
           </label>
-          <Button type="submit" loading={pending} className="w-auto px-5">
+          <Button type="submit" disabled={loading} loading={pending} className="w-auto px-5">
             {t("catalog.parseReview")}
           </Button>
         </div>

@@ -1,11 +1,10 @@
 import Pagination from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useTable } from "@pod/hooks/useTable";
 import { fetchClipartCategoryTreeLazy } from "@pod/services/clipart";
 import { IResourceCategory } from "@pod/types/resource";
-import { SearchOutlined } from "@ant-design/icons";
-import { ConfigProvider, Input, List, Modal, Spin, Tooltip } from "antd";
+import { ConfigProvider, List, Modal, Spin, Tooltip } from "antd";
 
 export default function ClipartSearch({
   open,
@@ -39,17 +38,13 @@ export default function ClipartSearch({
         footer={null}
       >
         <Spin spinning={loading}>
-          <Input
+          <AdminSubmitSearch
             allowClear
             size={"large"}
             className={"admin-search-control mt-6"}
-            prefix={<AdminSearchGlyph classic={<SearchOutlined />} />}
+
             placeholder={editorT("请输入类别名称")}
-            onChange={(e) => {
-              setParams({
-                keyword: e.target.value,
-              });
-            }}
+            onSearch={(keyword) => setParams({ keyword })}
           />
           <List
             bordered

@@ -10,7 +10,7 @@ import { useTemplateSummaries } from "./use-template-summaries";
 import { useShallow } from "zustand/react/shallow";
 import { IArtworkTemplate } from "@pod/types/artwork";
 import { generateId } from "@pod/utils/common";
-import { CloseOutlined, CopyOutlined, EditOutlined } from "@ant-design/icons";
+import { TrashIcon, DocumentDuplicateIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useToggle } from "ahooks";
 import { Row, Space, Tooltip } from "antd";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
@@ -85,32 +85,32 @@ export default function ActiveTemplate() {
           <Tooltip title={editorT("编辑")}>
             <button
               type="button"
-              className="w-[16px] leading-[30px] text-[12px] text-center cursor-pointer"
+              className="inline-flex size-6 items-center justify-center rounded-full cursor-pointer text-[var(--editor-muted)] hover:text-[var(--editor-action)] hover:bg-[var(--editor-active)] transition-colors"
               onClick={toggleModal}
               aria-label={editorT("编辑模板")}
             >
-              <EditOutlined aria-hidden="true" />
+              <PencilSquareIcon className="size-4 shrink-0" aria-hidden="true" />
             </button>
           </Tooltip>
           <Tooltip title={editorT("复制")}>
             <button
               type="button"
-              className="w-[16px] leading-[30px] text-[12px] text-center cursor-pointer"
+              className="inline-flex size-6 items-center justify-center rounded-full cursor-pointer text-[var(--editor-muted)] hover:text-[var(--editor-action)] hover:bg-[var(--editor-active)] transition-colors"
               onClick={handleClone}
               aria-label={editorT("复制模板")}
             >
-              <CopyOutlined aria-hidden="true" />
+              <DocumentDuplicateIcon className="size-4 shrink-0" aria-hidden="true" />
             </button>
           </Tooltip>
           {allowDelete && (
             <Tooltip title={editorT("删除")}>
               <button
                 type="button"
-                className="w-[16px] leading-[30px] text-[12px] text-center cursor-pointer"
+                className="inline-flex size-6 items-center justify-center rounded-full cursor-pointer text-[var(--editor-muted)] hover:text-[var(--editor-action)] hover:bg-[var(--editor-active)] transition-colors"
                 onClick={handleRemove}
                 aria-label={editorT("删除模板")}
               >
-                <CloseOutlined aria-hidden="true" />
+                <TrashIcon className="size-4 shrink-0" aria-hidden="true" />
               </button>
             </Tooltip>
           )}

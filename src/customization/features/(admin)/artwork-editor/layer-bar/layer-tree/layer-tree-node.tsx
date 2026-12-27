@@ -179,7 +179,7 @@ const Layer = (props: LayerTreeNodeProps) => {
       onClick={(e) => e.stopPropagation()}
     >
       <div ref={props.ref} style={props.style}>
-        <EditorLayerRow className={styles.layerItem}>
+        <EditorLayerRow data-selected={props.isActive || undefined} className={styles.layerItem}>
           {/* 展开/收起 */}
           {onCollapse && <Collapse collapsed={!!props.collapsed} onClick={onCollapse} />}
           {/* 拖拽排序 */}

@@ -2,10 +2,12 @@
 
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import { Select } from "antd";
 import { useAdminT } from "@/i18n/admin/client";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { pageHref } from "@/lib/query";
+import { useRouteLoading } from "./route-loading";
 
 export interface PaginationProps {
   current?: number;
@@ -138,22 +140,21 @@ export default function Pagination({
         <ChevronRightIcon className="size-5 rtl:rotate-180" />
       </button>
       {showSizeChanger && (
-        <select
+        <Select<number>
           aria-label={t("common.pageSize")}
-          className={clsx(itemClassName, idleClassName, "max-w-full")}
+          className="max-w-full"
+          size={compact ? "middle" : "large"}
           disabled={disabled}
           value={size}
-          onChange={(event) => {
-            const next = Number(event.target.value);
+          virtual={false}
+          options={sizes.map((value) => ({
+            value,
+            label: t("common.itemsPerPage", { n: format.format(value) }),
+          }))}
+          onChange={(next) => {
             if (sizes.includes(next) && next !== size) onChange?.(1, next);
           }}
-        >
-          {sizes.map((value) => (
-            <option key={value} value={value}>
-              {t("common.itemsPerPage", { n: format.format(value) })}
-            </option>
-          ))}
-        </select>
+        />
       )}
     </nav>
   );
@@ -173,13 +174,19 @@ export function RoutePagination({
   explicitFirst?: boolean;
 }) {
   const router = useRouter();
+  const loading = useRouteLoading();
   return (
     <Pagination
       {...props}
+      disabled={props.disabled || loading?.pending}
       onChange={(page) => {
         const next = pageHref(href, page, explicitFirst);
-        if (replace) router.replace(next, { scroll });
-        else router.push(next, { scroll });
+        const navigate = () => {
+          if (replace) router.replace(next, { scroll });
+          else router.push(next, { scroll });
+        };
+        if (loading) loading.start(navigate);
+        else navigate();
       }}
     />
   );

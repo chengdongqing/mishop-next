@@ -18,6 +18,8 @@ export const editorChromeClasses = {
   layerBodySelected: "bg-[var(--editor-active)] text-[color:var(--editor-action)]",
   sectionHeading:
     "sticky! top-0 z-[1] flex items-center px-[16px] [border-block-end:1px_solid_var(--editor-border)] text-[13px] font-semibold",
+  iconAction:
+    "size-6 shrink-0 flex items-center justify-center rounded-full cursor-pointer text-[var(--editor-muted)] hover:text-[var(--editor-action)] hover:bg-[var(--editor-active)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] transition-colors duration-150",
   positionPanel: "w-[180px] pt-[20px]",
 } as const;
 

@@ -19,7 +19,7 @@ export default function AdditionalOptionsPage() {
   return (
     <ManagedResourceWorkspace
       titleKey="nativeLibrary.additionalOptions"
-      helpUrl="https://doc.shoppaas.co/web/#/5/173"
+
       loading={loading}
       categories={tableData?.rows}
       cloneCategory={cloneAdditionalCategory}

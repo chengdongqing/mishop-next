@@ -14,13 +14,12 @@ import {
 } from "./design-zip";
 
 const artworkTable = "custom_template";
-const groupTable = "custom_category";
 const optionTable = "custom_resource_relation";
 const fontTable = "custom_font";
 const categoryTables = domainCollections(artworkTable).filter(
   (name) => ![artworkTable, "custom_activity", optionTable].includes(name),
 );
-const collections = [artworkTable, groupTable, optionTable, fontTable, "media", ...categoryTables];
+const collections = [artworkTable, optionTable, fontTable, "media", ...categoryTables];
 const id = z.number().int().positive().max(4_294_967_295);
 const json = z.record(z.string(), z.unknown());
 const fields = [
@@ -351,7 +350,7 @@ function importResources(
   return mapping;
 }
 
-export async function importDesignArchive(input: Uint8Array, categoryId: number) {
+export async function importDesignArchive(input: Uint8Array) {
   const archive = readDesignZip(input);
   let raw: unknown;
   try {
@@ -363,6 +362,8 @@ export async function importDesignArchive(input: Uint8Array, categoryId: number)
   const parsed = manifestSchema.safeParse(raw);
   if (!parsed.success) return fail("设计清单版本或结构不受支持");
   const { design, categories, options, fonts, assets } = parsed.data;
+  delete design.category_id;
+  delete design.categoryId;
   const graph = { design: projectDesign(design), categories, options, fonts };
   const expected = references(graph);
   const urls = new Map<string, string>();
@@ -399,10 +400,7 @@ export async function importDesignArchive(input: Uint8Array, categoryId: number)
   return accessState(
     true,
     async (state, media) => {
-      if (!rows(state, groupTable).some((row) => row.id === categoryId)) fail("设计分类不存在");
-      const existing = rows(state, artworkTable).find(
-        (row) => row.archive_digest === revision && row.category_id === categoryId,
-      );
+      const existing = rows(state, artworkTable).find((row) => row.archive_digest === revision);
       if (existing) return { id: Number(existing.id), status: "skipped" as const };
       const privateKeys = new Set(
         rows(state, "media")
@@ -450,7 +448,6 @@ export async function importDesignArchive(input: Uint8Array, categoryId: number)
           "create",
           {
             ...remapDesign(rewritten.design, mapping),
-            category_id: categoryId,
             status: "0",
             publish: false,
             archive_digest: revision,

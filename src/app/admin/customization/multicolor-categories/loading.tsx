@@ -1,5 +1,7 @@
-import AdminSkeleton from "@/components/admin/admin-skeleton";
+import AdminPageLoading from "@/components/admin/admin-page-loading";
 
 export default function Loading() {
-  return <AdminSkeleton variant="resources" />;
+  return (
+    <AdminPageLoading variant="resources" title="nativeLibrary.multicolorCategories" workspace />
+  );
 }

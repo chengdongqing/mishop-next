@@ -6,7 +6,7 @@ import FormErrorTips from "@/components/ui/form-error-tips";
 import ImageCropper from "@/components/ui/image-cropper";
 import Input from "@/components/ui/input";
 import shopDialog from "@/components/ui/shop-dialog";
-import Radio from "@/components/ui/radio";
+import { Radio } from "antd";
 import { useUserInfo } from "@/contexts/user-info-context";
 import { GenderType } from "@/enums/user";
 import useSetState from "@/hooks/useSetState";
@@ -189,33 +189,18 @@ function GenderRadioGroup({
 }) {
   const t = useShopT();
   return (
-    <div
-      role="group"
+    <Radio.Group
+      name="gender"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
       aria-label={t("shopHome.gender")}
       aria-describedby="gender-error"
-      className={"flex gap-x-6"}
-    >
-      <Radio
-        name={"gender"}
-        value={GenderType.MALE}
-        checked={value === GenderType.MALE}
-        onClick={() => {
-          onChange(GenderType.MALE);
-        }}
-      >
-        {t("shopHome.male")}
-      </Radio>
-      <Radio
-        name={"gender"}
-        value={GenderType.FEMALE}
-        checked={value === GenderType.FEMALE}
-        onClick={() => {
-          onChange(GenderType.FEMALE);
-        }}
-      >
-        {t("shopHome.female")}
-      </Radio>
-    </div>
+      className="flex gap-x-6"
+      options={[
+        { label: t("shopHome.male"), value: GenderType.MALE },
+        { label: t("shopHome.female"), value: GenderType.FEMALE },
+      ]}
+    />
   );
 }
 

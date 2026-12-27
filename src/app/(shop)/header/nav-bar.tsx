@@ -182,6 +182,7 @@ function ProductsPanel({
 
   return (
     <div
+      data-shop-nav-products
       inert={!products.length}
       className={clsx(
         "border-primary absolute top-[100] start-0 z-24 w-full overflow-hidden bg-[var(--color-bg)]",
@@ -230,7 +231,7 @@ function ProductsPanel({
         ))}
 
         {/* 不足6个时空元素占位 */}
-        {[...Array(6 - visible.length)].map((_, index) => (
+        {[...Array(Math.max(0, 6 - visible.length))].map((_, index) => (
           <li key={index} className={"flex-1 px-[12]"} />
         ))}
       </ul>

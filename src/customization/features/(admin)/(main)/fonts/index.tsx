@@ -13,7 +13,7 @@ export default function FontsPage() {
   return (
     <ManagedResourceWorkspace
       titleKey="nativeLibrary.fontCategories"
-      helpUrl="https://doc.shoppaas.co/web/#/5/176"
+
       loading={loading}
       categories={categories}
       cloneCategory={cloneFontCategory}

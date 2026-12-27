@@ -17,18 +17,14 @@ interface DropdownButtonProps {
 export function DropdownButton(props: DropdownButtonProps) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative">
+    <div data-pod-save-action className="relative">
       <Button
         size={"large"}
         type={"primary"}
-        className="rounded-[6px]!"
+        data-pod-save-main
         icon={props.icon}
         loading={props.loading}
         disabled={props.disabled}
-        style={{
-          height: "37px",
-          padding: props.dropdownContent ? "0 28px 0 20px" : "0 20px",
-        }}
         onClick={props.onClick}
       >
         {props.text}
@@ -52,7 +48,8 @@ export function DropdownButton(props: DropdownButtonProps) {
             type="button"
             aria-label={props.text + " 更多操作"}
             aria-expanded={open}
-            className="absolute! right-0 top-0 bottom-0 text-white border-l border-[#808080] px-[2px] py-0 flex items-center cursor-pointer transition-all duration-[200ms] hover:opacity-70"
+            data-pod-save-more
+            className="absolute! end-0 top-0 bottom-0 text-white border-s border-[#808080] px-[2px] py-0 flex items-center justify-center cursor-pointer transition-all duration-[200ms] hover:opacity-70"
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 setOpen(false);

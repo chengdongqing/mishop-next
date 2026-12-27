@@ -12,7 +12,7 @@ export const adminLayoutTokens = {
 export function AdminHeader({ children }: { children: ReactNode }) {
   return (
     <header
-      className="box-border w-full shrink-0 grow-0 basis-auto border-b border-[#e5e5e5] bg-white"
+      className="sticky top-0 z-[45] box-border w-full shrink-0 grow-0 basis-auto border-b border-[#e5e5e5] bg-white"
       data-admin-header
     >
       <div

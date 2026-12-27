@@ -48,7 +48,6 @@ export interface MusicSearchInput {
   pageSize?: number;
 }
 export interface ArtworkListInput extends ListInput {
-  categoryId?: number;
   status?: "draft" | "active" | "needsUpdate";
 }
 
@@ -74,7 +73,6 @@ export interface ArtworkDocumentV1 {
 }
 export interface ArtworkInput {
   name: string;
-  categoryId: number;
   width: number;
   height: number;
   document: ArtworkDocumentV1;
@@ -86,7 +84,6 @@ export interface ArtworkInput {
   thumbnailData?: string;
 }
 export interface ArtworkSummary extends ResourceSummary {
-  categoryId: number;
   width: number;
   height: number;
   style: string;
@@ -101,15 +98,6 @@ export interface ArtworkDetail extends ArtworkSummary {
   document: ArtworkDocumentV1;
   resources: JsonObject[];
 }
-export interface CategoryInput {
-  name: string;
-  parentId: number | null;
-}
-export interface CategoryDto extends ResourceSummary {
-  parentId: number | null;
-  children: CategoryDto[];
-}
-
 export interface ProductVariantInput {
   id?: number;
   optionValues: string[];

@@ -49,26 +49,42 @@ async function readProfile(file: string): Promise<unknown> {
 }
 export { resolveSkuPrintRegions } from "./product-print-regions";
 import { resolveSkuPrintRegions } from "./product-print-regions";
-async function readPublishedCheckoutContext(productId: number, skuId: number) {
+export type NativeCheckoutBlockReason =
+  | "checkout_off"
+  | "publication"
+  | "design"
+  | "upload"
+  | "print_profile"
+  | "unavailable";
+
+async function readPublishedCheckoutContext(
+  productId: number,
+  skuId: number,
+  onBlocked?: (reason: NativeCheckoutBlockReason) => void,
+) {
+  const blocked = (reason: NativeCheckoutBlockReason) => {
+    onBlocked?.(reason);
+    return null;
+  };
   const config = nativeCheckoutConfig();
-  if (!config) return null;
+  if (!config) return blocked("checkout_off");
   await validatePreviewSku(productId, skuId);
   const record = await readPublishedNativeRecord(productId);
   if (
     !record?.current ||
     !(await readPublishedNativeSku(record, skuId, config.mode === "local_development"))
   )
-    return null;
+    return blocked("publication");
   const fullArtifact = verifyRichNativePreview(record.preview);
   if (
     !fullArtifact?.validationAvailable ||
     fullArtifact.product.id !== productId ||
     fullArtifact.product.name !== record.product.name
   )
-    return null;
+    return blocked("design");
   const choices = record.presentation.skuRules.find((r) => r.skuId === skuId)?.designs;
   const artifact = choices ? restrictRichNativePreview(fullArtifact, choices) : fullArtifact;
-  if (!artifact.validationAvailable) return null;
+  if (!artifact.validationAvailable) return blocked("design");
   if (
     artifact.designs.some((a) =>
       a.document.templates.some(
@@ -79,7 +95,7 @@ async function readPublishedCheckoutContext(productId: number, skuId: number) {
     ) &&
     !(await buyerUploadSchemaReady())
   )
-    return null;
+    return blocked("upload");
   const regions = resolveSkuPrintRegions(
     record.presentation.regions,
     artifact.designs.map((a) => a.id),
@@ -92,8 +108,14 @@ async function readPublishedCheckoutContext(productId: number, skuId: number) {
     : choices || config.mode === "local_development"
       ? null
       : await readProfile(config.profileFile);
-  if (!rawProfile) return null;
-  const profile = parseNativePrintProfile(rawProfile, artifact);
+  if (!rawProfile) return blocked("print_profile");
+  let profile: NativePrintProfile;
+  try {
+    profile = parseNativePrintProfile(rawProfile, artifact);
+  } catch (error) {
+    if (!onBlocked) throw error;
+    return blocked("print_profile");
+  }
   const publication: NativeOrderPublication = {
     revision: record.publishedRevision,
     sourceArtifactDigest: fullArtifact.digest,
@@ -101,12 +123,23 @@ async function readPublishedCheckoutContext(productId: number, skuId: number) {
   };
   return { artifact, profile, publication };
 }
-export async function nativeCheckoutReady(productId: number, skuId: number): Promise<boolean> {
+export async function nativeCheckoutBlockReason(
+  productId: number,
+  skuId: number,
+): Promise<NativeCheckoutBlockReason | null> {
+  let reason: NativeCheckoutBlockReason = "unavailable";
   try {
-    return !!(await readPublishedCheckoutContext(productId, skuId));
+    const result = await readPublishedCheckoutContext(productId, skuId, (value) => {
+      reason = value;
+    });
+    return result ? null : reason;
   } catch {
-    return false;
+    return reason;
   }
+}
+
+export async function nativeCheckoutReady(productId: number, skuId: number): Promise<boolean> {
+  return (await nativeCheckoutBlockReason(productId, skuId)) === null;
 }
 
 const asRecord = (x: unknown): Record<string, unknown> =>

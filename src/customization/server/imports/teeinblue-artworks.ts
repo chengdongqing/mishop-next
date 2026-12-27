@@ -862,7 +862,6 @@ function sourceFormOrder(globalPositions: unknown, templatePositionIds: string[]
 export function importArtworks(
   state: State,
   config: RecordValue,
-  categoryId: number,
   warnings: TeeinblueImportWarning[],
   assets?: ReadonlyMap<string, string>,
   googleFonts?: ImportedGoogleFonts,
@@ -948,7 +947,6 @@ export function importArtworks(
     const settings = record(art.template_settings);
     const native = nativeResource(state, "custom_template", {
       name: label(art.name, "Imported design " + aid),
-      category_id: categoryId,
       width,
       high: height,
       style: "PNG-RGB",

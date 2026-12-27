@@ -3,7 +3,7 @@ import { readNativePurchase } from "./customization-purchase";
 import { validatePreviewSku } from "@/modules/customization/published-preview-access";
 import { nativeCustomizationOffer } from "@/modules/customization/published-customization";
 import { nativeCheckoutUiMode } from "@/modules/customization/checkout-ui-mode";
-import { nativeCheckoutReady } from "@/modules/customization/customization-checkout";
+import { nativeCheckoutBlockReason } from "@/modules/customization/customization-checkout";
 vi.mock("@/modules/customization/published-preview-access", () => ({
   validatePreviewSku: vi.fn(),
 }));
@@ -12,7 +12,7 @@ vi.mock("@/modules/customization/published-customization", () => ({
 }));
 vi.mock("@/modules/customization/checkout-ui-mode", () => ({ nativeCheckoutUiMode: vi.fn() }));
 vi.mock("@/modules/customization/customization-checkout", () => ({
-  nativeCheckoutReady: vi.fn(),
+  nativeCheckoutBlockReason: vi.fn(),
 }));
 beforeEach(() => vi.resetAllMocks());
 it("rejects invalid product and SKU before loading any design", async () => {
@@ -31,12 +31,16 @@ it("loads only the selected published SKU and keeps checkout gated", async () =>
   } as Awaited<ReturnType<typeof nativeCustomizationOffer>>;
   vi.mocked(nativeCustomizationOffer).mockResolvedValue(offer);
   vi.mocked(nativeCheckoutUiMode).mockResolvedValue(null);
-  expect(await readNativePurchase(1, 2)).toEqual({ offer, checkout: false });
+  expect(await readNativePurchase(1, 2)).toEqual({
+    offer,
+    checkout: false,
+    checkoutReason: "checkout_off",
+  });
   expect(validatePreviewSku).toHaveBeenCalledExactlyOnceWith(1, 2);
   expect(nativeCustomizationOffer).toHaveBeenCalledExactlyOnceWith(1, 2);
-  expect(nativeCheckoutReady).not.toHaveBeenCalled();
+  expect(nativeCheckoutBlockReason).not.toHaveBeenCalled();
   vi.mocked(nativeCheckoutUiMode).mockResolvedValue("local_development");
-  vi.mocked(nativeCheckoutReady).mockResolvedValue(true);
+  vi.mocked(nativeCheckoutBlockReason).mockResolvedValue(null);
   expect(await readNativePurchase(1, 2)).toEqual({ offer, checkout: true });
   vi.mocked(nativeCustomizationOffer).mockResolvedValue({ required: true, available: false });
   expect(await readNativePurchase(1, 3)).toBeNull();

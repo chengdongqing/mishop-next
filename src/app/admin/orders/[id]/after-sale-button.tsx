@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea } from "@/components/ui/form-fields";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/button";
@@ -84,7 +85,7 @@ export default function AdminAfterSaleButton({
           <p>{t("order.afterSaleNotice")}</p>
           <label className="block">
             {t("order.afterSaleReason")}
-            <textarea
+            <FormTextarea
               className="mt-1 block w-full rounded-lg border border-neutral-300 bg-white p-3 outline-none focus:border-primary"
               rows={4}
               maxLength={500}

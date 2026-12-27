@@ -1,3 +1,5 @@
+import AdminAntdProvider from "@/components/admin/antd-provider";
+import AdminAntdStyleRegistry from "@/components/admin/antd-style-registry";
 import "@/app/globals.css";
 import "@/styles/admin-appearance.css";
 import { NextIntlClientProvider } from "next-intl";
@@ -9,7 +11,6 @@ import { PublicRouteLocaleProvider } from "@/contexts/public-route-locale";
 import { ThemeProvider } from "@/contexts/theme-context";
 import { ADMIN_APPEARANCE_BOOTSTRAP } from "@/modules/admin/appearance/model";
 import { rootViewport } from "@/components/layout/dynamic-root-document";
-import { VISUAL_PREVIEW_BOOTSTRAP } from "@/components/layout/visual-preview";
 export const viewport = rootViewport;
 // Supported locales are validated below; allow long-tail product and category ISR.
 export const dynamicParams = true;
@@ -35,8 +36,7 @@ export default async function LocaleRoot({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html:
-              themeBootstrap + ";" + ADMIN_APPEARANCE_BOOTSTRAP + ";" + VISUAL_PREVIEW_BOOTSTRAP,
+            __html: themeBootstrap + ";" + ADMIN_APPEARANCE_BOOTSTRAP,
           }}
         />
       </head>
@@ -44,7 +44,11 @@ export default async function LocaleRoot({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <LocalePreferenceProvider>
             <ThemeProvider>
-              <PublicRouteLocaleProvider locale={locale}>{children}</PublicRouteLocaleProvider>
+              <AdminAntdStyleRegistry>
+                <AdminAntdProvider>
+                  <PublicRouteLocaleProvider locale={locale}>{children}</PublicRouteLocaleProvider>
+                </AdminAntdProvider>
+              </AdminAntdStyleRegistry>
             </ThemeProvider>
           </LocalePreferenceProvider>
         </NextIntlClientProvider>

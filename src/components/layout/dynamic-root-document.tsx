@@ -1,3 +1,5 @@
+import AdminAntdProvider from "@/components/admin/antd-provider";
+import AdminAntdStyleRegistry from "@/components/admin/antd-style-registry";
 import { LocalePreferenceProvider } from "@/contexts/locale-preference-context";
 import { getUserLocalePreference } from "@/services/locale";
 import { ThemeProvider } from "@/contexts/theme-context";
@@ -14,7 +16,6 @@ import { headers } from "next/headers";
 import { supportedLocales, parseLocale } from "@/i18n/locales";
 import { PublicRouteLocaleProvider } from "@/contexts/public-route-locale";
 import { getLangDir } from "rtl-detect";
-import { VISUAL_PREVIEW_BOOTSTRAP } from "./visual-preview";
 
 export const rootMetadata: Metadata = {
   title: "小米商城 - Xiaomi 15、REDMI K80、MIX Fold 4，小米电视官方网站",
@@ -45,7 +46,7 @@ export default async function DynamicRootDocument({ children }: PropsWithChildre
       <body>
         <script
           dangerouslySetInnerHTML={{
-            __html: ADMIN_APPEARANCE_BOOTSTRAP + ";" + VISUAL_PREVIEW_BOOTSTRAP,
+            __html: ADMIN_APPEARANCE_BOOTSTRAP,
           }}
         />
         <NextIntlClientProvider>
@@ -54,9 +55,13 @@ export default async function DynamicRootDocument({ children }: PropsWithChildre
               <Suspense fallback={null}>
                 <AdminAppearanceController />
               </Suspense>
-              <PublicRouteLocaleProvider locale={publicLocale}>
-                {children}
-              </PublicRouteLocaleProvider>
+              <AdminAntdStyleRegistry>
+                <AdminAntdProvider>
+                  <PublicRouteLocaleProvider locale={publicLocale}>
+                    {children}
+                  </PublicRouteLocaleProvider>
+                </AdminAntdProvider>
+              </AdminAntdStyleRegistry>
             </ThemeProvider>
           </LocalePreferenceProvider>
         </NextIntlClientProvider>

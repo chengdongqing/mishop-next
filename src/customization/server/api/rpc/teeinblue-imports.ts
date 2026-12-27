@@ -28,11 +28,10 @@ function sourceFailure(error: unknown): never {
 }
 export async function startTeeinblueImport(raw: unknown) {
   const input = object(raw);
-  keys(input, ["sourceUrl", "categoryId", "downloadAssets"]);
+  keys(input, ["sourceUrl", "downloadAssets"]);
   try {
     return await startTeeinblueJob({
       sourceUrl: string(input.sourceUrl, "sourceUrl", 2048),
-      categoryId: integer(input.categoryId, "categoryId"),
       downloadAssets:
         input.downloadAssets === undefined ? true : bool(input.downloadAssets, "downloadAssets"),
     });

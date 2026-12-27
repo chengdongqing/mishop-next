@@ -1,6 +1,7 @@
 "use client";
 
 import { Cascader } from "antd";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentRef } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import {
@@ -81,6 +82,9 @@ export default function AdminCategoryCascader({
           options={options}
           value={path}
           placeholder={placeholder}
+          prefix={
+            <MagnifyingGlassIcon className="size-4 text-[var(--glass-muted)]" aria-hidden="true" />
+          }
           allowClear
           showSearch
           changeOnSelect

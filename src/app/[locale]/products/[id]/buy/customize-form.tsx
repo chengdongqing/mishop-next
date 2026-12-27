@@ -1,4 +1,6 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
+import AdminSelect from "@/components/admin/admin-select";
 import { localizeShopError } from "@/i18n/shop/errors";
 import { useShopT } from "@/i18n/shop/client";
 
@@ -197,25 +199,22 @@ export default function CustomizeForm({
                 )}
               </label>
               {field.kind === "choice" ? (
-                <select
+                <AdminSelect
                   id={id}
+                  label={field.label}
                   required={field.required}
-                  className="w-full rounded border border-[var(--control-border)] bg-[var(--color-bg)] p-3"
+                  className="w-full"
+                  size="large"
                   value={selections[field.key] ?? ""}
-                  onChange={(e) => update(field.key, e.target.value)}
-                >
-                  <option value="" disabled={field.required}>
-                    {t("shop.choose")}
-                  </option>
-                  {field.options?.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => update(field.key, value)}
+                  options={[
+                    { value: "", label: t("shop.choose"), disabled: field.required },
+                    ...(field.options ?? []).map(({ value, label }) => ({ value, label })),
+                  ]}
+                />
               ) : (
                 <>
-                  <input
+                  <FormInput
                     id={id}
                     aria-describedby={`${id}-hint`}
                     className="w-full rounded border border-[var(--control-border)] bg-[var(--color-bg)] p-3"

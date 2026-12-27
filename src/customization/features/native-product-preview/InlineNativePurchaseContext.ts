@@ -1,5 +1,6 @@
 "use client";
 import { createContext, type ReactNode } from "react";
+import type { NativeCheckoutBlockReason } from "@/modules/customization/customization-checkout";
 
 export type InlineNativeQuote = {
   baseUnit: string;
@@ -19,6 +20,7 @@ export type InlineNativePurchase = {
   basePrice: string;
   quote: InlineNativeQuote | null;
   canBuy: boolean;
+  checkoutReason?: NativeCheckoutBlockReason;
   estimate: number;
   signinHref?: string;
   onEstimate: (fee: number) => void;

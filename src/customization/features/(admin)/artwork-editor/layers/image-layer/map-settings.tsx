@@ -76,16 +76,6 @@ export default function MapSettings() {
 
   return (
     <Form layout={"vertical"} size={"large"}>
-      <p className={"mb-5 text-[rgb(118,118,118)]"}>
-        {editorT("阅读")}{" "}
-        <a
-          target="_blank"
-          href={"https://doc.shoppaas.co/web/#/5/236"}
-          className={"text-[rgb(255,193,7)]! underline!"}
-        >
-          {editorT("如何使用地图功能")}
-        </a>
-      </p>
       <MapTitle />
       <Form.Item label={editorT("提示文字:")}>
         <Input

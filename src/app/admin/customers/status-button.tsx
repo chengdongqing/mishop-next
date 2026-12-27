@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { catalogError } from "@/i18n/admin/catalog-errors";
 import { useState, useTransition } from "react";
@@ -106,7 +107,7 @@ export default function StatusButton({
             {enabled && !forceLogout && (
               <span className="ms-2 text-xs text-neutral-500">{t("catalog.reasonVisible")}</span>
             )}
-            <textarea
+            <FormTextarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={240}

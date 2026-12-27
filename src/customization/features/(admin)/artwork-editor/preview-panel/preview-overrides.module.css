@@ -30,3 +30,57 @@
     animation: none !important;
   }
 }
+
+/* Preserve form space for tall artwork; do not crop or alter the SVG. */
+.spin {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.previewScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.livePreviewDock {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin-block-start: 8px;
+  padding-block: 4px 8px;
+  background: var(--editor-subtle);
+}
+.livePreview {
+  --preview-max-height: min(32dvh, 280px);
+  inline-size: min(100%, calc(var(--preview-max-height) * var(--preview-aspect, 1)));
+  max-block-size: var(--preview-max-height);
+  overflow: hidden;
+  border: 1px solid var(--editor-border);
+  background: white url("/pod-assets/transparent.png") repeat;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 10%);
+}
+.livePreview > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--preview-max-height);
+}
+.previewActions {
+  flex: 0 0 auto;
+  gap: 8px;
+  font-size: 12px;
+}
+.previewActions :global(.ant-btn) {
+  font-size: 12px;
+}
+:global(:root) .livePreviewDock {
+  border-radius: 12px;
+  background: var(--glass-control);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+:global(:root) .form {
+  border-radius: 16px;
+}

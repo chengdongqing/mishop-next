@@ -10,7 +10,7 @@ vi.mock("next/form", () => ({
     <form {...props} />
   ),
 }));
-it("未提交的搜索输入也能一键清空，恢复全部商品", async () => {
+it("搜索和筛选保留原生表单语义，不再显示重置按钮", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -22,13 +22,16 @@ it("未提交的搜索输入也能一键清空，恢复全部商品", async () =
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<SearchForm filter="all" query="" />));
-    const input = host.querySelector<HTMLInputElement>('input[name="q"]')!;
-    input.value = "手机";
-    const reset = [...host.querySelectorAll("button")].find((b) => b.textContent === "重置")!;
-    await act(async () => reset.click());
-    expect(input.value).toBe("");
-    expect(push).toHaveBeenCalledWith("/admin/products", { scroll: false });
+    await act(async () =>
+      root.render(<SearchForm filter="published" query="手机" sort="price" direction="asc" />),
+    );
+    const data = new FormData(host.querySelector("form")!);
+    expect(data.get("q")).toBe("手机");
+    expect(data.get("filter")).toBe("published");
+    expect(data.get("sort")).toBe("price");
+    expect(data.get("dir")).toBe("asc");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "重置")).toBe(false);
+    expect(push).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
     host.remove();

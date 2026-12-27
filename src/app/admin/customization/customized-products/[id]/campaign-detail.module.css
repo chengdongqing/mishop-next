@@ -90,3 +90,28 @@
 .designAssociationHeader :global(.ant-btn) {
   padding-inline: 4px;
 }
+
+:global(:root) .thumbnailBlock {
+  border-radius: 14px;
+  background: var(--glass-soft);
+  border-color: var(--glass-border);
+}
+:global(:root) .thumbnailBlock img {
+  margin: 4px;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+}
+:global(:root) .designRow {
+  margin-top: 6px;
+  gap: 6px;
+}
+:global(:root) .dragHandle {
+  border: 0;
+  border-radius: 12px;
+  background: var(--glass-soft);
+}
+:global(:root) :is(.originalHeaderButton, .originalPreviewButton) {
+  height: var(--control-height) !important;
+  border-radius: 999px;
+}

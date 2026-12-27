@@ -15,7 +15,8 @@ import { ArtworkCreationRequest, modifyArtwork } from "@pod/services/artwork";
 import { IArtwork, type IBasicArtwork } from "@pod/types/artwork";
 import createArtworkImage from "@pod/utils/artwork/createArtworkImage";
 import { blobToBase64 } from "@pod/utils/file";
-import { EditOutlined, SaveOutlined } from "@ant-design/icons";
+import { SaveOutlined } from "@ant-design/icons";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useToggle } from "ahooks";
 import { App, Button, Space } from "antd";
 import { NotificationInstance } from "antd/lib/notification/interface";
@@ -72,7 +73,7 @@ const HeaderLeft = memo(() => {
           onClick={openForm}
           aria-label={editorT("编辑设计")}
         >
-          <EditOutlined />
+          <PencilSquareIcon className="size-4 shrink-0" aria-hidden="true" />
         </Button>
       </Space>
 
@@ -83,7 +84,6 @@ const HeaderLeft = memo(() => {
         onOk={(values) => {
           editDocument((draft) => {
             draft.name = values.name;
-            draft.category_id = values.category_id;
             draft.width = values.width;
             draft.high = values.high;
           });

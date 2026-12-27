@@ -6,7 +6,8 @@ import { usePreviewSnapshot } from "@pod/hooks/artwork/usePreviewSession";
 import type { PreviewSession } from "@pod/stores/preview/preview-session";
 import PreviewFormItem from "@pod/utils/artwork/PreviewFormItem";
 import { CustomizationFee, TemplateFormItem } from "@pod/utils/artwork/renderFormItem";
-import { FormOutlined } from "@ant-design/icons";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useMemoizedFn } from "ahooks";
 import { App, ConfigProvider, Form, Row, Space, Tooltip, type ThemeConfig } from "antd";
 import { memo, useMemo } from "react";
@@ -19,11 +20,9 @@ const previewTheme: ThemeConfig = { token: { colorPrimary: "#be4900" } };
 const CustomizationForm = memo(function CustomizationForm({
   templateId: currentTemplateId,
   session,
-  livePreview,
 }: {
   templateId: number | null;
   session: PreviewSession;
-  livePreview: boolean;
 }) {
   const { setTemplate } = useEditorActions();
   const { artwork, emitter } = useFormContext();
@@ -39,10 +38,7 @@ const CustomizationForm = memo(function CustomizationForm({
       <Form
         size={"large"}
         layout={"vertical"}
-        className={`bg-[var(--editor-surface)] rounded-[6px] flex-1 mt-[16px] p-[16px] [--color-primary:var(--color-primary1)] ${overrides.form}`}
-        style={{
-          overflowY: livePreview ? undefined : "auto",
-        }}
+        className={`bg-[var(--editor-surface)] rounded-[6px] mt-[12px] p-[16px] [--color-primary:var(--color-primary1)] ${overrides.form}`}
       >
         {templates.length > 1 && (
           <TemplateFormItem
@@ -145,21 +141,18 @@ const FormItemLabel = (props: { formGroup: IFormGroup }) => {
       </div>
 
       <Tooltip title={editorT("编辑")}>
-        <div
-          className="cursor-pointer ms-[20px]"
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-              e.preventDefault();
-              e.stopPropagation();
-              e.currentTarget.click();
-            }
+        <button
+          type="button"
+          aria-label={editorT("编辑图层")}
+          className={`${chrome.iconAction} ms-2`}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handleClick();
           }}
-          onClick={handleClick}
         >
-          <FormOutlined />
-        </div>
+          <PencilSquareIcon className="size-4 shrink-0" aria-hidden="true" />
+        </button>
       </Tooltip>
     </Row>
   );

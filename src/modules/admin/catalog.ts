@@ -10,7 +10,6 @@ import {
   adminReaders,
   products,
   productSkus,
-  productSkuCosts,
   productCategories,
   orders,
   orderItems,
@@ -74,11 +73,6 @@ export async function readCatalog(
       variants: sql<number>`count(*)`.as("sku_count"),
       stock: sql<string>`sum(${productSkus.stocks})`.as("stock_total"),
       minPrice: sql<string>`min(${productSkus.price})`.as("min_price"),
-      costPrice: sql<
-        string | null
-      >`nullif(substring_index(group_concat(coalesce(cast(${productSkuCosts.costPrice} as char),'_') order by ${productSkus.price},${productSkus.id}),',',1),'_')`.as(
-        "min_cost_price",
-      ),
       originalPrice: sql<
         string | null
       >`nullif(substring_index(group_concat(coalesce(cast(${productSkus.originalPrice} as char),'_') order by ${productSkus.price},${productSkus.id}),',',1),'_')`.as(
@@ -86,7 +80,6 @@ export async function readCatalog(
       ),
     })
     .from(productSkus)
-    .leftJoin(productSkuCosts, eq(productSkuCosts.skuId, productSkus.id))
     .groupBy(productSkus.productId)
     .as("inventory");
   const paid = db
@@ -167,7 +160,6 @@ export async function readCatalog(
       variants: sql<number>`coalesce(${inventory.variants},0)`,
       stock: inventory.stock,
       minPrice: price,
-      costPrice: inventory.costPrice,
       originalPrice: sql<
         string | null
       >`case when ${inventory.productId} is null then ${products.originalPrice} else ${inventory.originalPrice} end`,
@@ -183,29 +175,27 @@ export async function readCatalog(
     .offset((page - 1) * size);
   if (page > 1 && !rows.length) notFound();
   const current = rows.slice(0, size);
-  const placements = current.length
-    ? await db
-        .select({
-          productId: layoutBrickTabItems.productId,
-          floor: layoutBricks.name,
-          tab: layoutBrickTabs.name,
-        })
-        .from(layoutBrickTabItems)
-        .innerJoin(layoutBrickTabs, eq(layoutBrickTabs.id, layoutBrickTabItems.parentId))
-        .innerJoin(layoutBricks, eq(layoutBricks.id, layoutBrickTabs.parentId))
-        .where(
-          inArray(
-            layoutBrickTabItems.productId,
-            current.map((item) => item.id),
-          ),
-        )
-        .orderBy(layoutBricks.id, layoutBrickTabs.id)
-    : [];
-  const [totalRow] = await db
-    .select({ total: count(products.id) })
-    .from(products)
-    .leftJoin(inventory, eq(products.id, inventory.productId))
-    .where(filterPredicate);
+  const ids = current.map((item) => item.id);
+  const [placements, [totalRow]] = await Promise.all([
+    ids.length
+      ? db
+          .select({
+            productId: layoutBrickTabItems.productId,
+            floor: layoutBricks.name,
+            tab: layoutBrickTabs.name,
+          })
+          .from(layoutBrickTabItems)
+          .innerJoin(layoutBrickTabs, eq(layoutBrickTabItems.parentId, layoutBrickTabs.id))
+          .innerJoin(layoutBricks, eq(layoutBrickTabs.parentId, layoutBricks.id))
+          .where(inArray(layoutBrickTabItems.productId, ids))
+          .orderBy(layoutBricks.id, layoutBrickTabs.id)
+      : [],
+    db
+      .select({ total: count(products.id) })
+      .from(products)
+      .leftJoin(inventory, eq(products.id, inventory.productId))
+      .where(filterPredicate),
+  ]);
   const groups = Map.groupBy(placements, (row) => row.productId);
   return {
     total: Number(totalRow.total),
@@ -214,6 +204,7 @@ export async function readCatalog(
     canPublish: reader.canPublish === true,
     canImport: Boolean(reader.canCreateProduct && reader.canEditCatalog),
     canCreate: reader.canCreateProduct === true,
+    canDelete: Boolean(reader.canCreateProduct && reader.canEditCatalog),
     items: current.map((item) => ({
       ...item,
       variants: Number(item.variants),

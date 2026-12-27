@@ -132,10 +132,11 @@ it("read-only source plan preserves IDs and exact referenced media, drafts desig
         teeinblue_import_jobs: 1,
         media: 1,
       });
-      expect(plan.records.map((r) => r.id).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(plan.records.map((r) => r.id).sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6]);
       expect(plan.report.drafted).toBe(1);
       expect(plan.nextId).toBe(100);
       const art = plan.records.find((r) => r.id === 2)!.payload;
+      expect(art).not.toHaveProperty("category_id");
       expect(art).toMatchObject({
         publish: false,
         status: "0",
@@ -150,7 +151,7 @@ it("read-only source plan preserves IDs and exact referenced media, drafts desig
       expect(() => db.exec("DELETE FROM pod_records")).toThrow();
       const target = fakeConnection();
       const result = await applyLegacyPodPlan(target.connection, db, plan, plan.report.digest);
-      expect(result).toEqual({ records: 6, mediaInserted: 2, reusedMedia: 0, nextId: 100 });
+      expect(result).toEqual({ records: 5, mediaInserted: 2, reusedMedia: 0, nextId: 100 });
       expect(target.commit).toHaveBeenCalledTimes(1);
       expect(target.media.get(f.key)?.bytes).toEqual(png);
       expect(target.media.get("google-font-" + f.google)?.bytes).toEqual(font);

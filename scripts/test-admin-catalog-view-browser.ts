@@ -35,7 +35,7 @@ try {
   assert.equal(await list().getAttribute("aria-pressed"), "true");
   assert.equal(await page.locator("[data-catalog-view=list] table").count(), 1);
   assert.equal(
-    await page.getByRole("link", { name: "导入商品", exact: true }).getAttribute("href"),
+    await page.getByRole("link", { name: "导入", exact: true }).getAttribute("href"),
     "/admin/products/import",
   );
   await grid().click();

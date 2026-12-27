@@ -6,7 +6,7 @@ import {
   selectCurrentLayer,
 } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { useCanvasBoundingRect, useInitialZoom } from "@pod/hooks/artwork";
-import { useSize } from "ahooks";
+import { useEditorViewportSize } from "@pod/hooks/artwork/useEditorViewportSize";
 import { useRef } from "react";
 import LayerControl from "./controls/layer-control";
 import ArtworkLayers from "./layers/artwork-layers";
@@ -18,7 +18,7 @@ export default function ArtworkCanvas() {
   const artworkSize = useEditor(useShallow(selectArtworkSize));
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const containerSize = useSize(containerRef);
+  const containerSize = useEditorViewportSize(containerRef);
   const { size, margin } = useCanvasBoundingRect(containerSize, artworkSize, zoom);
 
   const showGrid = useEditor((state) => state.settings.showGrid);

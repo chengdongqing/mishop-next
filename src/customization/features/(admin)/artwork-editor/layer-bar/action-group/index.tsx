@@ -21,7 +21,8 @@ import {
 import { AdditionalProductLayer } from "@pod/layers/additional-product/AdditionalProductLayer";
 import { IArtwork, IArtworkImage, IArtworkLayer } from "@pod/types/artwork";
 import { generateId } from "@pod/utils/common";
-import { BgColorsOutlined, PlusOutlined } from "@ant-design/icons";
+import { BgColorsOutlined } from "@ant-design/icons";
+import { PhotoIcon, PlusIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
 import { useMemoizedFn, useToggle } from "ahooks";
 import { Button, Dropdown, Space } from "antd";
 import { nonResizableLayerTypes } from "../../artwork-canvas/utils";
@@ -32,8 +33,6 @@ import {
   LightIcon,
   MusicIcon,
   ParagraphIcon,
-  SearchIcon,
-  TextIcon,
 } from "@/components/icons/customization/layers";
 
 export default function ActionGroup() {
@@ -128,21 +127,13 @@ export default function ActionGroup() {
       <Space>
         <Button
           type={"primary"}
-          icon={
-            <span aria-hidden="true">
-              <SearchIcon />
-            </span>
-          }
+          icon={<PhotoIcon className="size-4 shrink-0" aria-hidden="true" />}
           onClick={toggleImagePicker}
         >
           {editorT("图片")}
         </Button>
         <Button
-          icon={
-            <span aria-hidden="true">
-              <TextIcon />
-            </span>
-          }
+          icon={<DocumentTextIcon className="size-4 shrink-0" aria-hidden="true" />}
           onClick={() => handleActionClick(LayerType.TEXT)}
         >
           {editorT("文本")}
@@ -152,9 +143,10 @@ export default function ActionGroup() {
             items: getActions(handleActionClick),
           }}
         >
-          <Button aria-label={editorT("新增其它图层")}>
-            <PlusOutlined aria-hidden="true" />
-          </Button>
+          <Button
+            aria-label={editorT("新增其它图层")}
+            icon={<PlusIcon className="size-4 shrink-0" aria-hidden="true" />}
+          />
         </Dropdown>
       </Space>
 

@@ -17,7 +17,7 @@ export default function MultiColorsPage() {
   return (
     <ManagedResourceWorkspace
       titleKey="nativeLibrary.multicolorCategories"
-      helpUrl="https://doc.shoppaas.co/web/#/5/237"
+
       loading={loading}
       categories={categories}
       cloneCategory={cloneMulticolorCategory}

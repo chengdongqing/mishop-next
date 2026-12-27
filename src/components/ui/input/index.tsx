@@ -3,6 +3,7 @@
 import { EyeIcon, EyeOffIcon } from "@/components/icons";
 import useToggle from "@/hooks/useToggle";
 import clsx from "clsx";
+import { Input as AntdInput } from "antd";
 import { InputHTMLAttributes, ReactNode, useId, useState } from "react";
 import styles from "./styles.module.css";
 
@@ -35,6 +36,7 @@ export default function Input({
   onFocus,
   onBlur,
   onChange,
+  size: htmlSize,
   ...rest
 }: InputProps) {
   const generatedId = useId();
@@ -57,8 +59,10 @@ export default function Input({
       )}
     >
       {prefix}
-      <input
+      <AntdInput
         {...rest}
+        variant="borderless"
+        htmlSize={htmlSize}
         name={name}
         id={inputId}
         aria-invalid={error || rest["aria-invalid"]}
@@ -70,6 +74,7 @@ export default function Input({
         type={isPwdType && showPwd ? undefined : type}
         className={clsx(
           styles.input,
+          placeholder && styles.floatingInput,
           "h-full min-w-0 flex-1 border-0 bg-transparent px-5 text-[17px] text-[var(--color-text-primary)] outline-none [&[type=password]]:tracking-[10px]",
           placeholder ? "pt-[30px] pb-2.5" : "py-5",
           {

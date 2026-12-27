@@ -35,6 +35,9 @@ it("uses remote search without selecting stale data, and a real AntD option retu
   const select = vi.fn();
   try {
     await act(async () => root.render(<CustomerPicker onSelect={select} />));
+    expect(host.querySelector(".ant-select-selection-placeholder")?.textContent).toBe(
+      "Search customers",
+    );
     const input = host.querySelector<HTMLInputElement>('[role="combobox"]')!;
     await act(async () =>
       host

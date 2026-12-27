@@ -4,11 +4,11 @@
 
 [商城本地简化投影](pod-file-bridge.md) 支持安全的文字/颜色/单选交易数据模型。复杂多模板设计不要扁平化进这个模型：使用本文件的 **POD 原生预览运行时**。
 
-此方案导出已发布的原始 V1 CampaignDetail 选定商品快照、设计结构和授权资源，使用已有 Shoppaas-POD 买家表单、条件引擎、SVG 和实际效果栅格化。MiShop 验证发布状态、商品/规格绑定与 SHA-256 版本后只生成显式可信运行时链接；不是复制另一个编辑器，不进行跨站会话交换，不创建商城绑定、购物车或订单。使用单独的正常链接打开预览，不收集买家跨站身份，不把预览结果充当印刷凭证。
+此方案导出已发布的原始 V1 CampaignDetail 选定商品快照、设计结构和授权资源，使用已有 MiPOD 买家表单、条件引擎、SVG 和实际效果栅格化。MiShop 验证发布状态、商品/规格绑定与 SHA-256 版本后只生成显式可信运行时链接；不是复制另一个编辑器，不进行跨站会话交换，不创建商城绑定、购物车或订单。使用单独的正常链接打开预览，不收集买家跨站身份，不把预览结果充当印刷凭证。
 
 ## 1. 在 POD 项目生成合成预览包
 
-在 `shoppaas-pod` 项目内运行：
+在 `mipod` 项目内运行：
 
 ```sh
 ROOT=$(mktemp -d /tmp/pod-runtime-example-XXXXXX)
@@ -108,7 +108,7 @@ umask 077
 node -e 'const {generateKeyPairSync}=require("node:crypto"),{writeFileSync}=require("node:fs"); const {privateKey,publicKey}=generateKeyPairSync("ed25519");writeFileSync(process.argv[1],privateKey.export({type:"pkcs8",format:"pem"}),{flag:"wx",mode:0o600});writeFileSync(process.argv[2],publicKey.export({type:"spki",format:"pem"}),{flag:"wx",mode:0o600})' \
  /受控目录/pod-handoff-private.pem /受控目录/pod-handoff-public.pem
 
-# 从 shoppaas-pod
+# 从 mipod
 node --experimental-strip-types scripts/sign-pod-runtime-selection.ts \
  --root /授权运行时包目录 --selection /受控目录/pod-selection.json \
  --key-file /受控目录/pod-handoff-private.pem --issuer pod-demo --audience mishop-demo \

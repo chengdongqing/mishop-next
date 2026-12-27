@@ -23,7 +23,7 @@ import {
   Tooltip,
   App,
 } from "antd";
-import { CloudDownloadOutlined, DeleteOutlined } from "@ant-design/icons";
+import { CloudArrowDownIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -315,7 +315,7 @@ export function useTeeinblueJobs<T>(selector: (state: JobState) => T) {
   if (!store) throw new Error("导入任务需要后台上下文");
   return useStore(store, selector);
 }
-export function ImportJobsButton({ className }: { className?: string }) {
+export function ImportJobsButton() {
   const t = useAdminT();
   const count = useTeeinblueJobs((state) => state.jobs.filter(active).length);
   const show = useTeeinblueJobs((state) => state.showJobs);
@@ -325,9 +325,7 @@ export function ImportJobsButton({ className }: { className?: string }) {
       <Badge count={count} size="small" offset={[-1, 2]}>
         <Button
           htmlType="button"
-          type={className ? "text" : "default"}
-          className={className}
-          icon={<CloudDownloadOutlined aria-hidden="true" />}
+          icon={<CloudArrowDownIcon className="size-4 shrink-0" aria-hidden="true" />}
           onClick={show}
           aria-label={label}
         />
@@ -372,7 +370,6 @@ function ImportJobsDrawer() {
     try {
       await enqueue({
         sourceUrl: job.sourceUrl,
-        categoryId: job.categoryId,
         downloadAssets: job.downloadAssets,
       });
       notification.success({ message: t("nativeLibrary.retryStarted") });
@@ -463,7 +460,7 @@ function ImportJobsDrawer() {
                         disabled={clearing !== null}
                         loading={clearing === key(job)}
                         aria-label={t("nativeLibrary.deleteJobId", { n: job.id })}
-                        icon={<DeleteOutlined aria-hidden="true" />}
+                        icon={<TrashIcon className="size-4 shrink-0" aria-hidden="true" />}
                       />
                     </Popconfirm>
                   </Tooltip>

@@ -33,3 +33,17 @@
 :global(:root[data-mishop-admin-theme="dark"]) .readoutDetail {
   color: var(--admin-secondary);
 }
+
+:global(:root) .readout {
+  background: var(--glass-overlay);
+  border-color: var(--glass-hairline);
+  border-radius: 14px;
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :global(:root) .readout {
+    background: var(--glass-control-solid);
+    backdrop-filter: none;
+  }
+}

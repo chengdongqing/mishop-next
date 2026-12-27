@@ -9,8 +9,9 @@ export default function LeftSide({ children }: { children?: ReactNode }) {
   const { layerId } = useParams();
 
   return (
-    <aside style={{ height: "100%" }}>
+    <aside data-editor-sidebar data-artwork-layers style={{ height: "100%" }}>
       <div
+        data-artwork-layer-panel
         className={classNames("flex h-full flex-col", chrome.sidebar)}
         style={{ display: layerId ? "none" : "flex" }}
       >

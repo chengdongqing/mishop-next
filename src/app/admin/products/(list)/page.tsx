@@ -1,8 +1,16 @@
+import { Suspense } from "react";
 import AdminPageHeader from "@/components/admin/page-header";
 type AdminT = Awaited<ReturnType<typeof getAdminT>>;
 import { getAdminT } from "@/i18n/admin/server";
-import PublicationButton from "../../publication-button";
+import ProductListActions, {
+  ProductPublicationStatus,
+  ProductListPosition,
+} from "../product-list-actions";
 import AdminCollectionView from "@/components/admin/collection-view";
+import { AdminCollectionAction } from "@/components/admin/collection-controls";
+import { CollectionRows, CollectionCards } from "@/components/admin/collection-loading";
+import { RouteLoadingScope } from "@/components/ui/pagination/route-loading";
+import { RouteSegmentedControl } from "@/components/ui/segmented-control";
 import { collectionViewClasses } from "@/components/admin/collection-view-styles";
 import {
   catalogFilters,
@@ -14,10 +22,9 @@ import {
 import Link from "next/link";
 import { RoutePagination } from "@/components/ui/pagination";
 import CatalogSearchForm from "../search-form";
-import { ButtonLink } from "@/components/ui/button";
 import Decimal from "decimal.js";
 import ProductThumbnail from "../thumbnail";
-import { catalogUrl, type CatalogView } from "../query";
+import { catalogDetailUrl, catalogUrl, type CatalogView } from "../query";
 import { notFound } from "next/navigation";
 import { ArrowsUpDownIcon, ArrowUpIcon, ArrowDownIcon } from "@heroicons/react/24/outline";
 
@@ -72,210 +79,108 @@ export default async function ProductListPage({
     rawSort === "price" || rawSort === "sales" || rawSort === "stock" ? rawSort : "newest";
   const direction: CatalogDirection = rawDir === "asc" ? "asc" : "desc";
   const view: CatalogView = { filter, query, category, sort, direction };
-  const { items, total, pageSize, canPublish, categories, canImport, canCreate } =
-    await readCatalog(current, false, catalogUrl(current, view), view);
+  const key = catalogUrl(current, view);
+  const result = readCatalog(current, false, key, view);
   return (
     <section className="min-w-0 space-y-5">
       <AdminPageHeader
-        eyebrow={t("catalog.productCenter")}
         title={t("nav.products")}
         description={t("catalog.productDesc")}
         actions={
-          <>
-            {canImport && (
-              <ButtonLink href="/admin/products/import" outlined className="w-auto rounded-lg px-4">
-                {t("catalog.importProduct")}
-              </ButtonLink>
-            )}
-            {canCreate && (
-              <ButtonLink href="/admin/products/new" className="w-auto rounded-lg px-5">
-                {t("catalog.newProduct")}
-              </ButtonLink>
-            )}
-          </>
+          <Suspense fallback={null}>
+            <ProductActions result={result} />
+          </Suspense>
         }
       />
-      <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
-        <AdminCollectionView
-          collection="products"
-          search={
-            <CatalogSearchForm
-              filter={filter}
-              query={query}
-              category={category}
-              categories={categories}
-              sort={sort}
-              direction={direction}
-            />
-          }
-          filters={
-            <nav className="mt-4 flex flex-wrap gap-1" aria-label={t("catalog.productFilter")}>
-              {catalogFilters.map((f) => (
-                <Link
-                  key={f}
-                  href={catalogUrl(1, { ...view, filter: f })}
-                  scroll={false}
-                  aria-current={filter === f ? "page" : undefined}
-                  className={
-                    "rounded-t-lg px-3 py-3 text-sm font-medium " +
-                    (filter === f
-                      ? "border-b-2 border-[#ff6700] bg-orange-50 text-[#ae4200]"
-                      : "text-neutral-600 hover:bg-neutral-50")
-                  }
+      <RouteLoadingScope>
+        <section data-admin-collection-surface className="min-w-0">
+          <AdminCollectionView
+            collection="products"
+            refresh
+            search={
+              <CatalogSearchForm
+                filter={filter}
+                query={query}
+                category={category}
+                categories={result.then((data) => data.categories)}
+                sort={sort}
+                direction={direction}
+              />
+            }
+            filters={
+              <div className="mt-4 overflow-x-auto pb-3">
+                <RouteSegmentedControl
+                  label={t("catalog.productFilter")}
+                  value={filter}
+                  className="max-w-none!"
+                  options={catalogFilters.map((value) => ({
+                    value,
+                    label: labels[value],
+                    href: catalogUrl(1, { ...view, filter: value }),
+                  }))}
+                />
+              </div>
+            }
+            list={
+              <div className="overflow-x-auto">
+                <table
+                  data-catalog-product-table
+                  className="w-full min-w-[820px] table-fixed text-center tabular-nums"
                 >
-                  {labels[f]}
-                </Link>
-              ))}
-            </nav>
-          }
-          list={
-            <div className="overflow-x-auto border-b border-neutral-200">
-              <table className="w-full min-w-[960px] table-fixed text-center tabular-nums">
-                <colgroup>
-                  <col style={{ width: "25%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "10%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "12%" }} />
-                </colgroup>
-                <caption className="sr-only">{t("catalog.productPage", { n: current })}</caption>
-                <thead className="bg-neutral-50 text-xs text-neutral-600">
-                  <tr>
-                    <th scope="col" className="px-3 py-4 text-start font-semibold">
-                      {t("catalog.productInfo")}
-                    </th>
-                    <th scope="col" className="px-2 py-4 font-semibold">
-                      {t("catalog.category")}
-                    </th>
-                    <SortHeader
-                      t={t}
-                      label={t("catalog.priceDiscount")}
-                      field="price"
-                      view={view}
-                    />
-                    <th scope="col" className="px-2 py-4 font-semibold">
-                      {t("catalog.costPrice")}
-                    </th>
-                    <SortHeader t={t} label={t("catalog.sales")} field="sales" view={view} />
-                    <SortHeader t={t} label={t("catalog.stockSku")} field="stock" view={view} />
-                    <th scope="col" className="px-2 py-4 font-semibold">
-                      {t("common.status")}
-                    </th>
-                    <th scope="col" className="px-2 py-4 font-semibold">
-                      {t("common.actions")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => {
-                    return (
-                      <tr
-                        key={item.id}
-                        className="border-t border-neutral-100 align-middle hover:bg-neutral-50"
-                      >
-                        <th
-                          scope="row"
-                          aria-label={item.name}
-                          className="min-w-[210px] max-w-[250px] px-3 py-4 text-start font-normal"
-                        >
-                          <div className="flex items-center gap-3">
-                            <ProductThumbnail key={item.pictureUrl} src={item.pictureUrl} />
-                            <div className="min-w-0">
-                              <Link
-                                href={"/admin/products/" + item.id}
-                                className="line-clamp-2 wrap-anywhere font-semibold text-neutral-900 hover:text-primary"
-                                title={item.name}
-                              >
-                                {item.name}
-                              </Link>
-                              <p className="mt-1 text-[11px] text-neutral-500"># {item.id}</p>
-                              {!!item.placements.length && (
-                                <p
-                                  className="mt-1 line-clamp-1 text-[10px] text-neutral-500"
-                                  title={item.placements.join("、")}
-                                >
-                                  {item.placements.join("、")}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </th>
-                        <td className="max-w-24 px-2 py-4 text-xs text-neutral-600">
-                          {item.categoryName ?? t("catalog.uncategorized")}
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-4">
-                          <ProductPrice t={t} item={item} />
-                        </td>
-                        <td
-                          className="whitespace-nowrap px-2 py-4 text-[11px] text-neutral-500"
-                          title={t("catalog.costNote")}
-                        >
-                          {item.costPrice == null ? (
-                            t("catalog.notMaintained")
-                          ) : (
-                            <span className="text-sm font-medium text-neutral-900">
-                              ¥{new Decimal(item.costPrice).toFixed(2)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-2 py-4">
-                          <p className="font-semibold tabular-nums">{item.sales}</p>
-                          <p className="mt-1 text-[10px] text-neutral-500">
-                            {t("catalog.paidUnits")}
-                          </p>
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-4">
-                          <ProductStock t={t} item={item} />
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-4">
-                          <ProductStatus t={t} item={item} />
-                        </td>
-                        <td className="px-2 py-4">
-                          <ProductActions t={t} item={item} canPublish={canPublish} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {!items.length && (
+                  <colgroup>
+                    <col style={{ width: "26%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "15%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "13%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "116px" }} />
+                  </colgroup>
+                  <caption className="sr-only">{t("catalog.productPage", { n: current })}</caption>
+                  <thead className="bg-neutral-50 text-xs text-neutral-600">
                     <tr>
-                      <td colSpan={8} className="p-14 text-center">
-                        <p role="status" className="font-medium text-neutral-700">
-                          {t("catalog.noProducts")}
-                        </p>
-                        <p className="mt-2 text-sm text-neutral-500">{t("catalog.changeSearch")}</p>
-                        <Link
-                          href="/admin/products"
-                          className="mt-4 inline-block text-sm font-medium text-[var(--action-text)] hover:underline"
-                        >
-                          {t("catalog.allProductsLink")}
-                        </Link>
-                      </td>
+                      <th scope="col" className="px-3 py-4 text-start font-semibold">
+                        {t("catalog.productInfo")}
+                      </th>
+                      <th scope="col" className="px-2 py-4 font-semibold">
+                        {t("catalog.category")}
+                      </th>
+                      <SortHeader
+                        t={t}
+                        label={t("catalog.priceDiscount")}
+                        field="price"
+                        view={view}
+                      />
+                      <SortHeader t={t} label={t("catalog.sales")} field="sales" view={view} />
+                      <SortHeader t={t} label={t("catalog.stockSku")} field="stock" view={view} />
+                      <th scope="col" className="px-2 py-4 font-semibold">
+                        {t("common.status")}
+                      </th>
+                      <th data-catalog-actions scope="col" className="px-2 py-4 font-semibold">
+                        {t("common.actions")}
+                      </th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          }
-          grid={<ProductGrid t={t} items={items} canPublish={canPublish} view={view} />}
-        />
-        <p className="sr-only" role="status">
-          {t("catalog.resultProducts", { label: labels[filter], n: total })}
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <span className="text-xs text-neutral-500">{t("catalog.pageSize", { n: pageSize })}</span>
-          <RoutePagination
-            compact
-            showTotal
-            current={current}
-            total={total}
-            pageSize={pageSize}
-            href={catalogUrl(2, view)}
+                  </thead>
+                  <Suspense
+                    key={key}
+                    fallback={
+                      <CollectionRows columns={7} product loading count={0}>
+                        {null}
+                      </CollectionRows>
+                    }
+                  >
+                    <ProductRows result={result} returnPath={key} />
+                  </Suspense>
+                </table>
+              </div>
+            }
+            grid={<ProductGrid t={t} result={result} view={view} returnPath={key} />}
           />
-        </div>
-      </section>
+          <Suspense key={key} fallback={<div className="h-16" />}>
+            <Footer result={result} label={labels[filter]} current={current} view={view} />
+          </Suspense>{" "}
+        </section>
+      </RouteLoadingScope>
     </section>
   );
 }
@@ -330,87 +235,15 @@ function ProductStock({ t, item }: { t: AdminT; item: CatalogItem }) {
     </>
   );
 }
-function ProductStatus({ t, item }: { t: AdminT; item: CatalogItem }) {
-  return (
-    <span
-      className={
-        "rounded-full px-2 py-1 text-xs font-medium " +
-        (item.enabled ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-700")
-      }
-    >
-      {item.enabled ? t("catalog.published") : t("catalog.unpublished")}
-    </span>
-  );
-}
-function ProductActions({
-  t,
-  item,
-  canPublish,
-  grid = false,
-}: {
-  t: AdminT;
-  item: CatalogItem;
-  canPublish: boolean;
-  grid?: boolean;
-}) {
-  return (
-    <div
-      className={
-        grid
-          ? "flex flex-wrap items-center justify-center gap-1.5"
-          : "flex flex-col items-center gap-1.5"
-      }
-    >
-      <ButtonLink
-        href={"/admin/products/" + item.id}
-        outlined
-        size="small"
-        className="w-[76px] rounded-md px-1"
-      >
-        {t("catalog.productDetail")}
-      </ButtonLink>
-      {item.enabled && (
-        <ButtonLink
-          href={"/products/" + item.id + "/buy"}
-          target="_blank"
-          rel="noopener noreferrer"
-          outlined
-          gray
-          size="small"
-          className="w-[76px] rounded-md px-1"
-        >
-          {t("catalog.storePreview")}
-        </ButtonLink>
-      )}
-      {canPublish &&
-        (item.enabled ? (
-          <PublicationButton id={item.id} name={item.name} enabled compact />
-        ) : (
-          <ButtonLink
-            href={"/admin/products/" + item.id}
-            size="small"
-            className="w-[76px] rounded-md px-1"
-          >
-            {t("catalog.reviewPublish")}
-          </ButtonLink>
-        ))}
-    </div>
-  );
-}
 function ProductGrid({
   t,
-  items,
-  canPublish,
+  result,
   view,
-}: {
-  t: AdminT;
-  items: CatalogItem[];
-  canPublish: boolean;
-  view: CatalogView;
-}) {
+  returnPath,
+}: Data & { t: AdminT; view: CatalogView; returnPath: string }) {
   return (
-    <div className="border-b border-neutral-200">
-      <div className="flex flex-wrap items-center gap-4 border-b border-neutral-200 px-5 py-3 text-xs text-neutral-600">
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-neutral-600">
         <span>{t("catalog.sort")}</span>
         <Link
           href={catalogUrl(1, { ...view, sort: "newest", direction: "desc" })}
@@ -427,79 +260,9 @@ function ProductGrid({
         <SortLink t={t} label={t("catalog.sales")} field="sales" view={view} />
         <SortLink t={t} label={t("catalog.stock")} field="stock" view={view} />
       </div>
-      {items.length ? (
-        <div className={collectionViewClasses.grid} aria-label={t("catalog.gridProducts")}>
-          {items.map((item) => (
-            <article className={collectionViewClasses.card} key={item.id} aria-label={item.name}>
-              <Link
-                href={"/admin/products/" + item.id}
-                className={collectionViewClasses.cardImage}
-                aria-label={t("catalog.viewProduct", { name: item.name })}
-              >
-                <ProductThumbnail src={item.pictureUrl} large />
-              </Link>
-              <div className={collectionViewClasses.cardBody}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
-                  <span>
-                    {item.categoryName ?? t("catalog.uncategorized")} · #{item.id}
-                  </span>
-                  <ProductStatus t={t} item={item} />
-                </div>
-                <Link
-                  href={"/admin/products/" + item.id}
-                  title={item.name}
-                  className="my-2 block line-clamp-2 wrap-anywhere text-[15px] font-semibold text-neutral-900 hover:text-primary"
-                >
-                  {item.name}
-                </Link>
-                {!!item.placements.length && (
-                  <p
-                    className="mb-2 line-clamp-1 text-xs text-neutral-500"
-                    title={item.placements.join("、")}
-                  >
-                    {item.placements.join("、")}
-                  </p>
-                )}
-                <ProductPrice t={t} item={item} />
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-neutral-200 pt-2 text-xs">
-                  <div>
-                    <p className="mb-1 text-neutral-500">{t("catalog.skuStock")}</p>
-                    <ProductStock t={t} item={item} />
-                  </div>
-                  <div>
-                    <p className="mb-1 text-neutral-500">{t("catalog.sales")}</p>
-                    <p className="font-semibold tabular-nums">
-                      {t("catalog.units", { n: item.sales })}
-                    </p>
-                    <p className="mt-1 text-[10px] text-neutral-500">
-                      {t("catalog.cost")}{" "}
-                      {item.costPrice == null
-                        ? t("catalog.notMaintained")
-                        : "¥" + new Decimal(item.costPrice).toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className={collectionViewClasses.cardActions}>
-                <ProductActions t={t} item={item} canPublish={canPublish} grid />
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="p-14 text-center">
-          <p role="status" className="font-medium text-neutral-700">
-            {t("catalog.noProducts")}
-          </p>
-          <p className="mt-2 text-sm text-neutral-500">{t("catalog.changeSearch")}</p>
-          <Link
-            href="/admin/products"
-            className="mt-4 inline-block text-sm font-medium text-[var(--action-text)] hover:underline"
-          >
-            {t("catalog.allProductsLink")}
-          </Link>
-        </div>
-      )}
+      <Suspense key={catalogUrl(1, view)} fallback={<CollectionCards loading count={0} />}>
+        <ProductCards result={result} returnPath={returnPath} />
+      </Suspense>
     </div>
   );
 }
@@ -555,5 +318,240 @@ function SortLink({
         <Icon className="size-3.5" aria-hidden="true" />
       </span>
     </Link>
+  );
+}
+type Data = { result: ReturnType<typeof readCatalog> };
+async function ProductActions({ result }: Data) {
+  const [{ canCreate, canImport }, t] = await Promise.all([result, getAdminT()]);
+  return (
+    <>
+      {canImport && (
+        <AdminCollectionAction kind="import" href="/admin/products/import">
+          {t("common.import")}
+        </AdminCollectionAction>
+      )}
+      {canCreate && (
+        <AdminCollectionAction kind="create" href="/admin/products/new">
+          {t("common.addNew")}
+        </AdminCollectionAction>
+      )}
+    </>
+  );
+}
+async function ProductRows({ result, returnPath }: Data & { returnPath: string }) {
+  const [{ items, canPublish, canDelete }, t] = await Promise.all([result, getAdminT()]);
+  return (
+    <CollectionRows columns={7} count={items.length} product>
+      <ProductListPosition />
+      {items.map((item) => {
+        return (
+          <tr
+            key={item.id}
+            id={`product-${item.id}`}
+            className="border-t border-neutral-100 align-middle hover:bg-neutral-50"
+          >
+            <th
+              scope="row"
+              aria-label={item.name}
+              className="min-w-[210px] max-w-[250px] px-3 py-4 text-start font-normal"
+            >
+              <div className="flex items-center gap-3">
+                <ProductThumbnail key={item.pictureUrl} src={item.pictureUrl} />
+                <div className="min-w-0">
+                  <Link
+                    href={catalogDetailUrl(item.id, returnPath)}
+                    scroll={false}
+                    className="line-clamp-2 wrap-anywhere font-semibold text-neutral-900 hover:text-primary"
+                    title={item.name}
+                  >
+                    {item.name}
+                  </Link>
+                  <p className="mt-1 text-[11px] text-neutral-500"># {item.id}</p>
+                  {!!item.placements.length && (
+                    <p
+                      className="mt-1 line-clamp-1 text-[10px] text-neutral-500"
+                      title={item.placements.join("、")}
+                    >
+                      {item.placements.join("、")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </th>
+            <td className="max-w-24 px-2 py-4 text-xs text-neutral-600">
+              {item.categoryName ?? t("catalog.uncategorized")}
+            </td>
+            <td className="whitespace-nowrap px-2 py-4">
+              <ProductPrice t={t} item={item} />
+            </td>
+            <td className="px-2 py-4">
+              <p className="font-semibold tabular-nums">{item.sales}</p>
+              <p className="mt-1 text-[10px] text-neutral-500">{t("catalog.paidUnits")}</p>
+            </td>
+            <td className="whitespace-nowrap px-2 py-4">
+              <ProductStock t={t} item={item} />
+            </td>
+            <td className="whitespace-nowrap px-2 py-4">
+              <ProductPublicationStatus
+                id={item.id}
+                detailHref={catalogDetailUrl(item.id, returnPath)}
+                name={item.name}
+                enabled={item.enabled}
+                canPublish={canPublish}
+              />
+            </td>
+            <td data-catalog-actions className="px-1 py-4">
+              <ProductListActions
+                id={item.id}
+                detailHref={catalogDetailUrl(item.id, returnPath)}
+                name={item.name}
+                enabled={item.enabled}
+                canDelete={canDelete}
+              />
+            </td>
+          </tr>
+        );
+      })}
+      {!items.length && (
+        <tr>
+          <td colSpan={7} className="p-14 text-center">
+            <p role="status" className="font-medium text-neutral-700">
+              {t("catalog.noProducts")}
+            </p>
+            <p className="mt-2 text-sm text-neutral-500">{t("catalog.changeSearch")}</p>
+            <Link
+              href="/admin/products"
+              className="mt-4 inline-block text-sm font-medium text-[var(--action-text)] hover:underline"
+            >
+              {t("catalog.allProductsLink")}
+            </Link>
+          </td>
+        </tr>
+      )}
+    </CollectionRows>
+  );
+}
+async function ProductCards({ result, returnPath }: Data & { returnPath: string }) {
+  const [{ items, canPublish, canDelete }, t] = await Promise.all([result, getAdminT()]);
+  return (
+    <CollectionCards count={items.length}>
+      {items.length ? (
+        <div
+          data-admin-collection-grid
+          className={collectionViewClasses.grid}
+          aria-label={t("catalog.gridProducts")}
+        >
+          <ProductListPosition />
+          {items.map((item) => (
+            <article
+              className={collectionViewClasses.card}
+              id={`product-${item.id}`}
+              key={item.id}
+              aria-label={item.name}
+            >
+              <Link
+                href={catalogDetailUrl(item.id, returnPath)}
+                scroll={false}
+                className={collectionViewClasses.cardImage}
+                aria-label={t("catalog.viewProduct", { name: item.name })}
+              >
+                <ProductThumbnail src={item.pictureUrl} large />
+              </Link>
+              <div className={collectionViewClasses.cardBody}>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
+                  <span>
+                    {item.categoryName ?? t("catalog.uncategorized")} · #{item.id}
+                  </span>
+                  <ProductPublicationStatus
+                    id={item.id}
+                    detailHref={catalogDetailUrl(item.id, returnPath)}
+                    name={item.name}
+                    enabled={item.enabled}
+                    canPublish={canPublish}
+                  />
+                </div>
+                <Link
+                  href={catalogDetailUrl(item.id, returnPath)}
+                  scroll={false}
+                  title={item.name}
+                  className="my-2 block line-clamp-2 wrap-anywhere text-[15px] font-semibold text-neutral-900 hover:text-primary"
+                >
+                  {item.name}
+                </Link>
+                {!!item.placements.length && (
+                  <p
+                    className="mb-2 line-clamp-1 text-xs text-neutral-500"
+                    title={item.placements.join("、")}
+                  >
+                    {item.placements.join("、")}
+                  </p>
+                )}
+                <ProductPrice t={t} item={item} />
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-neutral-200 pt-2 text-xs">
+                  <div>
+                    <p className="mb-1 text-neutral-500">{t("catalog.skuStock")}</p>
+                    <ProductStock t={t} item={item} />
+                  </div>
+                  <div>
+                    <p className="mb-1 text-neutral-500">{t("catalog.sales")}</p>
+                    <p className="font-semibold tabular-nums">
+                      {t("catalog.units", { n: item.sales })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div data-admin-collection-card-actions className={collectionViewClasses.cardActions}>
+                <ProductListActions
+                  id={item.id}
+                  detailHref={catalogDetailUrl(item.id, returnPath)}
+                  name={item.name}
+                  enabled={item.enabled}
+                  canDelete={canDelete}
+                />
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="p-14 text-center">
+          <p role="status" className="font-medium text-neutral-700">
+            {t("catalog.noProducts")}
+          </p>
+          <p className="mt-2 text-sm text-neutral-500">{t("catalog.changeSearch")}</p>
+          <Link
+            href="/admin/products"
+            className="mt-4 inline-block text-sm font-medium text-[var(--action-text)] hover:underline"
+          >
+            {t("catalog.allProductsLink")}
+          </Link>
+        </div>
+      )}
+    </CollectionCards>
+  );
+}
+async function Footer({
+  result,
+  current,
+  label,
+  view,
+}: Data & { current: number; label: string; view: CatalogView }) {
+  const [{ total, pageSize }, t] = await Promise.all([result, getAdminT()]);
+  return (
+    <>
+      <p className="sr-only" role="status">
+        {t("catalog.resultProducts", { label: label, n: total })}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--glass-border)] pt-4">
+        <span className="text-xs text-neutral-500">{t("catalog.pageSize", { n: pageSize })}</span>
+        <RoutePagination
+          compact
+          showTotal
+          current={current}
+          total={total}
+          pageSize={pageSize}
+          href={catalogUrl(2, view)}
+        />
+      </div>
+    </>
   );
 }

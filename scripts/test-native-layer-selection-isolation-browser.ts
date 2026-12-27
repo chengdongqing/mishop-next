@@ -126,7 +126,6 @@ try {
   }));
   const id = await seedFixtureArtwork({
     name: "Selection render isolation synthetic",
-    categoryId: 1,
     width: 800,
     height: 800,
     style: "PNG-RGB",

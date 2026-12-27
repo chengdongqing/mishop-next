@@ -43,7 +43,6 @@
             "name": "示例姓名设计",
             "createdAt": null,
             "updatedAt": null,
-            "categoryId": 1,
             "width": 500,
             "height": 300,
             "style": "PNG-RGB",

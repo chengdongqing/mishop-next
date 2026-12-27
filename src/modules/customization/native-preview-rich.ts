@@ -327,7 +327,6 @@ function sanitizeDesign(raw: Data, id: number): ArtworkDetail {
     name: raw.name,
     createdAt: null,
     updatedAt: null,
-    categoryId: 0,
     width: Number(raw.width),
     height: Number(raw.high),
     style: typeof raw.style === "string" ? raw.style : "",
@@ -852,7 +851,7 @@ export async function serveRichNativeAsset(snapshot: RichNativePreviewSnapshot, 
  * production proof. Host SKU association is checked by the public route. */
 export function richNativeArtifact(snapshot: RichNativePreviewSnapshot): PodRuntimeArtifact {
   return {
-    kind: "shoppaas.pod.runtime",
+    kind: "mishop.pod.runtime",
     version: 1,
     profile: "native-preview",
     campaignId: snapshot.product.id,

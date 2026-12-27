@@ -1,13 +1,13 @@
 "use client";
-import { AdminQueryField, AdminQueryActions } from "@/components/admin/search-icon";
-import { useRef, useState } from "react";
+import { AdminQueryField } from "@/components/admin/search-icon";
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useRouteLoading } from "@/components/ui/pagination/route-loading";
 import Form from "next/form";
 import type { AdminOrderSearch } from "@/modules/admin/orders";
 import { orderUrl } from "./query";
 import CustomerPicker from "./customer-picker";
 import { useAdminT } from "@/i18n/admin/client";
-import type { CustomerOption } from "@/modules/admin/customers";
 
 export function OrderSearch({
   view,
@@ -16,29 +16,41 @@ export function OrderSearch({
 }: {
   view: AdminOrderSearch;
   canSearchCustomers: boolean;
-  selectedCustomer?: CustomerOption;
+  selectedCustomer?: React.ReactNode;
 }) {
   const t = useAdminT();
   const router = useRouter();
+  const routeLoading = useRouteLoading();
+  const navigate = (href: string) => {
+    const go = () => router.push(href, { scroll: false });
+    if (routeLoading) routeLoading.start(go);
+    else go();
+  };
   const input = useRef<HTMLInputElement>(null);
-  const [resetVersion, setResetVersion] = useState(0);
   return (
-    <Form action="/admin/orders" scroll={false} className="flex flex-wrap items-center gap-3">
+    <Form
+      action="/admin/orders"
+      scroll={false}
+      className="flex w-full max-w-[440px] flex-wrap items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        navigate(orderUrl(1, { ...view, keyword: input.current?.value.trim() ?? "" }));
+      }}
+    >
       {view.status && <input type="hidden" name="status" value={view.status} />}
       {view.customer && <input type="hidden" name="customer" value={view.customer} />}
       {canSearchCustomers && (
         <CustomerPicker
-          key={String(view.customer) + ":" + resetVersion}
+          key={view.customer ?? 0}
           selected={selectedCustomer}
           selectedId={view.customer}
           onSelect={(customer) =>
-            router.push(
+            navigate(
               orderUrl(1, {
                 ...view,
                 customer: customer?.id,
                 keyword: input.current?.value.trim() ?? view.keyword,
               }),
-              { scroll: false },
             )
           }
         />
@@ -50,13 +62,6 @@ export function OrderSearch({
         query={view.keyword}
         placeholder={t("order.search")}
         maxLength={100}
-      />
-      <AdminQueryActions
-        inputRef={input}
-        onReset={() => {
-          setResetVersion((value) => value + 1);
-          router.push("/admin/orders", { scroll: false });
-        }}
       />
     </Form>
   );

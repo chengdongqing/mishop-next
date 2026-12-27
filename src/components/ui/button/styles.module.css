@@ -85,3 +85,21 @@
     border-color: var(--control-border);
   }
 }
+
+/* Shared native admin actions match the AntD Glass controls without changing intent. */
+:global(:root) :global([data-admin-layout]) .btn {
+  border-radius: 999px;
+  min-width: 0;
+  padding-inline: 16px;
+  font-weight: 500;
+}
+:global(:root) :global([data-admin-layout]) .btn.gray:not(:disabled) {
+  color: var(--glass-ink);
+  border-color: transparent;
+  background: var(--glass-soft);
+}
+:global(:root) :global([data-admin-layout]) .btn.gray:not(:disabled):hover {
+  color: var(--action-text);
+  border-color: transparent;
+  background: var(--glass-control-solid);
+}

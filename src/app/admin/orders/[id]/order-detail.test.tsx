@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vite-plus/test";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream } from "react-dom/server";
 import { createAdminT } from "@/i18n/admin/messages";
 import { OrderStatus } from "@/enums/order";
 import { orderRecipient } from "@/modules/admin/order-recipient";
@@ -33,7 +33,7 @@ vi.mock("@/infrastructure/database", () => ({
 }));
 vi.mock("../fulfillment-button", () => ({ default: () => <button>SHIP_ACTION</button> }));
 vi.mock("./after-sale-button", () => ({
-  default: ({ kind }: { kind: string }) => <button>AFTER_SALE_{kind}</button>,
+  default: ({ kind }: { kind: string }) => <button>{"AFTER_SALE_" + kind}</button>,
 }));
 
 const snapshot = {
@@ -72,7 +72,9 @@ function order(
 }
 const params = Promise.resolve({ id: "7" });
 async function render() {
-  return renderToStaticMarkup(await OrderDetailPage({ params }));
+  const stream = await renderToReadableStream(await OrderDetailPage({ params }));
+  await stream.allReady;
+  return new Response(stream).text();
 }
 it("renders full saved recipient and refund request only for authorized order staff", async () => {
   mocks.locale = "zh-CN";

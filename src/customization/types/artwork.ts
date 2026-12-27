@@ -12,17 +12,6 @@ import { IResourceCategory } from "@pod/types/resource";
 import { LngLat, Point } from "mapbox-gl";
 
 /**
- * 设计类别模型
- */
-export interface IArtworkCategory {
-  id: number;
-  name: string;
-  pid: number;
-  createtime: number;
-  children: IArtworkCategory[];
-}
-
-/**
  * 设计基础模型
  */
 export interface IBasicArtwork {
@@ -39,7 +28,6 @@ export interface IBasicArtwork {
   update: boolean;
   width: number;
   high: number;
-  category_id: number;
   style: string;
 }
 

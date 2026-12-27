@@ -20,3 +20,42 @@
   border-start-end-radius: calc(var(--control-radius) - 1px);
   border-end-end-radius: calc(var(--control-radius) - 1px);
 }
+
+/* Shared quantity stepper: the Glass material and behavior are identical in
+ * storefront carts and admin previews; numerical rules stay in the component. */
+:global(:root) .container {
+  --stepper-size: calc(var(--control-height) - 8px);
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border-color: var(--glass-border);
+  background: var(--glass-soft);
+}
+:global(:root) .container button:is(:first-child, :last-child) {
+  flex: 0 0 var(--stepper-size);
+  width: var(--stepper-size);
+  height: var(--stepper-size);
+  border-radius: 50%;
+  color: var(--glass-ink);
+  background: var(--glass-control-solid);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+:global(:root) .container button:enabled:is(:hover, :focus-visible) {
+  color: var(--action-on-bg);
+  background: var(--action-bg);
+}
+:global(:root) .container button:disabled {
+  color: var(--glass-muted);
+  background: var(--glass-control-solid);
+  opacity: 0.55;
+}
+:global(:root) .container .input {
+  min-width: 0;
+  flex: 1 1 auto;
+  width: auto;
+  background: transparent;
+  color: var(--glass-ink);
+  font-variant-numeric: tabular-nums;
+}

@@ -5,7 +5,7 @@ import { importArtworks } from "./teeinblue-artworks";
 const h = vi.hoisted(() => {
   const state: State = {
     nextId: 2,
-    records: { custom_category: [{ id: 1, name: "Synthetic category", pid: 0 }] },
+    records: {},
   };
   const config = {
     id: 100,
@@ -106,7 +106,6 @@ async function completed(id: number) {
 it("native URL job creates only reusable artwork draft; idempotent reimport and explicit repair never create legacy commerce", async () => {
   const input = {
     sourceUrl: "https://fixture-shop.myshopify.com/products/synthetic-fixture",
-    categoryId: 1,
     downloadAssets: true,
   };
   const started = await startTeeinblueJob(input),
@@ -146,7 +145,7 @@ it("native URL job creates only reusable artwork draft; idempotent reimport and 
 it("imports authoritative form positions in ascending order independently of painter order", () => {
   const state: State = {
     nextId: 2,
-    records: { custom_category: [{ id: 1, name: "Synthetic category", pid: 0 }] },
+    records: {},
   };
   const config = structuredClone(h.config);
   const template = config.artworks[0].data[0];
@@ -157,12 +156,7 @@ it("imports authoritative form positions in ascending order independently of pai
     { ...text, id: "third", name: "Third" },
   ];
   template.positions = ["second", "first", "third"];
-  importArtworks(
-    state,
-    { ...config, field_positions: ["third", "missing", "first", "third"] },
-    1,
-    [],
-  );
+  importArtworks(state, { ...config, field_positions: ["third", "missing", "first", "third"] }, []);
   const layers: { title: string; id: number; index_preview: number; index_layer: number }[] =
     state.records.custom_template[0].templates[0].layers;
   expect([...layers].sort((a, b) => a.index_preview - b.index_preview).map((l) => l.title)).toEqual(
@@ -187,7 +181,6 @@ it("imports verified primary raster dimensions and never invents unknown option 
   const state: State = {
     nextId: 3,
     records: {
-      custom_category: [{ id: 1, name: "Fixture", pid: 0 }],
       media: [{ id: 2, key, mime: "image/png", width: 300, height: 400 }],
     },
   };
@@ -205,7 +198,7 @@ it("imports verified primary raster dimensions and never invents unknown option 
       },
     ],
   };
-  importArtworks(state, config, 1, [], new Map([[url, "/api/customization/media/" + key]]));
+  importArtworks(state, config, [], new Map([[url, "/api/customization/media/" + key]]));
   const options = state.records.custom_resource_relation;
   expect(options.find((o) => o.name === "Known")).toMatchObject({ width: "300", height: "400" });
   expect(options.find((o) => o.name === "Unknown")).not.toHaveProperty("width");

@@ -11,7 +11,6 @@ const categories: Record<string, string> = {
   custom_map_styles: "map_styles",
 };
 const tables = new Set([
-  "custom_category",
   "custom_template",
   "custom_activity",
   "custom_plan_image",
@@ -39,7 +38,6 @@ export function domainCollections(table: string): readonly string[] {
       "custom_resource_relation",
       ...Object.keys(categories),
     ];
-  if (table === "custom_category") return ["custom_category", "custom_template"];
   if (table === "product")
     return [
       "product",
@@ -63,6 +61,11 @@ const now = () => Math.floor(Date.now() / 1000);
 const date = () => new Date().toISOString().slice(0, 19).replace("T", " ");
 const idOf = (v: unknown) => Number(v);
 const found = (list: Row[], id: unknown) => list.find((r) => r.id === idOf(id));
+function discardLegacyArtworkCategory(row: Row) {
+  delete row.category_id;
+  delete row.categoryId;
+  return row;
+}
 const required = (v: unknown, label: string) => {
   if (typeof v !== "string" || !v.trim()) throw new DomainError(label + "不能为空");
   return v.trim().slice(0, 200);
@@ -94,7 +97,7 @@ export function page(list: Row[], p: Row) {
         .toLowerCase()
         .includes(term),
   );
-  for (const key of ["category_id", "status", "pid", "type", "relation_id", "update"]) {
+  for (const key of ["status", "pid", "type", "relation_id", "update"]) {
     if (p[key] !== undefined && p[key] !== null && p[key] !== "" && p[key] !== "all")
       filtered = filtered.filter((r) => String(r[key] ?? 0) === String(p[key]));
   }
@@ -287,11 +290,11 @@ function decorate(state: State, table: string, row: Row): Row {
     };
   }
   if (table === "custom_template")
-    return {
+    return discardLegacyArtworkCategory({
       ...row,
       templates: array(row.templates),
       clipart_categories: resourcePool(state, row),
-    };
+    });
   if (table === "custom_activity") {
     const { published_config: _, ...record } = row;
     return campaign(state, record);
@@ -538,7 +541,7 @@ export function domain(
             simple_templates: _unusedSimple_templates,
             ...summary
           } = r;
-          return summary;
+          return discardLegacyArtworkCategory(summary);
         }
         if (table === "custom_activity") {
           const products = array(r.products);
@@ -587,7 +590,7 @@ export function domain(
       createtime_text: date(),
       updatetime_text: date(),
     };
-    if (table === "custom_category" || categories[table]) {
+    if (categories[table]) {
       r = { pid: 0, type: "1", ...r };
       r.pid = Number(r.pid || 0);
       if (r.pid && !found(list, r.pid)) throw new DomainError("上级分类不存在");
@@ -602,6 +605,7 @@ export function domain(
         templates: [],
         ...r,
       };
+      discardLegacyArtworkCategory(r);
       verifyArtwork(r);
     }
     if (table === "custom_activity") r = { status: "0", update: "0", products: [], ...r };
@@ -660,7 +664,7 @@ export function domain(
   if (!r) throw new DomainError("记录不存在");
   if (action === "update") {
     const data = safe(p);
-    if (table === "custom_category" || categories[table]) {
+    if (categories[table]) {
       if (data.pid !== undefined) {
         let parent = found(list, data.pid);
         const visited = new Set<number>([r.id]);
@@ -671,7 +675,11 @@ export function domain(
         }
       }
     }
-    if (table === "custom_template") verifyArtwork({ ...r, ...data });
+    if (table === "custom_template") {
+      discardLegacyArtworkCategory(data);
+      verifyArtwork({ ...r, ...data });
+      discardLegacyArtworkCategory(r);
+    }
     if (table === "product") {
       try {
         Object.assign(data, normalizeProductInput(state, data, r, r.id));
@@ -693,11 +701,6 @@ export function domain(
   }
   if (action === "delete") {
     if (list.some((v) => v.pid === r.id)) throw new DomainError("请先删除子分类");
-    if (
-      table === "custom_category" &&
-      rows(state, "custom_template").some((v) => v.category_id === r.id)
-    )
-      throw new DomainError("分类仍包含设计");
     if (
       table === "custom_template" &&
       rows(state, "custom_activity").some((v) =>
@@ -724,7 +727,10 @@ export function domain(
       updatetime: now(),
       updatetime_text: date(),
     };
-    if (table === "custom_template") Object.assign(copy, { publish: false, status: "0" });
+    if (table === "custom_template") {
+      discardLegacyArtworkCategory(copy);
+      Object.assign(copy, { publish: false, status: "0" });
+    }
     if (table === "custom_activity") {
       Object.assign(copy, { status: "0", update: "0" });
       delete copy.published_config;

@@ -11,7 +11,6 @@ const artwork = (id: number): ArtworkDetail => ({
   name: "Design " + id,
   createdAt: null,
   updatedAt: null,
-  categoryId: 1,
   width: 400,
   height: 300,
   style: "",

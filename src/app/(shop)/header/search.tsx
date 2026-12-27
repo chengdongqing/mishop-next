@@ -1,3 +1,4 @@
+import { FormInput } from "@/components/ui/form-fields";
 import { usePublicHref } from "@/contexts/public-route-locale";
 import { suggestStoreProducts, readPublicHotProductNames } from "@/services/products";
 import { useShopT } from "@/i18n/shop/client";
@@ -139,7 +140,8 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
         }
       }}
     >
-      <input
+      <FormInput
+        variant="borderless"
         ref={input}
         name="q"
         aria-label={t("shop.searchProducts")}

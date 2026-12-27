@@ -7,7 +7,7 @@ vi.mock("next/headers", () => ({
   headers: async () => ({ get: (key: string) => (key === "host" ? mocks.host : null) }),
 }));
 vi.mock("./checkout-mode", () => ({ nativeCheckoutConfig: mocks.config }));
-vi.mock("./customization-checkout", () => ({ nativeCheckoutReady: mocks.actual }));
+vi.mock("./customization-checkout", () => ({ nativeCheckoutBlockReason: mocks.actual }));
 vi.mock("./published-preview-access", () => ({ validatePreviewSku: vi.fn() }));
 vi.mock("./published-customization", () => ({
   nativeCustomizationOffer: vi.fn(async () => ({
@@ -19,11 +19,11 @@ vi.mock("./published-customization", () => ({
 }));
 it("exposes simulation UI only on authorized local host and actual-ready SKU", async () => {
   mocks.config.mockReturnValue({ mode: "local_development" });
-  mocks.actual.mockResolvedValue(true);
+  mocks.actual.mockResolvedValue(null);
   expect(await nativeCheckoutUiMode()).toBe("local_development");
   expect((await readNativePurchase(5, 8))?.checkout).toBe(true);
   expect(mocks.actual).toHaveBeenCalledWith(5, 8);
-  mocks.actual.mockResolvedValue(false);
+  mocks.actual.mockResolvedValue("checkout_off");
   expect((await readNativePurchase(5, 8))?.checkout).toBe(false);
   mocks.actual.mockClear();
   mocks.host = "example.com";

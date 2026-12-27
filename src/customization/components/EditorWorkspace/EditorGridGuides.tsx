@@ -32,7 +32,7 @@ export function SmartGuideLines({
           x2={guide.axis === "x" ? guide.position : guide.end}
           y1={guide.axis === "y" ? guide.position : guide.start}
           y2={guide.axis === "y" ? guide.position : guide.end}
-          stroke="#ff4f86"
+          stroke="var(--editor-guide-color, #ff4f86)"
           strokeWidth={1}
           vectorEffect="non-scaling-stroke"
         />
@@ -51,7 +51,7 @@ export function EditorGrid({ size, zoom }: { size: Size; zoom: number }) {
           <path
             d={`M${spacing} 0H0V${spacing}`}
             fill="none"
-            stroke="#aaa"
+            stroke="var(--editor-grid-color, #aaa)"
             strokeOpacity=".4"
             strokeDasharray={`${1 / zoom} ${2 / zoom}`}
             strokeWidth={1 / zoom}
@@ -66,7 +66,7 @@ export function EditorGrid({ size, zoom }: { size: Size; zoom: number }) {
           <path
             d={`M${spacing * 4} 0H0V${spacing * 4}`}
             fill="none"
-            stroke="#aaa"
+            stroke="var(--editor-grid-color, #aaa)"
             strokeOpacity=".7"
             strokeWidth={1 / zoom}
           />

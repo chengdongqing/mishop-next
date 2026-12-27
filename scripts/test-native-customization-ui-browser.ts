@@ -52,16 +52,12 @@ await page.route(
 const root = origin + "/admin/customization";
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 try {
-  const categories = await fixtureRecords("custom_category");
-  const category = categories.find((item) => item.id === 1) ?? categories[0];
-  assert.ok(category?.id, "fixture needs an artwork category");
   await page.goto(root + "/artworks");
   await page.getByRole("heading", { name: "设计库", exact: true }).waitFor({ timeout: 45000 });
   assert.equal(await page.locator("[data-admin-layout]").count(), 1);
   assert.equal(await page.getByRole("button", { name: "界面主题", exact: true }).count(), 1);
-  await button(category.name).click();
-  await button("创建设计").click();
-  await page.waitForURL("**/admin/customization/artworks/create?**", { timeout: 45000 });
+  await button("新增").click();
+  await page.waitForURL("**/admin/customization/artworks/create", { timeout: 45000 });
   const dialog = page.getByRole("dialog", { name: "创建设计" });
   await dialog.waitFor({ timeout: 45000 });
   const name = "Native editor browser " + Date.now();
@@ -105,6 +101,7 @@ try {
   );
   const [saved] = await fixtureRecords("custom_template", id);
   assert.ok(saved);
+  assert(!("category_id" in saved));
   const text = saved.templates[0].layers.find((layer: { type: string }) => layer.type === "text");
   assert.equal(text.property.base_text.text, "MiShop Native Editor");
   assert.ok(text.tools.fontFamily);
@@ -142,7 +139,7 @@ try {
   assert.ok(actionCalls.length >= 5, "Native editor/resources executed real Next Server Actions");
   // The test does not authorize external fonts/media; all synthetic assets same-host.
   console.log(
-    "PASS native MiShop shell, category selection, create/text edit/smart guides/save+actual DB readback, UID routes, fullscreen geometry and native color category CRUD",
+    "PASS native MiShop shell, create/text edit/smart guides/save+actual DB readback, UID routes, fullscreen geometry and native color category CRUD",
   );
 } finally {
   await browser.close();

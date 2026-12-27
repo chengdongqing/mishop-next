@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vite-plus/test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import ShopSkeleton, { type ShopSkeletonVariant } from "./index";
 it("uses semantic placeholders only, and never fake interactive controls", () => {
   const variants: ShopSkeletonVariant[] = [
@@ -84,7 +84,22 @@ it("keeps storefront page skeletons isolated from descendant routes", () => {
   for (const root of ["src/app/(shop)", "src/app/[locale]", "src/app/account"]) {
     for (const file of walk(root).filter((file) => file.endsWith("/loading.tsx"))) {
       expect(
-        walk(dirname(file)).filter((page) => page.endsWith("/page.tsx")),
+        walk(dirname(file)).filter((page) => {
+          if (!page.endsWith("/page.tsx")) return false;
+          if (!page.includes("/@detail/")) return true;
+          const source = readFileSync(page, "utf8");
+          if (page.endsWith("/@detail/page.tsx")) {
+            expect(source).toContain('from "./default"');
+            expect(readFileSync(join(dirname(page), "default.tsx"), "utf8")).toContain(
+              "return null",
+            );
+          } else {
+            const target = source.match(/from "(\.\.\/[^"]+\/page)"/);
+            expect(target, page).not.toBeNull();
+            expect(existsSync(resolve(dirname(page), target![1] + ".tsx")), page).toBe(true);
+          }
+          return false;
+        }),
         file,
       ).toEqual([join(dirname(file), "page.tsx")]);
     }

@@ -1,0 +1,1723 @@
+/* Liquid Glass-inspired WEB appearance. Keep content surfaces opaque, and
+ * apply glass only to navigation and interactive overlays. No API/data changes. */
+:root {
+  --glass-canvas: #edf0f5;
+  --glass-panel: #fff;
+  --glass-soft: #f1f3f7;
+  --glass-ink: #20232a;
+  --glass-muted: #5e6470;
+  --glass-border: #d8dce5;
+  --glass-control: rgb(255 255 255 / 76%);
+  --glass-mask: rgb(0 0 0 / 56%);
+  --glass-control-solid: #fafbfc;
+  --glass-hairline: rgb(255 255 255 / 88%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 95%);
+  --glass-elevation: 0 1px 2px rgb(32 39 62 / 5%), 0 12px 35px rgb(32 39 62 / 9%);
+  --glass-canvas-gradient:
+    radial-gradient(ellipse at 13% 0%, #ffeadc 0, transparent 30%),
+    radial-gradient(ellipse at 86% 4%, #dae7fb 0, transparent 32%);
+}
+:root.dark:not([data-mishop-admin-theme="light"]),
+:root[data-mishop-admin-theme="dark"] {
+  --glass-canvas: #171a20;
+  --glass-panel: #242830;
+  --glass-soft: #2e333d;
+  --glass-ink: #f3f4f6;
+  --glass-muted: #b8bdc6;
+  --glass-border: #3c424c;
+  --glass-control: rgb(38 43 53 / 82%);
+  --glass-mask: rgb(0 0 0 / 60%);
+  --glass-control-solid: #2b3039;
+  --glass-hairline: rgb(255 255 255 / 14%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 11%);
+  --glass-elevation: 0 2px 4px rgb(0 0 0 / 18%), 0 14px 36px rgb(0 0 0 / 32%);
+  --glass-canvas-gradient:
+    radial-gradient(ellipse at 15% 0%, #302621 0, transparent 30%),
+    radial-gradient(ellipse at 85% 4%, #253348 0, transparent 32%);
+}
+/* The store's semantic palette remains separate from admin and business state. */
+:root .storefront:not([data-admin-layout]),
+:root.dark .storefront:not([data-admin-layout]) {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --color-bg: var(--glass-panel);
+  --color-bg-secondary: var(--glass-soft);
+  --color-border: var(--glass-border);
+  --color-text-primary: var(--glass-ink);
+  --color-text-secondary: var(--glass-muted);
+  --color-text-muted: var(--glass-muted);
+  --color-field: var(--glass-soft);
+  --control-radius: 16px;
+  --shop-card-radius: 24px;
+  --shop-title-size: 30px;
+  --shop-section-size: 23px;
+  --shop-surface-raised: var(--glass-panel);
+  --shop-surface-soft: var(--glass-soft);
+  --shop-surface-shadow: 0 4px 20px rgb(0 0 0 / 5%);
+  --shadow-card: var(--glass-elevation);
+  --shadow-panel: var(--glass-elevation);
+  background: var(--glass-canvas-gradient), var(--glass-canvas);
+}
+:root .storefront:not([data-admin-layout]) > main > .bg-primary {
+  background-color: transparent;
+}
+:root .storefront:not([data-admin-layout]) :is(.shop-panel, .shop-card, .shop-soft-panel) {
+  border-color: var(--glass-border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 3%);
+}
+/* Keep the sticky cart settlement bar a floating material like the mini header,
+ * rather than an opaque panel covering the items behind it. */
+:root .storefront:not([data-admin-layout]) [data-shop-cart-bar] {
+  border: 1px solid var(--glass-hairline);
+  border-radius: 22px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+:root .storefront:not([data-admin-layout]) .shop-heading {
+  letter-spacing: -0.024em;
+  line-height: 1.24;
+  font-weight: 650;
+}
+:root .storefront:not([data-admin-layout]) .shop-section-heading {
+  letter-spacing: -0.016em;
+  font-weight: 600;
+}
+:root .storefront:not([data-admin-layout]) .shop-option[aria-pressed="true"] {
+  box-shadow: var(--glass-highlight);
+}
+/* Search thumbnails are small square product images, not pill controls. */
+:root [data-search-results] .shop-option {
+  border-radius: 4px;
+}
+/* Shared retail controls keep their own geometry while adopting the material. */
+:root [data-recommendation-card] [data-recommendation-cart-action] {
+  border-radius: 999px;
+}
+:root [data-shop-pagination] button {
+  border-radius: 999px;
+  border-color: var(--glass-border);
+  background: var(--glass-panel);
+  color: var(--glass-muted);
+}
+:root [data-shop-pagination] button:not(:disabled):hover {
+  border-color: var(--action-text);
+  background: var(--glass-soft);
+  color: var(--action-text);
+}
+:root [data-shop-pagination] button[aria-current="page"] {
+  border-color: var(--action-bg);
+  background: var(--action-bg);
+  color: var(--action-on-bg);
+}
+:root [data-shop-user-layout] {
+  background: transparent;
+}
+:root [data-shop-user-nav] {
+  top: 166px;
+  max-height: calc(100dvh - 182px);
+  background: var(--glass-control);
+  border-color: var(--glass-hairline);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+:root [data-user-center-profile] {
+  gap: 24px;
+  padding: 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass-panel);
+}
+:root [data-user-center-identity] {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+:root [data-user-center-identity] img {
+  width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+}
+:root [data-user-center-security] {
+  max-width: 48%;
+  gap: 9px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--glass-soft);
+  overflow-wrap: anywhere;
+}
+:root [data-user-center-stats] {
+  margin-top: 22px;
+  gap: 16px;
+}
+:root [data-user-center-stat] {
+  padding: 18px;
+  gap: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-panel);
+}
+:root [data-user-center-stat] img {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 14px;
+}
+:root [data-user-center-stat] h4 {
+  color: var(--glass-ink);
+}
+[data-shop-segmented] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Horizontal scrolling must not cut off the shared segmented control's
+ * ripple, focus outline, or moving selection highlight. */
+:root .overflow-x-auto:has(> [data-shop-segmented]) {
+  padding-block: 8px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+:root [data-shop-segmented] {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  gap: 3px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-soft);
+  position: relative;
+  isolation: isolate;
+}
+:root [data-shop-segmented] > :is(.ant-radio-button-wrapper, a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 16px;
+  margin-inline-start: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--glass-muted);
+  box-shadow: none;
+  outline: none;
+  white-space: nowrap;
+  position: relative;
+  z-index: 1;
+  transition:
+    color 160ms ease,
+    opacity 150ms ease;
+}
+:root [data-shop-segmented] .ant-radio-button-wrapper::before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root [data-shop-segmented] .ant-wave {
+    display: none;
+  }
+}
+:root [data-shop-segmented] > :is(a, button, .ant-radio-button-wrapper):active {
+  opacity: 0.82;
+}
+:root
+  [data-shop-segmented]
+  > :is(.ant-radio-button-wrapper-checked, a[aria-current="page"], button[aria-pressed="true"]) {
+  background: var(--glass-control-solid);
+  color: var(--action-text);
+  box-shadow: none;
+  border: 0;
+}
+:root [data-shop-segmented] > :is(a, button, .ant-radio-button-wrapper):hover {
+  color: var(--glass-ink) !important;
+}
+:root
+  [data-shop-segmented]
+  > :is(.ant-radio-button-wrapper:has(input:focus-visible), a:focus-visible, button:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+:root [data-shop-segmented] > .ant-radio-button-wrapper:not(:has(input:focus-visible)) {
+  outline: none;
+  box-shadow: none;
+}
+:root [data-shop-segmented][data-segment-ready]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--segment-width);
+  height: var(--segment-height);
+  transform: translate3d(var(--segment-left), var(--segment-top), 0);
+  border-radius: 999px;
+  background: var(--glass-control-solid);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    width 220ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    height 220ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+:root
+  [data-shop-segmented][data-segment-ready]
+  > :is(a[aria-current="page"], button[aria-pressed="true"], .ant-radio-button-wrapper-checked) {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root [data-shop-segmented][data-segment-ready]::before {
+    transition: none;
+  }
+}
+/* Distinct glass control layer. Keep the existing navigation DOM, hit targets
+ * and search/locale/account dropdown behavior intact. */
+:root .storefront:not([data-admin-layout]) > header:has([data-shop-navigation]),
+:root .storefront:not([data-admin-layout]) > [data-shop-mini-header] {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background: transparent;
+  border: 0;
+}
+/* Product routes have one sticky header: the product-specific controls. */
+:root
+  .storefront:not([data-admin-layout]):has([data-shop-product-header])
+  > header:has([data-shop-navigation]) {
+  position: relative;
+  top: auto;
+}
+:root [data-shop-product-header] {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  padding-block: 7px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+:root [data-shop-product-header] > .w-primary {
+  border: 1px solid var(--glass-hairline);
+  border-radius: 22px;
+  padding-inline: 18px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+/* Backdrop filters create stacking contexts. Lift the whole topbar above the
+ * navigation material so its locally mounted settings and cart popovers remain
+ * visible and interactive, without elevating it above body-level dialogs. */
+:root [data-shop-topbar] {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+:root [data-shop-navigation] {
+  z-index: 1;
+}
+:root [data-shop-topbar] > .w-primary {
+  border-radius: 20px;
+  border: 1px solid var(--glass-hairline);
+  background: var(--glass-control);
+  color: var(--glass-muted);
+  padding-inline: 8px;
+  box-shadow:
+    var(--glass-highlight),
+    0 4px 16px rgb(0 0 0 / 3%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+:root [data-shop-topbar] > .w-primary li[aria-hidden="true"] {
+  color: var(--glass-border);
+}
+:root [data-shop-topbar] :is(a, button):hover {
+  color: var(--action-text);
+}
+/* The signed-in menu is shared by all storefront headers. Keep a small
+ * hover bridge so the pointer can enter the floating menu without closing it. */
+:root [data-shop-account-trigger] {
+  border-radius: 999px;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+:root [data-shop-account-trigger][aria-expanded="true"] {
+  background: var(--glass-soft);
+  color: var(--glass-ink);
+}
+:root [data-shop-account-menu]:has([aria-expanded="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 6px;
+}
+:root [data-shop-account-panel] {
+  inset-block-start: calc(100% + 6px);
+  inset-inline: auto 0;
+  min-width: 156px;
+  border-radius: 18px;
+}
+:root [data-shop-account-panel] > ul {
+  padding: 6px;
+}
+:root [data-shop-account-panel] :is(a, button) {
+  border-radius: 12px;
+  color: var(--glass-ink);
+  line-height: 36px;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+:root [data-shop-account-panel] :is(a, button):is(:hover, :focus-visible) {
+  background: var(--glass-soft);
+  color: var(--action-text);
+}
+:root [data-shop-account-panel] button:is(:hover, :focus-visible) {
+  color: var(--color-error);
+}
+:root [data-shop-mini-cart-trigger] {
+  border-radius: 999px;
+  background: var(--glass-soft);
+  color: var(--glass-ink);
+}
+:root [data-shop-mini-cart-trigger].text-white {
+  background: var(--action-bg);
+  color: white;
+}
+:root [data-shop-mini-cart-panel] {
+  width: 348px;
+  max-width: calc(100vw - 24px);
+  border-radius: 20px;
+}
+:root [data-shop-mini-cart-empty] {
+  padding: 28px 18px;
+  color: var(--glass-muted);
+}
+:root [data-shop-mini-cart-list] {
+  padding-inline: 14px;
+}
+:root [data-shop-mini-cart-item] {
+  gap: 4px;
+  border-color: var(--glass-border);
+}
+:root [data-shop-mini-cart-item] img {
+  border-radius: 12px;
+  background: white;
+}
+:root [data-shop-mini-cart-item] > button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+:root [data-shop-mini-cart-item] > button:hover {
+  background: var(--glass-soft);
+}
+:root [data-shop-mini-cart-total] {
+  padding: 13px 15px;
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass-soft);
+}
+:root [data-shop-mini-cart-total] [data-shop-mini-cart-checkout] {
+  border-radius: 999px;
+}
+:root [data-shop-mini-cart-total] [data-shop-mini-cart-checkout]:hover {
+  color: white;
+}
+:root [data-shop-navigation] > div:first-child {
+  height: 94px;
+  padding-top: 9px;
+}
+:root [data-shop-navigation] > div:first-child > .w-primary,
+:root [data-shop-mini-header] > .w-primary,
+:root [data-admin-header-inner] {
+  border-radius: 28px;
+  border: 1px solid var(--glass-hairline);
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(22px) saturate(155%);
+  padding-inline: 18px;
+}
+/* Keep a hover bridge between the navigation and its floating product panel. */
+:root [data-shop-nav-products] {
+  inset-block-start: 100%;
+  height: auto;
+  padding-block: 8px 20px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 -4px;
+  transition:
+    opacity var(--duration-fast),
+    translate var(--duration-fast),
+    visibility var(--duration-fast) !important;
+}
+:root [data-shop-nav-products]:not([inert]) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: none;
+}
+:root [data-shop-nav-products] > ul {
+  gap: 8px;
+  padding: 14px;
+  border-radius: 28px;
+}
+:root [data-shop-nav-products] li {
+  min-width: 0;
+  padding: 0;
+}
+:root [data-shop-nav-products] li::after {
+  content: none;
+}
+:root [data-shop-nav-products] li > a {
+  padding: 12px 6px;
+  border-radius: 18px;
+  transition: background-color var(--duration-fast);
+}
+:root [data-shop-nav-products] li > a:is(:hover, :focus-visible) {
+  background: var(--glass-soft);
+}
+:root [data-shop-nav-products] img {
+  border-radius: 12px;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root [data-shop-nav-products] {
+    transition: none !important;
+  }
+}
+/* Use the nav's existing spare logo column rather than squeeze product names. */
+:root [data-shop-navigation] > div:first-child > .w-primary > div:first-child {
+  width: 196px;
+  flex-shrink: 0;
+}
+:root [data-shop-search] {
+  border-radius: 999px;
+  height: 44px;
+  padding: 3px;
+  background: var(--glass-soft);
+  border-color: transparent;
+}
+:root [data-shop-search]:focus-within {
+  border-color: var(--color-focus);
+}
+:root [data-shop-search] input {
+  padding-inline: 12px;
+  border-radius: 0;
+}
+:root [data-shop-search] > button[type="submit"] {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--glass-ink);
+  background: var(--glass-control-solid);
+}
+:root [data-shop-search] > button[type="submit"]:hover,
+:root [data-shop-search] > button[type="submit"]:focus-visible {
+  color: var(--action-on-bg);
+  background: var(--action-bg);
+}
+:root [data-shop-search] [role="listbox"] {
+  inset-block-start: calc(100% + 8px);
+  inset-inline: 0;
+  border-radius: 18px;
+  padding: 4px;
+}
+:root [data-shop-search] [role="option"] {
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+:root [data-shop-search] [role="option"][aria-selected="true"] {
+  background: var(--glass-soft);
+}
+:root [data-shop-navigation] > div:first-child li > :is(a, button) {
+  border-radius: 999px;
+}
+:root [data-shop-hero] {
+  margin-top: 12px;
+}
+:root [data-shop-hero-categories] > ul:first-child {
+  inset-inline-start: 8px;
+  inset-block-start: 8px;
+  width: 218px;
+  height: 444px;
+  padding: 12px 5px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 22px;
+  background: rgb(29 32 39 / 72%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 10px 28px rgb(0 0 0 / 14%);
+}
+:root [data-shop-hero-categories] > ul:first-child button {
+  border-radius: 999px;
+  padding-inline: 18px;
+}
+:root [data-shop-hero-categories] > ul:first-child button:is(:hover, [aria-expanded="true"]) {
+  background: rgb(255 255 255 / 16%);
+  color: white;
+}
+:root [data-shop-hero-categories] > ul:nth-child(2) {
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--glass-elevation);
+}
+:root [data-shop-hero-arrow] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(30 34 42 / 58%);
+  background-image: none;
+  color: white;
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+:root [data-shop-hero-arrow]:hover {
+  background: rgb(30 34 42 / 84%);
+}
+:root [data-shop-hero-arrow="previous"] {
+  inset-inline-start: 246px;
+}
+:root [data-shop-hero-arrow="next"] {
+  inset-inline-end: 12px;
+}
+:root [data-shop-hero-arrow]::after {
+  content: "";
+  display: block;
+  height: 10px;
+  width: 10px;
+  border-block-start: 1.7px solid currentColor;
+  border-inline-end: 1.7px solid currentColor;
+  transform: rotate(45deg);
+}
+:root [data-shop-hero-arrow="previous"]::after {
+  transform: rotate(-135deg);
+}
+:root [data-shop-hero-sub] > ul:first-child {
+  border-radius: 23px;
+  background: #454852;
+}
+:root [data-shop-hero-sub] > ul:first-child li::before,
+:root [data-shop-hero-sub] > ul:first-child li::after {
+  background: rgb(255 255 255 / 12%);
+}
+:root [data-shop-hero-sub] > ul:nth-child(2) > li {
+  border-radius: 23px;
+}
+/* Legacy topbar controls become readable on the pale material, and the
+ * fixed utility shortcuts are a single floating control group. */
+:root .shop-topbar-setting .mishop-admin-appearance-trigger {
+  color: var(--glass-muted);
+  border-radius: 999px;
+}
+:root .shop-topbar-setting .mishop-admin-appearance-trigger:is(:hover, [aria-expanded="true"]) {
+  color: var(--action-text);
+  background: var(--glass-soft);
+}
+:root [data-shop-banner] img {
+  border-radius: 24px;
+}
+:root [data-shop-floating-tools] {
+  inset-inline-end: 12px;
+  padding: 4px;
+  border: 1px solid var(--glass-hairline);
+  border-radius: 24px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+:root [data-shop-floating-tools] > :is(a, button) {
+  background: transparent;
+  border: 0;
+  border-radius: 19px;
+  width: 66px;
+  height: 72px;
+}
+:root [data-shop-floating-tools] > :is(a, button):hover {
+  background: var(--glass-soft);
+}
+/* The zoom menu is the reference floating material for every overlay.
+ * Full-screen editors and image viewers keep their pixel-accurate surfaces. */
+:root {
+  --glass-overlay: var(--glass-control);
+}
+:root
+  :is(
+    .ant-popover-inner,
+    .ant-dropdown-menu,
+    .ant-select-dropdown,
+    .ant-picker-panel-container,
+    .ant-cascader-dropdown,
+    .ant-modal-content:not(:has([data-editor-dialog])),
+    .ant-drawer-content,
+    .ant-tooltip-inner,
+    .ant-message-notice-content,
+    .ant-notification-notice,
+    [data-shop-search] [role="listbox"],
+    [data-shop-account-panel],
+    [data-shop-mini-cart-panel],
+    [data-shop-nav-products] > ul
+  ) {
+  border: 1px solid var(--glass-hairline);
+  border-radius: 22px;
+  background: var(--glass-overlay);
+  color: var(--glass-ink);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+:root .ant-tooltip-inner {
+  border-radius: 12px;
+}
+:root [data-shop-account-panel][aria-hidden="true"],
+:root [data-shop-mini-cart-panel][aria-hidden="true"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+/* The same surface and option states apply to portal menus, cascaders and
+ * selects, regardless of which page or dialog opened them. */
+:root :is(.ant-dropdown-menu, .ant-select-dropdown) {
+  padding: 6px;
+  color: var(--glass-ink);
+}
+:root
+  :is(
+    .ant-dropdown-menu-item,
+    .ant-dropdown-menu-submenu-title,
+    .ant-select-item-option,
+    .ant-cascader-menu-item
+  ) {
+  border-radius: 12px;
+}
+:root
+  :is(
+    .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled):hover,
+    .ant-dropdown-menu-submenu-title:hover,
+    .ant-select-item-option-active:not(.ant-select-item-option-disabled),
+    .ant-cascader-menu-item:not(.ant-cascader-menu-item-disabled):hover
+  ) {
+  background: var(--glass-soft);
+}
+:root
+  :is(
+    .ant-dropdown-menu-item-selected,
+    .ant-select-item-option-selected:not(.ant-select-item-option-disabled),
+    .ant-cascader-menu-item-active:not(.ant-cascader-menu-item-disabled)
+  ) {
+  background: color-mix(in srgb, var(--action-text) 12%, var(--glass-control-solid));
+  color: var(--action-text);
+}
+:root .ant-cascader-menus .ant-cascader-menu {
+  border-color: var(--glass-border);
+}
+/* A flat scrim keeps the glass foreground legible. */
+:root :is(.ant-modal-mask, .ant-drawer-mask) {
+  background: var(--glass-mask);
+}
+:root :is(.ant-modal-header, .ant-modal-footer, .ant-drawer-header, .ant-drawer-footer) {
+  background: transparent;
+}
+/* The library may inject header colors after the base theme. Keep all normal
+ * modal headers and footers part of the same uninterrupted glass surface. */
+:root
+  .ant-modal
+  .ant-modal-content:not(:has([data-editor-dialog]))
+  :is(.ant-modal-header, .ant-modal-title, .ant-modal-footer),
+:root .ant-drawer .ant-drawer-content :is(.ant-drawer-header, .ant-drawer-footer) {
+  background: transparent !important;
+}
+:root .ant-modal .ant-modal-title {
+  color: var(--glass-ink);
+}
+:root .ant-modal .ant-modal-content:not(:has([data-editor-dialog])) .ant-modal-header {
+  margin-block-end: 16px;
+}
+:root .ant-modal .ant-modal-content:not(:has([data-editor-dialog])) .ant-modal-footer {
+  margin-block-start: 20px;
+}
+:root .ant-modal .ant-modal-footer .ant-btn {
+  min-height: 36px;
+  padding-inline: 16px;
+  border-radius: 999px;
+}
+:root .ant-modal .ant-modal-footer .ant-btn-default:not(:disabled, .ant-btn-dangerous) {
+  background: var(--glass-control);
+  border-color: var(--glass-hairline);
+  color: var(--glass-ink);
+  box-shadow: var(--glass-highlight);
+}
+:root .ant-modal .ant-modal-footer .ant-btn-default:not(:disabled, .ant-btn-dangerous):hover {
+  background: var(--glass-control-solid);
+  border-color: var(--glass-border);
+}
+:root .ant-drawer-right .ant-drawer-content {
+  border-radius: 22px 0 0 22px;
+}
+:root .ant-drawer-left .ant-drawer-content {
+  border-radius: 0 22px 22px 0;
+}
+:root .ant-drawer-top .ant-drawer-content {
+  border-radius: 0 0 22px 22px;
+}
+:root .ant-drawer-bottom .ant-drawer-content {
+  border-radius: 22px 22px 0 0;
+}
+:root :is(.ant-popover, .ant-tooltip) {
+  --antd-arrow-background-color: var(--glass-overlay);
+}
+:root :is(.ant-popover-arrow, .ant-tooltip-arrow)::before {
+  backdrop-filter: blur(22px) saturate(150%);
+}
+:root :is(.ant-popover-arrow, .ant-tooltip-arrow)::after {
+  box-shadow: none;
+}
+:root [data-avatar-upload-action] {
+  height: 52px;
+  border-radius: 999px;
+  font-weight: 600;
+  transition: background-color var(--duration-fast);
+}
+:root label:hover > [data-avatar-upload-action] {
+  background: var(--action-hover);
+}
+:root [data-avatar-crop-action] {
+  border-radius: 999px;
+}
+/* A compound save is one primary action with an optional secondary affordance. */
+[data-pod-save-action] [data-pod-save-main] {
+  height: 37px;
+  padding-inline: 20px;
+  border-radius: 6px;
+}
+[data-pod-save-action]:has([data-pod-save-more]) [data-pod-save-main] {
+  padding-inline-end: 28px;
+}
+:root [data-pod-save-action] [data-pod-save-main] {
+  height: var(--control-height);
+  padding-inline: 18px;
+  border-radius: 999px;
+}
+:root [data-pod-save-action]:has([data-pod-save-more]) [data-pod-save-main] {
+  padding-inline-end: 44px;
+}
+:root [data-pod-save-more] {
+  inset-block: 4px;
+  inset-inline-end: 4px;
+  width: calc(var(--control-height) - 8px);
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 15%);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+:root [data-pod-save-more]:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: rgb(255 255 255 / 30%);
+  opacity: 1;
+}
+:root [data-pod-save-action]:has([data-pod-save-main]:disabled) [data-pod-save-more] {
+  background: var(--glass-control-solid);
+  color: var(--glass-ink);
+}
+/* Shared outlined fields: round single-line controls, room for multiline
+ * and wrapping values, and one material for both Input and Select. */
+:root {
+  :is(
+    .ant-input-outlined,
+    .ant-input-number-outlined,
+    .ant-select-outlined .ant-select-selector,
+    .ant-picker-outlined
+  ) {
+    border-radius: 999px;
+    background: var(--glass-soft);
+    border-color: transparent;
+    color: var(--glass-ink);
+    box-shadow: none;
+    transition:
+      background-color var(--duration-fast),
+      border-color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+  /* AntD can inject its own outlined-selector styles after the CSS. Match the
+   * search capsule globally while keeping multiple-selection fields spacious. */
+  .ant-select-outlined .ant-select-selector {
+    background: var(--glass-soft) !important;
+  }
+  .ant-select-outlined:not(.ant-select-multiple) .ant-select-selector {
+    border-radius: 999px !important;
+  }
+  .ant-select-outlined:not(
+      .ant-select-disabled,
+      .ant-select-focused,
+      .ant-select-open,
+      .ant-select-status-error,
+      .ant-select-status-warning
+    ):not(:hover)
+    .ant-select-selector {
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .ant-select-outlined:not(
+      .ant-select-disabled,
+      .ant-select-focused,
+      .ant-select-open,
+      .ant-select-status-error,
+      .ant-select-status-warning
+    ):hover
+    .ant-select-selector {
+    border-color: var(--glass-border) !important;
+  }
+  :is(
+    textarea.ant-input,
+    .ant-input-affix-wrapper:has(textarea),
+    .ant-select-multiple .ant-select-selector
+  ) {
+    border-radius: 14px;
+  }
+  :is(.ant-input-outlined, .ant-input-number-outlined, .ant-picker-outlined):not(
+      :disabled,
+      [aria-disabled="true"],
+      .ant-input-affix-wrapper-disabled,
+      .ant-input-number-disabled,
+      .ant-picker-disabled
+    ):hover,
+  .ant-select-outlined:not(.ant-select-disabled):hover .ant-select-selector {
+    border-color: var(--glass-border);
+  }
+  :is(.ant-input-outlined, .ant-input-number-outlined, .ant-picker-outlined):not(
+      :disabled
+    ):focus-within,
+  .ant-select-outlined:is(.ant-select-focused, .ant-select-open):not(
+      .ant-select-disabled,
+      .ant-select-status-error,
+      .ant-select-status-warning
+    )
+    .ant-select-selector {
+    border-color: var(--color-focus) !important;
+    box-shadow: 0 0 0 1px var(--color-focus) !important;
+  }
+  :is(
+    .ant-input-status-error,
+    .ant-input-affix-wrapper-status-error,
+    .ant-input-number-status-error,
+    .ant-picker-status-error,
+    .ant-select-status-error .ant-select-selector
+  ) {
+    border-color: var(--color-error) !important;
+  }
+  :is(
+    .ant-input-status-warning,
+    .ant-input-affix-wrapper-status-warning,
+    .ant-input-number-status-warning,
+    .ant-picker-status-warning,
+    .ant-select-status-warning .ant-select-selector
+  ) {
+    border-color: var(--color-warning, #b97900) !important;
+  }
+  :is(
+    .ant-input-disabled,
+    .ant-input-affix-wrapper-disabled,
+    .ant-input-number-disabled,
+    .ant-picker-disabled,
+    .ant-select-disabled .ant-select-selector
+  ) {
+    opacity: 0.65;
+    box-shadow: none;
+  }
+  :is(.ant-input, .ant-input-number-input)::placeholder,
+  :is(.ant-select-arrow, .ant-select-selection-placeholder) {
+    color: var(--glass-muted);
+  }
+  /* Nested edit areas and compact groups retain their own geometry. */
+  :is(
+    .ant-input-affix-wrapper > .ant-input,
+    .ant-input-number-input,
+    .ant-picker-input > input,
+    .ant-select-selection-search-input
+  ) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* The internal select search input must not cover the placeholder or the
+   * selector's shared material in dark mode. */
+  .ant-select-selection-search-input {
+    background: transparent !important;
+    color: var(--glass-ink) !important;
+  }
+  :is(
+    .ant-input-compact-item,
+    .ant-input-affix-wrapper-compact-item,
+    .ant-input-number-compact-item,
+    .ant-picker-compact-item
+  ):not([class*="-compact-first-item"]) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  :is(
+    .ant-input-compact-item,
+    .ant-input-affix-wrapper-compact-item,
+    .ant-input-number-compact-item,
+    .ant-picker-compact-item
+  ):not([class*="-compact-last-item"]) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+/* One material for Ant Design's choice controls. The library keeps all
+ * native keyboard, focus, indeterminate and disabled semantics. */
+:root .ant-switch {
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 6%),
+    var(--glass-highlight);
+  transition:
+    background-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+:root .ant-switch:not(.ant-switch-checked) {
+  background: color-mix(in srgb, var(--glass-muted) 38%, var(--glass-soft));
+}
+:root .ant-switch:not(.ant-switch-checked, .ant-switch-disabled):hover {
+  background: color-mix(in srgb, var(--glass-muted) 48%, var(--glass-soft));
+}
+:root .ant-switch-checked {
+  background: var(--action-bg);
+}
+:root .ant-switch-checked:not(.ant-switch-disabled):hover {
+  background: var(--action-hover);
+}
+:root .ant-switch-handle::before {
+  background: #fff;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 4px rgb(0 0 0 / 22%);
+}
+:root :is(.ant-checkbox-inner, .ant-radio-inner) {
+  background: var(--glass-control-solid);
+  border-color: var(--glass-muted);
+  box-shadow: var(--glass-highlight);
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+:root .ant-checkbox-inner {
+  border-radius: 5px;
+}
+:root
+  :is(.ant-checkbox-checked, .ant-radio-checked):not(.ant-checkbox-disabled):not(
+    .ant-radio-disabled
+  )
+  :is(.ant-checkbox-inner, .ant-radio-inner) {
+  background: var(--action-bg);
+  border-color: var(--action-bg);
+}
+:root .ant-checkbox-indeterminate:not(.ant-checkbox-disabled) .ant-checkbox-inner::after {
+  background: var(--action-bg);
+}
+:root :is(.ant-radio-group, .ant-radio-wrapper, .ant-checkbox-wrapper, .ant-switch) {
+  color: var(--glass-ink);
+}
+:root :is(.ant-radio-wrapper-disabled, .ant-checkbox-wrapper-disabled) {
+  opacity: 0.6;
+}
+:root .ant-btn {
+  border-radius: 999px;
+}
+/* Authentication shares the material and controls without changing its forms,
+ * responsive side image, identity providers, or account flow. */
+:root :is([data-auth-layout], [data-reset-layout], [data-account-layout], [data-legal-layout]) {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --color-bg: var(--glass-panel);
+  --color-bg-secondary: var(--glass-soft);
+  --color-border: var(--glass-border);
+  --color-text-primary: var(--glass-ink);
+  --color-text-secondary: var(--glass-muted);
+  --color-text-muted: var(--glass-muted);
+  --color-field: var(--glass-soft);
+  --control-radius: 16px;
+  --shadow-panel: var(--glass-elevation);
+  color: var(--glass-ink);
+  background: var(--glass-canvas-gradient), var(--glass-canvas);
+}
+:root :is([data-auth-layout] header, [data-account-layout] header, [data-reset-header]) {
+  position: sticky;
+  inset-block-start: 10px;
+  z-index: 40;
+  margin-block-start: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-hairline);
+  border-radius: 24px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+:root :is([data-auth-layout] header, [data-reset-header]) {
+  margin-inline: 12px;
+}
+:root [data-auth-layout] > aside {
+  margin-block: 1rem;
+  margin-inline-start: 1rem;
+}
+:root [data-auth-layout] > aside img {
+  border-radius: 24px;
+}
+@media (min-width: 1280px) {
+  :root [data-auth-layout] header {
+    margin-block-start: 16px;
+  }
+}
+:root :is(#auth-main, [data-reset-card], #account-main) {
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-elevation);
+}
+/* Full-height authentication-specific selects share the neighboring Input's
+ * field metrics and focus treatment rather than compact admin filter sizes. */
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select {
+  flex-shrink: 0;
+  height: var(--control-height-xl);
+}
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select {
+  height: 100% !important;
+  font-size: 17px;
+}
+:root
+  :is([data-auth-layout], [data-reset-layout])
+  .auth-field-select
+  .ant-select
+  .ant-select-selector {
+  height: 100% !important;
+  min-height: var(--control-height-xl);
+  padding-inline: 20px 44px !important;
+  background: var(--color-field) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--control-radius) !important;
+  box-shadow: none !important;
+}
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-selection-item {
+  font-size: 17px;
+  color: var(--color-text-primary);
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+}
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-arrow {
+  inset-inline-end: 20px;
+  color: var(--color-text-secondary);
+}
+:root
+  :is([data-auth-layout], [data-reset-layout])
+  .auth-field-select
+  .ant-select:is(:focus-within, .ant-select-open):not(.ant-select-disabled)
+  .ant-select-selector {
+  background: var(--color-bg) !important;
+  border-color: var(--color-focus) !important;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 1px;
+}
+:root
+  :is([data-auth-layout], [data-reset-layout])
+  .auth-field-select
+  .ant-select-status-error
+  .ant-select-selector {
+  background: var(--color-field-error) !important;
+  border-color: var(--color-error) !important;
+}
+:root
+  :is([data-auth-layout], [data-reset-layout])
+  .auth-field-select
+  .ant-select-disabled
+  .ant-select-selector {
+  background: var(--control-disabled-bg) !important;
+}
+:root :is(#auth-main, #reset-main) form button[type="submit"] {
+  border-radius: 999px;
+  font-weight: 600;
+}
+:root [data-auth-layout] header .mishop-admin-appearance-trigger,
+:root [data-reset-header] .mishop-admin-appearance-trigger {
+  border-radius: 999px;
+  color: var(--glass-ink);
+}
+:root [data-account-layout] [data-profile-action] {
+  border-radius: 999px;
+}
+:root [data-account-layout] aside {
+  align-self: start;
+  border: 1px solid var(--glass-hairline);
+  border-radius: 24px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+:root [data-account-avatar-panel] {
+  padding: 20px 12px;
+  background: transparent;
+  filter: none;
+}
+:root [data-account-avatar-panel] > div {
+  filter: none;
+}
+:root [data-account-layout] aside nav {
+  padding-inline: 10px;
+  padding-block-end: 12px;
+}
+:root [data-account-layout] aside nav a {
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  padding-inline-start: 18px;
+  line-height: 48px;
+}
+:root [data-account-layout] aside nav a:hover {
+  background: var(--glass-soft);
+}
+:root [data-legal-layout] {
+  padding: 16px;
+}
+:root [data-legal-layout] .legal-document {
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--glass-panel);
+  font-family: inherit;
+}
+/* Workbench: macOS/iPad-style sidebar and toolbar float above dense, solid content. */
+:root[data-mishop-admin-theme] {
+  --admin-workspace: var(--glass-canvas);
+  --admin-shell-background: var(--glass-canvas-gradient), var(--glass-canvas);
+  --admin-shell-material: var(--glass-control);
+  --admin-shell-border: var(--glass-hairline);
+  --admin-shell-footer: transparent;
+  --admin-surface: var(--glass-panel);
+  --admin-subtle: var(--glass-soft);
+  --admin-hover: var(--glass-soft);
+  --admin-border: var(--glass-border);
+  --admin-text: var(--glass-ink);
+  --admin-muted: var(--glass-muted);
+  --admin-secondary: var(--glass-muted);
+  --admin-hero-start: var(--glass-panel);
+  --admin-hero-end: var(--glass-panel);
+  --admin-hero-border: var(--glass-border);
+}
+:root [data-admin-layout].storefront {
+  --admin-glass-header-padding: 8px;
+  --admin-glass-sidebar-gap: 20px;
+  --admin-sticky-header-offset: calc(
+    var(--admin-ui-header-height, 64px) + 2 * var(--admin-glass-header-padding) +
+      var(--admin-glass-sidebar-gap)
+  );
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: var(--glass-canvas-gradient), var(--glass-canvas);
+}
+:root [data-admin-layout] > [data-admin-header] {
+  padding: var(--admin-glass-header-padding, 8px) 12px;
+  border: 0;
+  background: transparent;
+}
+:root [data-admin-frame] > aside {
+  align-self: start;
+  margin-block: var(--admin-glass-sidebar-gap, 20px);
+  border: 1px solid var(--glass-hairline);
+  border-radius: 22px;
+  background: var(--glass-control);
+  box-shadow:
+    var(--glass-highlight),
+    0 8px 24px rgb(0 0 0 / 5%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+@media (min-width: 761px) {
+  :root [data-admin-frame] > aside {
+    top: var(--admin-sticky-header-offset);
+    max-height: calc(100dvh - var(--admin-sticky-header-offset) - var(--admin-glass-sidebar-gap));
+  }
+}
+:root [data-admin-frame] > aside nav :is(a, button) {
+  border-radius: 12px;
+}
+:root [data-admin-main] :where(section, article, div):is(.rounded-xl, .rounded-2xl) {
+  border-radius: 22px;
+}
+:root [data-admin-main] .admin-page-hero {
+  box-shadow: 0 6px 24px rgb(0 0 0 / 4%);
+  background-image: none;
+  background-color: var(--glass-panel);
+}
+:root [data-admin-main] :is(h1, h2) {
+  letter-spacing: -0.02em;
+}
+:root [data-admin-footer] {
+  background: transparent;
+}
+/* Overview statistics keep their content legible on the same card material
+ * as the design library, with the special KPI color reserved for its value. */
+:root
+  [data-admin-overview]
+  :is(article, section, div).bg-white:is(.rounded-xl, .rounded-2xl):not(
+    [data-admin-collection-toolbar]
+  ),
+:root [data-admin-overview-card] {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--glass-border) 48%, transparent);
+  background: color-mix(in srgb, var(--glass-panel) 82%, transparent);
+  box-shadow:
+    var(--glass-highlight),
+    0 3px 12px rgb(0 0 0 / 3%);
+}
+:root a[data-admin-overview-card] {
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+:root a[data-admin-overview-card]:is(:hover, :focus-visible) {
+  background: var(--glass-panel);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+}
+:root [data-admin-overview] .admin-metric-highlight {
+  background-image: none;
+}
+/* The catalog and campaign lists share the same material and table rhythm. */
+[data-admin-view-switch] > .ant-radio-button-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+:root [data-shop-segmented][data-admin-view-switch] > .ant-radio-button-wrapper {
+  padding: 0;
+}
+/* The design library sets the shared collection standard: separate light
+ * toolbar, unobstructed cards and a distinct table surface. */
+:root [data-admin-collection-surface] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+:root [data-admin-collection-toolbar] {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--glass-panel) 78%, transparent);
+  box-shadow:
+    var(--glass-highlight),
+    0 4px 18px rgb(0 0 0 / 4%);
+  backdrop-filter: blur(12px);
+}
+/* Row-action icons are centered independently of the text line box. */
+:root .admin-row-action.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+:root .admin-row-action.ant-btn > .ant-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+:root .admin-row-action.ant-btn > .ant-btn-icon > svg {
+  display: block;
+}
+/* List view follows the library's individual rounded rows, not a single white slab. */
+:root [data-admin-collection-view="list"] {
+  --list-row-surface: color-mix(in srgb, var(--glass-panel) 94%, var(--glass-canvas));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+:root [data-admin-collection-view="list"] :is(.ant-table, .ant-table-container) {
+  background: transparent;
+}
+:root [data-admin-collection-view="list"] table {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+:root [data-admin-collection-view="list"] thead {
+  background: transparent;
+  color: var(--glass-muted);
+}
+:root [data-admin-collection-view="list"] thead > tr > th {
+  background: var(--glass-control-solid) !important;
+  border: 0;
+}
+:root [data-admin-collection-view="list"] tbody > tr > :is(th, td) {
+  background: var(--list-row-surface);
+  border: 0;
+  border-block: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  transition: background-color var(--duration-fast);
+}
+:root [data-admin-collection-view="list"] tbody > tr:hover {
+  background: transparent !important;
+}
+:root [data-admin-collection-view="list"] tbody > tr:hover > :is(th, td),
+:root [data-admin-collection-view="list"] .ant-table-cell-row-hover {
+  background: var(--list-row-surface) !important;
+}
+:root [data-admin-collection-view="list"] thead > tr:hover > th {
+  background: var(--glass-control-solid) !important;
+}
+:root [data-admin-collection-view="list"] tr > :is(th, td):first-child {
+  border-inline-start: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  border-start-start-radius: 16px;
+  border-end-start-radius: 16px;
+}
+:root [data-admin-collection-view="list"] tr > :is(th, td):last-child {
+  border-inline-end: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  border-start-end-radius: 16px;
+  border-end-end-radius: 16px;
+}
+:root [data-admin-collection-view="list"] tbody > tr .ant-space:has(.ant-btn-text) {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass-soft);
+}
+:root :is([data-admin-collection-card], [data-admin-collection-view="grid"] article) {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--glass-border) 48%, transparent);
+  background: color-mix(in srgb, var(--glass-panel) 82%, transparent);
+  box-shadow:
+    var(--glass-highlight),
+    0 3px 12px rgb(0 0 0 / 3%);
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+:root
+  :is([data-admin-collection-card], [data-admin-collection-view="grid"] article):is(
+    :hover,
+    :focus-within
+  ) {
+  border-color: color-mix(in srgb, var(--glass-border) 90%, transparent);
+  background: var(--glass-panel);
+  box-shadow:
+    var(--glass-highlight),
+    0 8px 24px rgb(0 0 0 / 6%);
+}
+:root [data-admin-collection-grid] {
+  padding-inline: 0;
+}
+:root [data-admin-collection-card-actions] {
+  align-self: flex-end;
+  width: fit-content;
+  border: 0;
+  border-radius: 999px;
+  margin: 0 10px 10px;
+  padding: 3px;
+  background: var(--glass-soft);
+}
+
+:root [data-pod-campaign-list] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+:root [data-pod-campaign-list] .ant-table-container {
+  border-radius: 14px;
+  overflow: hidden;
+}
+:root [data-pod-campaign-list] .ant-table-thead > tr > th {
+  background: var(--glass-control-solid) !important;
+  border-bottom-color: var(--glass-border);
+}
+:root [data-pod-association-card] {
+  border-radius: 18px;
+  background: var(--glass-panel);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+:root [data-pod-association-card]:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--glass-soft);
+  border-color: var(--action-text);
+  box-shadow:
+    0 0 0 1px var(--action-text),
+    var(--glass-highlight);
+}
+:root [data-pod-association-card] > :first-child {
+  border-radius: 12px;
+}
+/* Detailed configuration cards share the admin's opaque content material. */
+:root [data-pod-step-card] {
+  border-radius: 22px;
+  background: var(--glass-panel);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-elevation);
+}
+:root [data-pod-step-heading] {
+  border-color: var(--glass-border);
+}
+/* Shared editor chrome floats around the unchanged, color-accurate canvas. */
+:root [data-editor-shell] {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  gap: 8px;
+  padding-block: 8px;
+  overflow: hidden;
+  --editor-workspace: var(--glass-canvas);
+  --editor-subtle: var(--glass-soft);
+  --editor-border: var(--glass-border);
+  --editor-selection: #f07832;
+  --editor-guide-color: #f35a99;
+  --editor-grid-color: #a4adbc;
+  --editor-handle-surface: #fff;
+  --editor-handle-shadow:
+    0 0 0 1px var(--editor-selection), 0 0 0 2px #fff, 0 2px 6px rgb(0 0 0 / 24%);
+  --editor-label-radius: 999px;
+  --editor-angle-surface: rgb(23 26 32 / 85%);
+  --editor-size-surface: var(--glass-control-solid);
+  --editor-size-text: var(--glass-ink);
+  background: var(--glass-canvas-gradient), var(--glass-canvas);
+}
+:root [data-editor-shell] [data-editor-workspace] {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  background: transparent;
+}
+:root
+  [data-editor-shell]
+  :is(
+    [data-editor-header],
+    [data-editor-toolbar],
+    [data-editor-sidebar],
+    [data-artwork-preview-panel]
+  ) {
+  border: 1px solid var(--glass-hairline);
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+:root [data-editor-shell] [data-editor-header] {
+  flex: 0 0 48px;
+  height: 48px;
+  margin-inline: 8px;
+  border-radius: 24px;
+}
+:root [data-editor-shell] [data-editor-toolbar] {
+  border-radius: 20px;
+  margin-block-end: 8px;
+}
+/* Reserve the collapsed preview tab's hit area without shrinking the canvas. */
+:root [data-artwork-workspace][data-preview-open="false"] [data-editor-toolbar] {
+  width: calc(100% - 48px);
+  margin-inline-end: 48px;
+}
+:root [data-editor-shell] [data-editor-toolbar] .ant-btn {
+  transition:
+    color var(--duration-fast),
+    background-color var(--duration-fast) !important;
+}
+:root [data-editor-shell] [data-editor-sidebar] {
+  margin-inline: 8px;
+  border-radius: 20px;
+}
+:root [data-artwork-layers] {
+  overflow: clip;
+}
+:root [data-model-editor-workspace] > main {
+  margin-inline-end: 8px;
+}
+:root [data-editor-shell] [data-artwork-layer-panel] {
+  background: transparent;
+  border: 0;
+}
+:root [data-editor-shell] [data-editor-layer-row] {
+  margin-inline: 6px;
+  margin-block: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+:root [data-editor-shell] [data-editor-layer-row]:is(:hover, :focus-within) {
+  background: var(--glass-soft);
+}
+:root [data-editor-shell] [data-editor-layer-row][data-selected] {
+  background: var(--editor-active);
+}
+/* The form ordering rows share the editor's lightweight glass controls. */
+:root [data-editor-sort-row] {
+  border-color: var(--glass-hairline);
+  border-radius: 14px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight);
+}
+:root [data-editor-sort-row]:is(:hover, :focus-visible) {
+  background: var(--glass-control-solid);
+}
+:root [data-editor-sort-row][data-dragging] {
+  cursor: grabbing;
+  background: var(--glass-control-solid);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+}
+:root [data-editor-sort-position] {
+  background: var(--glass-soft);
+}
+/* Keep the artboard rectangular and pixel-accurate. Only the outer shadow changes. */
+:root [data-editor-shell] [data-editor-canvas-surface] {
+  box-shadow:
+    0 0 0 1px var(--glass-border),
+    0 12px 40px rgb(0 0 0 / 16%);
+}
+:root [data-editor-shell] [data-editor-viewport] {
+  min-height: 0;
+  background: transparent;
+}
+:root [data-editor-shell] [data-artwork-preview-panel] {
+  width: calc(25vw - 16px);
+  inset-inline-end: 8px;
+  border-radius: 20px;
+}
+:root [data-editor-shell] [data-artwork-preview-toggle] {
+  border-radius: 999px 999px 0 0;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-mishop-admin-theme] {
+    --admin-shell-material: var(--glass-control-solid);
+  }
+  :root {
+    --glass-overlay: var(--glass-control-solid);
+  }
+  :root :is(.ant-popover-arrow, .ant-tooltip-arrow)::before {
+    backdrop-filter: none;
+  }
+  :root .storefront:not([data-admin-layout]) [data-shop-cart-bar] {
+    background: var(--glass-control-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root
+    :is(
+      [data-shop-topbar] > .w-primary,
+      [data-shop-product-header] > .w-primary,
+      [data-shop-navigation] > div:first-child > .w-primary,
+      [data-shop-nav-products] > ul,
+      [data-shop-mini-header] > .w-primary,
+      [data-shop-cart-bar],
+      .ant-popover-inner,
+      .ant-dropdown-menu,
+      .ant-select-dropdown,
+      .ant-picker-panel-container,
+      .ant-cascader-dropdown,
+      .ant-tooltip-inner,
+      .ant-message-notice-content,
+      .ant-notification-notice,
+      .ant-modal-content:not(:has([data-editor-dialog])),
+      .ant-drawer-content,
+      [data-shop-search] [role="listbox"],
+      [data-shop-mini-cart-panel],
+      [data-shop-account-panel],
+      [data-shop-user-nav],
+      [data-auth-layout] header,
+      [data-account-layout] header,
+      [data-account-layout] aside,
+      [data-reset-header],
+      [data-admin-header-inner],
+      [data-admin-frame] > aside,
+      [data-editor-shell]
+        :is(
+          [data-editor-header],
+          [data-editor-toolbar],
+          [data-editor-sidebar],
+          [data-artwork-preview-panel]
+        )
+    ) {
+    background: var(--glass-control-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root [data-shop-hero-categories] > ul:first-child {
+    background: #292c33;
+    backdrop-filter: none;
+  }
+  :root [data-shop-hero-arrow] {
+    background: #343841;
+    backdrop-filter: none;
+  }
+}
+
+/* Keep essential catalog operations reachable even when the other columns scroll. */
+[data-catalog-product-table] [data-catalog-actions] {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  background: var(--admin-surface, #fff);
+}
+[data-catalog-product-table] thead [data-catalog-actions] {
+  background: var(--admin-hover, #f5f5f5);
+}
+:root [data-catalog-product-table] thead [data-catalog-actions] {
+  background: var(--glass-control-solid);
+}
+:root [data-catalog-product-table] tbody [data-catalog-actions] {
+  background: var(--list-row-surface, var(--glass-panel));
+}
+
+/* The semantic default button is the shared soft secondary action. Primary,
+ * danger, text, ghost and connected controls keep their own intent. */
+:root
+  .ant-btn-default:where(
+    :not(
+      .ant-btn-dangerous,
+      .ant-btn-background-ghost,
+      .ant-btn-compact-item,
+      .ant-input-search-button,
+      :disabled,
+      .ant-btn-disabled
+    )
+  ) {
+  border-color: transparent;
+  background: var(--glass-soft);
+  color: var(--glass-ink);
+  box-shadow: none;
+}
+:root
+  .ant-btn-default:where(
+    :not(
+      .ant-btn-dangerous,
+      .ant-btn-background-ghost,
+      .ant-btn-compact-item,
+      .ant-input-search-button,
+      :disabled,
+      .ant-btn-disabled
+    )
+  ):hover {
+  border-color: transparent;
+  background: var(--glass-control-solid);
+  color: var(--action-text);
+}

@@ -33,12 +33,11 @@ export default function DesignPicker({
       title={t("binding.chooseDesignTitle")}
       placeholder={t("binding.searchDesign")}
       query={query}
-      onQueryChange={(value) => {
-        setQuery(value);
+      onQueryChange={setQuery}
+      onSearch={(value) => {
         setPage(1);
         search(value);
       }}
-      onSearch={search}
       onCancel={onCancel}
       loading={searching}
       items={available.slice((current - 1) * pageSize, current * pageSize).map((d) => ({

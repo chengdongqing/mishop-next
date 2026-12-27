@@ -1,3 +1,6 @@
+import { DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { Suspense } from "react";
+import { Bar } from "@/components/admin/admin-skeleton";
 import { getAdminT } from "@/i18n/admin/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,35 +23,81 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
 
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
-  const customer = await readCustomer(Number(id));
-  if (!customer) notFound();
-  const presence = customer.canManage ? await readCustomerPresence([customer.id]) : [];
   return (
     <section className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <Link
+        <DetailReturnLink
           href="/admin/customers"
           className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-primary"
         >
           <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
           {t("catalog.backCustomers")}
-        </Link>
+        </DetailReturnLink>
         <CustomerDetailRefresh />
       </div>
-      <header className="flex items-center gap-4 rounded-2xl border admin-page-hero p-6">
+      <Suspense
+        key={id}
+        fallback={
+          <div aria-busy="true" className="space-y-5">
+            <header className={heroClass}>
+              <span className="size-16 shrink-0 rounded-full bg-neutral-200 motion-safe:animate-pulse" />
+              <div className="grid min-w-0 flex-1 gap-2">
+                <Bar width="min(100%,200px)" height={32} />
+                <Bar width="min(100%,150px)" height={20} />
+              </div>
+            </header>
+            <section className="rounded-xl border border-neutral-200 bg-white p-5">
+              <h2 className="mb-4 font-semibold">{t("catalog.profile")}</h2>
+              <div className={profileClass}>
+                {(
+                  [
+                    "catalog.nickname",
+                    "catalog.gender",
+                    "catalog.registration",
+                    "catalog.phone",
+                    "catalog.email",
+                  ] as const
+                ).map((k) => (
+                  <div key={k} className="grid gap-1 text-xs text-neutral-500">
+                    {t(k)}
+                    <Bar height={20} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        }
+      >
+        <Details id={id} />
+      </Suspense>
+    </section>
+  );
+}
+const heroClass = "flex flex-wrap items-center gap-4 rounded-2xl border admin-page-hero p-6";
+const profileClass = "grid gap-5 text-sm sm:grid-cols-3";
+async function Details({ id }: { id: string }) {
+  const t = await getAdminT();
+  const customer = await readCustomer(Number(id));
+  if (!customer) notFound();
+  const presence = customer.canManage ? await readCustomerPresence([customer.id]) : [];
+  return (
+    <>
+      <header className={heroClass}>
         {customer.avatarUrl ? (
           <ProductThumbnail src={customer.avatarUrl} />
         ) : (
           <UserCircleIcon className="size-16 shrink-0 text-neutral-400" />
         )}
         <div>
-          <h1 className="text-2xl font-semibold">{customer.name || t("catalog.noNickname")}</h1>
+          <h1 className="wrap-anywhere text-2xl font-semibold">
+            {customer.name || t("catalog.noNickname")}
+          </h1>
           <p className="mt-2 text-sm text-neutral-500">
             #{customer.id}
             {customer.phone ? ` · ${customer.phone}` : ""}
           </p>
         </div>
-        <div className="ms-auto flex items-center gap-3">
+        <div className="ms-auto flex flex-wrap items-center gap-3">
           {customer.canManage && (
             <CustomerPresenceProvider key={customer.id} ids={[customer.id]} initial={presence}>
               <PresenceBadge id={customer.id} />
@@ -84,7 +133,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
       </header>
       <section className="rounded-xl border border-neutral-200 bg-white p-5">
         <h2 className="mb-4 font-semibold">{t("catalog.profile")}</h2>
-        <dl className="grid grid-cols-3 gap-5 text-sm">
+        <dl className={profileClass}>
           <div>
             <dt className="text-xs text-neutral-500">{t("catalog.nickname")}</dt>
             <dd className="mt-1">{customer.name || t("catalog.notSet")}</dd>
@@ -118,7 +167,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
             {customer.email && (
               <a
                 href={"mailto:" + encodeURIComponent(customer.email).replace("%40", "@")}
-                className="inline-flex items-center gap-2 rounded-lg border border-orange-200 px-3 py-2 text-sm text-[#ae4200] hover:bg-orange-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-orange-200 px-3 py-2 text-sm text-[var(--action-text)] hover:bg-orange-50"
               >
                 <EnvelopeIcon className="size-4" />
                 {t("catalog.draftEmail")}
@@ -156,7 +205,6 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           )}
         </section>
       )}
-
       <div className="grid grid-cols-3 gap-4">
         {[
           [t("catalog.totalSpend"), money(customer.summary.amount)],
@@ -290,6 +338,6 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           </ul>
         </section>
       )}
-    </section>
+    </>
   );
 }

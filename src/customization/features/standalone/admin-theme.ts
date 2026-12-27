@@ -52,7 +52,7 @@ export const operationsAdminTheme: ThemeConfig = {
     Table: {
       headerBg: "#fafafa",
       headerColor: "#525252",
-      rowHoverBg: "#fffaf5",
+      rowHoverBg: "#ffffff",
       borderColor: "#e5e5e5",
       headerBorderRadius: 8,
     },
@@ -128,7 +128,7 @@ function darkTheme(light: ThemeConfig): ThemeConfig {
         ...light.components?.Table,
         headerBg: "#2c3037",
         headerColor: "#e9e9eb",
-        rowHoverBg: "#30343b",
+        rowHoverBg: "#24272d",
         borderColor: "#434851",
       },
       Tree: { nodeSelectedBg: "#37291e", nodeHoverBg: "#30343b" },

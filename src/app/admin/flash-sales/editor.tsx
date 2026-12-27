@@ -1,4 +1,6 @@
 "use client";
+import { CollectionRecords } from "@/components/admin/collection-loading";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import {
   Alert,
   Button,
@@ -19,7 +21,6 @@ import {
   CalendarDaysIcon,
   ClockIcon,
   FolderOpenIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
   ArrowPathIcon,
   LockClosedIcon,
@@ -64,6 +65,7 @@ const fieldHelpClass = "text-[11px] leading-[1.5] text-[var(--color-text-seconda
 const errorClass = "text-[12px] leading-[1.45] text-[var(--color-error,#d4380d)]";
 const footerActionsClass = "flex items-center justify-end gap-[8px]";
 type Props = {
+  loading?: boolean;
   sessions: AdminFlashSession[];
   options: FlashCatalogSku[];
   ready: boolean;
@@ -91,7 +93,7 @@ export default function FlashAdmin(props: Props) {
     </AdminAntdProvider>
   );
 }
-function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
+function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }: Props) {
   const locale = useLocale(),
     { t, u } = flashAdminLabels(locale),
     router = useRouter(),
@@ -286,14 +288,14 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
       {holder}
       <OperationsHero
         variant="flash"
-        eyebrow={u("eyebrow")}
+
         title={t("title")}
         description={u("description")}
         actions={
           <Button
             type="primary"
             size="large"
-            disabled={!ready}
+            disabled={loading || !ready}
             onClick={() => open()}
             icon={<PlusIcon className="size-5" />}
           >
@@ -307,7 +309,13 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
             variant="flash"
             key={label}
             label={label}
-            value={value}
+            value={
+              loading ? (
+                <span className="inline-block h-6 w-12 rounded bg-neutral-200 motion-safe:animate-pulse" />
+              ) : (
+                value
+              )
+            }
             icon={<Icon className="size-6" aria-hidden />}
           />
         ))}
@@ -323,22 +331,22 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
         >
           <Select<Filter>
             aria-label={u("all")}
+            disabled={loading}
             value={filter}
             onChange={setFilter}
             className="w-full min-w-0"
             options={statusList.map((v) => ({
               value: v,
-              label: `${u(v)} (${v === "all" ? sessions.length : counts[v]})`,
+              label: loading ? u(v) : `${u(v)} (${v === "all" ? sessions.length : counts[v]})`,
             }))}
           />
-          <Input
+          <AdminSubmitSearch
+            disabled={loading}
             aria-label={u("searchEvents")}
             placeholder={u("searchEvents")}
             className="admin-search-control w-full min-w-0"
             allowClear
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            prefix={<MagnifyingGlassIcon className="size-4" />}
+            onSearch={setQuery}
           />
         </OperationsListToolbar>
         {listError && (
@@ -346,7 +354,9 @@ function FlashAdminBody({ sessions, options, ready, serverNow }: Props) {
             <Alert type="error" message={listError} closable onClose={() => setListError("")} />
           </div>
         )}
-        {!ready ? (
+        {loading ? (
+          <CollectionRecords />
+        ) : !ready ? (
           <div className="p-5">
             <Alert type="warning" message={t("migration")} />
           </div>

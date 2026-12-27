@@ -2,14 +2,12 @@ import overrides from "./layer-form-overrides.module.css";
 
 /** Shared layer-form presentation; real control values and SVG geometry are separate. */
 export const layerFormClasses = {
-  editor: "h-[calc(100vh_-_45px)] overflow-y-auto bg-[var(--editor-subtle)]",
-  header:
-    "sticky! top-0 z-[10] h-[40px] leading-[40px] bg-[var(--editor-subtle)] shadow-[0_1px_0_var(--editor-border)]",
-  backButton:
-    "w-[40px] h-[40px] cursor-pointer absolute! top-0 left-0 flex items-center justify-center",
-  headerTitle: "text-center font-bold max-w-[80%] mx-auto",
+  editor: `h-[calc(100vh_-_45px)] overflow-y-auto bg-[var(--editor-subtle)] ${overrides.editor}`,
+  header: `sticky! top-0 z-[10] h-[40px] leading-[40px] bg-[var(--editor-subtle)] shadow-[0_1px_0_var(--editor-border)] ${overrides.header}`,
+  backButton: `w-[40px] h-[40px] cursor-pointer absolute! top-0 left-0 flex items-center justify-center ${overrides.backButton}`,
+  headerTitle: "text-center font-bold max-w-[80%] mx-auto truncate",
   collapse: overrides.collapse,
-  insetPanel: "text-[color:var(--editor-text)] p-[8px] rounded-[6px] bg-[var(--editor-subtle)]",
+  insetPanel: `text-[color:var(--editor-text)] p-[8px] rounded-[6px] bg-[var(--editor-subtle)] ${overrides.insetPanel}`,
   spacedPanel: "mt-[10px]",
   warningDescription: "text-[color:var(--pod-admin-warning)] py-[10px]",
   helpIcon: "opacity-60 cursor-pointer hover:opacity-80",

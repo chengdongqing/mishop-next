@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
 import type { CustomerOption } from "@/modules/admin/customers";
@@ -11,7 +12,7 @@ export default function CustomerPicker({
   selectedId,
   onSelect,
 }: {
-  selected?: CustomerOption;
+  selected?: React.ReactNode;
   selectedId?: number;
   onSelect: (customer?: CustomerOption) => void;
 }) {
@@ -60,19 +61,19 @@ export default function CustomerPicker({
     return customer.name + (customer.phone === "—" ? "" : " · " + customer.phone);
   }
 
-  const label = selected
-    ? customerLabel(selected)
-    : selectedId
-      ? t("order.customerPicker.id", { id: selectedId })
-      : t("order.customerPicker.all");
+  const label =
+    selected ??
+    (selectedId ? t("order.customerPicker.id", { id: selectedId }) : t("order.customerPicker.all"));
 
   return (
     <AdminSelect
       label={t("order.customerPicker.label")}
-      className="admin-search-select shrink-0"
-      style={{ width: 224, maxWidth: "100%" }}
+      className="admin-search-select admin-compact-filter shrink-0"
       size="large"
-      placeholder={t("order.customerPicker.all")}
+      placeholder={t("order.customerPicker.placeholder")}
+      prefix={
+        <MagnifyingGlassIcon className="size-4 text-[var(--glass-muted)]" aria-hidden="true" />
+      }
       value={selectedId ? String(selectedId) : ""}
       allowClear={!!selectedId}
       showSearch

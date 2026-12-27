@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea } from "@/components/ui/form-fields";
 import { AdminQueryField, AdminQueryActions } from "@/components/admin/search-icon";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
@@ -43,7 +44,6 @@ export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
       <AdminQueryActions
         inputRef={input}
         onReset={() => router.push("/admin/reviews", { scroll: false })}
-        submitLabel={t("ops.filter")}
       />
     </Form>
   );
@@ -88,7 +88,7 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
         <div className="mt-3 rounded-lg bg-neutral-50 p-3">
           <label className="text-sm block">
             {t("ops.review.reason")}
-            <textarea
+            <FormTextarea
               rows={2}
               className="block w-full mt-1 p-2 border rounded border-neutral-300"
               value={reason}

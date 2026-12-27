@@ -67,7 +67,6 @@ try {
     const row = {
       id,
       name: "合成原生多模板设计",
-      category_id: 1,
       width: artwork.width,
       high: artwork.height,
       style: "PNG-RGB",

@@ -1,8 +1,16 @@
 "use client";
+import { FormInput, FormTextarea } from "@/components/ui/form-fields";
 import AdminCategoryCascader from "@/components/admin/admin-category-cascader";
 import { useAdminT } from "@/i18n/admin/client";
 import { catalogError } from "@/i18n/admin/catalog-errors";
-import { useLayoutEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import MediaUpload from "@/components/admin/media-upload";
 import PresentationEditor from "./presentation-editor";
 import ProductThumbnail from "../thumbnail";
@@ -47,7 +55,7 @@ function initialRows(model: Model): Row[] {
     limits: v.limits?.toString() ?? "",
   }));
 }
-export default function Editor({ model }: { model: Model }) {
+export default function Editor({ model, audit }: { model: Model; audit?: ReactNode }) {
   const t = useAdminT();
   const { snapshot: item, canEdit, canPublish, categories, labels } = model;
   const importing = "source" in model;
@@ -216,14 +224,15 @@ export default function Editor({ model }: { model: Model }) {
               : t("catalog.unpublishedNote")}
           {!canEdit && t("catalog.readonly")}
         </p>
+        {audit}
       </header>
       <fieldset disabled={!editable || pending}>
-        <section className="flex items-start gap-8">
+        <section className="flex items-start gap-4 sm:gap-8">
           <ProductThumbnail src={photo} />
-          <div className="grid flex-1 grid-cols-2 gap-4">
+          <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
             <label>
               {t("catalog.productName")}
-              <input name="name" required maxLength={100} defaultValue={item.name} />
+              <FormInput name="name" required maxLength={100} defaultValue={item.name} />
             </label>
             <label>
               {t("catalog.category")}
@@ -244,7 +253,7 @@ export default function Editor({ model }: { model: Model }) {
             <div className="flex flex-col gap-2">
               <label>
                 {t("catalog.mainImageAddress")}
-                <input
+                <FormInput
                   name="pictureUrl"
                   maxLength={200}
                   value={photo}
@@ -262,7 +271,7 @@ export default function Editor({ model }: { model: Model }) {
             </div>
             <label>
               {t("catalog.slug")}
-              <input
+              <FormInput
                 name="slug"
                 maxLength={100}
                 defaultValue={item.slug ?? ""}
@@ -290,7 +299,7 @@ export default function Editor({ model }: { model: Model }) {
             </div>
             <label className="col-span-2">
               {t("catalog.productDescField")}
-              <textarea
+              <FormTextarea
                 name="description"
                 maxLength={4000}
                 rows={2}
@@ -320,7 +329,7 @@ export default function Editor({ model }: { model: Model }) {
               {axes.map((axis, i) => (
                 <label key={i}>
                   {t("catalog.attributeN", { n: i + 1 })}
-                  <input
+                  <FormInput
                     placeholder={t("catalog.colorExample")}
                     maxLength={32}
                     value={axis}

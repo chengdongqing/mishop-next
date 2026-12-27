@@ -18,7 +18,7 @@ import { loadRuntimeArtifact, loadRuntimeAsset } from "./runtime-files.ts";
 
 type Data = Record<string, unknown>;
 export interface BuyerChallenge {
-  kind: "shoppaas.pod.buyer-challenge";
+  kind: "mishop.pod.buyer-challenge";
   version: 1;
   issuer: string;
   audience: string;
@@ -33,7 +33,7 @@ export interface BuyerChallenge {
   podSkuId?: number;
 }
 export interface BuyerReceipt extends Omit<BuyerChallenge, "kind" | "issuer" | "audience"> {
-  kind: "shoppaas.pod.buyer-customization";
+  kind: "mishop.pod.buyer-customization";
   issuer: string;
   audience: string;
   customizationId: string;
@@ -105,7 +105,7 @@ export function verifyBuyerChallenge(
   ];
   if (
     Object.keys(p).some((k) => !allowed.includes(k)) ||
-    p.kind !== "shoppaas.pod.buyer-challenge" ||
+    p.kind !== "mishop.pod.buyer-challenge" ||
     p.version !== 1 ||
     p.issuer !== host ||
     p.audience !== runtime ||
@@ -153,7 +153,7 @@ export async function createBuyerCustomization(
   const root = await trustedRoot(config.storageRoot);
   const customizationId = randomBytes(24).toString("hex");
   const snapshot = {
-    kind: "shoppaas.pod.native-customization",
+    kind: "mishop.pod.native-customization",
     version: 1,
     customizationId,
     challenge,
@@ -166,7 +166,7 @@ export async function createBuyerCustomization(
   };
   const payload: BuyerReceipt = {
     ...challenge,
-    kind: "shoppaas.pod.buyer-customization",
+    kind: "mishop.pod.buyer-customization",
     issuer: config.runtimeOrigin,
     audience: config.hostOrigin,
     customizationId,

@@ -446,10 +446,11 @@
   }
   .mockup {
     --preview-edge: 16px;
-    --preview-image-height: max(160px, calc(100dvh - 180px));
+    --preview-top: calc(var(--admin-sticky-header-offset, 65px) + var(--preview-edge));
+    --preview-image-height: max(160px, calc(100dvh - var(--preview-top) - 164px));
     position: sticky;
-    inset-block-start: var(--preview-edge);
-    max-block-size: calc(100dvh - 2 * var(--preview-edge));
+    inset-block-start: var(--preview-top);
+    max-block-size: calc(100dvh - var(--preview-top) - var(--preview-edge));
     overflow-y: auto;
     align-self: start;
     scrollbar-width: thin;
@@ -494,4 +495,67 @@
   block-size: 56px;
   object-fit: contain;
   background: white;
+}
+
+/* Only frame and controls are themed; the artwork image itself remains intact. */
+:global(:root) .carousel {
+  padding: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+}
+:global(:root) .imageEdit {
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  border-radius: 50% !important;
+}
+:global(:root) :is(.prev, .next) {
+  border-radius: 999px;
+  background: var(--glass-control-solid);
+  color: var(--glass-ink);
+  box-shadow: var(--glass-elevation);
+  transition: opacity var(--duration-fast);
+}
+:global(:root) .prev {
+  inset-inline-start: 10px;
+}
+:global(:root) .next {
+  inset-inline-end: 10px;
+}
+:global(:root) .galleryItem > button:first-child,
+:global(:root) .thumbnails .addThumbnail {
+  border-radius: 14px;
+  background: var(--glass-soft);
+  border-color: var(--glass-border);
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+:global(:root) .galleryItem > button:first-child[aria-pressed="true"] {
+  border-color: var(--action-text);
+  box-shadow: inset 0 0 0 1px var(--action-text);
+}
+:global(:root) .galleryControls {
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  width: calc(100% - 8px);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+}
+:global(:root) .galleryControls button {
+  border-radius: 999px;
+}
+:global(:root) .skuOptions button {
+  border-radius: 999px;
+  background: var(--glass-soft);
+  border-color: var(--glass-border);
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+:global(:root) .skuOptions button[aria-pressed="true"] {
+  border-color: var(--action-text);
+  color: var(--action-text);
+  box-shadow: inset 0 0 0 1px var(--action-text);
 }

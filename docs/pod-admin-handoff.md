@@ -7,7 +7,7 @@
 ## 前置条件
 
 - MiShop 已独立验收并部署插件注册表迁移 `025-plugin-registry.sql`；使用既有正式的系统所有者 Auth.js 登录。按 [POD 插件说明](pod-plugin.md) 安装并启用预览（管理预览模式不会启用定制交易）。
-- 启动两个本人授权的本地开发项目。以下端口仅示例：MiShop `http://127.0.0.1:3100`、Shoppaas-POD `http://127.0.0.1:3000`。两侧需配置完全相同的可信 origin，且浏览器使用一致主机名；不要混用 `localhost`/`127.0.0.1`，不要配置域名、任意子域、路径、用户密码或中转 URL。
+- 启动两个本人授权的本地开发项目。以下端口仅示例：MiShop `http://127.0.0.1:3100`、MiPOD `http://127.0.0.1:3000`。两侧需配置完全相同的可信 origin，且浏览器使用一致主机名；不要混用 `localhost`/`127.0.0.1`，不要配置域名、任意子域、路径、用户密码或中转 URL。
 - 单独生成至少 32 字节强随机交换密钥，例如 `openssl rand -hex 32`，不要把现有 Auth.js secret、POD 密码或 POD Session 密钥当作交换密钥。密钥仅在两个本机服务端环境文件中配置，不提交版本库、不发送给浏览器或第三方。本次工作没有创建或读取实际联动密钥。
 
 MiShop 服务端配置（**不要**公开为 NEXT_PUBLIC）：
@@ -21,7 +21,7 @@ MISHOP_POD_POD_ORIGIN=http://127.0.0.1:3000
 MISHOP_POD_SSO_SECRET=<两端一致的单独随机密钥>
 ```
 
-Shoppaas-POD 服务端配置：
+MiPOD 服务端配置：
 
 ```dotenv
 POD_MISHOP_SSO_ENABLED=true

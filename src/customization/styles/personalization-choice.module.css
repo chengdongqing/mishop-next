@@ -42,26 +42,27 @@
   border-color: var(--pod-admin-control-border, var(--control-border)) !important;
 }
 
-/* Glass is an opt-in buyer form material, never an artwork image filter. */
-:global(:root[data-mishop-visual-preview="glass"] [data-native-buyer-form]) .choice {
+/* Glass is a buyer form material, including its admin preview. */
+:global(:root :is([data-native-buyer-form], [data-native-admin-preview-form])) .choice {
   border-radius: 12px;
   border-color: var(--glass-border);
   box-shadow: var(--glass-highlight);
 }
-:global(:root[data-mishop-visual-preview="glass"] [data-native-buyer-form]) .textChoice {
+:global(:root :is([data-native-buyer-form], [data-native-admin-preview-form])) .textChoice {
   background: var(--glass-overlay, var(--glass-control));
   color: var(--glass-ink);
 }
-:global(:root[data-mishop-visual-preview="glass"] [data-native-buyer-form]) .selected {
+:global(:root :is([data-native-buyer-form], [data-native-admin-preview-form])) .selected {
   border-color: var(--choice-outline) !important;
   box-shadow:
     0 0 0 1px var(--choice-outline),
     var(--glass-highlight);
 }
-:global(:root[data-mishop-visual-preview="glass"] [data-native-buyer-form]) .choice:focus-visible {
+:global(:root :is([data-native-buyer-form], [data-native-admin-preview-form]))
+  .choice:focus-visible {
   outline: 2px solid var(--choice-outline);
   outline-offset: 2px;
 }
-:global(:root[data-mishop-visual-preview="glass"] [data-native-buyer-form]) .checkmark {
+:global(:root :is([data-native-buyer-form], [data-native-admin-preview-form])) .checkmark {
   border-start-start-radius: 7px;
 }

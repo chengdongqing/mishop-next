@@ -196,7 +196,6 @@ try {
   };
   const id = await seedFixtureArtwork({
     name: "Synthetic text sizing proof",
-    categoryId: 1,
     width: 1600,
     height: 1200,
     style: "PNG-RGB",

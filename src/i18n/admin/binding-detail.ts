@@ -224,7 +224,6 @@ export const bindingDetailMessages = {
     "Image unavailable",
     "الصورة غير متاحة",
   ],
-  "binding.viewProduct": ["查看商品", "查看商品", "View product", "عرض المنتج"],
   "binding.moreActions": ["更多操作", "更多操作", "More actions", "المزيد من الإجراءات"],
   "binding.all": ["全部", "全部", "All", "الكل"],
   "binding.unpublishedShort": ["未发布", "未發佈", "Unpublished", "غير منشور"],

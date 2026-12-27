@@ -1,22 +1,11 @@
 "use client";
-import {
-  Alert,
-  Button,
-  DatePicker,
-  Drawer,
-  Empty,
-  Input,
-  Modal,
-  Select,
-  Spin,
-  Switch,
-  Tag,
-} from "antd";
+import { CollectionRecords } from "@/components/admin/collection-loading";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
+import { Alert, Button, DatePicker, Drawer, Empty, Modal, Select, Spin, Switch, Tag } from "antd";
 import {
   CalendarDaysIcon,
   ClockIcon,
   FolderOpenIcon,
-  MagnifyingGlassIcon,
   PauseCircleIcon,
   PlusIcon,
   RocketLaunchIcon,
@@ -58,7 +47,12 @@ const panelHeaderClass = "mb-[16px] flex items-start gap-[12px]";
 const stepClass =
   "grid h-[32px] min-w-[32px] shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--color-primary)_11%,var(--color-bg))] text-[13px] font-[650] text-[var(--action-text)]";
 const errorClass = "mt-[7px] text-[12px] leading-[1.5] text-[var(--color-error,#d4380d)]";
-type Props = { rows: LaunchRow[]; initialOptions: LaunchOption[]; serverNow: number };
+type Props = {
+  loading?: boolean;
+  rows: LaunchRow[];
+  initialOptions: LaunchOption[];
+  serverNow: number;
+};
 const statuses = ["all", "upcoming", "open", "paused"] as const;
 const colors: Record<LaunchStatus, string> = {
   upcoming: "processing",
@@ -108,7 +102,7 @@ function ProductIdentity({ product, locale }: { product: LaunchOption; locale: s
     </div>
   );
 }
-function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
+function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: Props) {
   const locale = useLocale(),
     t = useMemo(() => launchAdminT(locale), [locale]),
     router = useRouter();
@@ -274,7 +268,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
       {holder}
       <OperationsHero
         variant="launch"
-        eyebrow={t("eyebrow")}
+
         title={t("title")}
         description={t("description")}
         actions={
@@ -282,7 +276,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
             type="primary"
             size="large"
             icon={<PlusIcon className="size-5" />}
-            disabled={acting !== null}
+            disabled={loading || acting !== null}
             onClick={() => open()}
           >
             {t("create")}
@@ -295,7 +289,14 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
             variant="launch"
             key={key}
             label={t(key)}
-            value={counts[key]}
+            disabled={loading}
+            value={
+              loading ? (
+                <span className="inline-block h-6 w-12 rounded bg-neutral-200 motion-safe:animate-pulse" />
+              ) : (
+                counts[key]
+              )
+            }
             icon={<Icon className="size-6" aria-hidden />}
             pressed={filter === key}
             onClick={() => setFilter(key)}
@@ -311,21 +312,22 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
         >
           <Select<LaunchFilter>
             aria-label={t("filter")}
+            disabled={loading}
             value={filter}
             onChange={setFilter}
             options={statuses.map((status) => ({
               value: status,
-              label: `${t(status)} (${counts[status]})`,
+              label: loading ? t(status) : `${t(status)} (${counts[status]})`,
             }))}
             className="w-full min-w-0"
           />
-          <Input
+          <AdminSubmitSearch
+            disabled={loading}
             allowClear
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onSearch={setQuery}
             aria-label={t("search")}
             placeholder={t("search")}
-            prefix={<MagnifyingGlassIcon className="size-4" />}
+
             className="admin-search-control w-full min-w-0"
           />
         </OperationsListToolbar>
@@ -334,7 +336,9 @@ function LaunchAdminBody({ rows, initialOptions, serverNow }: Props) {
             <Alert type="error" message={listError} closable onClose={() => setListError("")} />
           </div>
         )}
-        {!filtered.length ? (
+        {loading ? (
+          <CollectionRecords />
+        ) : !filtered.length ? (
           <div className="px-[16px] py-[52px] text-center">
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}

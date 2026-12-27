@@ -10,6 +10,7 @@ export default function LeftSide() {
 
   return (
     <aside
+      data-editor-sidebar
       className={classNames(chrome.sidebar, "w-1/4 min-w-[min(300px,45vw)] h-full overflow-y-auto")}
     >
       <LayerListPanel />

@@ -72,7 +72,7 @@ export function AdminNavigation({
   return (
     <aside
       className={[
-        "box-border w-[200px] min-w-0 overflow-x-hidden overflow-y-auto border-e border-[#e5e5e5] bg-white px-[16px] py-[32px] text-[#525252] [@media(min-width:761px)]:sticky [@media(min-width:761px)]:top-4 [@media(min-width:761px)]:max-h-[calc(100dvh-2rem)] [@media(min-width:761px)]:self-start",
+        "box-border w-[200px] min-w-0 overflow-x-hidden overflow-y-auto bg-white px-[16px] py-[32px] text-[#525252] [@media(min-width:761px)]:sticky [@media(min-width:761px)]:top-[var(--admin-sticky-header-offset,65px)] [@media(min-width:761px)]:max-h-[calc(100dvh-var(--admin-sticky-header-offset,65px))] [@media(min-width:761px)]:self-start",
         className,
       ]
         .filter(Boolean)

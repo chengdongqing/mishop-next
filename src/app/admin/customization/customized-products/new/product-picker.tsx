@@ -4,20 +4,22 @@ import { useAdminT } from "@/i18n/admin/client";
 import { Scaffold } from "@pod/components/Scaffold/Scaffold";
 import { Button, Card } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-import { useDebounce } from "ahooks";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import AssociationPicker from "../association-picker";
+import dynamic from "next/dynamic";
+const AssociationPicker = dynamic(() => import("../association-picker"), { ssr: false });
 
 const route = "/admin/customization/customized-products";
 type Product = { id: number; name: string; images?: string[]; revision: number };
 export default function ProductPicker({
+  loading = false,
   products,
   page,
   pageSize,
   total,
   initialQuery,
 }: {
+  loading?: boolean;
   products: Product[];
   page: number;
   pageSize: number;
@@ -29,7 +31,6 @@ export default function ProductPicker({
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState(initialQuery);
   const [pending, start] = useTransition();
-  const deferredQuery = useDebounce(query, { wait: 250 });
   const search = useCallback(
     (q: string, nextPage = 1) =>
       start(() =>
@@ -41,9 +42,6 @@ export default function ProductPicker({
       ),
     [router, start],
   );
-  useEffect(() => {
-    if (open && deferredQuery.trim() !== initialQuery) search(deferredQuery);
-  }, [deferredQuery, initialQuery, open, search]);
   return (
     <Scaffold
       title={t("binding.addProduct")}
@@ -62,7 +60,7 @@ export default function ProductPicker({
         onQueryChange={setQuery}
         onSearch={(value) => search(value)}
         onCancel={() => setOpen(false)}
-        loading={pending}
+        loading={loading || pending}
         items={products
           .filter((p) => p.revision === 0)
           .map((p) => ({
@@ -74,7 +72,7 @@ export default function ProductPicker({
         page={page}
         pageSize={pageSize}
         total={total}
-        onPageChange={(next) => search(query, next)}
+        onPageChange={(next) => search(initialQuery, next)}
         emptyMessage={t("binding.noAvailable")}
         onSelect={(id) => {
           if (products.some((p) => p.id === id && p.revision === 0)) router.push(route + "/" + id);

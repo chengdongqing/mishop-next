@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
+vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "light" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/contexts/user-info-context", () => ({ useUserInfo: () => mocks.user }));
 vi.mock("@/contexts/cart-context", () => ({ useCart: () => ({ reloadCart: mocks.reloadCart }) }));
@@ -107,6 +108,13 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   vi.clearAllMocks();
   mocks.user = null;
   mocks.add.mockReset();
@@ -144,12 +152,21 @@ async function type(value: string) {
   });
 }
 async function choose(value: string) {
-  const select = field("图案") as HTMLSelectElement;
-  await act(async () => {
-    select.value = value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  const optionLabel = projection.fields
+    .find((item) => item.key === "shape")
+    ?.options?.find((item) => item.value === value)?.label;
+  await act(async () =>
+    host
+      .querySelector(".ant-select-selector")!
+      .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
+  );
+  const option = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")].find(
+    (item) => item.textContent === optionLabel,
+  )!;
+  expect(option).toBeDefined();
+  await act(async () => option.click());
 }
+
 const preview = () => host.querySelector('svg[role="img"]')!;
 const form = () => host.querySelector("form")!;
 const submit = () => host.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -207,7 +224,7 @@ it("单次提交仅发送选择，失败保留输入，成功才刷新商城购�
   await act(async () => submitEvent());
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("设计已更新");
   expect(field("姓名")?.value).toBe("小米");
-  expect(field("图案")?.value).toBe("b");
+  expect(host.querySelector(".ant-select-selection-item")?.textContent).toBe("方形");
   expect(mocks.reloadCart).not.toHaveBeenCalled();
   expect(mocks.push).not.toHaveBeenCalled();
   let resolve!: (result: { ok: true }) => void;

@@ -1,6 +1,9 @@
 "use client";
+import { FormInput } from "@/components/ui/form-fields";
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
+import AdminMoreActions from "@/components/admin/more-actions";
+import { ArchiveBoxIcon, TruckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import AdminModal from "@/components/admin/admin-modal";
 import { Button as AntdButton } from "antd";
 import { OrderStatus } from "@/enums/order";
@@ -45,21 +48,37 @@ export default function FulfillmentButton({
         : t("order.pack");
   const inputClass =
     "mt-1 block h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 outline-none focus:border-[#ff6700]";
+  const openConfirmation = () => {
+    setError("");
+    setCompany("");
+    setTracking("");
+    setOpen(true);
+  };
+  const Icon = closing ? XMarkIcon : shipping ? TruckIcon : ArchiveBoxIcon;
   return (
     <>
-      <Button
-        size={compact ? "small" : "default"}
-        type="button"
-        className={compact ? "w-auto rounded-md px-3" : "w-auto rounded-lg px-4"}
-        onClick={() => {
-          setError("");
-          setCompany("");
-          setTracking("");
-          setOpen(true);
-        }}
-      >
-        {label}
-      </Button>
+      {compact ? (
+        <AdminMoreActions
+          items={[
+            {
+              key: "fulfill",
+              label,
+              danger: closing,
+              icon: <Icon className="size-4" aria-hidden="true" />,
+              onClick: openConfirmation,
+            },
+          ]}
+        />
+      ) : (
+        <Button
+          size="default"
+          type="button"
+          className="w-auto rounded-lg px-4"
+          onClick={openConfirmation}
+        >
+          {label}
+        </Button>
+      )}
       <AdminModal
         open={open}
         title={label}
@@ -139,7 +158,7 @@ export default function FulfillmentButton({
               )}
               <label className="block">
                 {t("order.carrier")}{" "}
-                <input
+                <FormInput
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                   maxLength={100}
@@ -150,7 +169,7 @@ export default function FulfillmentButton({
               </label>
               <label className="block">
                 {t("order.tracking")}{" "}
-                <input
+                <FormInput
                   value={tracking}
                   onChange={(e) => setTracking(e.target.value)}
                   maxLength={100}

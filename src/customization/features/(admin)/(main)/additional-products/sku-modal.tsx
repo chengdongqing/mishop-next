@@ -1,11 +1,10 @@
 import Pagination from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { useAdminT } from "@/i18n/admin/client";
-import { SearchIcon } from "@/components/icons/customization/common";
 import { useTable } from "@pod/hooks/useTable";
 import { fetchProducts, Product, SkuPrice } from "@pod/services/additionalProduct";
 import { IResource } from "@pod/types/resource";
-import { Button, Input, Modal, Table, TableColumnType, Tag } from "antd";
+import { Button, Modal, Table, TableColumnType, Tag } from "antd";
 import { useMemo } from "react";
 
 type SelectCallback = (values: { productId: number; skuId: number; image: string }) => void;
@@ -42,15 +41,12 @@ export default function SkuModal({
       maskClosable={false}
       onCancel={onCancel}
     >
-      <Input
+      <AdminSubmitSearch
         size={"large"}
         placeholder={t("nativeLibrary.searchSku")}
         className={"admin-search-control !mb-5 !w-[300px]"}
-        prefix={<AdminSearchGlyph classic={<SearchIcon className={"!text-gray-500"} />} />}
-        onPressEnter={(e) => {
-          const value = (e.target as HTMLInputElement).value;
-          setParams({ name: value });
-        }}
+
+        onSearch={(name) => setParams({ name })}
       />
       <div className={"max-h-[70vh] overflow-y-auto"}>
         <Table

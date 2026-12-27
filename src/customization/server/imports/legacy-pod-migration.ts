@@ -5,7 +5,6 @@ import { isAbsolute } from "node:path";
 import type { PoolConnection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
 
 const COLLECTIONS = [
-  "custom_category",
   "custom_template",
   "custom_plan_image",
   "custom_font",
@@ -20,7 +19,7 @@ const COLLECTIONS = [
 ] as const;
 const CATEGORY_COLLECTIONS = COLLECTIONS.filter(
   (v) =>
-    (v !== "custom_category" && v.endsWith("_category")) ||
+    v.endsWith("_category") ||
     ["custom_additional_options", "custom_additional_products", "custom_map_styles"].includes(v),
 );
 const MAX_ID = 4294967295,
@@ -260,6 +259,8 @@ export function buildLegacyPodPlan(db: DatabaseSync): MigrationPlan {
     if (jsonBytes > MAX_JSON_TOTAL) throw Error("legacy design JSON total exceeds limit");
     const rewritten = obj(assetRewrite(parsed(r.payload, r.id), "", r));
     if (r.collection === "custom_template") {
+      delete rewritten.category_id;
+      delete rewritten.categoryId;
       if (rewritten.publish !== false || rewritten.status !== "0" || rewritten.update === true)
         drafted++;
       rewritten.publish = false;
@@ -287,14 +288,7 @@ export function buildLegacyPodPlan(db: DatabaseSync): MigrationPlan {
   }
   for (const r of records) {
     if (
-      r.collection === "custom_template" &&
-      positiveRef(r.payload.category_id) &&
-      !byCollection.get("custom_category")?.has(Number(r.payload.category_id))
-    )
-      block("missing-artwork-category", r);
-    if (
-      (r.collection === "custom_category" ||
-        CATEGORY_COLLECTIONS.includes(r.collection as (typeof CATEGORY_COLLECTIONS)[number])) &&
+      CATEGORY_COLLECTIONS.includes(r.collection as (typeof CATEGORY_COLLECTIONS)[number]) &&
       positiveRef(r.payload.pid) &&
       !byCollection.get(r.collection)?.has(Number(r.payload.pid))
     )

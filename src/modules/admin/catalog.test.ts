@@ -66,7 +66,6 @@ it("授权用户按页查看商品，额外一行仅判断下一页", async () =
       stock: null,
       minPrice: "0",
       originalPrice: null,
-      costPrice: null,
       units: 0,
     })),
   };
@@ -100,6 +99,7 @@ it("授权用户按页查看商品，额外一行仅判断下一页", async () =
     canPublish: false,
     canImport: false,
     canCreate: false,
+    canDelete: false,
     items: rows.slice(0, 20).map((row) => ({ ...row, placements: [] })),
     hasNext: true,
   });

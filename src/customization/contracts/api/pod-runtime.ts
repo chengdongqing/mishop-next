@@ -2,7 +2,7 @@ import type { CampaignDetail, JsonObject } from "./v1";
 
 /** File-only, preview-safe reuse of the native POD buyer runtime. A digest
  * proves artifact integrity, not seller identity or checkout authorization. */
-export const POD_RUNTIME_KIND = "shoppaas.pod.runtime" as const;
+export const POD_RUNTIME_KIND = "mishop.pod.runtime" as const;
 export const POD_RUNTIME_VERSION = 1 as const;
 export type RuntimeAssetMime =
   | "image/png"

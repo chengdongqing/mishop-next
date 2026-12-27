@@ -1,5 +1,5 @@
 import Pagination, { type PaginationProps } from "@/components/ui/pagination";
-import { AdminSearchGlyph } from "@/components/admin/search-icon";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { notification } from "@pod/utils/notification";
 import { ParamsType, useTable } from "@pod/hooks/useTable";
 import {
@@ -21,7 +21,6 @@ import {
   CloseOutlined,
   CloudUploadOutlined,
   ReloadOutlined,
-  SearchOutlined,
 } from "@ant-design/icons";
 import {
   App,
@@ -221,14 +220,12 @@ function FilterBar({
 
   return (
     <Row align={"middle"} justify={"space-between"} style={{ margin: "16px 0" }}>
-      <Input
+      <AdminSubmitSearch
         className="admin-search-control"
         placeholder={"输入图片名称"}
-        prefix={<AdminSearchGlyph classic={<SearchOutlined />} />}
+
         style={{ width: "200px" }}
-        onPressEnter={(e) => {
-          handleSearch(e.currentTarget.value);
-        }}
+        onSearch={handleSearch}
       />
       <Space>
         <Tooltip title={"排序方式"}>

@@ -1,4 +1,5 @@
 "use client";
+import { FormTextarea } from "@/components/ui/form-fields";
 import { useEffect, useRef, useState } from "react";
 import { Button as AntButton } from "antd";
 import { useRouter } from "next/navigation";
@@ -117,25 +118,32 @@ export function BuyerRefundButton({
           </div>
         }
       >
-        <div className="space-y-3 text-sm text-[var(--color-text-secondary)]">
-          <p>
+        <div className="grid gap-4 text-sm text-[var(--color-text-secondary)]">
+          <p className="m-0 leading-relaxed">
             {t(kind === "refund" ? "shop.refundRequestUnshipped" : "shop.refundRequestShipped")}
           </p>
-          <p className="text-xs text-[var(--color-text-muted)]">{t("shop.refundRequestReview")}</p>
-          <label className="block" htmlFor={`refund-reason-${orderId}`}>
-            {t("shop.refundRequestReason")}
-          </label>
-          <textarea
-            id={`refund-reason-${orderId}`}
-            rows={4}
-            required
-            maxLength={500}
-            disabled={pending}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={t("shop.refundRequestReasonPlaceholder")}
-            className="block w-full resize-y rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-[var(--color-text-primary)] focus:outline-primary"
-          />
+          <p className="m-0 text-xs leading-relaxed text-[var(--color-text-muted)]">
+            {t("shop.refundRequestReview")}
+          </p>
+          <div className="grid gap-2">
+            <label
+              className="block text-sm font-medium text-[var(--color-text-primary)]"
+              htmlFor={`refund-reason-${orderId}`}
+            >
+              {t("shop.refundRequestReason")}
+            </label>
+            <FormTextarea
+              id={`refund-reason-${orderId}`}
+              rows={4}
+              required
+              maxLength={500}
+              disabled={pending}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t("shop.refundRequestReasonPlaceholder")}
+              className="block w-full resize-y"
+            />
+          </div>
           {error && (
             <p role="alert" className="text-[var(--color-error)]">
               {error}

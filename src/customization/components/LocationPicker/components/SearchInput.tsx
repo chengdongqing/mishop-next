@@ -57,7 +57,7 @@ export default function SearchInput({
       className={"admin-search-control w-full"}
       prefix={
         <div className={"flex items-center"}>
-          <AdminSearchGlyph classic={<LocationIconColored />} />
+          <AdminSearchGlyph />
         </div>
       }
       allowClear

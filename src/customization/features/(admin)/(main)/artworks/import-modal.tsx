@@ -2,29 +2,16 @@ import { importArtworkZip } from "@pod/services/artwork";
 import { useAdminT } from "@/i18n/admin/client";
 import { useTeeinblueJobs } from "@pod/features/standalone/imports/teeinblue-jobs";
 import type { TeeinblueJobInput } from "@pod/contracts/api/imports";
-import { IArtworkCategory } from "@pod/types/artwork";
-import { App, Form, Input, Modal, TreeSelect } from "antd";
+import { App, Form, Input, Modal } from "antd";
 import { useEffect, useRef, useState } from "react";
 
-function categoryExists(tree: IArtworkCategory[], id?: number): boolean {
-  return (
-    !!id &&
-    id > 0 &&
-    tree.some((category) => category.id === id || categoryExists(category.children || [], id))
-  );
-}
-
 export default function ImportModal(props: {
-  categoryTree: IArtworkCategory[];
-  categoryId: number | undefined;
   open?: boolean;
   onCancel(): void;
   onImported(): void;
 }) {
   const t = useAdminT();
   const [form] = Form.useForm<Pick<TeeinblueJobInput, "sourceUrl">>();
-  const [categoryId, setCategoryId] = useState<number | undefined>();
-  const [categoryError, setCategoryError] = useState("");
   const [linkSubmitting, setLinkSubmitting] = useState(false);
   const [linkError, setLinkError] = useState("");
   const [zip, setZip] = useState<File>();
@@ -35,45 +22,27 @@ export default function ImportModal(props: {
   const { notification } = App.useApp();
 
   useEffect(() => {
-    if (props.open) {
-      setCategoryId((current) =>
-        categoryExists(props.categoryTree, current)
-          ? current
-          : categoryExists(props.categoryTree, props.categoryId)
-            ? props.categoryId
-            : props.categoryTree[0]?.id,
-      );
-    } else {
-      setCategoryId(undefined);
-      setCategoryError("");
+    if (!props.open) {
       setLinkError("");
       setZip(undefined);
       if (fileInput.current) fileInput.current.value = "";
       form.resetFields();
     }
-  }, [props.open, props.categoryId, props.categoryTree, form]);
+  }, [props.open, form]);
   useEffect(() => () => linkRequest.current?.abort(), []);
 
-  function validCategory() {
-    if (Number.isSafeInteger(categoryId) && categoryExists(props.categoryTree, categoryId))
-      return true;
-    setCategoryError(t("nativeLibrary.selectDesignCategory"));
-    return false;
-  }
-
   function submit() {
-    if (!validCategory()) return;
-    if (zip && categoryId !== undefined) void startZipImport(zip, categoryId);
+    if (zip) void startZipImport(zip);
     else form.submit();
   }
 
-  async function startZipImport(file: File, target: number) {
+  async function startZipImport(file: File) {
     if (zipRequest.current || linkRequest.current) return;
     zipRequest.current = true;
     setLinkSubmitting(true);
     setLinkError("");
     try {
-      const status = await importArtworkZip(file, target);
+      const status = await importArtworkZip(file);
       notification.success({
         message: t(
           status === "skipped" ? "nativeLibrary.importExists" : "nativeLibrary.archiveImported",
@@ -92,7 +61,7 @@ export default function ImportModal(props: {
   }
 
   async function startLinkImport(values: Pick<TeeinblueJobInput, "sourceUrl">) {
-    if (zip || zipRequest.current || linkRequest.current || !validCategory()) return;
+    if (zip || zipRequest.current || linkRequest.current) return;
     setLinkError("");
     const controller = new AbortController();
     linkRequest.current = controller;
@@ -101,7 +70,6 @@ export default function ImportModal(props: {
       const job = await enqueue(
         {
           sourceUrl: values.sourceUrl.trim(),
-          categoryId: categoryId!,
         },
         controller.signal,
       );
@@ -152,28 +120,6 @@ export default function ImportModal(props: {
         onFinish={startLinkImport}
         style={{ marginTop: "10px" }}
       >
-        <Form.Item
-          label={t("nativeLibrary.designCategory")}
-          required
-          validateStatus={categoryError ? "error" : undefined}
-          help={categoryError || undefined}
-        >
-          <TreeSelect
-            aria-label={t("nativeLibrary.designCategory")}
-            value={categoryId}
-            onChange={(value) => {
-              setCategoryId(value);
-              setCategoryError("");
-            }}
-            showSearch
-            allowClear
-            placeholder={t("nativeLibrary.choose")}
-            treeData={props.categoryTree}
-            fieldNames={{ label: "name", value: "id" }}
-            treeNodeFilterProp="name"
-            treeDefaultExpandAll
-          />
-        </Form.Item>
         <Form.Item label={t("nativeLibrary.designZip")}>
           <input
             ref={fileInput}

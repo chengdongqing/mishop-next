@@ -1,5 +1,5 @@
 import { useEditorT } from "@/i18n/admin/editor-client";
-import { EyeInvisibleOutlined, EyeOutlined } from "@ant-design/icons";
+import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { Action, ActionProps } from "../Action";
 
 export interface VisibleProps extends ActionProps {
@@ -16,7 +16,13 @@ export const Visible = ({ visible, ...props }: VisibleProps) => {
       aria-label={visible ? editorT("隐藏图层") : editorT("显示图层")}
       highlight={!visible}
     >
-      <span aria-hidden="true">{visible ? <EyeOutlined /> : <EyeInvisibleOutlined />}</span>
+      <span aria-hidden="true">
+        {visible ? (
+          <EyeIcon data-layer-line-icon aria-hidden="true" />
+        ) : (
+          <EyeSlashIcon data-layer-line-icon aria-hidden="true" />
+        )}
+      </span>
     </Action>
   );
 };

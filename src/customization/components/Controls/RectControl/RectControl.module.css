@@ -27,7 +27,8 @@
   left: calc(50% + 8px);
   padding: 3px 6px;
   z-index: 2;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: var(--editor-angle-surface, rgba(0, 0, 0, 0.6));
+  border-radius: var(--editor-label-radius, 0);
   pointer-events: none;
   color: #fff;
   font-size: 12px;
@@ -39,8 +40,9 @@
   padding: 0 3px;
   left: 50%;
   transform: translate(-50%);
-  background: var(--color-primary);
-  color: var(--editor-selection-text, #103438);
+  background: var(--editor-size-surface, var(--color-primary));
+  color: var(--editor-size-text, var(--editor-selection-text, #103438));
+  border-radius: var(--editor-label-radius, 0);
   font-size: 12px;
 }
 
@@ -74,11 +76,13 @@
   .point_item {
     width: 14px;
     height: 14px;
-    background: #fff;
+    background: var(--editor-handle-surface, #fff);
     border-radius: 100%;
-    box-shadow:
+    box-shadow: var(
+      --editor-handle-shadow,
       0 0 5px 1px rgba(57, 76, 96, 0.15),
-      0 0 0 1px rgba(53, 71, 90, 0.2);
+      0 0 0 1px rgba(53, 71, 90, 0.2)
+    );
     position: absolute;
 
     &:nth-child(1) {
@@ -118,10 +122,12 @@
   top: -30px;
   left: 50%;
   transform: translate(-50%, 0);
-  box-shadow:
+  box-shadow: var(
+    --editor-handle-shadow,
     0 0 5px 1px rgba(57, 76, 96, 0.15),
-    0 0 0 1px rgba(53, 71, 90, 0.2);
-  background: #fff url("./rotation.svg") no-repeat 50%;
+    0 0 0 1px rgba(53, 71, 90, 0.2)
+  );
+  background: var(--editor-handle-surface, #fff) url("./rotation.svg") no-repeat 50%;
   border-radius: 100%;
   background-size: 12px;
   cursor: ew-resize;
