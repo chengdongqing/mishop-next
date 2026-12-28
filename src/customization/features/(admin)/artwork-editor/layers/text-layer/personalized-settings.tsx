@@ -20,7 +20,7 @@ import { EMPTY_IMAGE } from "@pod/utils/common";
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { App, ConfigProvider, Form, Input, InputNumber, Radio, Select, Space, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useEffect, useMemo, useState } from "react";
 import ImageGroup from "../image-group";
 import AddButton from "../resource-edits/add-button";
@@ -555,7 +555,7 @@ function ColorControl() {
         label={editorT("允许用户更改颜色")}
       />
       {ivt.inputColorChangeOn && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("颜色选项:")}>
             <Radio.Group
               value={ivt.colorOption}
@@ -945,7 +945,7 @@ function FontControl() {
         label={editorT("允许用户更改字体")}
       />
       {ivt.inputFontChangeOn && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={ivt.fontTitle}
@@ -1099,7 +1099,7 @@ function AffixControl() {
         label={editorT("启用前后缀")}
       />
       {individuation_text.presuffixAuto && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("前缀:")}>
             <Input
               value={individuation_text.frontText}
@@ -1157,7 +1157,7 @@ function PriceControl() {
         label={editorT("启用定制费用")}
       />
       {ivt.priceOn && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("免费字符")}>
             <InputNumber
               style={{ width: "100%" }}

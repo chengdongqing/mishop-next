@@ -56,3 +56,32 @@ export async function changePublication(input: unknown): Promise<Result<void>> {
   if (committed.ok) await invalidateCatalogSearch();
   return committed;
 }
+
+// List publication must review the same snapshot that changePublication verifies under lock.
+export async function readPublicationReview(productId: number) {
+  const actorId = await currentUserId();
+  if (!actorId) return Result.fail("请重新登录");
+  if (!Number.isSafeInteger(productId) || productId < 1) return Result.fail("商品信息无效");
+  return getDatabase().transaction(async (tx) => {
+    const [grant] = await tx
+      .select({ read: adminReaders.canReadCatalog, publish: adminReaders.canPublish })
+      .from(adminReaders)
+      .where(eq(adminReaders.userId, actorId))
+      .for("share");
+    if (!grant?.read || !grant.publish) return Result.fail("没有商品上下架权限");
+    const snapshot = await lockedCatalog(tx, productId);
+    if (!snapshot || snapshot.enabled) return Result.fail("商品状态已变化，请刷新后重试");
+    const check = await publicationCheck(tx, snapshot);
+    if (!check.ok) return check;
+    return Result.ok({
+      name: snapshot.name,
+      version: version(snapshot),
+      variants: snapshot.variants.map(({ id, name, price, stocks }) => ({
+        id,
+        name,
+        price,
+        stocks,
+      })),
+    });
+  });
+}

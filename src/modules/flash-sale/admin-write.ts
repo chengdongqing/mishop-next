@@ -5,19 +5,20 @@ import Decimal from "decimal.js";
 import { positiveId } from "@/modules/cart/rules";
 import { sessionInput } from "./policy";
 import { lockNativePublicationMeta } from "@/modules/cart/native-publication-guard";
+import { canManageCampaign } from "@/modules/admin/admin-permissions";
 import { Result } from "@/lib/result";
 const utc = (value: string) => new Date(value).toISOString().replace("T", " ").slice(0, 23);
 async function permitted(tx: Transaction, userId: number) {
   const [grant] = await tx
     .select({
-      content: adminReaders.canManageContent,
-      catalog: adminReaders.canEditCatalog,
-      publish: adminReaders.canPublish,
+      content: adminReaders.canManageFlashSales,
+      canEditCatalog: adminReaders.canEditCatalog,
+      canPublish: adminReaders.canPublish,
     })
     .from(adminReaders)
     .where(eq(adminReaders.userId, userId))
     .for("share");
-  return !!(grant?.content && grant.catalog && grant.publish);
+  return !!grant && canManageCampaign(grant, grant.content);
 }
 async function activationError(
   tx: Transaction,

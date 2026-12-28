@@ -2,7 +2,7 @@ import { FormInput } from "@/components/ui/form-fields";
 import { AdminSearchGlyph } from "@/components/admin/search-icon";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { CloseCircleFilled } from "@ant-design/icons";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useState } from "react";
 
 interface SearchInputProps {
@@ -21,7 +21,7 @@ export function SearchInput(props: SearchInputProps) {
   return (
     <div
       dir={direction}
-      className={classNames(
+      className={clsx(
         "admin-search-control flex h-14 w-full items-center rounded-lg border bg-[var(--color-bg,#fff)] px-3 text-[16px] leading-[1.5] transition-all duration-200 hover:border-[var(--color-focus,#1350de)]",
         focused ? "border-[var(--color-focus,#1350de)]" : "border-[var(--color-border,#d9d9d9)]",
       )}

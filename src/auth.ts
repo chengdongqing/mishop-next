@@ -1,3 +1,4 @@
+import { recordDiagnosticPrincipal } from "@/modules/diagnostics/request-context";
 import { qrSignInGrant } from "@/modules/mobile-api/qr-context";
 import Google from "next-auth/providers/google";
 import GitHub from "next-auth/providers/github";
@@ -294,6 +295,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
     },
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
+      recordDiagnosticPrincipal(userId(token.sub));
       if (typeof token.sessionVersion === "number") session.sessionVersion = token.sessionVersion;
       const sid = sessionId(token.sid);
       if (sid) session.sessionId = sid;

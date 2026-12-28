@@ -59,7 +59,10 @@
   );
   inset-inline-end: calc(var(--save-edge) + var(--admin-ui-pad-inline, 28px));
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .editor section {
+    padding: 14px;
+  }
   .saveBar {
     inset-inline-start: var(--admin-ui-pad-inline, 16px);
     inset-inline-end: var(--admin-ui-pad-inline, 16px);

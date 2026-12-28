@@ -10,7 +10,7 @@ export default function HeroSub() {
       data-shop-hero-sub
       className={"w-primary mb-5 flex gap-[var(--grid-gap)] mt-4 h-[170px]"}
     >
-      <Suspense fallback={<div className="h-full w-[234px] rounded-xl bg-[#5f5750]" />}>
+      <Suspense fallback={<div data-quick-links-panel />}>
         <Channels />
       </Suspense>
       <Suspense fallback={<PromotionsSkeleton />}>
@@ -23,32 +23,16 @@ export default function HeroSub() {
 async function Channels() {
   const channels = await findQuickLinks();
   return (
-    <ul
-      className={
-        "grid grid-cols-3 overflow-hidden rounded-xl bg-[#5f5750] h-full w-[234px] shrink-0"
-      }
-    >
+    <ul data-quick-links-panel data-columns={channels.length > 4 ? 3 : channels.length > 1 ? 2 : 1}>
       {channels.map((channel) => (
-        <li
-          key={channel.id}
-          className="relative before:absolute before:end-2 before:top-0 before:h-px before:w-[62px] before:bg-[#665e57] before:content-[''] after:absolute after:end-0 after:top-2 after:h-[70px] after:w-px after:bg-[#665e57] after:content-['']"
-        >
+        <li key={channel.id} data-quick-links-cell>
           <PublicAnchor
             href={channel.href}
             target={channel.target}
             rel="noopener noreferrer nofollow"
-            className={
-              "flex h-full w-full flex-col items-center justify-center text-xs text-white opacity-75 duration-200 hover:opacity-100"
-            }
+            data-quick-links-content
           >
-            <Image
-              unoptimized
-              src={channel.icon}
-              alt={channel.title}
-              width={24}
-              height={24}
-              className={"mb-1"}
-            />
+            <Image unoptimized src={channel.icon} alt={channel.title} width={24} height={24} />
             <span>{channel.title}</span>
           </PublicAnchor>
         </li>

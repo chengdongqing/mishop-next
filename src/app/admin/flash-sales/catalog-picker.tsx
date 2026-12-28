@@ -221,13 +221,7 @@ export default function CatalogPicker({
                   onClick={() => {
                     setProduct(p);
                     setSkuPage(1);
-                    setSkuQuery(
-                      query.trim() &&
-                        !p.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-                        String(p.id) !== query.trim()
-                        ? query.trim()
-                        : "",
-                    );
+                    setSkuQuery("");
                   }}
                 >
                   <ProductThumbnail src={p.pictureUrl} />

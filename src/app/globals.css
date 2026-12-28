@@ -93,3 +93,9 @@ body {
 body:has([data-admin-layout]) {
   min-width: 0;
 }
+
+/* Filter the document root so navigation, content, fixed overlays and images
+   all share the public storefront appearance without changing layout bounds. */
+html[data-storefront-grayscale]:not([data-mishop-admin-scope]) {
+  filter: grayscale(1);
+}

@@ -10,7 +10,10 @@ import Link from "next/link";
 import AdminCollectionView from "@/components/admin/collection-view";
 import { CollectionRows, CollectionCards } from "@/components/admin/collection-loading";
 import { RouteLoadingScope } from "@/components/ui/pagination/route-loading";
-import { collectionViewClasses } from "@/components/admin/collection-view-styles";
+import {
+  collectionViewClasses,
+  collectionListClasses,
+} from "@/components/admin/collection-view-styles";
 import {
   UserCircleIcon,
   EyeIcon,
@@ -49,8 +52,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const data = withPresence(result);
   const filters = Object.keys(labels) as (keyof typeof labels)[];
   return (
-    <section className="min-w-0 space-y-5">
-      <AdminPageHeader title={t("nav.customers")} description={t("catalog.customerDesc")} />
+    <section className="min-w-0">
+      <AdminPageHeader
+        variant="workspace"
+        title={t("nav.customers")}
+        description={t("catalog.customerDesc")}
+      />
       <RouteLoadingScope>
         <section data-admin-collection-surface className="min-w-0">
           <AdminCollectionView
@@ -80,7 +87,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             }
             list={
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[850px] table-fixed text-center tabular-nums">
+                <table className={collectionListClasses.table + " min-w-[850px]"}>
                   <colgroup>
                     {(canViewPresence
                       ? ["21%", "9%", "12%", "14%", "15%", "15%", "14%"]
@@ -90,7 +97,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                     ))}
                   </colgroup>
                   <caption className="sr-only">{t("catalog.customersList")}</caption>
-                  <thead className="bg-neutral-50 text-xs text-neutral-600">
+                  <thead className={collectionListClasses.heading}>
                     <tr>
                       <th scope="col" className="px-4 py-4 text-start font-semibold">
                         {t("catalog.namePhone")}
@@ -145,10 +152,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             }
             grid={<CustomerGrid t={t} data={data} view={view} />}
           />
-          <div className="mt-5 flex justify-end border-t border-neutral-200 pt-4">
+          <div className={collectionListClasses.pagination}>
             <Suspense key={key} fallback={<Bar width="180px" height={32} />}>
               <Pages result={result} view={view} />
-            </Suspense>{" "}
+            </Suspense>
           </div>
         </section>
       </RouteLoadingScope>
@@ -375,7 +382,7 @@ async function Records({ data, grid = false }: Data & { grid?: boolean }) {
       ) : (
         <CollectionRows columns={canViewPresence ? 7 : 6} count={rows.length}>
           {rows.map((row) => (
-            <tr key={row.id} className="border-t border-neutral-100 hover:bg-neutral-50">
+            <tr key={row.id}>
               <th scope="row" className="p-4 text-start font-normal">
                 <CustomerIdentity t={t} row={row} />
               </th>

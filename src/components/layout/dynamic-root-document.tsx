@@ -1,3 +1,9 @@
+import { readStorefrontAppearance } from "@/modules/storefront/appearance";
+import StorefrontAppearanceController from "./storefront-appearance";
+import {
+  StorefrontAppearanceBootstrap,
+  appearanceAttribute,
+} from "./storefront-appearance-bootstrap";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import AdminAntdStyleRegistry from "@/components/admin/antd-style-registry";
 import { LocalePreferenceProvider } from "@/contexts/locale-preference-context";
@@ -28,11 +34,15 @@ export const rootViewport: Viewport = {
   width: 1226,
 };
 
-export default async function DynamicRootDocument({ children }: PropsWithChildren) {
-  const [locale, theme, preference] = await Promise.all([
+export default async function DynamicRootDocument({
+  children,
+  storefront = false,
+}: PropsWithChildren<{ storefront?: boolean }>) {
+  const [locale, theme, preference, appearance] = await Promise.all([
     getLocale(),
     getUserTheme(),
     getUserLocalePreference(),
+    storefront ? readStorefrontAppearance() : undefined,
   ]);
   const dir = getLangDir(locale);
   const explicit = (await headers()).get("x-mishop-shop-locale");
@@ -42,8 +52,16 @@ export default async function DynamicRootDocument({ children }: PropsWithChildre
       : undefined;
 
   return (
-    <html dir={dir} lang={locale} data-theme={theme} suppressHydrationWarning>
+    <html
+      dir={dir}
+      lang={locale}
+      data-theme={theme}
+      data-storefront-grayscale={appearance ? appearanceAttribute(appearance) : undefined}
+      suppressHydrationWarning
+    >
       <body>
+        {appearance && <StorefrontAppearanceBootstrap appearance={appearance} />}
+        {appearance && <StorefrontAppearanceController initial={appearance} />}
         <script
           dangerouslySetInnerHTML={{
             __html: ADMIN_APPEARANCE_BOOTSTRAP,

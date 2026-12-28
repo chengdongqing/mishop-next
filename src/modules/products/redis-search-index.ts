@@ -7,7 +7,7 @@ import {
   type SearchDocument,
 } from "./search-engine";
 
-import { SEARCH_PREFIX, SEARCH_KEYS } from "./redis-search-keys";
+import { PUBLIC_SEARCH, type SearchNamespace } from "./redis-search-keys";
 export { SEARCH_PREFIX, SEARCH_KEYS } from "./redis-search-keys";
 export const SCORE_TIERS = [
   1500, 1300, 1250, 1200, 1100, 1000, 900, 800, 720, 700, 600, 500, 420, 350, 270, 220, 160, 100, 1,
@@ -17,9 +17,9 @@ export const SHORT_PREFIX_MAX = 12;
 export const RETIRED_GRACE_MS = 15_000;
 export const ORPHAN_GRACE_MS = 600_000;
 export const GEN_PATTERN = /^[a-f0-9]{32}$/;
-export function generationKeys(gen: string) {
+export function generationKeys(gen: string, namespace: SearchNamespace = PUBLIC_SEARCH) {
   if (!GEN_PATTERN.test(gen)) throw Error("Invalid search generation");
-  const base = SEARCH_PREFIX + "g:" + gen + ":";
+  const base = namespace.prefix + "g:" + gen + ":";
   return {
     base,
     index: base + "products-index",
@@ -56,10 +56,14 @@ const MASK_SCRIPT = `
  end
  return #ARGV/2
 `;
-export async function createGeneration(redis: Redis, gen: string) {
-  const k = generationKeys(gen);
+export async function createGeneration(
+  redis: Redis,
+  gen: string,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
+) {
+  const k = generationKeys(gen, namespace);
   // Register first so a process crash cannot leak an untracked index generation.
-  await redis.zadd(SEARCH_KEYS.gc, Date.now() + ORPHAN_GRACE_MS, gen);
+  await redis.zadd(namespace.gc, Date.now() + ORPHAN_GRACE_MS, gen);
   // Always present, including an empty catalog, for integrity verification.
   await redis.zadd(k.lex, 0, "");
   await redis.call(
@@ -98,8 +102,9 @@ export async function writeGenerationBatch(
   redis: Redis,
   gen: string,
   documents: readonly SearchDocument[],
+  namespace: SearchNamespace = PUBLIC_SEARCH,
 ) {
-  const k = generationKeys(gen),
+  const k = generationKeys(gen, namespace),
     pipeline = redis.pipeline();
   const masks = new Map<string, number>(),
     fuzzy = new Set<string>(),
@@ -160,8 +165,13 @@ function infoMap(value: unknown): Map<string, unknown> {
   for (let i = 0; i + 1 < value.length; i += 2) data.set(String(value[i]), value[i + 1]);
   return data;
 }
-export async function verifyGeneration(redis: Redis, gen: string, count: number) {
-  const k = generationKeys(gen);
+export async function verifyGeneration(
+  redis: Redis,
+  gen: string,
+  count: number,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
+) {
+  const k = generationKeys(gen, namespace);
   for (let attempt = 0; attempt < 20; attempt++) {
     const info = infoMap(await redis.call("FT.INFO", k.index));
     if (Number(info.get("hash_indexing_failures") ?? 0) > 0) throw Error("Search indexing failed");
@@ -223,20 +233,33 @@ const PUBLISH = `
  return 1
 `;
 export const LOCK_MS = 60_000;
-export async function acquireBuild(redis: Redis, token: string) {
-  return (await redis.set(SEARCH_KEYS.lock, token, "PX", LOCK_MS, "NX")) === "OK";
+export async function acquireBuild(
+  redis: Redis,
+  token: string,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
+) {
+  return (await redis.set(namespace.lock, token, "PX", LOCK_MS, "NX")) === "OK";
 }
-export async function releaseBuild(redis: Redis, token: string) {
-  await redis.eval(RELEASE, 1, SEARCH_KEYS.lock, token);
+export async function releaseBuild(
+  redis: Redis,
+  token: string,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
+) {
+  await redis.eval(RELEASE, 1, namespace.lock, token);
 }
-export async function renewBuild(redis: Redis, token: string, gen: string) {
+export async function renewBuild(
+  redis: Redis,
+  token: string,
+  gen: string,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
+) {
   return (
     Number(
       await redis.eval(
         RENEW,
         2,
-        SEARCH_KEYS.lock,
-        SEARCH_KEYS.gc,
+        namespace.lock,
+        namespace.gc,
         token,
         LOCK_MS,
         Date.now() + ORPHAN_GRACE_MS,
@@ -245,16 +268,21 @@ export async function renewBuild(redis: Redis, token: string, gen: string) {
     ) === 1
   );
 }
-export async function publishGeneration(redis: Redis, token: string, entry: SearchGeneration) {
+export async function publishGeneration(
+  redis: Redis,
+  token: string,
+  entry: SearchGeneration,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
+) {
   return (
     Number(
       await redis.eval(
         PUBLISH,
         4,
-        SEARCH_KEYS.lock,
-        SEARCH_KEYS.revision,
-        SEARCH_KEYS.active,
-        SEARCH_KEYS.gc,
+        namespace.lock,
+        namespace.revision,
+        namespace.active,
+        namespace.gc,
         token,
         entry.revision,
         JSON.stringify(entry),
@@ -275,10 +303,10 @@ async function dropIndex(redis: Redis, index: string) {
       throw error;
   }
 }
-async function removeGeneration(redis: Redis, gen: string) {
-  const k = generationKeys(gen);
+async function removeGeneration(redis: Redis, gen: string, namespace: SearchNamespace) {
+  const k = generationKeys(gen, namespace);
   // Check current pointer again; never delete current serving generation.
-  if (parseGeneration(await redis.get(SEARCH_KEYS.active))?.gen === gen) return;
+  if (parseGeneration(await redis.get(namespace.active))?.gen === gen) return;
   await dropIndex(redis, k.index);
   await dropIndex(redis, k.lexIndex);
   // Scope-only orphan cleanup if an index creation was interrupted.
@@ -288,18 +316,18 @@ async function removeGeneration(redis: Redis, gen: string) {
     if (keys.length) await redis.unlink(...keys);
     cursor = next;
   } while (cursor !== "0");
-  await redis.zrem(SEARCH_KEYS.gc, gen);
+  await redis.zrem(namespace.gc, gen);
 }
 /** Deferred cleanup preserves in-flight searches across generation swaps. */
-export async function cleanupRetired(redis: Redis) {
-  const expired = await redis.zrangebyscore(SEARCH_KEYS.gc, 0, Date.now(), "LIMIT", 0, 2);
+export async function cleanupRetired(redis: Redis, namespace: SearchNamespace = PUBLIC_SEARCH) {
+  const expired = await redis.zrangebyscore(namespace.gc, 0, Date.now(), "LIMIT", 0, 2);
   for (const gen of expired) {
     if (!GEN_PATTERN.test(gen)) {
-      await redis.zrem(SEARCH_KEYS.gc, gen);
+      await redis.zrem(namespace.gc, gen);
       continue;
     }
     try {
-      await removeGeneration(redis, gen);
+      await removeGeneration(redis, gen, namespace);
     } catch {
       /* next refresh retries */
     }

@@ -1,3 +1,9 @@
+import { catalogAvailability } from "./catalog-availability";
+import {
+  rankProductIds,
+  rankedProductFilter,
+  rankedProductOrder,
+} from "@/modules/products/admin-search";
 import { permissionFields } from "./permission-fields";
 import { categoryDescendantIds } from "@/lib/category-tree";
 import { OrderStatus } from "@/enums/order";
@@ -14,7 +20,7 @@ import {
   orders,
   orderItems,
 } from "@/lib/schema";
-import { and, inArray, asc, count, desc, eq, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, inArray, asc, count, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { notFound, redirect, forbidden } from "next/navigation";
 
 export async function requireCatalogReader(callback = "/admin") {
@@ -27,6 +33,7 @@ export async function requireCatalogReader(callback = "/admin") {
   const [reader] = await db
     .select({
       id: adminReaders.userId,
+      canManageAdministrators: adminReaders.canManageAdministrators,
       ...permissionFields,
     })
     .from(adminReaders)
@@ -34,6 +41,16 @@ export async function requireCatalogReader(callback = "/admin") {
     .limit(1);
   if (!reader) forbidden();
   return reader;
+}
+
+/** Check a specific effective grant on every request, including direct actions. */
+export async function requireAdminPermission(
+  key: import("./admin-permissions").PermissionKey,
+  callback: string,
+) {
+  const reader = await requireCatalogReader(callback);
+  if (!reader[key]) forbidden();
+  return reader.id;
 }
 
 export const catalogFilters = [
@@ -98,21 +115,8 @@ export async function readCatalog(
     )
     .groupBy(orderItems.productId)
     .as("paid_sales");
-  const statusPredicate =
-    filter === "published"
-      ? eq(products.enabled, true)
-      : filter === "unpublished"
-        ? eq(products.enabled, false)
-        : filter === "missing"
-          ? and(eq(products.enabled, true), sql`${inventory.productId} is null`)
-          : filter === "out-of-stock"
-            ? and(
-                eq(products.enabled, true),
-                sql`${inventory.productId} is not null and ${inventory.stock} <= 0`,
-              )
-            : filter === "available"
-              ? and(eq(products.enabled, true), sql`${inventory.stock} > 0`)
-              : undefined;
+  const predicates = catalogAvailability(products.enabled, inventory.variants, inventory.stock);
+  const statusPredicate = filter === "all" ? undefined : predicates[filter];
   const categories = await db
     .select({
       id: productCategories.id,
@@ -128,15 +132,8 @@ export async function readCatalog(
   const categoryPredicate = search.category
     ? inArray(products.categoryId, categoryDescendantIds(categories, search.category))
     : undefined;
-  const keywordPredicate = q
-    ? or(
-        sql`locate(${q}, ${products.name}) > 0`,
-        sql`locate(${q}, ${products.slug}) > 0`,
-        /^[1-9]\d*$/.test(q) && Number.isSafeInteger(Number(q))
-          ? eq(products.id, Number(q))
-          : undefined,
-      )
-    : undefined;
+  const ranked = q ? await rankProductIds(db, q) : null;
+  const keywordPredicate = rankedProductFilter(products.id, ranked);
   const price = sql<string>`coalesce(${inventory.minPrice},${products.price})`;
   const sales = sql<number>`coalesce(${paid.units},0)`;
   const filterPredicate = and(statusPredicate, keywordPredicate, categoryPredicate);
@@ -149,6 +146,8 @@ export async function readCatalog(
         : search.sort === "stock"
           ? sql`coalesce(${inventory.stock},0)`
           : products.id;
+  const relevance =
+    !search.sort || search.sort === "newest" ? rankedProductOrder(products.id, ranked) : undefined;
   const rows = await db
     .select({
       id: products.id,
@@ -170,7 +169,7 @@ export async function readCatalog(
     .leftJoin(inventory, eq(products.id, inventory.productId))
     .leftJoin(paid, eq(products.id, paid.productId))
     .where(filterPredicate)
-    .orderBy(orderBy(orderField), desc(products.id))
+    .orderBy(relevance ?? orderBy(orderField), desc(products.id))
     .limit(size + 1)
     .offset((page - 1) * size);
   if (page > 1 && !rows.length) notFound();

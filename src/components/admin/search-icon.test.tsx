@@ -2,16 +2,15 @@
 import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
-import { AdminQueryField, AdminQueryActions } from "./search-icon";
+import { AdminQueryField } from "./search-icon";
 
 vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
 
-it("shared GET search keeps native form data, accessible submit and reset", async () => {
+it("shared GET search keeps native form data, accessible submit and inline clearing", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const submitted = vi.fn();
-  const reset = vi.fn();
   function Harness({ query }: { query: string }) {
     const input = useRef<HTMLInputElement>(null);
     return (
@@ -29,10 +28,6 @@ it("shared GET search keeps native form data, accessible submit and reset", asyn
           label="Search product name"
           maxLength={80}
         />
-        <AdminQueryActions
-          inputRef={input}
-          onReset={() => reset(input.current?.value, document.activeElement === input.current)}
-        />
       </form>
     );
   }
@@ -46,9 +41,11 @@ it("shared GET search keeps native form data, accessible submit and reset", asyn
       host.querySelector<HTMLButtonElement>(".admin-search-native-submit")!.click(),
     );
     expect(submitted).toHaveBeenLastCalledWith({ q: "typed", filter: "published" });
-    await act(async () => host.querySelector<HTMLButtonElement>('button[type="button"]')!.click());
-    expect(reset).toHaveBeenCalledExactlyOnceWith("", true);
-    expect(submitted).toHaveBeenCalledTimes(1);
+    expect(host.textContent).not.toContain("重置");
+    await act(async () => host.querySelector<HTMLElement>(".ant-input-clear-icon")!.click());
+    expect(field.value).toBe("");
+    expect(submitted).toHaveBeenCalledTimes(2);
+    expect(submitted).toHaveBeenLastCalledWith({ q: "", filter: "published" });
     await act(async () => root.render(<Harness query="new URL value" />));
     expect(host.querySelector<HTMLInputElement>('input[name="q"]')?.value).toBe("new URL value");
   } finally {

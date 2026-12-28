@@ -1,3 +1,4 @@
+import { recordDiagnosticPrincipal } from "@/modules/diagnostics/request-context";
 import "server-only";
 import { encode, decode } from "next-auth/jwt";
 import {
@@ -88,6 +89,7 @@ export async function verifyAccess(accessToken: string, web: boolean) {
     !(await validateTrackedSession(identity.userId, identity.version, identity.sessionId))
   )
     return null;
+  recordDiagnosticPrincipal(identity.userId);
   return identity;
 }
 

@@ -3,6 +3,7 @@ import Redis from "ioredis";
 import { randomUUID } from "node:crypto";
 import { ProductSearchIndex, type SearchDocument } from "./search-engine";
 import { searchRedisGeneration } from "./redis-search-query";
+import { ADMIN_SEARCH } from "./redis-search-keys";
 import {
   SEARCH_KEYS,
   INDEX_FORMAT,
@@ -45,6 +46,7 @@ it.skipIf(!fixture || !raw)(
     const gens = [randomUUID(), randomUUID(), randomUUID()].map((x) => x.replace(/-/g, ""));
     expect(gens.every((gen) => GEN_PATTERN.test(gen))).toBe(true);
     const sentinel = "fixture:unrelated:session";
+    const adminGen = gens[0];
     try {
       await redis.set(sentinel, "keep");
       expect(await acquireBuild(redis, "owner-a")).toBe(true);
@@ -53,6 +55,26 @@ it.skipIf(!fixture || !raw)(
       await writeGenerationBatch(redis, gens[0], doc);
       await verifyGeneration(redis, gens[0], doc.length);
       const reference = new ProductSearchIndex(doc);
+      // The same generation identifier and overlapping IDs are safe across
+      // visibility scopes; an unpublished document is never in public search.
+      await createGeneration(redis, adminGen, ADMIN_SEARCH);
+      await writeGenerationBatch(
+        redis,
+        adminGen,
+        [...doc, { id: 99, name: "内部未上架测试手机" }],
+        ADMIN_SEARCH,
+      );
+      await verifyGeneration(redis, adminGen, doc.length + 1, ADMIN_SEARCH);
+      expect(
+        (await searchRedisGeneration(redis, adminGen, "内部未上架测试手机", ADMIN_SEARCH)).map(
+          (row) => row.id,
+        ),
+      ).toContain(99);
+      expect(
+        (await searchRedisGeneration(redis, gens[0], "内部未上架测试手机")).map((row) => row.id),
+      ).not.toContain(99);
+      expect(await acquireBuild(redis, "admin-owner", ADMIN_SEARCH)).toBe(true);
+      await releaseBuild(redis, "admin-owner", ADMIN_SEARCH);
       for (const query of [
         "手機",
         "shouji",
@@ -134,6 +156,9 @@ it.skipIf(!fixture || !raw)(
       await redis.del(SEARCH_KEYS.active, SEARCH_KEYS.lock, SEARCH_KEYS.revision);
       for (const gen of gens) await redis.zadd(SEARCH_KEYS.gc, 0, gen);
       for (let i = 0; i < 3; i++) await cleanupRetired(redis);
+      await redis.del(ADMIN_SEARCH.active, ADMIN_SEARCH.lock);
+      await redis.zadd(ADMIN_SEARCH.gc, 0, adminGen);
+      for (let i = 0; i < 3; i++) await cleanupRetired(redis, ADMIN_SEARCH);
       await redis.del(sentinel);
       redis.disconnect();
     }

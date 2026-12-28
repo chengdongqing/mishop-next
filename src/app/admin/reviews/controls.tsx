@@ -1,36 +1,34 @@
 "use client";
 import { FormTextarea } from "@/components/ui/form-fields";
-import { AdminQueryField, AdminQueryActions } from "@/components/admin/search-icon";
+import { CollectionSearch, useCollectionNavigation } from "@/components/admin/collection-search";
 import AdminSelect from "@/components/admin/admin-select";
 import { useAdminT } from "@/i18n/admin/client";
-import { useState, useRef, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Form from "next/form";
-import Button from "@/components/ui/button";
+import { reviewUrl } from "./query";
+import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
+import { AdminRowAction, AdminRowActions } from "@/components/admin/row-actions";
+import AdminModal from "@/components/admin/admin-modal";
 import type { ReviewSearch } from "@/modules/admin/reviews";
 import { reviewVisibility } from "./actions";
 export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
   const t = useAdminT();
-  const router = useRouter(),
-    input = useRef<HTMLInputElement>(null);
+  const navigate = useCollectionNavigation();
   return (
-    <Form action="/admin/reviews" scroll={false} className="flex flex-wrap gap-3">
-      {view.visible !== undefined && (
-        <input type="hidden" name="visible" value={view.visible ? "1" : "0"} />
-      )}
-      <AdminQueryField
-        inputRef={input}
+    <div className="flex flex-wrap items-center gap-3">
+      <CollectionSearch
         query={view.keyword}
         placeholder={t("ops.review.searchPlaceholder")}
         maxLength={100}
         label={t("ops.review.search")}
-        submitLabel={t("ops.filter")}
+        href={(keyword) => reviewUrl(1, { ...view, keyword })}
       />
       <AdminSelect
-        name="rating"
         label={t("ops.review.rating")}
-        defaultValue={String(view.rating ?? "")}
-        key={view.rating}
+        value={String(view.rating ?? "")}
+        onChange={(rating) =>
+          navigate(reviewUrl(1, { ...view, rating: rating ? Number(rating) : undefined }))
+        }
         style={{ minWidth: 132 }}
         size="large"
         options={[
@@ -41,11 +39,7 @@ export function ReviewSearchBar({ view }: { view: ReviewSearch }) {
           })),
         ]}
       />
-      <AdminQueryActions
-        inputRef={input}
-        onReset={() => router.push("/admin/reviews", { scroll: false })}
-      />
-    </Form>
+    </div>
   );
 }
 export function ModerateReview({ id, visible }: { id: number; visible: boolean }) {
@@ -72,25 +66,37 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
       }
     });
   }
+  const label = visible ? t("ops.review.hideViolation") : t("ops.review.restore");
   return (
-    <div>
-      <Button
-        type="button"
-        outlined
-        gray
-        size="small"
-        className="w-auto px-3"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {visible ? t("ops.review.hideViolation") : t("ops.review.restore")}
-      </Button>
+    <>
+      <AdminRowActions>
+        <AdminRowAction
+          label={label}
+          icon={visible ? <EyeSlashIcon className="size-5" /> : <EyeIcon className="size-5" />}
+          onClick={() => {
+            setReason("");
+            setError("");
+            setOpen(true);
+          }}
+        />
+      </AdminRowActions>
       {open && (
-        <div className="mt-3 rounded-lg bg-neutral-50 p-3">
-          <label className="text-sm block">
+        <AdminModal
+          open
+          title={label}
+          width={460}
+          maskClosable={false}
+          confirmLoading={pending}
+          onCancel={() => setOpen(false)}
+          onOk={save}
+          okText={visible ? t("ops.review.confirmHide") : t("ops.review.confirmRestore")}
+          okButtonProps={{ disabled: reason.trim().length < 2, danger: visible }}
+        >
+          <label className="block text-sm">
             {t("ops.review.reason")}
             <FormTextarea
-              rows={2}
-              className="block w-full mt-1 p-2 border rounded border-neutral-300"
+              rows={3}
+              className="mt-2 w-full"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={240}
@@ -98,35 +104,12 @@ export function ModerateReview({ id, visible }: { id: number; visible: boolean }
             />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="mt-2 text-sm text-red-600">
               {error}
             </p>
           )}
-          <div className="mt-2 flex gap-2">
-            <Button
-              size="small"
-              className="w-auto px-3"
-              type="button"
-              loading={pending}
-              disabled={reason.trim().length < 2}
-              onClick={save}
-            >
-              {visible ? t("ops.review.confirmHide") : t("ops.review.confirmRestore")}
-            </Button>
-            <Button
-              size="small"
-              outlined
-              gray
-              className="w-auto px-3"
-              type="button"
-              disabled={pending}
-              onClick={() => setOpen(false)}
-            >
-              {t("common.cancel")}
-            </Button>
-          </div>
-        </div>
+        </AdminModal>
       )}
-    </div>
+    </>
   );
 }

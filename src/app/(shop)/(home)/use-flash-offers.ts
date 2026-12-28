@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listFlashOffers } from "@/app/(shop)/promotion-actions";
-import { subscribeVisibleRefresh } from "@/contexts/visible-refresh";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
 import type { FlashOffer } from "@/modules/flash-sale/read";
+
 export function useFlashOffers(skuId?: number, enabled = true) {
   const [snapshot, setSnapshot] = useState<{
     skuId?: number;
@@ -11,23 +12,30 @@ export function useFlashOffers(skuId?: number, enabled = true) {
   }>({ offers: [], receivedAt: 0 });
   const [epoch, bump] = useState(0);
   const refresh = useCallback(() => bump((v) => v + 1), []);
-  useEffect(() => {
-    if (!enabled) return;
-    let done = false;
-    const load = async () => {
-      try {
-        const offers = await listFlashOffers(skuId);
-        if (!done) setSnapshot({ skuId, offers, receivedAt: Date.now() });
-      } catch {
-        if (!done) setSnapshot({ skuId, offers: [], receivedAt: Date.now() });
-      }
-    };
-    const stop = subscribeVisibleRefresh(load, 15000);
-    return () => {
-      done = true;
-      stop();
-    };
-  }, [skuId, epoch, enabled]);
+  const generation = useRef(0);
+  useEffect(
+    () => () => {
+      generation.current++;
+    },
+    [skuId, epoch, enabled],
+  );
+  const load = useCallback(async () => {
+    const current = generation.current;
+    try {
+      const offers = await listFlashOffers(skuId);
+      if (current === generation.current) setSnapshot({ skuId, offers, receivedAt: Date.now() });
+    } catch {
+      if (current === generation.current)
+        setSnapshot({ skuId, offers: [], receivedAt: Date.now() });
+    }
+  }, [skuId]);
+  useRealtimeInvalidation("storefront", load, {
+    enabled,
+    refreshKey: (skuId ?? "all") + ":" + epoch,
+    debounceMs: 1100,
+    fallbackMs: 15000,
+    connectedMs: skuId === undefined ? 60000 : 30000,
+  });
   return {
     offers: enabled && snapshot.skuId === skuId ? snapshot.offers : [],
     ready: enabled && snapshot.skuId === skuId && snapshot.receivedAt > 0,

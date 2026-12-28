@@ -1,23 +1,23 @@
-import { CollectionRecords } from "@/components/admin/collection-loading";
 import { Suspense } from "react";
 import { RouteLoadingScope } from "@/components/ui/pagination/route-loading";
+import AdminPageHeader from "@/components/admin/page-header";
 import { AdminRouteRefreshButton } from "@/components/admin/collection-controls";
+import { collectionListClasses } from "@/components/admin/collection-view-styles";
+import { CollectionRows } from "@/components/admin/collection-loading";
 import { Bar } from "@/components/admin/admin-skeleton";
-import { AdministratorFilters } from "../controls";
-import CreateAdminForm from "../create-admin";
-import { administratorUrl } from "../query";
-import type { AdministratorSearch } from "@/modules/admin/administrators";
-import { getLocale } from "next-intl/server";
 import { getAdminT } from "@/i18n/admin/server";
-import { readAdministrators } from "@/modules/admin/administrators";
+import { readAdministratorList, type AdministratorSearch } from "@/modules/admin/administrators";
 import type { Query } from "@/lib/query";
-import { parseAdministratorView } from "../query";
-import { permissions } from "@/modules/admin/admin-permissions";
-import AdministratorManager from "../manager";
+import { AdministratorFilters, AdministratorPagination } from "../controls";
+import CreateAdminForm from "../create-admin";
+import AdministratorRows from "../manager";
+import { administratorUrl, parseAdministratorView } from "../query";
+
 export const metadata = {
-  title: "管理员与权限 · 商城管理",
+  title: "管理员管理 · 商城管理",
   robots: { index: false, follow: false },
 };
+
 export default async function AdministratorsPage({
   searchParams,
 }: {
@@ -25,108 +25,92 @@ export default async function AdministratorsPage({
 }) {
   const t = await getAdminT();
   const { page, view } = parseAdministratorView(await searchParams);
-  const result = readAdministrators(page, view);
+  const result = readAdministratorList(page, view);
   const key = administratorUrl(page, view);
   return (
-    <div className="space-y-6">
-      <header className="rounded-2xl border admin-page-hero p-6">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("system.admins")}</h1>
-        <p className="mt-2 text-sm text-neutral-600">{t("system.intro")}</p>
-      </header>
+    <section className="min-w-0">
+      <AdminPageHeader
+        variant="workspace"
+        title={t("nav.admins")}
+        description={t("system.intro")}
+        actions={
+          <Suspense fallback={<Bar width="130px" height={32} />}>
+            <CreateAction result={result} />
+          </Suspense>
+        }
+      />
       <RouteLoadingScope>
-        <section
-          data-admin-collection-surface
-          className="min-w-0 rounded-xl border border-neutral-200 bg-white shadow-sm"
-        >
-          <div data-admin-collection-toolbar className="space-y-4 border-b border-neutral-200 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <Suspense
-                fallback={
-                  <>
-                    <Bar width="140px" height={28} />
-                    <Bar width="130px" height={40} />
-                  </>
-                }
-              >
-                <Actions result={result} />
-              </Suspense>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-0 flex-auto">
-                <AdministratorFilters view={view} />
-              </div>
+        <div data-admin-collection-surface className="min-w-0">
+          <div data-admin-collection-toolbar className={collectionListClasses.toolbar}>
+            <AdministratorFilters view={view} />
+            <div className="ms-auto">
               <AdminRouteRefreshButton />
             </div>
           </div>
-          <div data-admin-collection-view="list">
-            <Suspense key={key} fallback={<CollectionRecords />}>
-              <Results result={result} view={view} />
+          <div data-admin-collection-view="list" className="overflow-x-auto">
+            <table className={collectionListClasses.table + " min-w-[760px]"}>
+              <caption className="sr-only">{t("nav.admins")}</caption>
+              <colgroup>
+                <col className="w-[26%]" />
+                <col className="w-[20%]" />
+                <col />
+                <col className="w-24" />
+                <col className="w-28" />
+              </colgroup>
+              <thead className={collectionListClasses.heading}>
+                <tr>
+                  <th scope="col" className="p-4 text-start">
+                    {t("header.admin")}
+                  </th>
+                  <th scope="col" className="px-2 text-start">
+                    {t("system.roleName")}
+                  </th>
+                  <th scope="col" className="px-2 text-start">
+                    {t("system.business")}
+                  </th>
+                  <th scope="col" className="px-2">
+                    {t("common.status")}
+                  </th>
+                  <th scope="col" className="px-2">
+                    {t("common.actions")}
+                  </th>
+                </tr>
+              </thead>
+              <Suspense
+                key={key}
+                fallback={
+                  <CollectionRows columns={5} imageColumn={-1} loading count={0}>
+                    {null}
+                  </CollectionRows>
+                }
+              >
+                <AdministratorRows result={result} />
+              </Suspense>
+            </table>
+          </div>
+          <div className={collectionListClasses.pagination}>
+            <Suspense key={key} fallback={<Bar width="180px" height={32} />}>
+              <Pages result={result} view={view} page={page} />
             </Suspense>
           </div>
-        </section>
+        </div>
       </RouteLoadingScope>
-      <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">{t("system.recent")}</h2>
-        <Suspense fallback={<Bar width="100%" height={80} />}>
-          <Audit result={result} />
-        </Suspense>
-      </section>
-    </div>
+    </section>
   );
 }
-type Data = { result: ReturnType<typeof readAdministrators> };
-async function Actions({ result }: Data) {
-  const [{ roles, total }, t] = await Promise.all([result, getAdminT()]);
-  return (
-    <>
-      <h2 className="text-lg font-semibold">{t("system.adminCount", { n: total })}</h2>
-      <CreateAdminForm roles={roles} />
-    </>
-  );
+type Data = { result: ReturnType<typeof readAdministratorList> };
+async function CreateAction({ result }: Data) {
+  return <CreateAdminForm roles={(await result).roles} />;
 }
-async function Results({ result, view }: Data & { view: AdministratorSearch }) {
-  const [{ rows, actorId, total, current, size }, t] = await Promise.all([result, getAdminT()]);
+async function Pages({ result, view, page }: Data & { view: AdministratorSearch; page: number }) {
+  const { current, total, size } = await result;
   return (
-    <AdministratorManager
-      rows={rows.map((r) => ({ ...r, name: r.name || t("system.unnamed") }))}
-      actorId={actorId}
-      total={total}
+    <AdministratorPagination
+      requested={page}
       current={current}
+      total={total}
       size={size}
       view={view}
     />
-  );
-}
-async function Audit({ result }: Data) {
-  const [{ events }, t, locale] = await Promise.all([result, getAdminT(), getLocale()]);
-  const labels = (data: Record<string, boolean> | null) =>
-    data
-      ? permissions
-          .filter((p) => data[p.key])
-          .map((p) => t(`permission.${p.key}`))
-          .join("、") || t("system.none")
-      : t("system.noAdmin");
-  return (
-    <>
-      {!events.length ? (
-        <p className="py-5 text-sm text-neutral-500">{t("system.emptyAudit")}</p>
-      ) : (
-        <div className="divide-y divide-neutral-100">
-          {events.map((e) => (
-            <div key={e.id} className="py-4 text-sm">
-              <p className="font-medium">
-                {t("system.auditActor", { actor: e.actorId, target: e.targetId })}
-              </p>
-              <p className="mt-1 text-neutral-600">
-                {labels(e.beforeData)} → {labels(e.afterData)}
-              </p>
-              <p className="mt-1 text-neutral-500">
-                {e.reason} · {e.createdAt.toLocaleString(locale, { timeZone: "Asia/Shanghai" })}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
   );
 }

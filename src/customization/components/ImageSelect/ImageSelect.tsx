@@ -11,7 +11,7 @@ import {
 import { Loading3QuartersOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { App, Row, Select, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useContext, useMemo, useEffect, useState } from "react";
 import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 import buyerStyles from "@pod/features/(front)/styles.module.css";
@@ -193,7 +193,7 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
         aria-label={item.name}
         aria-pressed={isActive}
         disabled={loading}
-        className={classNames(
+        className={clsx(
           textOnlyCategory ? namedTile : imageTile,
           choiceStyles.choice,
           isActive && choiceStyles.selected,

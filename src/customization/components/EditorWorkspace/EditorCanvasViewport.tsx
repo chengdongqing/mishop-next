@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import classNames from "classnames";
+import clsx from "clsx";
 import { editorChromeClasses as chrome } from "./editor-chrome-classes";
 type Props = {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -23,13 +23,13 @@ export function EditorCanvasViewport({
     <div
       data-editor-viewport
       dir="ltr"
-      className={classNames(chrome.canvas, className)}
+      className={clsx(chrome.canvas, className)}
       ref={containerRef}
     >
       <div style={size} />
       <div
         data-editor-canvas-surface
-        className={classNames(chrome.canvasSurface, layerContainerClassName)}
+        className={clsx(chrome.canvasSurface, layerContainerClassName)}
         style={{ position: "absolute", ...margin, ...size }}
       >
         {children}

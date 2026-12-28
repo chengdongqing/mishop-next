@@ -44,7 +44,7 @@ export default function AdminCollectionView({
   grid,
   refresh = false,
 }: {
-  collection: "products" | "customers";
+  collection: "products" | "customers" | "videos" | "banners";
   search: ReactNode;
   filters?: ReactNode;
   list: ReactNode;
@@ -70,7 +70,13 @@ export default function AdminCollectionView({
               value={view}
               onChange={(next) => choose(key, next)}
               label={
-                collection === "products" ? t("catalog.productMode") : t("catalog.customerMode")
+                collection === "banners"
+                  ? t("home.ads")
+                  : collection === "videos"
+                    ? t("ops.video.view")
+                    : collection === "products"
+                      ? t("catalog.productMode")
+                      : t("catalog.customerMode")
               }
             />
             {refresh && <AdminRouteRefreshButton />}

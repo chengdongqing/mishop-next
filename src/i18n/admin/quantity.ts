@@ -44,3 +44,14 @@ export function formatQuantity(locale: string, count: number, unit: QuantityUnit
           : 4;
   return number + " " + words[index];
 }
+
+/** Preserve DECIMAL monetary strings, including cents beyond Number's safe integer range. */
+export function formatExactCny(locale: string, value: string) {
+  return new Intl.NumberFormat(parseLocale(locale), {
+    style: "currency",
+    currency: "CNY",
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value as unknown as number);
+}

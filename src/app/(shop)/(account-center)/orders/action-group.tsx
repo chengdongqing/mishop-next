@@ -28,7 +28,13 @@ export default function ActionGroup({
   return (
     <Space direction={direction} size={10} wrap={direction !== "vertical"}>
       {direction === "vertical" && (
-        <ButtonLink href={detailHref ?? `/orders/${order.id}`} outlined size={"small"} gray>
+        <ButtonLink
+          href={detailHref ?? `/orders/${order.id}`}
+          scroll={false}
+          outlined
+          size={"small"}
+          gray
+        >
           {t("shop.orderDetail")}
         </ButtonLink>
       )}
@@ -38,7 +44,12 @@ export default function ActionGroup({
         </ButtonLink>
       )}
       {order.status === "completed" && !order.isReviewed && (
-        <ButtonLink href={`/orders/reviews/${order.id}`} outlined size={"small"}>
+        <ButtonLink
+          href={`/orders/reviews/${order.id}`}
+          scroll={direction === "vertical" ? false : undefined}
+          outlined
+          size={"small"}
+        >
           {t("shop.reviews")}
         </ButtonLink>
       )}

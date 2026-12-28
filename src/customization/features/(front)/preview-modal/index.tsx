@@ -4,7 +4,7 @@ import { useImageSize } from "@pod/hooks/useImageSize";
 import { useIsMobile } from "@pod/hooks/useMobile";
 import { adjustImageSize } from "@pod/utils/document";
 import { Button, Modal, Spin } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useMemo } from "react";
 import styles from "./styles.module.css";
 
@@ -37,7 +37,7 @@ export default function PreviewModal(props: PreviewModalProps) {
       width={
         size && adjustedSize ? Math.max(Math.min(size.width, adjustedSize.width), 400) : undefined
       }
-      className={classNames(
+      className={clsx(
         styles.PreviewModal,
         isMobile && styles.mobile,
         direction === "rtl" && styles.rtlPreviewModal,
@@ -59,7 +59,7 @@ export default function PreviewModal(props: PreviewModalProps) {
       {!loading && (
         <div className="mt-[30px] flex justify-end gap-[18px]">
           <Button
-            className={classNames(
+            className={clsx(
               "h-[42px]! border-0! bg-[#f0f0f0]! text-[16px]! text-[#79787c]! hover:bg-[#f0f0f0]! hover:text-black!",
               isMobile && "flex-1",
             )}
@@ -71,10 +71,7 @@ export default function PreviewModal(props: PreviewModalProps) {
             <Button
               type={"primary"}
               disabled={window.imageUploading}
-              className={classNames(
-                "h-[42px]! border-0! text-[16px]! font-bold!",
-                isMobile && "flex-1",
-              )}
+              className={clsx("h-[42px]! border-0! text-[16px]! font-bold!", isMobile && "flex-1")}
               onClick={onConfirm}
             >
               {langData?.translate.add_to_cart ?? "Add to Cart"}

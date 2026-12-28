@@ -58,12 +58,8 @@ it("评价图片按点击位置打开，切换不跨评价，破图可退出且�
     expect(button("下一张").disabled).toBe(true);
     await act(async () => button("关闭预览").click());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    await act(async () =>
-      Array.from(host.querySelectorAll("button"))
-        .find((b) => b.textContent === "隐藏违规评价")!
-        .click(),
-    );
-    expect(host.querySelector("textarea")).not.toBeNull();
+    await act(async () => button("隐藏违规评价").click());
+    expect(document.querySelector("[role=dialog] textarea")).not.toBeNull();
     expect(reviewVisibility).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());

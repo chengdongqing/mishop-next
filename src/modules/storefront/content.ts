@@ -5,6 +5,7 @@ import { localizeDefaultLayoutName } from "@/i18n/shop/default-layout";
 import { floorDestination, availability } from "@/modules/products/discovery";
 import { BannerType } from "@/enums/banner";
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
+import { hasHomeLayoutOrder, homeLayoutOrder } from "@/modules/storefront/layout-order";
 import { getDatabase } from "@/infrastructure/database";
 import {
   banners,
@@ -44,11 +45,12 @@ const card = {
 
 /** Public layout relationships are cached; product visibility and commerce fields are not. */
 async function headerConfig() {
+  const ordered = await hasHomeLayoutOrder();
   const db = getDatabase();
   const navs = await db
     .select({ id: layoutHeaderNavs.id, name: layoutHeaderNavs.name, href: layoutHeaderNavs.href })
     .from(layoutHeaderNavs)
-    .orderBy(layoutHeaderNavs.id)
+    .orderBy(homeLayoutOrder(layoutHeaderNavs, ordered), layoutHeaderNavs.id)
     .limit(9);
   const ids = navs.filter((nav) => !nav.href).map((nav) => nav.id);
   const rows = ids.length
@@ -97,10 +99,11 @@ export async function findHeaderNavs(
 }
 
 async function heroConfig() {
+  const ordered = await hasHomeLayoutOrder();
   const categories = await getDatabase()
     .select({ id: layoutHeroCategories.id, name: layoutHeroCategories.name })
     .from(layoutHeroCategories)
-    .orderBy(layoutHeroCategories.id)
+    .orderBy(homeLayoutOrder(layoutHeroCategories, ordered), layoutHeroCategories.id)
     .limit(10);
   if (!categories.length) return { categories, items: [] };
 
@@ -183,11 +186,12 @@ export async function findHeroCategories(locale?: string): Promise<LayoutHeroCat
 }
 
 async function brickConfig() {
+  const ordered = await hasHomeLayoutOrder();
   const db = getDatabase();
   const bricks = await db
     .select({ id: layoutBricks.id, name: layoutBricks.name })
     .from(layoutBricks)
-    .orderBy(layoutBricks.id)
+    .orderBy(homeLayoutOrder(layoutBricks, ordered), layoutBricks.id)
     .limit(10);
   if (!bricks.length) return { bricks, promotions: [], relations: [] };
   const ids = bricks.map((b) => b.id);
@@ -214,7 +218,11 @@ async function brickConfig() {
       .from(layoutBrickTabs)
       .innerJoin(layoutBrickTabItems, eq(layoutBrickTabs.id, layoutBrickTabItems.parentId))
       .where(inArray(layoutBrickTabs.parentId, ids))
-      .orderBy(layoutBrickTabs.id, layoutBrickTabItems.id),
+      .orderBy(
+        homeLayoutOrder(layoutBrickTabs, ordered),
+        layoutBrickTabs.id,
+        layoutBrickTabItems.id,
+      ),
   ]);
   return { bricks, promotions, relations };
 }

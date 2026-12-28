@@ -1,0 +1,10 @@
+.zipDrop :global(.ant-upload-drag) {
+  border-radius: 16px;
+  border-color: var(--admin-border);
+  background: var(--admin-subtle);
+  color: var(--glass-ink);
+}
+.zipDrop :global(.ant-upload-drag):not(:global(.ant-upload-disabled)):hover,
+.zipDrop :global(.ant-upload-drag-hover) {
+  border-color: var(--action-text);
+}

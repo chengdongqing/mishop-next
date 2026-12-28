@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { FitNumeric } from "@/components/ui/fit-numeric";
 import type { ReactNode, PointerEvent, MouseEvent, FocusEvent } from "react";
-import { useId, useState } from "react";
+import { useId, useState, useLayoutEffect, useRef } from "react";
+import { chartTickIndices } from "./ticks";
 import styles from "./styles.module.css";
 import { formatQuantity, type QuantityUnit } from "@/i18n/admin/quantity";
 import { createAdminT } from "@/i18n/admin/messages";
@@ -11,6 +14,8 @@ export type ChartDatum = {
   key: string | number;
   label: string;
   value: number;
+  valueLabel?: string;
+  href?: string;
   color?: string;
   detail?: string;
   portion?: number;
@@ -90,11 +95,11 @@ function useChart(data: ChartDatum[], locale: string) {
       "aria-label":
         item.label +
         "：" +
-        formatQuantity(locale, item.value, unit) +
+        (item.valueLabel ?? formatQuantity(locale, item.value, unit)) +
         (item.detail ? "，" + item.detail : ""),
       "aria-pressed": selected === item.key,
       ...pointer(item),
-      onFocus: (event: FocusEvent<HTMLButtonElement>) => {
+      onFocus: (event: FocusEvent<HTMLElement>) => {
         setFocused(item.key);
         if (selected === undefined) setPoint(elementPoint(event.currentTarget));
       },
@@ -126,8 +131,8 @@ export function ChartCard({
       data-admin-overview-card
       className="relative min-w-0 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h3 id={id} className="text-lg font-semibold">
             {title}
           </h3>
@@ -181,7 +186,7 @@ function Readout({
         <div
           key={active.key}
           className={
-            "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 " +
+            "grid grid-cols-[minmax(0,1fr)_minmax(0,55%)] items-center gap-x-2 gap-y-1 " +
             styles.readoutContent
           }
         >
@@ -191,15 +196,18 @@ function Readout({
           >
             {active.label}
           </span>
-          <span className="tabular-nums font-semibold">
-            {formatQuantity(locale, active.value, unit)}
+          <span className="min-w-0 break-words tabular-nums font-semibold [overflow-wrap:anywhere]">
+            {active.valueLabel ?? formatQuantity(locale, active.value, unit)}
             {total !== undefined && total > 0
               ? " · " + Math.round((active.value / total) * 100) + "%"
               : ""}
           </span>
           {active.detail && (
             <span
-              className={"col-span-2 text-neutral-500 " + styles.readoutDetail}
+              className={
+                "col-span-2 min-w-0 break-words text-neutral-500 [overflow-wrap:anywhere] " +
+                styles.readoutDetail
+              }
               title={active.detail}
             >
               {active.detail}
@@ -225,7 +233,7 @@ export function DonutChart({
   const { total, segments } = donutGeometry(data.map((item) => item.value));
   return (
     <ChartCard title={title} subtitle={subtitle}>
-      <div className="mt-6 flex items-center gap-5">
+      <div className="mt-6 flex min-w-0 flex-wrap items-center gap-5">
         <div className="relative grid size-[156px] shrink-0 place-content-center">
           <svg
             className="absolute inset-0 size-full -rotate-90"
@@ -241,47 +249,85 @@ export function DonutChart({
                 style: { opacity: chart.dim(item) },
                 className: "cursor-pointer transition-opacity motion-reduce:transition-none",
                 ...chart.pointer(item),
+                ...(item.href ? { onClick: undefined } : {}),
               };
-              return segment.kind === "full" ? (
-                <circle
-                  key={item.key}
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  fill="none"
-                  stroke={paint}
-                  strokeWidth={14}
-                  {...common}
-                />
+              const shape =
+                segment.kind === "full" ? (
+                  <circle
+                    key={item.key}
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke={paint}
+                    strokeWidth={14}
+                    {...common}
+                  />
+                ) : (
+                  <path key={item.key} d={segment.path} fill={paint} {...common} />
+                );
+              return item.href ? (
+                <Link key={item.key} href={item.href} tabIndex={-1}>
+                  {shape}
+                </Link>
               ) : (
-                <path key={item.key} d={segment.path} fill={paint} {...common} />
+                shape
               );
             })}
           </svg>
           <div className="pointer-events-none relative text-center">
             <div className="text-3xl font-semibold tabular-nums">
-              {chart.active ? chart.active.value : (centerValue ?? total)}
+              <FitNumeric
+                value={chart.active ? chart.active.value : (centerValue ?? total)}
+                minSize={13}
+                className="w-[100px]"
+              />
             </div>
             <div className="mt-1 max-w-[100px] truncate text-xs text-neutral-500">
               {chart.active?.label ?? centerLabel ?? createAdminT(locale)("chart.total")}
             </div>
           </div>
         </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          {data.map((item, i) => (
-            <button
-              key={item.key}
-              {...chart.control(item, unit)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-neutral-50 aria-pressed:bg-neutral-100"
-            >
-              <span
-                className="size-2.5 shrink-0 rounded-full"
-                style={{ background: color(item, i) }}
-              />
-              <span className="flex-1 truncate text-neutral-600">{item.label}</span>
-              <span className="font-semibold tabular-nums">{item.value}</span>
-            </button>
-          ))}
+        <div className="min-w-0 flex-1 basis-40 space-y-2">
+          {data.map((item, i) => {
+            const control = chart.control(item, unit);
+            const className =
+              "flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-neutral-50 focus-visible:outline-2";
+            const children = (
+              <>
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ background: color(item, i) }}
+                />
+                <span className="flex-1 min-w-0 break-words text-neutral-600">{item.label}</span>
+                <span className="font-semibold tabular-nums">{item.value}</span>
+              </>
+            );
+            if (item.href)
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-label={control["aria-label"]}
+                  onPointerEnter={control.onPointerEnter}
+                  onPointerLeave={control.onPointerLeave}
+                  onFocus={control.onFocus}
+                  onBlur={control.onBlur}
+                  className={className}
+                >
+                  {children}
+                </Link>
+              );
+            return (
+              <button
+                key={item.key}
+                {...control}
+                className={className + " aria-pressed:bg-neutral-100"}
+              >
+                {children}
+              </button>
+            );
+          })}
         </div>
       </div>
       <Readout
@@ -296,6 +342,21 @@ export function DonutChart({
   );
 }
 
+function useChartWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(320);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const update = () => setWidth(node.getBoundingClientRect().width || 320);
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, width };
+}
 export function ColumnChart({
   title,
   subtitle,
@@ -307,6 +368,10 @@ export function ColumnChart({
     total = data.reduce((sum, item) => sum + item.value, 0);
   const max = Math.max(4, Math.ceil(Math.max(0, ...data.map((item) => item.value)) / 4) * 4);
   const columns = { gridTemplateColumns: "repeat(" + Math.max(1, data.length) + ",minmax(0,1fr))" };
+  const plot = useChartWidth(),
+    ticks = chartTickIndices(data.length, plot.width);
+  const dense = data.length > 12;
+  const showValues = plot.width / Math.max(1, data.length) >= 48;
   return (
     <ChartCard
       title={title}
@@ -327,7 +392,8 @@ export function ColumnChart({
           ))}
         </div>
         <div
-          className="relative grid h-[156px] items-end gap-3 border-b border-neutral-200"
+          ref={plot.ref}
+          className={`relative grid h-[156px] items-end border-b border-neutral-200 ${dense ? "gap-0.5" : "gap-3"}`}
           style={columns}
         >
           <div
@@ -354,21 +420,30 @@ export function ColumnChart({
                     : "#e5e7eb",
                 }}
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold tabular-nums"
-                >
-                  {item.value}
-                </span>
+                {item.value > 0 && showValues && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold tabular-nums"
+                  >
+                    {item.value}
+                  </span>
+                )}
               </span>
             </button>
           ))}
         </div>
         <span />
-        <div className="mt-2 grid gap-3" style={columns}>
-          {data.map((item) => (
-            <span key={item.key} className="text-center text-[10px] text-neutral-600">
-              {item.axisLabel ?? item.label}
+        <div className={`mt-2 grid ${dense ? "gap-0.5" : "gap-3"}`} style={columns}>
+          {data.map((item, i) => (
+            <span key={item.key} className="relative min-w-0 h-4" aria-hidden>
+              {ticks.has(i) && (
+                <span
+                  data-chart-tick
+                  className={`absolute whitespace-nowrap text-[10px] text-neutral-600 ${i === 0 ? "left-0" : i === data.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
+                >
+                  {item.axisLabel ?? item.label}
+                </span>
+              )}
             </span>
           ))}
         </div>
@@ -413,10 +488,10 @@ export function HorizontalBarChart({
             <button
               key={item.key}
               {...chart.control(item, unit)}
-              className="grid w-full grid-cols-[minmax(0,1fr)_36px] items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-neutral-50 aria-pressed:bg-neutral-100"
+              className={`grid w-full items-center rounded-lg p-2 text-left transition-colors hover:bg-neutral-50 aria-pressed:bg-neutral-100 ${unit === "cny" ? "grid-cols-1 gap-y-1" : "grid-cols-[minmax(0,1fr)_minmax(0,45%)] gap-3"}`}
             >
               <span className="min-w-0">
-                <span className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-xs font-medium">
                     <span
                       className={
@@ -431,7 +506,9 @@ export function HorizontalBarChart({
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.detail && (
-                    <span className="shrink-0 text-[10px] text-neutral-500">{item.detail}</span>
+                    <span className="min-w-0 break-words text-[10px] text-neutral-500 [overflow-wrap:anywhere]">
+                      {item.detail}
+                    </span>
                   )}
                 </span>
                 <span
@@ -460,7 +537,12 @@ export function HorizontalBarChart({
                   </span>
                 </span>
               </span>
-              <span className="text-right text-sm font-semibold tabular-nums">{item.value}</span>
+              <span className="min-w-0 max-w-full break-words text-end text-sm font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]">
+                <FitNumeric
+                  value={item.valueLabel ?? formatQuantity(locale, item.value, unit)}
+                  minSize={12}
+                />
+              </span>
             </button>
           ))}
         </div>
@@ -536,7 +618,8 @@ export function LineChart({
   locale = "zh-CN",
   stroke = "#ff6700",
   comparison,
-}: ChartProps & { stroke?: string; comparison?: number[] }) {
+  totalLabel,
+}: ChartProps & { stroke?: string; comparison?: number[]; totalLabel?: string }) {
   const chart = useChart(data, locale),
     gradient = useId(),
     total = data.reduce((sum, item) => sum + item.value, 0);
@@ -585,13 +668,15 @@ export function LineChart({
       " Z"
     : "";
   const active = points.find((p) => p.key === chart.active?.key);
+  const plot = useChartWidth(),
+    ticks = chartTickIndices(points.length, plot.width, 68);
   return (
     <ChartCard
       title={title}
       subtitle={subtitle}
       badge={
-        <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold tabular-nums text-orange-700">
-          {formatQuantity(locale, total, unit)}
+        <span className="min-w-0 max-w-full break-words rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold tabular-nums text-orange-700 [overflow-wrap:anywhere]">
+          {totalLabel ?? formatQuantity(locale, total, unit)}
         </span>
       }
     >
@@ -607,7 +692,7 @@ export function LineChart({
           </span>
         </div>
       )}
-      <div className="relative mt-4" style={{ aspectRatio: width + "/" + height }}>
+      <div ref={plot.ref} className="relative mt-4" style={{ aspectRatio: width + "/" + height }}>
         <svg
           className="absolute inset-0 size-full"
           viewBox={"0 0 " + width + " " + height}
@@ -678,9 +763,7 @@ export function LineChart({
                 stroke={stroke}
                 strokeWidth="2"
               />
-              {(i === 0 ||
-                i === points.length - 1 ||
-                i % Math.max(1, Math.ceil(points.length / 7)) === 0) && (
+              {ticks.has(i) && (
                 <text x={p.x} y={height - 7} textAnchor="middle" fontSize="9" fill="#737373">
                   {p.axisLabel ?? p.label}
                 </text>

@@ -56,9 +56,7 @@ export function ManagedResourceWorkspace({
       loading={loading}
       actions={
         <Space>
-          <AdminCollectionAction kind="create" onClick={createCategory}>
-            {t("common.addNew")}
-          </AdminCollectionAction>
+          <AdminCollectionAction kind="create" onClick={createCategory} />
         </Space>
       }
     >

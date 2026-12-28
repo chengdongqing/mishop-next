@@ -1,6 +1,6 @@
 import { CheckIcon } from "@/components/icons/customization/common";
 import { Row, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, type ReactNode } from "react";
 
 export interface BaseImageProps<T> {
@@ -56,7 +56,7 @@ const ImageGroupWithoutMemo = function <
         const choice = (
           <Tooltip key={item.id} title={item.name}>
             <div
-              className={classNames(
+              className={clsx(
                 "relative rounded-[3px] overflow-hidden",
                 selectable
                   ? "w-[46px] h-[46px] me-0 mb-0 border-[3px] border-solid cursor-pointer"
@@ -99,7 +99,7 @@ const ImageGroupWithoutMemo = function <
               )}
               {selectable && (
                 <div
-                  className={classNames(
+                  className={clsx(
                     "absolute! top-0 left-0 w-[17px] h-[17px] bg-[var(--color-primary)] flex items-center justify-center",
                     active ? "visible" : "invisible",
                   )}

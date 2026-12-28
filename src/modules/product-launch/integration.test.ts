@@ -30,7 +30,7 @@ it.skipIf(!process.env.MISHOP_LAUNCH_FIXTURE)(
       "INSERT INTO users(name,email) VALUES('Launch Admin','launch-admin@example.test')",
     );
     await pool.query(
-      "INSERT INTO admin_readers(user_id,can_manage_content,can_edit_catalog,can_publish) VALUES(?,1,1,1)",
+      "INSERT INTO admin_readers(user_id,can_manage_launches,can_manage_flash_sales,can_edit_catalog,can_publish) VALUES(?,1,1,1,1)",
       [actor],
     );
     const product = await insert(

@@ -6,7 +6,8 @@ import AdminModal from "@/components/admin/admin-modal";
 import { Button as AntdButton } from "antd";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
-import Button, { ButtonLink } from "@/components/ui/button";
+import { AdminCollectionAction } from "@/components/admin/collection-controls";
+import { ButtonLink } from "@/components/ui/button";
 import { UserPlusIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { combineRoles } from "@/modules/admin/admin-permissions";
@@ -81,9 +82,7 @@ export default function CreateAdminForm({
   const input = "block w-full mt-1 rounded-lg border border-neutral-300 p-2.5 text-sm";
   return (
     <div>
-      <Button type="button" className="w-auto px-4" onClick={() => setOpen(true)}>
-        ＋ {t("system.createAdmin.title")}
-      </Button>
+      <AdminCollectionAction kind="create" onClick={() => setOpen(true)} />
       <AdminModal
         open={open}
         title={

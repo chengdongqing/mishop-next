@@ -63,10 +63,14 @@ export function contentCacheTags(kind: unknown): readonly string[] {
       return [PUBLIC_TAGS.quickLinks];
     case "video":
       return [PUBLIC_TAGS.videos];
+    case "navDraft":
     case "nav":
       return [PUBLIC_TAGS.header];
+    case "heroDraft":
     case "hero":
       return [PUBLIC_TAGS.hero];
+    case "floorDraft":
+      return [PUBLIC_TAGS.bricks, PUBLIC_TAGS.banners];
     case "brick":
     case "tab":
       return [PUBLIC_TAGS.bricks];

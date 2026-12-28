@@ -1,5 +1,5 @@
 import { BoundingRect } from "@pod/types/common";
-import classNames from "classnames";
+import clsx from "clsx";
 import { ReactNode, useRef } from "react";
 import useDrag from "../hooks/useDrag";
 import useKeyboardControl from "../hooks/useKeyboardControl";
@@ -185,7 +185,7 @@ export function RectControl({
       }}
     >
       {/* 标识文字 */}
-      {label && <div className={classNames(styles.label, "text-ellipsis")}>{label}</div>}
+      {label && <div className={clsx(styles.label, "text-ellipsis")}>{label}</div>}
       {/* 角度标识 */}
       {rotatable && showDegrees && <div className={styles.angle}>{Math.round(rect.angle)}deg</div>}
       {/* 宽高标识 */}
@@ -195,8 +195,8 @@ export function RectControl({
         </div>
       )}
       {/* 水平和垂直轴线 */}
-      <div className={classNames(styles.axis, styles.x)} />
-      <div className={classNames(styles.axis, styles.y)} />
+      <div className={clsx(styles.axis, styles.x)} />
+      <div className={clsx(styles.axis, styles.y)} />
       {/* 旋转控件 */}
       {rotatable && (
         <>

@@ -3,7 +3,7 @@ import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorConte
 import { ICampaignLayer, IPerspectiveTransform } from "@pod/types/campaign";
 import { BoundingRect, Position } from "@pod/types/common";
 import { createPerspectiveMatrix3D } from "@pod/utils/geometry";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useMemo } from "react";
 import styles from "./styles.module.css";
 
@@ -74,7 +74,7 @@ export default function CampaignLayer({
       }}
     >
       <div
-        className={classNames(
+        className={clsx(
           "absolute! top-0 left-0 cursor-pointer",
           styles.layerItem,
           layer.id === currentLayerId && styles.active,
@@ -128,7 +128,7 @@ export default function CampaignLayer({
           )
         ) : (
           <div
-            className={classNames(styles.overlayWrapper, "flex items-center justify-center")}
+            className={clsx(styles.overlayWrapper, "flex items-center justify-center")}
             style={{
               backgroundColor: layer.mask_enabled
                 ? "rgba(76, 194, 73, 0.5)"

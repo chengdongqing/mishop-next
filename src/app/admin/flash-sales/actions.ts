@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import {
   saveFlashAdmin,
   readFlashProductSearch,
@@ -9,7 +10,10 @@ import {
 import { revalidatePath } from "next/cache";
 export async function saveFlashActivity(input: unknown) {
   const result = await saveFlashAdmin(input);
-  if (result.ok) revalidatePath("/admin/flash-sales");
+  if (result.ok) {
+    revalidatePath("/admin/flash-sales");
+    await publishRealtime({ topic: "storefront" });
+  }
   return result;
 }
 
@@ -24,6 +28,9 @@ export async function refreshFlashSkus(ids: unknown) {
 }
 export async function toggleFlashActivity(id: unknown, expected: unknown) {
   const result = await toggleFlashAdmin(id, expected);
-  if (result.ok) revalidatePath("/admin/flash-sales");
+  if (result.ok) {
+    revalidatePath("/admin/flash-sales");
+    await publishRealtime({ topic: "storefront" });
+  }
   return result;
 }

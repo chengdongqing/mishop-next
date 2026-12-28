@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 
 import { authMutation } from "@/modules/auth/session-cache";
 import { revokeBrowserSessionBeforeLogout } from "@/modules/auth/logout-token";
@@ -111,6 +112,7 @@ export async function signup(_: SignupState, formData: FormData): Promise<Signup
     };
   }
 
+  await publishRealtime({ topic: "overview" });
   return {
     success: true,
   };

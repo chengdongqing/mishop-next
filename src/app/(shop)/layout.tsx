@@ -46,7 +46,7 @@ export const metadata = rootMetadata;
 export const viewport = rootViewport;
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
-    <DynamicRootDocument>
+    <DynamicRootDocument storefront>
       <ShopLayout>{children}</ShopLayout>
     </DynamicRootDocument>
   );

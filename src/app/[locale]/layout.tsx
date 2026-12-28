@@ -1,3 +1,9 @@
+import { readStorefrontAppearance } from "@/modules/storefront/appearance";
+import StorefrontAppearanceController from "@/components/layout/storefront-appearance";
+import {
+  StorefrontAppearanceBootstrap,
+  appearanceAttribute,
+} from "@/components/layout/storefront-appearance-bootstrap";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import AdminAntdStyleRegistry from "@/components/admin/antd-style-registry";
 import "@/app/globals.css";
@@ -30,10 +36,20 @@ export default async function LocaleRoot({
   if (!supportedLocales.includes(raw as (typeof supportedLocales)[number])) notFound();
   const locale = parseLocale(raw);
   setRequestLocale(locale);
-  const messages = await getMessages({ locale });
+  const [messages, appearance] = await Promise.all([
+    getMessages({ locale }),
+    readStorefrontAppearance(),
+  ]);
   return (
-    <html lang={locale} dir={localeDirection(locale)} data-theme="system" suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={localeDirection(locale)}
+      data-theme="system"
+      data-storefront-grayscale={appearanceAttribute(appearance)}
+      suppressHydrationWarning
+    >
       <head>
+        <StorefrontAppearanceBootstrap appearance={appearance} />
         <script
           dangerouslySetInnerHTML={{
             __html: themeBootstrap + ";" + ADMIN_APPEARANCE_BOOTSTRAP,
@@ -41,6 +57,7 @@ export default async function LocaleRoot({
         />
       </head>
       <body>
+        <StorefrontAppearanceController initial={appearance} />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <LocalePreferenceProvider>
             <ThemeProvider>

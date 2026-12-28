@@ -1,6 +1,6 @@
 import { IArtworkLayer } from "@pod/types/artwork";
 import { BoundingRect } from "@pod/types/common";
-import classNames from "classnames";
+import clsx from "clsx";
 import React, { memo } from "react";
 import styles from "../styles.module.css";
 import { calculateTranslate } from "../utils";
@@ -33,7 +33,7 @@ const ColorLayer = memo(function ColorLayer({
   const height = (cachedRect?.height ?? tools.height) * zoom;
   return (
     <rect
-      className={classNames(styles.layerItem, isActive && styles.active)}
+      className={clsx(styles.layerItem, isActive && styles.active)}
       fill={tools.fill || "transparent"}
       width={width}
       height={height}

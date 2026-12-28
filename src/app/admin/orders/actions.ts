@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
 import { cancelOrderSafely } from "@/modules/payments/service";
@@ -16,6 +17,7 @@ export async function completeFulfillment(input: unknown) {
     revalidatePath("/admin/orders/[id]", "page");
     revalidatePath("/orders");
     revalidatePath("/orders/[id]", "page");
+    await publishRealtime({ topic: "overview" });
   }
   return result;
 }

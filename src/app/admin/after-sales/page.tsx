@@ -40,6 +40,7 @@ export default async function AfterSalesPage({ searchParams }: { searchParams: P
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm">
           <Link
             href={`/admin/orders/${view.orderId}`}
+            scroll={false}
             className="text-[var(--action-text)] hover:underline"
           >
             {t("order.afterSaleScope")} · #{view.orderId}
@@ -168,6 +169,7 @@ async function Results({ result }: Data) {
           <td className="p-4 align-top">
             <Link
               href={`/admin/orders/${r.orderId}`}
+              scroll={false}
               className="font-medium hover:text-primary underline"
             >
               {number}

@@ -1,123 +1,94 @@
-"use client";
-import { RoutePagination } from "@/components/ui/pagination";
-import { useAdminT } from "@/i18n/admin/client";
-import { ButtonLink } from "@/components/ui/button";
-
-import { administratorUrl } from "./query";
-
-import type { AdministratorSearch } from "@/modules/admin/administrators";
+import { AdministratorMoreActions } from "./controls";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { CollectionRows } from "@/components/admin/collection-loading";
+import { AdminRowAction, AdminRowActions } from "@/components/admin/row-actions";
+import { getAdminT } from "@/i18n/admin/server";
 import { permissions, type Permissions } from "@/modules/admin/admin-permissions";
-type Admin = { id: number; name: string; email: string | null } & Permissions & {
-    canManageAdministrators: boolean;
-    enabled: boolean;
-    roleNames: string[];
-  };
-export default function AdministratorManager({
-  rows,
-  actorId,
-  total,
-  current,
-  size,
-  view,
+import type { readAdministratorList } from "@/modules/admin/administrators";
+
+export default async function AdministratorRows({
+  result,
 }: {
-  rows: Admin[];
-  actorId: number;
-  total: number;
-  current: number;
-  size: number;
-  view: AdministratorSearch;
+  result: ReturnType<typeof readAdministratorList>;
 }) {
-  const t = useAdminT();
+  const [{ rows, actorId }, t] = await Promise.all([result, getAdminT()]);
   return (
-    <>
-      {!rows.length && (
-        <p className="py-10 text-center text-neutral-500 text-sm">{t("system.emptyAdmins")}</p>
-      )}
-      {rows.map((row) => (
-        <div key={row.id} className="border-b border-neutral-100 p-5 last:border-0">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="wrap-anywhere font-medium">
-                {row.name || t("system.unnamed")}
-                {!row.canManageAdministrators && (
-                  <span className="ms-2 text-xs font-normal text-neutral-500">
-                    {row.roleNames.join(" · ") || t("header.customRole")}
-                  </span>
-                )}{" "}
+    <CollectionRows columns={5} count={rows.length} imageColumn={-1}>
+      {rows.map((row) => {
+        const labels = permissions.filter((p) => row[p.key]).map((p) => t(`permission.${p.key}`));
+        if (row.canManageAdministrators) labels.push(t("system.managePermission"));
+        const previous = Object.fromEntries(
+          permissions.map(({ key }) => [key, row[key] === true]),
+        ) as Permissions;
+        const href = `/admin/system/admins/${row.id}`;
+        return (
+          <tr key={row.id}>
+            <th scope="row" className="wrap-anywhere p-4 text-start font-normal">
+              <p className="font-semibold">
+                <bdi>{row.name || t("system.unnamed")}</bdi>
                 {actorId === row.id && (
-                  <span className="wrap-anywhere text-xs text-neutral-500">
+                  <span className="ms-1 text-xs font-normal text-neutral-500">
                     {t("system.current")}
                   </span>
                 )}
               </p>
-              <p className="wrap-anywhere text-xs text-neutral-500">
-                <span dir="ltr">{row.email ?? t("catalog.notLinked")}</span> · #{row.id} ·{" "}
-                {row.enabled ? t("system.enabled") : t("system.disabled")}
+              <p className="mt-1 text-xs text-neutral-500">
+                <bdi>#{row.id}</bdi> · <bdi>{row.email ?? t("catalog.notLinked")}</bdi>
               </p>
-            </div>
-            {row.canManageAdministrators ? (
-              <span className="rounded bg-orange-50 px-3 py-1 text-xs font-medium text-orange-800">
-                {t("system.owner")}
-              </span>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <ButtonLink
-                  outlined
-                  size="small"
-                  className="w-auto px-3"
-                  href={`/admin/system/admins/${row.id}`}
-                  scroll={false}
-                >
-                  {t("system.editPermission")}
-                </ButtonLink>
-                <ButtonLink
-                  outlined
-                  gray
-                  size="small"
-                  className="w-auto px-3"
-                  href={`/admin/system/admins/${row.id}?mode=remove`}
-                  scroll={false}
-                >
-                  {t("system.removeAdmin")}
-                </ButtonLink>
-              </div>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {permissions
-              .filter((p) => row[p.key])
-              .map((p) => (
-                <span
-                  key={p.key}
-                  aria-label={t(`permission.${p.key}`)}
-                  className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-700"
-                >
-                  {t(`permission.${p.key}`)}
+            </th>
+            <td className="wrap-anywhere px-2 py-4 text-start">
+              {row.canManageAdministrators ? (
+                <span className="text-xs font-medium text-[var(--action-text)]">
+                  {t("system.owner")}
                 </span>
-              ))}
-            {row.canManageAdministrators && (
-              <span className="rounded bg-orange-50 px-2 py-1 text-xs text-orange-800">
-                {t("system.managePermission")}
-              </span>
-            )}
-            {!row.canManageAdministrators && !permissions.some((p) => row[p.key]) && (
-              <span className="wrap-anywhere text-xs text-neutral-500">
-                {t("system.noneConfigured")}
-              </span>
-            )}
-          </div>
-        </div>
-      ))}
-      <div className="flex justify-end px-5 py-4">
-        <RoutePagination
-          compact
-          showTotal
-          current={current}
-          total={total}
-          pageSize={size}
-          href={administratorUrl(2, view)}
-        />
-      </div>
-    </>
+              ) : (
+                row.roleNames.join(" · ") || t("header.customRole")
+              )}
+            </td>
+            <td className="px-2 py-4 text-start text-xs text-neutral-600">
+              {labels.length > 3 ? (
+                <details>
+                  <summary className="cursor-pointer text-[var(--action-text)]">
+                    {labels.length} · {labels.slice(0, 2).join(" · ")} {t("system.itemsMore")}
+                  </summary>
+                  <p className="mt-2 leading-5">{labels.join(" · ")}</p>
+                </details>
+              ) : (
+                labels.join(" · ") || t("system.noneConfigured")
+              )}
+            </td>
+            <td className="px-2 text-xs">
+              {row.enabled ? t("system.enabled") : t("system.disabled")}
+            </td>
+            <td className="px-2">
+              {row.canManageAdministrators || row.id === actorId ? (
+                "—"
+              ) : (
+                <AdminRowActions>
+                  <AdminRowAction
+                    label={t("system.editPermission")}
+                    href={href}
+                    icon={<PencilSquareIcon className="size-[18px]" />}
+                  />
+                  <AdministratorMoreActions
+                    id={row.id}
+                    name={row.name || t("system.unnamed")}
+                    previous={previous}
+                    roleIds={row.roleIds}
+                  />
+                </AdminRowActions>
+              )}
+            </td>
+          </tr>
+        );
+      })}
+      {!rows.length && (
+        <tr>
+          <td colSpan={5} className="py-16 text-neutral-500">
+            {t("system.emptyAdmins")}
+          </td>
+        </tr>
+      )}
+    </CollectionRows>
   );
 }

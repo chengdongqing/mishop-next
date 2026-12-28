@@ -15,6 +15,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { OrderStatus, PaymentMethod } from "@/enums/order";
 import type { Database } from "@/infrastructure/database";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { orders, orderEvents, orderItems } from "@/lib/schema";
 import { assertLineSchema } from "@/modules/cart/schema-readiness";
 import { paymentAttempts } from "./schema";
@@ -71,7 +72,7 @@ export async function simulateOwnedOrderPayment(
   );
   await assertPaymentSchema(db);
   await assertLineSchema(db, "order_items");
-  return db.transaction(async (tx) => {
+  const changed = await db.transaction(async (tx) => {
     const [order] = await tx
       .select({
         userId: orders.userId,
@@ -100,7 +101,7 @@ export async function simulateOwnedOrderPayment(
       order.paymentTime &&
       order.reference === attempt.merchantTradeNo
     )
-      return { status: "simulated" as const };
+      return false;
     requirePayment(
       order.status === OrderStatus.PENDING_PAYMENT && !order.paymentTime && !attempt,
       "payment_channel_locked",
@@ -158,8 +159,15 @@ export async function simulateOwnedOrderPayment(
       .set({ paymentAt: time })
       .where(and(eq(orderEvents.orderId, orderId), isNull(orderEvents.paymentAt)));
     requirePayment(event.affectedRows === 1, "payment_event_conflict");
-    return { status: "simulated" as const };
+    return true;
   });
+  if (changed) {
+    await Promise.allSettled([
+      publishRealtime({ topic: "payment", userId }),
+      publishRealtime({ topic: "overview" }),
+    ]);
+  }
+  return { status: "simulated" as const };
 }
 
 const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/;

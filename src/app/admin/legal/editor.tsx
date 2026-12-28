@@ -1,7 +1,7 @@
 "use client";
 import { Alert, Button, Input, Select, Radio } from "antd";
 import SegmentedControl from "@/components/ui/segmented-control";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ComponentRef } from "react";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import { useAdminT } from "@/i18n/admin/client";
 import LegalMarkdown from "@/modules/legal/markdown";
@@ -17,6 +17,54 @@ const languages = [
 const key = (record: Pick<LegalDocumentRecord, "kind" | "locale">) =>
   record.kind + ":" + record.locale;
 type ErrorKey = "invalid" | "forbidden" | "conflict" | "migration" | "failed";
+function usePreviewScroll(documentId: string) {
+  const editor = useRef<ComponentRef<typeof Input.TextArea>>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const source = editor.current?.resizableTextArea?.textArea;
+    const target = preview.current;
+    if (!source || !target) return;
+    let frame = 0;
+    let following = true;
+    let lastPosition = target.scrollTop;
+    // Textarea soft wraps have no source-line coordinates. Map each pane's actual scroll range.
+    const schedule = () => {
+      if (frame || !following) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!following) return;
+        const range = source.scrollHeight - source.clientHeight;
+        const progress = range > 0 ? Math.min(1, Math.max(0, source.scrollTop / range)) : 0;
+        target.scrollTop = progress * Math.max(0, target.scrollHeight - target.clientHeight);
+        lastPosition = target.scrollTop;
+      });
+    };
+    const follow = () => {
+      following = true;
+      schedule();
+    };
+    const browse = () => {
+      if (Math.abs(target.scrollTop - lastPosition) > 1) following = false;
+    };
+    source.addEventListener("scroll", follow, { passive: true });
+    source.addEventListener("input", schedule);
+    target.addEventListener("scroll", browse, { passive: true });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(source);
+    resize.observe(target);
+    if (target.firstElementChild) resize.observe(target.firstElementChild, { box: "border-box" });
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      source.removeEventListener("scroll", follow);
+      source.removeEventListener("input", schedule);
+      target.removeEventListener("scroll", browse);
+    };
+  }, [documentId]);
+  return { editor, preview };
+}
+
 export default function LegalEditor({
   loading = false,
   initial,
@@ -38,6 +86,7 @@ export default function LegalEditor({
     markdown = drafts[id] ?? record?.markdown ?? "",
     dirty = !!record && markdown !== record.markdown;
   const message = status[id];
+  const { editor, preview } = usePreviewScroll(record ? id : "");
   const save = () =>
     start(async () => {
       if (!record || loading || !available) return;
@@ -129,10 +178,10 @@ export default function LegalEditor({
           />
         )}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-          <section className="min-w-0">
+          <section className="min-w-0 flex flex-col">
             <h2 className="mb-2 font-medium">{t("legal.editor")}</h2>
-            <p className="mb-2 text-xs text-[var(--admin-muted)]">{t("legal.syntax")}</p>
             <Input.TextArea
+              ref={editor}
               aria-label={t("legal.editor")}
               rows={26}
               value={markdown}
@@ -148,12 +197,20 @@ export default function LegalEditor({
                     return next;
                   });
               }}
-              className="!font-mono !text-sm"
+              className="!font-mono !text-sm !h-[650px] !resize-none"
             />
+            <p className="mt-2 text-xs text-[var(--admin-muted)]">{t("legal.syntax")}</p>
           </section>
           <section className="min-w-0">
             <h2 className="mb-2 font-medium">{t("legal.preview")}</h2>
-            <div className="max-h-[650px] overflow-y-auto rounded-md border border-[var(--admin-border)]">
+            <div
+              ref={preview}
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users scroll this pane independently.
+              tabIndex={0}
+              role="region"
+              aria-label={t("legal.preview")}
+              className="h-[650px] overflow-y-auto [overflow-anchor:none] rounded-md border border-[var(--admin-border)]"
+            >
               {record ? (
                 <LegalMarkdown record={{ ...record, markdown }} />
               ) : (

@@ -1,3 +1,4 @@
+import { publishRealtime } from "@/infrastructure/realtime";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "@/infrastructure/database";
 import { isDuplicateMysqlKey } from "@/infrastructure/mysql-errors";
@@ -92,6 +93,7 @@ export async function provisionSocialAccount(
         .$returningId();
       await tx.insert(oauthAccounts).values({ provider, providerAccountId, userId: user.id });
     });
+    await publishRealtime({ topic: "overview" });
   } catch (error) {
     if (!isDuplicateMysqlKey(error)) throw error;
   }

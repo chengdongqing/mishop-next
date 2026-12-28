@@ -3,7 +3,7 @@ import { ImageLayerOption } from "@pod/enums/layer";
 import { IArtwork, IArtworkLayer } from "@pod/types/artwork";
 import { IFormGroup } from "@pod/types/preview";
 import filterLayers from "@pod/utils/artwork/filterLayers";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo } from "react";
 import type { PreviewSession } from "@pod/stores/preview/preview-session";
 import { usePreviewSnapshot } from "@pod/hooks/artwork/usePreviewSession";
@@ -59,7 +59,7 @@ const LiveArtworkMockup = memo(function LiveArtworkMockup({
       width={builtin ? artwork.width : undefined}
       height={builtin ? artwork.high : undefined}
       viewBox={`0 0 ${artwork.width} ${artwork.high}`}
-      className={classNames(styles.ArtworkMockup, "podSvg")}
+      className={clsx(styles.ArtworkMockup, "podSvg")}
     >
       <ArtworkMockupProvider layers={layers} builtin={builtin} borderedLayerId={borderedLayerId}>
         {visibleLayers.map((layer) => (
@@ -119,7 +119,7 @@ function StaticArtworkMockup({
       width={builtin ? artwork.width : undefined}
       height={builtin ? artwork.high : undefined}
       viewBox={`0 0 ${artwork.width} ${artwork.high}`}
-      className={classNames(styles.ArtworkMockup, "podSvg")} // 用于判断是否是pod的svg
+      className={clsx(styles.ArtworkMockup, "podSvg")} // 用于判断是否是pod的svg
     >
       <ArtworkMockupProvider
         {...{

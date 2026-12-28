@@ -1,28 +1,21 @@
 "use client";
-import { AdminQueryField, AdminQueryActions } from "@/components/admin/search-icon";
+import { CollectionSearch } from "@/components/admin/collection-search";
 import { useAdminT } from "@/i18n/admin/client";
-import Form from "next/form";
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
-import { AdminRowAction } from "@/components/admin/row-actions";
+import { useState, useTransition } from "react";
+import AdminMoreActions from "@/components/admin/more-actions";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import AdminModal from "@/components/admin/admin-modal";
 import { mutateRole } from "./actions";
 const path = "/admin/system/roles";
 export function RoleFilters({ q }: { q: string }) {
   const t = useAdminT();
-  const router = useRouter(),
-    input = useRef<HTMLInputElement>(null);
   return (
-    <Form action={path} scroll={false} className="flex items-center gap-3">
-      <AdminQueryField
-        inputRef={input}
-        query={q}
-        placeholder={t("system.roleSearch")}
-        maxLength={64}
-      />
-      <AdminQueryActions inputRef={input} onReset={() => router.push(path, { scroll: false })} />
-    </Form>
+    <CollectionSearch
+      query={q}
+      placeholder={t("system.roleSearch")}
+      maxLength={64}
+      href={(keyword) => (keyword ? path + "?" + new URLSearchParams({ q: keyword }) : path)}
+    />
   );
 }
 export function DeleteRole({
@@ -42,16 +35,21 @@ export function DeleteRole({
   const [error, setError] = useState("");
   return (
     <>
-      <AdminRowAction
-        danger
-        label={assigned ? t("system.roleAssigned") : t("system.deleteRole")}
-        icon={<TrashIcon className="size-[18px]" />}
-        disabled={assigned || pending}
-
-        onClick={() => {
-          setError("");
-          setOpen(true);
-        }}
+      <AdminMoreActions
+        disabled={pending}
+        items={[
+          {
+            key: "delete",
+            danger: true,
+            disabled: assigned,
+            label: assigned ? t("system.roleAssigned") : t("system.deleteRole"),
+            icon: <TrashIcon className="size-4 shrink-0" aria-hidden />,
+            onClick: () => {
+              setError("");
+              setOpen(true);
+            },
+          },
+        ]}
       />
       <AdminModal
         open={open}

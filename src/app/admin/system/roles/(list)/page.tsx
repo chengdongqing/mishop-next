@@ -1,14 +1,17 @@
 import { Suspense } from "react";
 import { Bar } from "@/components/admin/admin-skeleton";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { AdminRowAction } from "@/components/admin/row-actions";
+import { AdminRowAction, AdminRowActions } from "@/components/admin/row-actions";
 import { CollectionRows } from "@/components/admin/collection-loading";
-import { AdminRouteRefreshButton } from "@/components/admin/collection-controls";
+import {
+  AdminCollectionAction,
+  AdminRouteRefreshButton,
+} from "@/components/admin/collection-controls";
 import { RouteLoadingScope } from "@/components/ui/pagination/route-loading";
 import { RoutePagination } from "@/components/ui/pagination";
 import { getAdminT } from "@/i18n/admin/server";
-import { PlusIcon } from "@heroicons/react/24/outline";
-import { ButtonLink } from "@/components/ui/button";
+import AdminPageHeader from "@/components/admin/page-header";
+import { collectionListClasses } from "@/components/admin/collection-view-styles";
 import { permissions } from "@/modules/admin/admin-permissions";
 import { readRoles } from "@/modules/admin/role-queries";
 import { DeleteRole, RoleFilters } from "../controls";
@@ -25,42 +28,44 @@ export default async function Roles({
     typeof params.page === "string" && /^[1-9]\d{0,6}$/.test(params.page) ? Number(params.page) : 1;
   const result = readRoles(q, page);
   return (
-    <section className="space-y-5">
-      <header className="rounded-2xl border admin-page-hero p-6">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("nav.roles")}</h1>
-        <p className="mt-2 text-sm text-neutral-600">{t("system.roleIntro")}</p>
-      </header>
+    <section className="min-w-0">
+      <AdminPageHeader
+        variant="workspace"
+        title={t("nav.roles")}
+        description={t("system.roleIntro")}
+        actions={<AdminCollectionAction kind="create" href="/admin/system/roles/new" />}
+      />
       <RouteLoadingScope>
-        <div
-          data-admin-collection-surface
-          className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
-        >
-          <div data-admin-collection-toolbar className="flex flex-wrap items-center gap-3 p-5">
+        <div data-admin-collection-surface className="min-w-0">
+          <div data-admin-collection-toolbar className={collectionListClasses.toolbar}>
             <div className="min-w-0 flex-auto">
               <RoleFilters q={q} />
             </div>
             <AdminRouteRefreshButton />
-            <div className="flex items-center justify-between">
-              <ButtonLink className="w-auto px-4" href="/admin/system/roles/new">
-                <PlusIcon aria-hidden className="me-1 size-4" />
-                {t("system.addRole")}
-              </ButtonLink>
-            </div>
           </div>
           <div data-admin-collection-view="list" className="overflow-x-auto">
-            <table className="min-w-[640px] w-full table-fixed text-start text-sm">
+            <table className={collectionListClasses.table + " min-w-[640px]"}>
+              <caption className="sr-only">{t("nav.roles")}</caption>
               <colgroup>
                 <col className="w-[21%]" />
                 <col />
                 <col className="w-28" />
-                <col className="w-44" />
+                <col className="w-28" />
               </colgroup>
-              <thead className="border-y border-neutral-200 bg-neutral-50 text-neutral-600">
+              <thead className={collectionListClasses.heading}>
                 <tr>
-                  <th className="px-5 py-3 font-medium">{t("system.roleName")}</th>
-                  <th className="font-medium">{t("system.business")}</th>
-                  <th className="text-center font-medium">{t("system.members")}</th>
-                  <th className="pe-5 text-end font-medium">{t("common.actions")}</th>
+                  <th scope="col" className="p-4 text-start">
+                    {t("system.roleName")}
+                  </th>
+                  <th scope="col" className="px-2 text-start">
+                    {t("system.business")}
+                  </th>
+                  <th scope="col" className="px-2">
+                    {t("system.members")}
+                  </th>
+                  <th scope="col" className="px-2">
+                    {t("common.actions")}
+                  </th>
                 </tr>
               </thead>
               <Suspense
@@ -75,7 +80,7 @@ export default async function Roles({
               </Suspense>
             </table>
           </div>
-          <div className="flex justify-end border-t border-neutral-200 px-5 py-4">
+          <div className={collectionListClasses.pagination}>
             <Suspense key={q + ":" + page} fallback={<Bar width="180px" height={32} />}>
               <Pages result={result} q={q} />
             </Suspense>
@@ -96,11 +101,11 @@ async function RoleRows({ result, q }: Results) {
           .filter((p) => role.grants[p.key])
           .map((p) => t(`permission.${p.key}`));
         return (
-          <tr key={role.id} className="border-b border-neutral-100 hover:bg-neutral-50/70">
-            <th scope="row" className="break-all px-5 py-4 font-medium">
+          <tr key={role.id}>
+            <th scope="row" className="wrap-anywhere p-4 text-start font-semibold">
               {role.name}
             </th>
-            <td aria-label={labels.join("、")}>
+            <td className="px-2 text-start" aria-label={labels.join("、")}>
               <div className="flex items-center gap-3">
                 <span className="w-10 shrink-0 tabular-nums">{labels.length}</span>
                 <span className="truncate text-neutral-500" title={labels.join("、")}>
@@ -110,8 +115,8 @@ async function RoleRows({ result, q }: Results) {
               </div>
             </td>
             <td className="text-center tabular-nums">{role.members}</td>
-            <td className="py-3 pe-5">
-              <div className="flex justify-end gap-2">
+            <td className="px-2 py-3">
+              <AdminRowActions>
                 <AdminRowAction
                   icon={<PencilSquareIcon className="size-[18px]" />}
                   href={"/admin/system/roles/" + role.id}
@@ -123,14 +128,14 @@ async function RoleRows({ result, q }: Results) {
                   revision={role.revision}
                   assigned={role.members > 0}
                 />
-              </div>
+              </AdminRowActions>
             </td>
           </tr>
         );
       })}
       {!rows.length && (
         <tr>
-          <td colSpan={4} className="py-14 text-center text-neutral-500">
+          <td colSpan={4} className="py-16 text-center text-neutral-500">
             {q ? t("system.roleNotFound") : t("system.noRoles")}
           </td>
         </tr>

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vite-plus/test";
-import Specs from "../../specs/xiaomi-13-ultra";
+import Specs from "../specs/xiaomi-13-ultra";
 import Section2 from "./section2";
 import Section11 from "./section11";
 

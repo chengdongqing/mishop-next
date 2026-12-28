@@ -124,8 +124,17 @@ export default function RoleForm({
                     订单管理: "nav.orders",
                     客户管理: "nav.customers",
                     运营配置: "nav.operations",
+                    系统管理: "nav.system",
                   } as const
-                )[group as "运营总览" | "商品管理" | "订单管理" | "客户管理" | "运营配置"],
+                )[
+                  group as
+                    | "运营总览"
+                    | "商品管理"
+                    | "订单管理"
+                    | "客户管理"
+                    | "运营配置"
+                    | "系统管理"
+                ],
               )}
             </legend>
             <div className="grid sm:ms-32 lg:grid-cols-2 gap-x-5 gap-y-4">

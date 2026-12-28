@@ -1,5 +1,5 @@
 import { useSize } from "ahooks";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useMemo, useRef } from "react";
 
 export const CanvasGrid = memo(function CanvasGrid({ spacing = 25 }: { spacing?: number }) {
@@ -24,7 +24,7 @@ export const CanvasGrid = memo(function CanvasGrid({ spacing = 25 }: { spacing?:
     >
       {Array.from({ length: gridCount.x }).map((_, index) => (
         <div
-          className={classNames(
+          className={clsx(
             "absolute! h-full border-r border-[#aaa]",
             shouldHighlight(index) ? "opacity-70 border-solid" : "opacity-40 border-dotted",
           )}
@@ -34,7 +34,7 @@ export const CanvasGrid = memo(function CanvasGrid({ spacing = 25 }: { spacing?:
       ))}
       {Array.from({ length: gridCount.y }).map((_, index) => (
         <div
-          className={classNames(
+          className={clsx(
             "absolute! w-full border-b border-[#aaa]",
             shouldHighlight(index) ? "opacity-70 border-solid" : "opacity-40 border-dotted",
           )}

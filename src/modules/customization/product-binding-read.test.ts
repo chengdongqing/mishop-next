@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   }),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/modules/products/admin-search", () => ({
+  rankProductIds: async (_db: unknown, q: string) => (q ? [154] : null),
+}));
 vi.mock("@/modules/auth/session", () => ({ currentUserId: () => 42 }));
 vi.mock("@pod/server/auth", () => ({ customizationPermission: mocks.permission }));
 vi.mock("@/infrastructure/database", () => ({
@@ -64,7 +67,7 @@ it("lists only configured customized products and binds pagination/search params
   expect(
     mocks.execute.mock.calls.slice(0, 2).every(([sql]) => sql.includes("c.product_id IS NOT NULL")),
   ).toBe(true);
-  expect(mocks.execute.mock.calls[1][1]).toEqual(["%mug%", "%mug%", 25, 25]);
+  expect(mocks.execute.mock.calls[1][1]).toEqual(["[154]", "mug", 25, 25]);
   expect(mocks.execute.mock.calls[1][0]).toContain("$.configurationName");
   expect(mocks.execute.mock.calls[1][0]).toContain(
     "ORDER BY c.updated_at DESC,c.product_id DESC LIMIT",

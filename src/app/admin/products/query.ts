@@ -20,9 +20,8 @@ export function catalogUrl(page: number, view: CatalogView) {
   return "/admin/products" + (q ? "?" + q : "");
 }
 
-export function catalogDetailUrl(id: number, listHref: string) {
-  const from = listHref.split("?", 2)[1];
-  return `/admin/products/${id}` + (from ? `?${new URLSearchParams({ from })}` : "?from=");
+export function catalogDetailUrl(id: number) {
+  return `/admin/products/${id}`;
 }
 
 export function catalogReturnUrl(id: string, from?: string | string[]) {

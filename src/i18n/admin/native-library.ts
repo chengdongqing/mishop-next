@@ -126,11 +126,31 @@ export const nativeLibraryMessages = {
   "nativeLibrary.choose": ["请选择", "請選擇", "Please select", "يرجى الاختيار"],
   "nativeLibrary.enter": ["请输入", "請輸入", "Enter value", "أدخل قيمة"],
   "nativeLibrary.enterName": ["请输入名称", "請輸入名稱", "Enter name", "أدخل الاسم"],
-  "nativeLibrary.designZip": [
-    "设计 ZIP 包",
-    "設計 ZIP 檔",
-    "Design ZIP archive",
-    "أرشيف التصميم ZIP",
+  "nativeLibrary.designZip": ["ZIP 文件", "ZIP 檔案", "ZIP file", "ملف ZIP"],
+  "nativeLibrary.dropDesignZip": [
+    "点击或拖拽 ZIP 文件",
+    "點擊或拖曳 ZIP 檔案",
+    "Click or drop a ZIP file",
+    "انقر أو اسحب ملف ZIP",
+  ],
+  "nativeLibrary.designZipLimit": [
+    "最多 {n} MB",
+    "最多 {n} MB",
+    "Up to {n} MB",
+    "حتى {n} ميغابايت",
+  ],
+  "nativeLibrary.replaceDesignZip": [
+    "点击或拖拽更换",
+    "點擊或拖曳更換",
+    "Click or drop to replace",
+    "انقر أو اسحب للاستبدال",
+  ],
+  "nativeLibrary.removeDesignZip": ["移除文件", "移除檔案", "Remove file", "إزالة الملف"],
+  "nativeLibrary.invalidDesignZip": [
+    "请选择一个不超过 {n} MB 的 ZIP 文件",
+    "請選擇一個不超過 {n} MB 的 ZIP 檔案",
+    "Choose one ZIP file up to {n} MB",
+    "اختر ملف ZIP واحدًا لا يتجاوز {n} ميغابايت",
   ],
   "nativeLibrary.archiveImported": [
     "设计包已导入",
@@ -163,7 +183,6 @@ export const nativeLibraryMessages = {
     "Could not create import job. Try again.",
     "تعذر إنشاء مهمة الاستيراد. أعد المحاولة.",
   ],
-  "nativeLibrary.startImport": ["开始导入", "開始匯入", "Start import", "بدء الاستيراد"],
   "nativeLibrary.productLink": ["商品链接", "商品連結", "Product link", "رابط المنتج"],
   "nativeLibrary.enterProductLink": [
     "请输入商品链接",
@@ -178,10 +197,10 @@ export const nativeLibraryMessages = {
     "أدخل رابط HTTPS صالحًا",
   ],
   "nativeLibrary.httpsProductLink": [
-    "请输入 HTTPS 商品链接",
-    "請輸入 HTTPS 商品連結",
-    "Enter an HTTPS product link",
-    "أدخل رابط المنتج HTTPS",
+    "请输入 Teeinblue 商品链接",
+    "請輸入 Teeinblue 商品連結",
+    "Enter a Teeinblue product link",
+    "أدخل رابط منتج Teeinblue",
   ],
   "nativeLibrary.queued": ["排队中", "排隊中", "Queued", "قيد الانتظار"],
   "nativeLibrary.fetching": [

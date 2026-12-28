@@ -103,9 +103,7 @@ export default function ClipartsPage() {
               setSelectedId(null);
               setCreating(true);
             }}
-          >
-            {t("common.addNew")}
-          </AdminCollectionAction>
+          />
         </Space>
       }
     >

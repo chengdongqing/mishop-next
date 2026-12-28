@@ -78,14 +78,7 @@ it("uses original product image URL and renders a controlled placeholder if load
       },
     ],
   };
-  await act(async () =>
-    root.render(
-      <OrderList
-        orders={[order]}
-        request={{ page: 2, size: 10, status: undefined, keyword: "fixture" }}
-      />,
-    ),
-  );
+  await act(async () => root.render(<OrderList orders={[order]} />));
   expect(host.querySelector("li")?.classList.contains("shop-card")).toBe(true);
   const image = host.querySelector("img")!;
   expect(image.getAttribute("src")).toBe(pictureUrl);

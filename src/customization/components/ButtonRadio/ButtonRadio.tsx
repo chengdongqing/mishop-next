@@ -1,7 +1,7 @@
 import { CheckIcon } from "@/components/icons/customization/common";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { ISelectOption } from "@pod/types/common";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo } from "react";
 import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
@@ -26,7 +26,7 @@ export const ButtonRadio = memo(function ButtonRadio<T extends ISelectOption>({
       {options.map((item) => (
         <div
           key={item.id}
-          className={classNames(
+          className={clsx(
             "mb-2.5 me-2.5 flex h-10 min-w-[60px] max-w-full cursor-pointer items-center justify-center rounded-[3px] border border-transparent bg-[var(--color-bg,#fff)] px-2.5 text-[var(--color-text-primary,#333)] shadow-[0_0_3px_rgba(0,0,0,0.2)]",
             choiceStyles.choice,
             choiceStyles.textChoice,

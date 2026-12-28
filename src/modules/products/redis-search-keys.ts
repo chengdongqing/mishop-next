@@ -14,3 +14,14 @@ export const SEARCH_KEYS = {
   lock: SEARCH_PREFIX + "build-lock",
   gc: SEARCH_PREFIX + "retire",
 };
+
+export type SearchNamespace = typeof SEARCH_KEYS & { prefix: string };
+export const PUBLIC_SEARCH: SearchNamespace = { ...SEARCH_KEYS, prefix: SEARCH_PREFIX };
+const adminPrefix = SEARCH_PREFIX + "admin:";
+export const ADMIN_SEARCH: SearchNamespace = {
+  prefix: adminPrefix,
+  active: adminPrefix + "active",
+  revision: SEARCH_KEYS.revision,
+  lock: adminPrefix + "build-lock",
+  gc: adminPrefix + "retire",
+};

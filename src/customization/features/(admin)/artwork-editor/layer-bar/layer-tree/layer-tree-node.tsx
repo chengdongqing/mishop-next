@@ -9,7 +9,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Row } from "antd";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { EditorLayerRow } from "@pod/components/EditorWorkspace/EditorLayerRow";
-import classNames from "classnames";
+import clsx from "clsx";
 import { CSSProperties, HTMLAttributes, memo, useMemo, useState } from "react";
 import {
   AdditionalIcon,
@@ -161,7 +161,7 @@ const Layer = (props: LayerTreeNodeProps) => {
       ref={props.wrapperRef}
       aria-hidden={props.clone || undefined}
       inert={props.clone || undefined}
-      className={classNames(
+      className={clsx(
         styles.LayerTreeNode,
         "border-b border-[var(--editor-border)]",
         props.isActive && styles.active,
@@ -190,7 +190,7 @@ const Layer = (props: LayerTreeNodeProps) => {
           <Lock locked={!props.selectable} onClick={props.onLock} />
           <Row
             align={"middle"}
-            className={classNames(
+            className={clsx(
               chrome.layerBody,
               styles.layerBody,
               props.pid !== 0 && !props.isActive && "bg-[var(--editor-subtle)]",

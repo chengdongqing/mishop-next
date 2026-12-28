@@ -1,3 +1,4 @@
+import { rankProductIds } from "@/modules/products/admin-search";
 import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDatabase } from "@/infrastructure/database";
@@ -55,7 +56,9 @@ export async function listCustomizationProducts(
             : "";
   const selector =
     mode === "available" ? "c.product_id IS NULL" : "c.product_id IS NOT NULL" + publicationFilter;
-  const database = getDatabase().$client;
+  const db = getDatabase();
+  const database = db.$client;
+  const ranked = await rankProductIds(db, q);
   const order = mode === "configured" ? "c.updated_at DESC,c.product_id DESC" : "p.id DESC";
   const readPage = (includeConfigurationName: boolean) => {
     const join = includeConfigurationName
@@ -64,10 +67,20 @@ export async function listCustomizationProducts(
     const name = includeConfigurationName
       ? ",JSON_UNQUOTE(JSON_EXTRACT(pr.draft,'$.configurationName')) AS configuration_name"
       : "";
-    const search = includeConfigurationName
-      ? "(p.name LIKE ? OR JSON_UNQUOTE(JSON_EXTRACT(pr.draft,'$.configurationName')) LIKE ?)"
-      : "p.name LIKE ?";
-    const matches = includeConfigurationName ? ["%" + q + "%", "%" + q + "%"] : ["%" + q + "%"];
+    const productMatch =
+      "p.id IN (SELECT product_id FROM JSON_TABLE(?, '$[*]' COLUMNS (product_id INT PATH '$')) ranked_products)";
+    const search = !q
+      ? "1=1"
+      : includeConfigurationName
+        ? "(" +
+          productMatch +
+          " OR LOCATE(?,JSON_UNQUOTE(JSON_EXTRACT(pr.draft,'$.configurationName')))>0)"
+        : productMatch;
+    const matches = !q
+      ? []
+      : includeConfigurationName
+        ? [JSON.stringify(ranked), q]
+        : [JSON.stringify(ranked)];
     return Promise.all([
       database.execute<(RowDataPacket & { total: number | string })[]>(
         `SELECT COUNT(*) AS total FROM products p LEFT JOIN product_customization_configs c ON c.product_id=p.id${join} WHERE ${selector} AND ${search}`,

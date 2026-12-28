@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { readAccountSummary } from "@/modules/account/summary";
 import { authMutation } from "@/modules/auth/session-cache";
 import { currentUserId, requireUserId } from "@/modules/auth/session";
@@ -57,6 +58,9 @@ export async function getUserInfo(): Promise<User | null> {
         eq(adminReaders.canReadOrders, true),
         eq(adminReaders.canReadCustomers, true),
         eq(adminReaders.canManageContent, true),
+        eq(adminReaders.canManageLegal, true),
+        eq(adminReaders.canManageAppearance, true),
+        eq(adminReaders.canReadDiagnostics, true),
         eq(adminReaders.canManageVideos, true),
         eq(adminReaders.canManageReviews, true),
       )} THEN 1 ELSE 0 END`,
@@ -133,6 +137,7 @@ export async function modifyProfile(
   // data. Deletion needs a separate owner-aware retention/cleanup policy.
 
   revalidatePath("/account");
+  await publishRealtime({ topic: "overview" });
 
   return { success: true };
 }
@@ -376,6 +381,7 @@ export async function deleteUser() {
     return Result.fail("会话服务暂不可用，请稍后重试");
   }
 
+  await publishRealtime({ topic: "overview" });
   // Return the outcome before navigating, so the client can close its confirmation dialog.
   await signOut({ redirect: false });
   return Result.ok();

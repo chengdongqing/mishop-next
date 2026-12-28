@@ -6,7 +6,7 @@ import { useListDetailScope } from "@/components/ui/list-detail-flow";
 
 export function AdminRowActions({ children }: { children: ReactNode }) {
   return (
-    <Space size={4} align="center" className="whitespace-nowrap">
+    <Space size={2} align="center" className="admin-row-actions whitespace-nowrap">
       {children}
     </Space>
   );

@@ -14,7 +14,7 @@ import { updateTreeData } from "@pod/utils/tree";
 import { LoadingOutlined } from "@ant-design/icons";
 import { useRequest, useUnmount } from "ahooks";
 import { Form, Input, Row, Select, Spin, TreeSelect } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useEffect, useMemo, useState } from "react";
 import MiniButton from "../../mini-button";
 import ImageGroup from "../image-group";
@@ -496,7 +496,7 @@ function RepositionPanel({
   useUnmount(finishReposition);
 
   return (
-    <div className={classNames(styles.repositionPanel, styles.insetPanel)}>
+    <div className={clsx(styles.repositionPanel, styles.insetPanel)}>
       {expanded ? (
         categories.map((category) => (
           <div key={category.id} style={{ marginBottom: "10px" }}>

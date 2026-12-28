@@ -1,8 +1,16 @@
 "use client";
-import { createContext, use, useEffect, useState, type PropsWithChildren } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PropsWithChildren,
+} from "react";
 import { useLocale } from "next-intl";
 import { PublicLink } from "@/contexts/public-route-locale";
-import { subscribeVisibleRefresh } from "@/contexts/visible-refresh";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
 import { listProductLaunches } from "@/app/(shop)/promotion-actions";
 import { launchT } from "@/i18n/product-launch/messages";
 import type { LaunchCard } from "@/modules/product-launch/read";
@@ -96,21 +104,25 @@ export default function ProductLaunchSection() {
     rows: [],
     receivedAt: 0,
   });
-  useEffect(() => {
-    let active = true;
-    const stop = subscribeVisibleRefresh(async () => {
-      try {
-        const rows = await listProductLaunches();
-        if (active) setState({ rows, receivedAt: Date.now() });
-      } catch {
-        if (active) setState({ rows: [], receivedAt: 0 });
-      }
-    }, 60000);
-    return () => {
-      active = false;
-      stop();
-    };
+  const generation = useRef(0);
+  useEffect(
+    () => () => {
+      generation.current++;
+    },
+    [],
+  );
+  const refresh = useCallback(async () => {
+    const current = generation.current;
+    try {
+      const rows = await listProductLaunches();
+      if (current === generation.current) setState({ rows, receivedAt: Date.now() });
+    } catch {
+      if (current === generation.current) setState({ rows: [], receivedAt: 0 });
+    }
   }, []);
+  // Launches also cross a scheduled time boundary without an admin change.
+  // Keep the existing one-minute reconciliation as a safety check even while connected.
+  useRealtimeInvalidation("storefront", refresh, { fallbackMs: 60000, connectedMs: 60000 });
   if (!state.rows.length) return null;
   return (
     <section

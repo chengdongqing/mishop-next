@@ -1,5 +1,5 @@
 "use no memo";
-import classNames from "classnames";
+import clsx from "clsx";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useAdminT } from "@/i18n/admin/client";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
@@ -18,9 +18,7 @@ export default function LayerListPanel() {
 
   return (
     <>
-      <div className={classNames(chrome.sectionBar, chrome.sectionHeading)}>
-        {t("binding.region")}
-      </div>
+      <div className={clsx(chrome.sectionBar, chrome.sectionHeading)}>{t("binding.region")}</div>
       <div
         className="min-h-[40%] overflow-y-auto"
         role="group"

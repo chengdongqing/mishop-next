@@ -1,27 +1,35 @@
 "use client";
 import { FormTextarea, FormInput } from "@/components/ui/form-fields";
 import AdminSelect from "@/components/admin/admin-select";
+import BannerDestination from "./banner-destination";
+import ProductItemsPicker from "./product-items-picker";
 import { useAdminT } from "@/i18n/admin/client";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import { AdminCollectionAction } from "@/components/admin/collection-controls";
+import { AdminRowAction } from "@/components/admin/row-actions";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/button";
 import Checkbox from "@/components/ui/checkbox";
 import AdminModal from "@/components/admin/admin-modal";
-import { Button as AntdButton } from "antd";
+import { Button as AntdButton, Radio } from "antd";
 import { updateContent } from "./actions";
 import MediaUpload from "@/components/admin/media-upload";
 import ProductThumbnail from "../products/thumbnail";
 import type { Result } from "@/lib/result";
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; parentId?: number; pictureUrl?: string | null };
 export type Field = {
   name: string;
   label: string;
   value?: string | number | boolean | string[];
-  type?: "text" | "textarea" | "number" | "select" | "check" | "items";
+  type?: "text" | "textarea" | "number" | "select" | "check" | "items" | "destination" | "radio";
   options?: Option[];
   required?: boolean;
   limit?: number;
+  visual?: boolean;
   media?: "image" | "video";
+  hidden?: boolean;
+  visibleWhen?: { field: string; value: string };
 };
 export default function ContentEdit({
   kind,
@@ -29,6 +37,8 @@ export default function ContentEdit({
   fields,
   label,
   parentId,
+  trigger,
+  confirmText,
   save = updateContent,
 }: {
   kind: string;
@@ -36,10 +46,18 @@ export default function ContentEdit({
   fields: Field[];
   label?: string;
   parentId?: number;
+  trigger?: (open: () => void) => ReactNode;
+  confirmText?: string;
   save?: (input: unknown) => Promise<Result<void>>;
 }) {
   const t = useAdminT();
   const actionLabel = label ?? t("common.edit");
+  const horizontal = kind === "banner" || kind === "quickLink" || kind === "nav";
+  const rowClass = horizontal
+    ? "grid min-w-0 gap-1 sm:grid-cols-[108px_minmax(0,1fr)] sm:items-start sm:gap-3"
+    : "block";
+  const labelClass = horizontal ? "block text-neutral-700 sm:pt-2" : "text-neutral-700";
+  const inset = horizontal ? " sm:ms-[120px]" : "";
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, Field["value"]>>({});
   const [error, setError] = useState("");
@@ -58,13 +76,31 @@ export default function ContentEdit({
   function change(name: string, value: Field["value"]) {
     setValues((previous) => ({ ...previous, [name]: value }));
   }
+  function isVisible(field: Field) {
+    return (
+      !field.hidden &&
+      (!field.visibleWhen || values[field.visibleWhen.field] === field.visibleWhen.value)
+    );
+  }
   function submit() {
     const data: Record<string, unknown> = { kind, id, parentId };
     for (const field of fields) {
       const value = values[field.name];
-      if (field.required && (value === undefined || value === "")) {
+      if (
+        isVisible(field) &&
+        field.required &&
+        (value === undefined || value === "" || (Array.isArray(value) && value.length === 0))
+      ) {
         setError(t("ops.field.required", { field: field.label }));
         return;
+      }
+      if (kind === "nav" && field.name === "href" && values.navMode === "products") {
+        data.href = "";
+        continue;
+      }
+      if (kind === "nav" && field.name === "items" && values.navMode === "link") {
+        data.items = [];
+        continue;
       }
       data[field.name] =
         field.type === "number"
@@ -98,19 +134,39 @@ export default function ContentEdit({
   }
   return (
     <>
-      <Button
-        outlined
-        size="small"
-        type="button"
-        className="w-auto rounded-md px-3"
-        onClick={openEditor}
-      >
-        {actionLabel}
-      </Button>
+      {trigger ? (
+        trigger(openEditor)
+      ) : id === undefined && parentId === undefined ? (
+        <AdminCollectionAction kind="create" onClick={openEditor} />
+      ) : kind === "video" ||
+        kind === "banner" ||
+        kind === "category" ||
+        kind === "label" ||
+        kind === "nav" ||
+        kind === "hero" ||
+        kind === "brick" ||
+        kind === "quickLink" ||
+        kind === "tab" ? (
+        <AdminRowAction
+          label={actionLabel}
+          icon={<PencilSquareIcon className="size-[18px]" aria-hidden />}
+          onClick={openEditor}
+        />
+      ) : (
+        <Button
+          outlined
+          size="small"
+          type="button"
+          className="w-auto rounded-md px-3"
+          onClick={openEditor}
+        >
+          {actionLabel}
+        </Button>
+      )}
       <AdminModal
         open={open}
         title={actionLabel}
-        width={620}
+        width={horizontal ? 560 : 620}
         confirmLoading={pending}
         closable={!pending}
         maskClosable={!pending}
@@ -125,81 +181,104 @@ export default function ContentEdit({
               {t("common.cancel")}
             </AntdButton>
             <AntdButton
-              aria-label={t("common.save")}
+              aria-label={confirmText ?? t("common.save")}
               type="primary"
               loading={pending}
               onClick={submit}
             >
-              {t("common.save")}
+              {confirmText ?? t("common.save")}
             </AntdButton>
           </div>
         }
       >
         <div className="max-h-[58vh] space-y-4 overflow-y-auto px-1 py-1">
-          {fields.map((field) => {
+          {fields.filter(isVisible).map((field) => {
             const value = values[field.name];
             const items = Array.isArray(value) ? value : [];
+            // A compound destination contains multiple focusable controls. An
+            // implicit label would redirect clicks to the first control.
+            const FieldRow =
+              field.type === "destination" || field.type === "items" ? "div" : "label";
             return (
               <div key={field.name} className="text-sm">
                 {field.type === "check" ? (
-                  <Checkbox
-                    checked={Boolean(value)}
-                    onChange={(checked) => change(field.name, checked)}
-                    disabled={pending}
-                  >
-                    {field.label}
-                  </Checkbox>
-                ) : (
-                  <label className="block text-neutral-700">
-                    {field.label}
-                    {field.type === "select" ? (
-                      <AdminSelect
-                        className="mt-1 w-full"
-                        label={field.label}
+                  <div className={inset}>
+                    <Checkbox
+                      checked={Boolean(value)}
+                      onChange={(checked) => change(field.name, checked)}
+                      disabled={pending}
+                    >
+                      {field.label}
+                    </Checkbox>
+                  </div>
+                ) : field.type === "radio" ? (
+                  <div className={rowClass}>
+                    <span className={labelClass}>{field.label}</span>
+                    <div className={horizontal ? "min-w-0 pt-2" : "mt-2"}>
+                      <Radio.Group
+                        className="flex flex-wrap gap-4"
+                        aria-label={field.label}
                         value={String(value ?? "")}
-                        onChange={(next) => change(field.name, next)}
-                        disabled={pending}
                         options={field.options ?? []}
-                      />
-                    ) : field.type === "textarea" ? (
-                      <FormTextarea
-                        value={String(value ?? "")}
-                        rows={3}
-                        onChange={(e) => change(field.name, e.target.value)}
-                        className={inputClass}
                         disabled={pending}
+                        onChange={(event) => change(field.name, event.target.value)}
                       />
-                    ) : field.type === "items" ? (
-                      <AdminSelect
-                        className="mt-1 w-full"
-                        label={field.label}
-                        value=""
-                        onChange={(next) => {
-                          if (next && !items.includes(next) && items.length < (field.limit ?? 24))
-                            change(field.name, [...items, next]);
-                        }}
-                        disabled={pending || items.length >= (field.limit ?? 24)}
-                        placeholder={t("ops.field.related", {
-                          n: items.length,
-                          max: field.limit ?? 24,
-                        })}
-                        showSearch
-                        optionFilterProp="label"
-                        options={field.options?.filter((o) => !items.includes(o.value)) ?? []}
-                      />
-                    ) : (
-                      <FormInput
-                        type={field.type === "number" ? "number" : "text"}
-                        value={String(value ?? "")}
-                        onChange={(e) => change(field.name, e.target.value)}
-                        className={inputClass}
-                        disabled={pending}
-                      />
-                    )}
-                  </label>
+                    </div>
+                  </div>
+                ) : (
+                  <FieldRow className={rowClass}>
+                    <span className={labelClass}>{field.label}</span>
+                    <div className="min-w-0">
+                      {field.type === "select" ? (
+                        <AdminSelect
+                          className="mt-1 w-full"
+                          label={field.label}
+                          value={String(value ?? "")}
+                          onChange={(next) => change(field.name, next)}
+                          disabled={pending}
+                          options={field.options ?? []}
+                        />
+                      ) : field.type === "destination" ? (
+                        <BannerDestination
+                          value={String(value ?? "")}
+                          options={field.options ?? []}
+                          onChange={(next) => change(field.name, next)}
+                          disabled={pending}
+                          inputClass={inputClass.replace("mt-1 ", "")}
+                        />
+                      ) : field.type === "textarea" ? (
+                        <FormTextarea
+                          value={String(value ?? "")}
+                          rows={3}
+                          onChange={(e) => change(field.name, e.target.value)}
+                          className={inputClass}
+                          disabled={pending}
+                        />
+                      ) : field.type === "items" ? (
+                        <ProductItemsPicker
+                          options={field.options ?? []}
+                          items={items}
+                          typed={kind === "hero"}
+                          visual={field.visual}
+                          limit={field.limit ?? 24}
+                          disabled={pending}
+                          label={field.label}
+                          onChange={(next) => change(field.name, next)}
+                        />
+                      ) : (
+                        <FormInput
+                          type={field.type === "number" ? "number" : "text"}
+                          value={String(value ?? "")}
+                          onChange={(e) => change(field.name, e.target.value)}
+                          className={inputClass}
+                          disabled={pending}
+                        />
+                      )}
+                    </div>
+                  </FieldRow>
                 )}
                 {field.media && (
-                  <div className="mt-2 flex items-center gap-3">
+                  <div className={"mt-2 flex flex-wrap items-center gap-3" + inset}>
                     {field.media === "image" && typeof value === "string" && value && (
                       <ProductThumbnail key={value} src={value} />
                     )}
@@ -221,26 +300,6 @@ export default function ContentEdit({
                       disabled={pending}
                       onUploaded={(url) => change(field.name, url)}
                     />
-                  </div>
-                )}
-                {field.type === "items" && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {items.map((item) => (
-                      <button
-                        type="button"
-                        key={item}
-                        disabled={pending}
-                        onClick={() =>
-                          change(
-                            field.name,
-                            items.filter((x) => x !== item),
-                          )
-                        }
-                        className="rounded bg-orange-50 px-2 py-1 text-xs text-orange-800 hover:bg-orange-100"
-                      >
-                        {field.options?.find((option) => option.value === item)?.label ?? item} ×
-                      </button>
-                    ))}
                   </div>
                 )}
               </div>

@@ -98,7 +98,7 @@ export async function saveLegalDocument(
   try {
     return await getDatabase().transaction(async (tx) => {
       const [grant] = await tx
-        .select({ allowed: adminReaders.canManageContent })
+        .select({ allowed: adminReaders.canManageLegal })
         .from(adminReaders)
         .where(eq(adminReaders.userId, actorId))
         .for("share");

@@ -75,7 +75,9 @@ export async function seedProductCategories(db: Transaction) {
 }
 
 export async function seedProductLabels(db: Transaction) {
-  await db.insert(productLabels).values(productLabelsData);
+  await db
+    .insert(productLabels)
+    .values(productLabelsData.map((label) => ({ ...label, sortNo: label.id })));
 }
 
 export async function seedProductLabelRelations(db: Transaction) {

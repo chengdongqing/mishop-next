@@ -9,7 +9,7 @@ vi.mock("@/i18n/shop/client", () => ({ useShopT: () => (key: string) => key }));
 
 function Quantity() {
   const [value, setValue] = useState(1);
-  return <NumberInput min={1} max={2} value={value} onChange={setValue} storefrontStyle />;
+  return <NumberInput min={1} max={2} value={value} onChange={setValue} />;
 }
 
 it("password toggle stays a non-submit action and preserves form field value", async () => {

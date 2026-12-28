@@ -9,7 +9,7 @@ import {
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ReactNode, MouseEventHandler } from "react";
 import { useAdminT } from "@/i18n/admin/client";
 import SegmentedControl from "@/components/ui/segmented-control";
 import { useRouteLoading } from "@/components/ui/pagination/route-loading";
@@ -100,11 +100,11 @@ export function AdminRouteRefreshButton() {
 }
 
 type CollectionActionProps = {
-  kind: "import" | "create";
-  children: ReactNode;
   href?: string;
   onClick?: () => void;
-};
+  disabled?: boolean;
+} & ({ kind: "create"; children?: never } | { kind: "import"; children: ReactNode });
+
 export function AdminCollectionAction(props: CollectionActionProps) {
   return props.href ? (
     <RouteCollectionAction {...props} href={props.href} />
@@ -112,37 +112,41 @@ export function AdminCollectionAction(props: CollectionActionProps) {
     <CollectionActionButton {...props} />
   );
 }
-function CollectionActionButton({ kind, children, href, onClick }: CollectionActionProps) {
+
+function CollectionActionButton({
+  kind,
+  children,
+  href,
+  disabled,
+  onClick,
+}: Omit<CollectionActionProps, "onClick"> & { onClick?: MouseEventHandler<HTMLElement> }) {
+  const t = useAdminT();
   const Icon = kind === "create" ? PlusIcon : ArrowDownLeftIcon;
   return (
     <Button
       type={kind === "create" ? "primary" : "default"}
       size="middle"
       href={href}
+      disabled={disabled}
       icon={<Icon className="size-4 shrink-0" aria-hidden="true" />}
       onClick={onClick}
     >
-      {children}
+      {kind === "create" ? t("common.addNew") : children}
     </Button>
   );
 }
-function RouteCollectionAction({ kind, children, href }: CollectionActionProps & { href: string }) {
+
+function RouteCollectionAction(props: CollectionActionProps & { href: string }) {
   const router = useRouter();
-  const Icon = kind === "create" ? PlusIcon : ArrowDownLeftIcon;
   return (
-    <Button
-      type={kind === "create" ? "primary" : "default"}
-      size="middle"
-      href={href}
-      icon={<Icon className="size-4 shrink-0" aria-hidden="true" />}
+    <CollectionActionButton
+      {...props}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
           return;
         event.preventDefault();
-        router.push(href);
+        router.push(props.href);
       }}
-    >
-      {children}
-    </Button>
+    />
   );
 }

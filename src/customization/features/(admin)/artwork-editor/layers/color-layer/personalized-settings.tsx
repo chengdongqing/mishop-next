@@ -13,7 +13,7 @@ import { IArtworkLayerProperty } from "@pod/types/artwork";
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { Form, Input, Radio, Select, Space, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import ImageGroup from "../image-group";
 import AddButton from "../resource-edits/add-button";
@@ -248,7 +248,7 @@ function ColorControl({ property }: { property: Partial<IArtworkLayerProperty> }
 
   return (
     <Form.Item>
-      <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+      <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
         <Form.Item label={editorT("颜色选项:")}>
           <Radio.Group
             value={bc.colorOption}

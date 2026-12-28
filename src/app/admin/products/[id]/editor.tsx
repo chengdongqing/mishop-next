@@ -226,10 +226,10 @@ export default function Editor({ model, audit }: { model: Model; audit?: ReactNo
         </p>
         {audit}
       </header>
-      <fieldset disabled={!editable || pending}>
-        <section className="flex items-start gap-4 sm:gap-8">
+      <fieldset className="min-w-0" disabled={!editable || pending}>
+        <section className="flex flex-col items-start gap-4 sm:flex-row sm:gap-8">
           <ProductThumbnail src={photo} />
-          <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
+          <div className="grid w-full min-w-0 flex-1 gap-4 sm:grid-cols-2">
             <label>
               {t("catalog.productName")}
               <FormInput name="name" required maxLength={100} defaultValue={item.name} />
@@ -279,7 +279,7 @@ export default function Editor({ model, audit }: { model: Model; audit?: ReactNo
                 placeholder={t("catalog.slugExamplePhone")}
               />
             </label>
-            <div className="col-span-2 flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
               {t("catalog.tags")}
               {options.map((l) => (
                 <Checkbox
@@ -297,7 +297,7 @@ export default function Editor({ model, audit }: { model: Model; audit?: ReactNo
                 <span className="text-amber-800">{t("catalog.replaceTags")}</span>
               )}
             </div>
-            <label className="col-span-2">
+            <label className="sm:col-span-2">
               {t("catalog.productDescField")}
               <FormTextarea
                 name="description"

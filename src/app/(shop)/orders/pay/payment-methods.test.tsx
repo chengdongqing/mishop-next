@@ -10,11 +10,13 @@ const mocks = vi.hoisted(() => ({
   check: vi.fn(),
   simulate: vi.fn(),
   replace: vi.fn(),
+  realtime: vi.fn(),
   locale: "zh-CN",
 }));
 vi.mock("next-intl", () => ({ useLocale: () => mocks.locale }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("@/modules/admin/appearance/store", () => ({ useResolvedAdminAppearance: () => "dark" }));
+vi.mock("@/hooks/use-realtime-invalidation", () => ({ useRealtimeInvalidation: mocks.realtime }));
 vi.mock("@/services/payments", () => ({
   startOrderPayment: mocks.start,
   checkOrderPayment: mocks.check,
@@ -109,4 +111,25 @@ it("a verified late payment requiring review stays visible rather than redirecti
   expect(mocks.check).toHaveBeenCalledExactlyOnceWith(12);
   expect(shop.textContent).toContain(t("shop.paymentReview"));
   expect(mocks.replace).not.toHaveBeenCalled();
+});
+
+it("payment invalidation rechecks the authenticated order and never treats a push as proof", async () => {
+  const t = createShopT("zh-CN");
+  mocks.start.mockResolvedValue({ ok: false, error: "payment_processing" });
+  await act(async () => root.render(<PaymentMethods id={12} providers={["wechat_pay"]} />));
+  expect(mocks.realtime.mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
+  await act(async () => button(t("order.payment.wechat_pay")).click());
+  const [topic, invalidate, options] = mocks.realtime.mock.calls.at(-1)!;
+  expect(topic).toBe("payment");
+  expect(options).toEqual({ enabled: true, fallbackMs: 8000, connectedMs: 30000 });
+  mocks.check.mockResolvedValueOnce({ ok: true, data: { status: "pending" } });
+  await act(async () => invalidate());
+  expect(mocks.check).toHaveBeenCalledExactlyOnceWith(12);
+  expect(mocks.replace).not.toHaveBeenCalled();
+
+  mocks.check.mockResolvedValueOnce({ ok: true, data: { status: "paid" } });
+  await act(async () => invalidate());
+  expect(mocks.check).toHaveBeenCalledTimes(2);
+  expect(mocks.replace).toHaveBeenCalledExactlyOnceWith("/orders/pay/success/12");
+  expect(mocks.realtime.mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
 });

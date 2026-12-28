@@ -1,13 +1,22 @@
 "use client";
 
-import { FormInput } from "@/components/ui/form-fields";
 import { LoadingIcon } from "@/components/icons/loading-icon";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { Input, type InputRef } from "antd";
-import FormButton from "@/components/ui/button";
 import { useAdminT } from "@/i18n/admin/client";
-import type { ComponentProps, ReactNode, RefObject } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode, RefObject } from "react";
 import { useRef } from "react";
+
+function clearSearchWithEscape(event: KeyboardEvent<HTMLInputElement>, field: InputRef | null) {
+  if (event.defaultPrevented || event.key !== "Escape" || event.nativeEvent.isComposing) return;
+  const clear = field?.nativeElement?.querySelector<HTMLButtonElement>(
+    ".ant-input-clear-icon:not(.ant-input-clear-icon-hidden)",
+  );
+  if (!clear) return;
+  event.preventDefault();
+  event.stopPropagation();
+  clear.click();
+}
 export function AdminSearchGlyph() {
   return (
     <span className="admin-search-glyph inline-flex items-center">
@@ -57,6 +66,8 @@ export function AdminSubmitSearch({
   loading,
   enterButton: _enterButton,
   onPressEnter,
+  onClear,
+  onKeyDown,
   ...props
 }: ComponentProps<typeof Input.Search>) {
   const t = useAdminT();
@@ -74,6 +85,14 @@ export function AdminSubmitSearch({
         variant="borderless"
         size="middle"
         className="admin-search-field"
+        onClear={() => {
+          onClear?.();
+          onSearch?.("", undefined, { source: "clear" });
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          clearSearchWithEscape(event, field.current);
+        }}
         onPressEnter={(event) => {
           if (event.nativeEvent.isComposing || props.disabled || loading) return;
           event.preventDefault();
@@ -132,14 +151,19 @@ export function AdminQueryField({
   submitLabel?: string;
 }) {
   const t = useAdminT();
+  const fieldRef = useRef<InputRef>(null);
   return (
     <AdminNativeSearchField
       submitLabel={submitLabel ?? t("common.search")}
       className="min-w-0 flex-1"
     >
-      <FormInput
+      <Input
+        allowClear
         variant="borderless"
-        ref={inputRef}
+        ref={(field) => {
+          fieldRef.current = field;
+          inputRef.current = field?.input ?? null;
+        }}
         key={query}
         name="q"
         defaultValue={query}
@@ -148,37 +172,12 @@ export function AdminQueryField({
         aria-label={label}
         placeholder={placeholder}
         className="min-w-0 flex-1 bg-transparent outline-none"
+        onClear={() => {
+          const form = inputRef.current?.form;
+          queueMicrotask(() => form?.requestSubmit());
+        }}
+        onKeyDown={(event) => clearSearchWithEscape(event, fieldRef.current)}
       />
     </AdminNativeSearchField>
-  );
-}
-
-/** A reset clears the field, restores its focus, then lets the domain route
- * decide which other filter state must be removed or kept. */
-export function AdminQueryActions({
-  inputRef,
-  onReset,
-}: {
-  inputRef: QueryInputRef;
-  onReset: () => void;
-}) {
-  const t = useAdminT();
-  return (
-    <FormButton
-      type="button"
-      outlined
-      gray
-      className="w-auto rounded-lg px-4"
-      onClick={() => {
-        const input = inputRef.current;
-        if (input) {
-          input.value = "";
-          input.focus();
-        }
-        onReset();
-      }}
-    >
-      {t("common.reset")}
-    </FormButton>
   );
 }

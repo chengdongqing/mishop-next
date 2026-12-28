@@ -1,6 +1,6 @@
 import { Row } from "antd";
 import type { ComponentProps } from "react";
-import classNames from "classnames";
+import clsx from "clsx";
 import { editorChromeClasses as chrome } from "./editor-chrome-classes";
 
 /** Header layout shared by both editor types; business actions remain slots. */
@@ -10,7 +10,7 @@ export function EditorHeader({ className, ...props }: ComponentProps<typeof Row>
       data-editor-header
       align="middle"
       justify="space-between"
-      className={classNames(chrome.header, className)}
+      className={clsx(chrome.header, className)}
       {...props}
     />
   );

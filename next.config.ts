@@ -10,6 +10,12 @@ if (mapboxPublicToken && !mapboxPublicToken.startsWith("pk.")) {
 const nextConfig: NextConfig = {
   env: { MAPBOX_ACCESS_TOKEN: mapboxPublicToken },
   reactCompiler: true,
+  async rewrites() {
+    const port = Number(process.env.MISHOP_REALTIME_PORT ?? 3101);
+    if (!Number.isSafeInteger(port) || port < 1024 || port > 65535)
+      throw Error("Invalid realtime port");
+    return [{ source: "/socket.io", destination: `http://127.0.0.1:${port}/socket.io` }];
+  },
   experimental: {
     globalNotFound: true,
     authInterrupts: true,

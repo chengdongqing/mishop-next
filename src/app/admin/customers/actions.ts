@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { readCustomerPresence } from "@/modules/admin/customer-presence";
 import { changeCustomerStatus, revokeCustomerSessions } from "@/modules/admin/customer-status";
 import { revalidatePath } from "next/cache";
@@ -7,6 +8,7 @@ export async function updateCustomerStatus(input: unknown) {
   if (result.ok) {
     revalidatePath("/admin/customers");
     revalidatePath("/admin/customers/[id]", "page");
+    await publishRealtime({ topic: "overview" });
   }
   return result;
 }
@@ -21,6 +23,7 @@ export async function forceCustomerLogout(input: unknown) {
   if (result.ok) {
     revalidatePath("/admin/customers");
     revalidatePath("/admin/customers/[id]", "page");
+    await publishRealtime({ topic: "overview" });
   }
   return result;
 }

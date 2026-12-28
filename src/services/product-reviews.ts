@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { requireUserId } from "@/modules/auth/session";
 
 import { getDatabase } from "@/infrastructure/database";
@@ -204,6 +205,7 @@ export async function createProductReview(
     revalidateProductReviews();
     revalidatePath("/orders/reviews");
     revalidatePath(`/orders/reviews/${orderId}`);
+    await publishRealtime({ topic: "storefront" });
   }
   return result;
 }

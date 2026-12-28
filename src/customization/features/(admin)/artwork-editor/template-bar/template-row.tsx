@@ -13,7 +13,7 @@ import { restrictToHorizontalAxis, restrictToWindowEdges } from "@dnd-kit/modifi
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Row } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { CSSProperties, HTMLAttributes } from "react";
 
 export default function TemplateRow(props: { onDragEnd: (e: DragEndEvent) => void }) {
@@ -79,7 +79,7 @@ type TemplateItemProps = SortableTemplateItemProps &
 export const TemplateItem = ({ handleProps, ...props }: TemplateItemProps) => {
   return (
     <div
-      className={classNames(
+      className={clsx(
         "flex items-center h-[40px] shrink-0 p-[8px] shadow-[inset_-1px_0_var(--editor-border)] cursor-pointer",
         props.isActive
           ? "opacity-100 bg-[var(--editor-active)] text-[color:var(--editor-action)]"

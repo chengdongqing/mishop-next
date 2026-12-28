@@ -5,7 +5,7 @@ import ProductImage from "@/components/ui/product-image";
 import { useShopT } from "@/i18n/shop/client";
 import type { Video } from "@/types/video";
 import { PlayIcon } from "@heroicons/react/24/solid";
-import { FilmIcon } from "@heroicons/react/24/outline";
+import VideoPlayer from "@/components/ui/video-player";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -87,40 +87,16 @@ export default function VideoCard({ video, large }: { video: Video; large?: bool
           onCancel={() => setOpen(false)}
           afterClose={() => setMounted(false)}
         >
-          {open && <VideoPlayer video={video} label={label} />}
+          {open && (
+            <VideoPlayer
+              src={video.videoUrl}
+              label={label}
+              unavailable={t("shopHome.videoUnavailable")}
+              loading={t("shopHome.loading")}
+            />
+          )}
         </ShopDialog>
       )}
     </li>
-  );
-}
-
-/** Keep native media controls (including keyboard/fullscreen), and mount
- * media only after opening; closing/unmounting stops its playback. */
-function VideoPlayer({ video, label }: { video: Video; label: string }) {
-  const t = useShopT();
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className="overflow-hidden rounded-xl bg-black">
-      {failed ? (
-        <div
-          role="alert"
-          className="grid min-h-44 place-content-center justify-items-center gap-3 px-4 py-8 text-center text-white"
-        >
-          <FilmIcon className="size-9 text-white/65" aria-hidden="true" />
-          <p className="text-sm">{t("shopHome.videoUnavailable")}</p>
-        </div>
-      ) : (
-        <video
-          src={video.videoUrl}
-          aria-label={label}
-          className="block max-h-[calc(100dvh-160px)] min-h-0 w-full bg-black object-contain"
-          autoPlay
-          controls
-          playsInline
-          preload="metadata"
-          onError={() => setFailed(true)}
-        />
-      )}
-    </div>
   );
 }

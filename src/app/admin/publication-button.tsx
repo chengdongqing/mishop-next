@@ -4,7 +4,6 @@ import { catalogError } from "@/i18n/admin/catalog-errors";
 
 import { useState, useTransition } from "react";
 import Button from "@/components/ui/button";
-import { Switch, Tooltip } from "antd";
 import AdminModal from "@/components/admin/admin-modal";
 import { publishProduct } from "./actions";
 
@@ -13,7 +12,6 @@ export default function PublicationButton({
   name,
   enabled,
   version,
-  display = "button",
   disabled = false,
   disabledReason,
 }: {
@@ -21,7 +19,6 @@ export default function PublicationButton({
   name: string;
   enabled: boolean;
   version?: string;
-  display?: "button" | "switch";
   disabled?: boolean;
   disabledReason?: string;
 }) {
@@ -32,37 +29,21 @@ export default function PublicationButton({
   const action = enabled ? t("catalog.unpublish") : t("catalog.publish");
   return (
     <div className="max-w-48" title={disabledReason}>
-      {display === "switch" ? (
-        <Tooltip title={action}>
-          <span className="inline-flex">
-            <Switch
-              checked={enabled}
-              loading={pending}
-              disabled={disabled}
-              aria-label={action + " " + name}
-              onChange={() => {
-                if (!disabled) setConfirmOpen(true);
-              }}
-            />
-          </span>
-        </Tooltip>
-      ) : (
-        <Button
-          outlined
-          gray
-          type="button"
-          className="h-[38px] w-auto rounded-md px-4"
-          aria-label={action + name}
-          loading={pending}
-          disabled={disabled}
-          aria-description={disabledReason}
-          onClick={() => {
-            if (!disabled) setConfirmOpen(true);
-          }}
-        >
-          {pending ? t("catalog.submitting") : action}
-        </Button>
-      )}
+      <Button
+        outlined
+        gray
+        type="button"
+        className="h-[38px] w-auto rounded-md px-4"
+        aria-label={action + name}
+        loading={pending}
+        disabled={disabled}
+        aria-description={disabledReason}
+        onClick={() => {
+          if (!disabled) setConfirmOpen(true);
+        }}
+      >
+        {pending ? t("catalog.submitting") : action}
+      </Button>
       <AdminModal
         open={confirmOpen}
         title={action}

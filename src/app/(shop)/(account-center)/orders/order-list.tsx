@@ -8,20 +8,14 @@ import clsx from "clsx";
 import { useLocale } from "next-intl";
 import ProductImage from "@/components/ui/product-image";
 import Link from "next/link";
-import { orderDetailHref, type orderQuery } from "@/modules/orders/query";
+import { orderDetailHref } from "@/modules/orders/query";
 import ActionGroup from "./action-group";
 
-export default function OrderList({
-  orders,
-  request,
-}: {
-  orders: Order[];
-  request: ReturnType<typeof orderQuery>;
-}) {
+export default function OrderList({ orders }: { orders: Order[] }) {
   return (
     <ul>
       {orders.map((order) => (
-        <OrderItem key={order.id} order={order} detailHref={orderDetailHref(order.id, request)} />
+        <OrderItem key={order.id} order={order} detailHref={orderDetailHref(order.id)} />
       ))}
     </ul>
   );
@@ -76,7 +70,11 @@ function Header({ order, detailHref }: { order: Order; detailHref: string }) {
           <span>{order.recipientName}</span>
           <span>
             {t("shop.orderNumber")}
-            <Link href={detailHref} className={"hover:text-primary cursor-pointer duration-200"}>
+            <Link
+              href={detailHref}
+              scroll={false}
+              className={"hover:text-primary cursor-pointer duration-200"}
+            >
               {order.orderNumber}
             </Link>
           </span>

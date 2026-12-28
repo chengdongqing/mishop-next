@@ -743,6 +743,18 @@ export const catalogMessages = {
     "لا توجد تفاصيل ثابتة بعد. ارفع الصور ورتبها.",
   ],
   "catalog.groupName": ["分组名称", "分組名稱", "Group name", "اسم المجموعة"],
+  "catalog.dragImage": [
+    "拖动图片 {n} 排序",
+    "拖曳圖片 {n} 排序",
+    "Reorder image {n}",
+    "إعادة ترتيب الصورة {n}",
+  ],
+  "catalog.dragGroup": [
+    "拖动分组 {n} 排序",
+    "拖曳分組 {n} 排序",
+    "Reorder group {n}",
+    "إعادة ترتيب المجموعة {n}",
+  ],
   "catalog.moveUp": ["上移", "上移", "Move up", "نقل لأعلى"],
   "catalog.moveDown": ["下移", "下移", "Move down", "نقل لأسفل"],
   "catalog.removeGroup": ["移除分组", "移除分組", "Remove group", "إزالة المجموعة"],
@@ -1118,6 +1130,12 @@ export const catalogMessages = {
     "فشل الإنشاء؛ تحقق من تكرار اسم المنتج أو المعرّف.",
   ],
   "catalog.errStockChanged": ["库存已变化", "庫存已變更", "Stock has changed", "تغيّر المخزون"],
+  "catalog.errPublishPermission": [
+    "没有商品上下架权限",
+    "沒有商品上下架權限",
+    "You cannot publish or unpublish products.",
+    "ليس لديك صلاحية نشر المنتجات أو إلغاء نشرها.",
+  ],
   "catalog.errStateChanged": [
     "商品状态已变化",
     "商品狀態已變更",

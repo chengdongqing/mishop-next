@@ -14,16 +14,58 @@ import {
 
 const DetailFlowContext = createContext<boolean | null>(null);
 export const useListDetailScope = () => useContext(DetailFlowContext) !== null;
+export const useRetainedDetail = () => useContext(DetailFlowContext) === true;
 
-function PreserveListScroll({ children }: { children: ReactNode }) {
-  const position = useRef<number | null>(null);
+type ScrollPosition = { left: number; top: number };
+
+function readScroll(): ScrollPosition {
+  return { left: window.scrollX, top: window.scrollY };
+}
+
+function scrollTo(position: ScrollPosition) {
+  window.scrollTo({ ...position, behavior: "instant" });
+}
+
+function useListScroll(active: boolean, staticAction: boolean, pathname: string) {
+  const position = useRef<ScrollPosition | null>(null);
+  const returning = useRef(false);
+
   useLayoutEffect(() => {
-    if (position.current !== null) window.scrollTo({ top: position.current, behavior: "instant" });
-    return () => {
-      position.current = window.scrollY;
+    if (staticAction) {
+      position.current = null;
+      returning.current = false;
+      return;
+    }
+    if (active) {
+      returning.current = true;
+      scrollTo({ left: 0, top: 0 });
+      return;
+    }
+
+    // Capture while the list is visible. Reading scrollY from Activity's
+    // cleanup is too late: display:none can already have shortened the page.
+    const saved = returning.current ? position.current : null;
+    returning.current = false;
+    let frame: number | undefined;
+    if (saved) {
+      scrollTo(saved);
+      // Native history restoration and newly reconnected Activity effects may
+      // also scroll this frame. The original list position takes precedence.
+      frame = requestAnimationFrame(() => scrollTo(saved));
+    } else {
+      position.current = readScroll();
+    }
+    const remember = () => {
+      position.current = readScroll();
     };
-  }, []);
-  return children;
+    window.addEventListener("scroll", remember, { passive: true });
+    document.addEventListener("click", remember, true);
+    return () => {
+      window.removeEventListener("scroll", remember);
+      document.removeEventListener("click", remember, true);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, [active, staticAction, pathname]);
 }
 
 /** A parallel detail slot retains only the originating list. Leaving the list
@@ -38,20 +80,15 @@ export function ListDetailFlow({
   staticActions?: readonly string[];
 }) {
   const slot = useSelectedLayoutSegment("detail");
-  const active = !!slot && /^\d+$/.test(slot);
   const pathname = usePathname();
-  const staticAction = !!slot && staticActions.includes(pathname.split("/").at(-1) ?? "");
-  useLayoutEffect(() => {
-    if (active) window.scrollTo({ top: 0, behavior: "instant" });
-  }, [active, slot]);
+  const lastSegment = pathname.split("/").at(-1) ?? "";
+  const active = !!slot && /^\d+$/.test(lastSegment);
+  const staticAction = !!slot && staticActions.includes(lastSegment);
+  useListScroll(active, staticAction, pathname);
   return (
     <DetailFlowContext.Provider value={active}>
-      {!staticAction && (
-        <Activity mode={active ? "hidden" : "visible"}>
-          <PreserveListScroll>{children}</PreserveListScroll>
-        </Activity>
-      )}
-      {detail}
+      {!staticAction && <Activity mode={active ? "hidden" : "visible"}>{children}</Activity>}
+      {(active || staticAction) && detail}
     </DetailFlowContext.Provider>
   );
 }

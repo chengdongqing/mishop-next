@@ -126,6 +126,7 @@ export const productLabels = mysqlTable(
     categoryId: int("category_id").notNull(),
     name: varchar("name", { length: 100 }).notNull().unique(),
     pictureUrl: varchar("picture_url", { length: 255 }),
+    sortNo: int("sort_no").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
@@ -324,6 +325,7 @@ export const banners = mysqlTable(
       BannerType.HOME_HERO,
       BannerType.HOME_HERO_SUB,
       BannerType.HOME_BRICK,
+      BannerType.HOME_TOP,
     ])
       .default(BannerType.HOME_HERO)
       .notNull(),
@@ -447,6 +449,7 @@ export const layoutHeaderNavs = mysqlTable("layout_header_navs", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
   href: varchar("href", { length: 255 }),
+  sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
@@ -466,6 +469,7 @@ export const layoutHeaderNavItems = mysqlTable(
 export const layoutHeroCategories = mysqlTable("layout_hero_categories", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
+  sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
@@ -490,6 +494,7 @@ export const layoutHeroCategoryItems = mysqlTable(
 export const layoutBricks = mysqlTable("layout_bricks", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
+  sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
@@ -501,6 +506,7 @@ export const layoutBrickTabs = mysqlTable(
     parentId: int("parent_id").notNull(),
     name: varchar("name", { length: 100 }).default("热门").notNull(),
     keyword: varchar("keyword", { length: 100 }),
+    sortNo: int("sort_no").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
@@ -550,6 +556,11 @@ export const adminReaders = mysqlTable("admin_readers", {
   canReadBehavior: boolean("can_read_behavior").default(false).notNull(),
   canManageVideos: boolean("can_manage_videos").default(false).notNull(),
   canManageContent: boolean("can_manage_content").default(false).notNull(),
+  canManageLegal: boolean("can_manage_legal").default(false).notNull(),
+  canManageLaunches: boolean("can_manage_launches").default(false).notNull(),
+  canManageFlashSales: boolean("can_manage_flash_sales").default(false).notNull(),
+  canManageAppearance: boolean("can_manage_appearance").default(false).notNull(),
+  canReadDiagnostics: boolean("can_read_diagnostics").default(false).notNull(),
   canManageCustomers: boolean("can_manage_customers").default(false).notNull(),
   canReadCustomers: boolean("can_read_customers").default(false).notNull(),
   canFulfillOrders: boolean("can_fulfill_orders").default(false).notNull(),
@@ -795,3 +806,12 @@ export const roleEvents = mysqlTable("admin_role_events", {
 });
 
 export { paymentAttempts, paymentRefunds, paymentNotifications } from "@/modules/payments/schema";
+
+export const storefrontAppearanceSettings = mysqlTable("storefront_appearance_settings", {
+  id: int("id").primaryKey(),
+  mode: mysqlEnum("mode", ["off", "on", "scheduled"]).default("off").notNull(),
+  startsAt: bigint("starts_at", { mode: "number" }),
+  endsAt: bigint("ends_at", { mode: "number" }),
+  updatedBy: int("updated_by").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});

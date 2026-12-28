@@ -17,7 +17,12 @@ export default function AdminMoreActions({
   const t = useAdminT();
   if (!items.length) return null;
   return (
-    <Dropdown menu={{ items }} disabled={disabled} trigger={["hover", "click"]}>
+    <Dropdown
+      rootClassName="mishop-admin-more-menu"
+      menu={{ items }}
+      disabled={disabled}
+      trigger={["hover", "click"]}
+    >
       <Button
         type="text"
         className="admin-row-action"

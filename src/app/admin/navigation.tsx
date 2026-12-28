@@ -86,10 +86,10 @@ const groups = [
     children: [
       { href: "/admin/categories", label: "nav.categories", permission: "catalog" },
       { href: "/admin/reviews", label: "nav.reviews", permission: "reviews" },
-      { href: "/admin/product-launches", label: "nav.productLaunches", permission: "flash" },
+      { href: "/admin/product-launches", label: "nav.productLaunches", permission: "launch" },
       { href: "/admin/flash-sales", label: "nav.flashSales", permission: "flash" },
       { href: "/admin/home", label: "nav.home", permission: "content" },
-      { href: "/admin/legal", label: "nav.legal", permission: "content" },
+      { href: "/admin/legal", label: "nav.legal", permission: "legal" },
       { href: "/admin/videos", label: "nav.videos", permission: "videos" },
     ],
   },
@@ -101,6 +101,8 @@ const groups = [
       { href: "/admin/system/admins", label: "nav.admins", permission: "system" },
       { href: "/admin/system/roles", label: "nav.roles", permission: "system" },
       { href: "/admin/system/permissions", label: "nav.permissions", permission: "system" },
+      { href: "/admin/system/settings", label: "nav.settings", permission: "appearance" },
+      { href: "/admin/logs", label: "nav.diagnostics", permission: "diagnostics" },
     ],
   },
 ] as const;
@@ -116,7 +118,11 @@ export default function AdminNavigation({
     reviews: boolean;
     customers: boolean;
     content: boolean;
-    flash?: boolean;
+    launch: boolean;
+    flash: boolean;
+    legal: boolean;
+    appearance: boolean;
+    diagnostics: boolean;
     videos: boolean;
   };
 }) {

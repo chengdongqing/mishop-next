@@ -24,7 +24,7 @@ import {
   SettingOutlined,
 } from "@ant-design/icons";
 import { App, Collapse, Form, Input, Popover, Radio, Select, Space, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { ReactNode, useEffect, useMemo } from "react";
 import ConditionSettings from "../condition-settings";
 import Switch from "../switch";
@@ -262,7 +262,7 @@ function PopulateSettings() {
         label={editorT("从其它图层填充值")}
       />
       {!!bt?.populateEnabled && (
-        <div className={classNames(styles.insetPanel, "pb-[0]!")}>
+        <div className={clsx(styles.insetPanel, "pb-[0]!")}>
           <p className={"mb-3 text-[12px] text-[rgb(118,118,118)]"}>
             {editorT("自动填充其它图层的值到当前字段")}
             <br />

@@ -5,5 +5,5 @@ import DynamicRootDocument, {
 export const metadata = rootMetadata;
 export const viewport = rootViewport;
 export default function Root({ children }: { children: React.ReactNode }) {
-  return <DynamicRootDocument>{children}</DynamicRootDocument>;
+  return <DynamicRootDocument storefront>{children}</DynamicRootDocument>;
 }

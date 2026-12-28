@@ -1,3 +1,4 @@
+import { hasLabelOrder, labelOrder } from "@/modules/products/label-order";
 import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { z } from "zod";
 import { getDatabase } from "@/infrastructure/database";
@@ -8,12 +9,164 @@ import {
   productLabels,
   products,
   productLabelRelations,
+  layoutHeroCategoryItems,
 } from "@/lib/schema";
-import { eq, asc, count, inArray } from "drizzle-orm";
+import { eq, asc, count, inArray, and, sql } from "drizzle-orm";
 import { currentUserId } from "@/modules/auth/session";
 import { requireCatalogReader } from "./catalog";
 import { forbidden } from "next/navigation";
 import { Result } from "@/lib/result";
+import { LayoutHeroCategoryItemType } from "@/enums/layout";
+
+const taxonomyAction = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("delete"),
+    kind: z.enum(["category", "label"]),
+    id: z.number().int().positive(),
+  }),
+  z.object({
+    action: z.literal("reorder"),
+    kind: z.enum(["category", "label"]),
+    parentId: z.number().int().nonnegative(),
+    before: z.array(z.number().int().positive()),
+    after: z.array(z.number().int().positive()),
+  }),
+]);
+async function changeTaxonomy(raw: unknown, actorId: number): Promise<Result<void>> {
+  const parsed = taxonomyAction.safeParse(raw);
+  if (!parsed.success) return Result.fail("请求无效");
+  const command = parsed.data;
+  return getDatabase().transaction(async (tx) => {
+    const [grant] = await tx
+      .select({ allowed: adminReaders.canManageTaxonomy })
+      .from(adminReaders)
+      .where(eq(adminReaders.userId, actorId))
+      .for("share");
+    if (!grant?.allowed) return Result.fail("没有商品资料维护权限");
+    const categories = await tx
+      .select()
+      .from(productCategories)
+      .orderBy(productCategories.id)
+      .for("update");
+    if (command.action === "reorder") {
+      if (command.kind === "label") {
+        if (!(await hasLabelOrder())) return Result.fail("标签排序需要先更新数据库结构");
+        const order = labelOrder(true);
+        const siblings = await tx
+          .select({ id: productLabels.id, sortNo: order })
+          .from(productLabels)
+          .where(eq(productLabels.categoryId, command.parentId))
+          .orderBy(order, productLabels.id)
+          .for("update");
+        const positions = new Map(command.after.map((id, i) => [id, i]));
+        if (
+          command.before.length !== siblings.length ||
+          positions.size !== siblings.length ||
+          command.after.length !== siblings.length ||
+          siblings.some((row, i) => command.before[i] !== row.id || !positions.has(row.id))
+        )
+          return Result.fail("标签已变更，请刷新");
+        for (const row of siblings) {
+          const sortNo = positions.get(row.id)!;
+          if (sortNo === row.sortNo) continue;
+          await tx.execute(
+            sql`update ${productLabels} set sort_no = ${sortNo} where ${productLabels.id} = ${row.id}`,
+          );
+          await tx.insert(contentEditEvents).values({
+            actorId,
+            resource: "label",
+            resourceId: row.id,
+            beforeData: { sortNo: row.sortNo },
+            afterData: { action: "reorder", sortNo },
+          });
+        }
+        return Result.ok<void>();
+      }
+      const siblings = categories
+        .filter((c) => c.parentId === command.parentId)
+        .sort((a, b) => a.sortNo - b.sortNo || a.id - b.id);
+      const positions = new Map(command.after.map((id, i) => [id, i]));
+      if (
+        command.before.length !== siblings.length ||
+        positions.size !== siblings.length ||
+        command.after.length !== siblings.length ||
+        siblings.some((c, i) => command.before[i] !== c.id || !positions.has(c.id))
+      )
+        return Result.fail("分类已变更，请刷新");
+      for (const row of siblings) {
+        const sortNo = positions.get(row.id)!;
+        if (sortNo === row.sortNo) continue;
+        await tx.update(productCategories).set({ sortNo }).where(eq(productCategories.id, row.id));
+        await tx.insert(contentEditEvents).values({
+          actorId,
+          resource: "category",
+          resourceId: row.id,
+          beforeData: { sortNo: row.sortNo },
+          afterData: { action: "reorder", sortNo },
+        });
+      }
+    } else {
+      const category = categories.find((c) => c.id === command.id);
+      const [label] =
+        command.kind === "label"
+          ? await tx
+              .select()
+              .from(productLabels)
+              .where(eq(productLabels.id, command.id))
+              .for("update")
+          : [undefined];
+      const row = command.kind === "category" ? category : label;
+      if (!row) return Result.fail("记录不存在");
+      const [hero] = await tx
+        .select({ id: layoutHeroCategoryItems.id })
+        .from(layoutHeroCategoryItems)
+        .where(
+          and(
+            eq(layoutHeroCategoryItems.associatedId, command.id),
+            eq(
+              layoutHeroCategoryItems.type,
+              command.kind === "category"
+                ? LayoutHeroCategoryItemType.CATEGORY
+                : LayoutHeroCategoryItemType.LABEL,
+            ),
+          ),
+        )
+        .limit(1);
+      if (hero) return Result.fail("记录正在首页使用");
+      if (command.kind === "category") {
+        const [product] = await tx
+          .select({ id: products.id })
+          .from(products)
+          .where(eq(products.categoryId, command.id))
+          .limit(1);
+        const [related] = await tx
+          .select({ id: productLabels.id })
+          .from(productLabels)
+          .where(eq(productLabels.categoryId, command.id))
+          .limit(1);
+        if (product || related || categories.some((c) => c.parentId === command.id))
+          return Result.fail("分类仍有子分类、商品或标签");
+        await tx.delete(productCategories).where(eq(productCategories.id, command.id));
+      } else {
+        const [reference] = await tx
+          .select({ id: productLabelRelations.productId })
+          .from(productLabelRelations)
+          .where(eq(productLabelRelations.labelId, command.id))
+          .limit(1);
+        if (reference) return Result.fail("标签仍有关联商品");
+        await tx.delete(productLabels).where(eq(productLabels.id, command.id));
+      }
+      await tx.insert(contentEditEvents).values({
+        actorId,
+        resource: command.kind,
+        resourceId: command.id,
+        beforeData: row,
+        afterData: { action: "delete" },
+      });
+    }
+    return Result.ok<void>();
+  });
+}
 
 export async function readTaxonomy() {
   const reader = await requireCatalogReader("/admin/categories");
@@ -24,12 +177,16 @@ export async function readTaxonomy() {
     .from(adminReaders)
     .where(eq(adminReaders.userId, reader.id))
     .limit(1);
+  const labelOrderReady = await hasLabelOrder();
   const [categories, labels, productCounts, labelCounts] = await Promise.all([
     db
       .select()
       .from(productCategories)
       .orderBy(asc(productCategories.sortNo), asc(productCategories.id)),
-    db.select().from(productLabels).orderBy(productLabels.categoryId, productLabels.id),
+    db
+      .select()
+      .from(productLabels)
+      .orderBy(productLabels.categoryId, labelOrder(labelOrderReady), productLabels.id),
     db
       .select({ id: products.categoryId, total: count() })
       .from(products)
@@ -51,6 +208,7 @@ export async function readTaxonomy() {
     canImport: Boolean(reader.canCreateProduct && reader.canEditCatalog),
     canCreate: reader.canCreateProduct,
     canEdit: grant?.edit === true,
+    labelOrderReady,
   };
 }
 const id = z.number().int().positive().safe();
@@ -86,6 +244,15 @@ const input = z.discriminatedUnion("kind", [
 export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
   const actorId = await currentUserId();
   if (!actorId) return Result.fail("请先登录");
+  if (raw && typeof raw === "object" && "action" in raw) {
+    try {
+      const result = await changeTaxonomy(raw, actorId);
+      if (result.ok) await invalidateCatalogSearch();
+      return result;
+    } catch {
+      return Result.fail("操作失败，请刷新后重试");
+    }
+  }
   const result = input.safeParse(raw);
   if (!result.success) return Result.fail("请核对名称、分类及图片地址");
   const data = result.data;
@@ -169,6 +336,21 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
           [resourceId] = (await tx.insert(productLabels).values(value).$returningId()).map(
             (row) => row.id,
           );
+        if (
+          resourceId &&
+          (!existing || existing.categoryId !== data.categoryId) &&
+          (await hasLabelOrder())
+        ) {
+          const [last] = await tx
+            .select({ sortNo: labelOrder(true) })
+            .from(productLabels)
+            .where(eq(productLabels.categoryId, data.categoryId))
+            .orderBy(sql`${labelOrder(true)} desc`)
+            .limit(1);
+          await tx.execute(
+            sql`update ${productLabels} set sort_no = ${(last?.sortNo ?? 0) + 1} where ${productLabels.id} = ${resourceId}`,
+          );
+        }
       }
       if (!resourceId) throw Error("未生成分类编号");
       await tx

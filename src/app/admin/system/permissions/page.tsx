@@ -46,6 +46,7 @@ async function PermissionRows() {
                     订单管理: "nav.orders",
                     客户管理: "nav.customers",
                     运营配置: "nav.operations",
+                    系统管理: "nav.system",
                   } as const
                 )[p.group],
               )}

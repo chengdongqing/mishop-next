@@ -15,7 +15,7 @@ import { fetchFontCategories } from "@pod/services/font";
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { Form, Input, InputNumber, Radio, Select, Space, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useEffect, useMemo, useState } from "react";
 import ImageGroup from "../image-group";
 import AddButton from "../resource-edits/add-button";
@@ -361,7 +361,7 @@ function ColorControl() {
         label={editorT("允许用户更改颜色")}
       />
       {ivp.inputColorChangeOn && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("颜色选项:")}>
             <Radio.Group
               value={ivp.colorOption}
@@ -639,7 +639,7 @@ function FontControl() {
         label={editorT("允许用户更改字体")}
       />
       {ivp.inputFontChangeOn && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={ivp.fontTitle}
@@ -794,7 +794,7 @@ function AffixControl() {
         <div style={{ paddingTop: "4px" }}>{editorT("启用前后缀")}</div>
       </Space>
       {individuation_paragraph.presuffixAuto && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("前缀:")}>
             <Input
               value={individuation_paragraph.frontText}

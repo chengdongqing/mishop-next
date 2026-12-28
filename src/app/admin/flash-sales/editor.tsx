@@ -1,5 +1,13 @@
 "use client";
-import { CollectionRecords } from "@/components/admin/collection-loading";
+import {
+  AdminCollectionAction,
+  AdminRouteRefreshButton,
+} from "@/components/admin/collection-controls";
+import { CollectionRows } from "@/components/admin/collection-loading";
+import SegmentedControl from "@/components/ui/segmented-control";
+import { AdminRowAction, AdminRowActions } from "@/components/admin/row-actions";
+import { collectionListClasses } from "@/components/admin/collection-view-styles";
+import { useAdminT } from "@/i18n/admin/client";
 import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import {
   Alert,
@@ -11,16 +19,13 @@ import {
   InputNumber,
   Modal,
   Progress,
-  Select,
+  Radio,
   Switch,
   Tag,
   Tooltip,
 } from "antd";
 import {
-  BoltIcon,
-  CalendarDaysIcon,
-  ClockIcon,
-  FolderOpenIcon,
+  PencilSquareIcon,
   PlusIcon,
   ArrowPathIcon,
   LockClosedIcon,
@@ -50,16 +55,10 @@ import {
   type FlashDraft,
   type DraftItem,
 } from "./model";
-import {
-  OperationMetric,
-  OperationsHero,
-  OperationsListToolbar,
-  OperationsSummary,
-} from "@/components/admin/operations-layout";
+import { OperationsHero } from "@/components/admin/operations-layout";
 import styles from "./flash-admin.module.css";
 
 const panelTitleClass = "m-0 text-[16px] font-[650] text-[var(--color-text-primary)]";
-const emptyClass = "px-[16px] py-[44px] text-center";
 const panelHeadClass = "mb-[14px] flex flex-wrap items-start justify-between gap-[14px]";
 const fieldHelpClass = "text-[11px] leading-[1.5] text-[var(--color-text-secondary)]";
 const errorClass = "text-[12px] leading-[1.45] text-[var(--color-error,#d4380d)]";
@@ -94,6 +93,7 @@ export default function FlashAdmin(props: Props) {
   );
 }
 function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }: Props) {
+  const adminT = useAdminT();
   const locale = useLocale(),
     { t, u } = flashAdminLabels(locale),
     router = useRouter(),
@@ -277,161 +277,155 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
       },
     });
   };
-  const stats = [
-    { label: u("all"), value: sessions.length, icon: FolderOpenIcon },
-    { label: u("active"), value: counts.active, icon: BoltIcon },
-    { label: u("upcoming"), value: counts.upcoming, icon: ClockIcon },
-    { label: u("ended"), value: counts.ended, icon: CalendarDaysIcon },
-  ];
   return (
-    <section className="grid min-w-0 gap-[20px]">
+    <section className="min-w-0">
       {holder}
       <OperationsHero
         variant="flash"
 
         title={t("title")}
-        description={u("description")}
         actions={
-          <Button
-            type="primary"
-            size="large"
+          <AdminCollectionAction
+            kind="create"
             disabled={loading || !ready}
             onClick={() => open()}
-            icon={<PlusIcon className="size-5" />}
-          >
-            {t("create")}
-          </Button>
+          />
         }
       />
-      <OperationsSummary variant="flash">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <OperationMetric
-            variant="flash"
-            key={label}
-            label={label}
-            value={
-              loading ? (
-                <span className="inline-block h-6 w-12 rounded bg-neutral-200 motion-safe:animate-pulse" />
-              ) : (
-                value
-              )
-            }
-            icon={<Icon className="size-6" aria-hidden />}
-          />
-        ))}
-      </OperationsSummary>
-      <section className={styles.section} aria-labelledby="flash-events-heading">
-        <OperationsListToolbar
-          variant="flash"
-          id="flash-events-heading"
-          title={u("sessions")}
-          notice={
-            sessions.length === 100 && <small className={styles.help}>{u("latestLimit")}</small>
-          }
-        >
-          <Select<Filter>
-            aria-label={u("all")}
-            disabled={loading}
-            value={filter}
-            onChange={setFilter}
-            className="w-full min-w-0"
-            options={statusList.map((v) => ({
-              value: v,
-              label: loading ? u(v) : `${u(v)} (${v === "all" ? sessions.length : counts[v]})`,
-            }))}
-          />
-          <AdminSubmitSearch
-            disabled={loading}
-            aria-label={u("searchEvents")}
-            placeholder={u("searchEvents")}
-            className="admin-search-control w-full min-w-0"
-            allowClear
-            onSearch={setQuery}
-          />
-        </OperationsListToolbar>
+      <section data-admin-collection-surface className="min-w-0">
+        <div data-admin-collection-toolbar className="space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <AdminSubmitSearch
+              disabled={loading}
+              aria-label={u("searchEvents")}
+              placeholder={u("searchEvents")}
+              className="admin-search-control w-64 max-w-full"
+              allowClear
+              onSearch={setQuery}
+            />
+            <AdminRouteRefreshButton />
+          </div>
+          <div className="overflow-x-auto pb-1">
+            <SegmentedControl
+              as={Radio.Group}
+              aria-label={u("all")}
+              optionType="button"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              options={statusList.map((v) => ({
+                value: v,
+                label: loading ? u(v) : `${u(v)} ${v === "all" ? sessions.length : counts[v]}`,
+              }))}
+            />
+          </div>
+          {sessions.length === 100 && <small className={styles.help}>{u("latestLimit")}</small>}
+        </div>
         {listError && (
           <div className="p-4">
             <Alert type="error" message={listError} closable onClose={() => setListError("")} />
           </div>
         )}
-        {loading ? (
-          <CollectionRecords />
-        ) : !ready ? (
+        {!loading && !ready ? (
           <div className="p-5">
             <Alert type="warning" message={t("migration")} />
           </div>
-        ) : !filtered.length ? (
-          <div className={emptyClass}>
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={sessions.length ? u("noMatches") : t("empty")}
-            ></Empty>
-          </div>
         ) : (
-          <div className={styles.eventList}>
-            {filtered.map((s) => {
-              const status = eventStatus(s, now),
-                total = eventTotals(s, metadata);
-              return (
-                <article key={s.id} className={styles.eventCard} data-flash-event={s.id}>
-                  <div>
-                    <h3 className="m-0 mb-[6px] flex flex-wrap items-center gap-[8px] wrap-anywhere text-[17px] font-[650] text-[var(--color-text-primary)]">
-                      {s.title}
-                      <Tag color={colors[status]}>{u(status)}</Tag>
-                    </h3>
-                    <p className="wrap-anywhere text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
-                      {fmt(s.startsAt)} – {fmt(s.endsAt)}
-                    </p>
-                    <div className={styles.thumbnails}>
-                      {s.items.slice(0, 3).map((item) => (
-                        <ProductThumbnail
-                          key={item.id}
-                          src={metadata.get(item.skuId)?.pictureUrl}
+          <div data-admin-collection-view="list" className="overflow-x-auto">
+            <table className={collectionListClasses.table + " min-w-[650px]"}>
+              <thead className={collectionListClasses.heading}>
+                <tr>
+                  <th scope="col" className="p-4 text-start">
+                    {u("sessions")}
+                  </th>
+                  <th scope="col" className="w-[36%]">
+                    {t("reserved")}
+                  </th>
+                  <th scope="col" className="w-32">
+                    {adminT("common.actions")}
+                  </th>
+                </tr>
+              </thead>
+              <CollectionRows loading={loading} columns={3} count={filtered.length}>
+                {filtered.map((s) => {
+                  const status = eventStatus(s, now),
+                    total = eventTotals(s, metadata);
+                  return (
+                    <tr key={s.id} data-flash-event={s.id}>
+                      <td className="p-4 text-start">
+                        <h3 className="m-0 mb-[6px] flex flex-wrap items-center gap-[8px] wrap-anywhere text-[17px] font-[650] text-[var(--color-text-primary)]">
+                          {s.title}
+                          <Tag color={colors[status]}>{u(status)}</Tag>
+                        </h3>
+                        <p className="wrap-anywhere text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
+                          {fmt(s.startsAt)} – {fmt(s.endsAt)}
+                        </p>
+                        <div className={styles.thumbnails}>
+                          {s.items.slice(0, 3).map((item) => (
+                            <ProductThumbnail
+                              key={item.id}
+                              src={metadata.get(item.skuId)?.pictureUrl}
+                            />
+                          ))}
+                          <small className={styles.metric}>
+                            {s.items.length} {u("variantList")}
+                          </small>
+                        </div>
+                      </td>
+                      <td className="p-4 text-start">
+                        <p className={styles.metric}>
+                          {t("reserved")} <strong>{total.reserved}</strong> / {total.capacity}
+                        </p>
+                        <Progress
+                          percent={
+                            total.capacity
+                              ? Math.min(100, Math.round((total.reserved / total.capacity) * 100))
+                              : 0
+                          }
+                          size="small"
+                          showInfo={false}
+                          strokeColor="var(--color-primary)"
                         />
-                      ))}
-                      <small className={styles.metric}>
-                        {s.items.length} {u("variantList")}
-                      </small>
-                    </div>
-                  </div>
-                  <div>
-                    <p className={styles.metric}>
-                      {t("reserved")} <strong>{total.reserved}</strong> / {total.capacity}
-                    </p>
-                    <Progress
-                      percent={
-                        total.capacity
-                          ? Math.min(100, Math.round((total.reserved / total.capacity) * 100))
-                          : 0
-                      }
-                      size="small"
-                      showInfo={false}
-                      strokeColor="var(--color-primary)"
-                    />
-                    <div className="flex flex-wrap gap-x-3">
-                      <span className={styles.metric}>
-                        {u("remainingQuota")}: {total.remaining}
-                      </span>
-                      <span className={styles.metric}>
-                        {u("availableNow")}: {status === "active" ? total.available : 0}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={styles.eventActions}>
-                    <Button
-                      onClick={() => toggle(s)}
-                      loading={toggling === s.id}
-                      disabled={toggling !== null && toggling !== s.id}
-                    >
-                      {s.enabled ? u("deactivate") : u("activate")}
-                    </Button>
-                    <Button type="primary" onClick={() => open(s)}>
-                      {t("edit")}
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
+                        <div className="flex flex-wrap gap-x-3">
+                          <span className={styles.metric}>
+                            {u("remainingQuota")}: {total.remaining}
+                          </span>
+                          <span className={styles.metric}>
+                            {u("availableNow")}: {status === "active" ? total.available : 0}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex items-center justify-center gap-2">
+                          <Switch
+                            checked={s.enabled}
+                            disabled={toggling !== null}
+                            aria-label={s.enabled ? u("deactivate") : u("activate")}
+                            onChange={() => toggle(s)}
+                          />
+                          <AdminRowActions>
+                            <AdminRowAction
+                              label={t("edit")}
+                              icon={<PencilSquareIcon className="size-5" />}
+                              onClick={() => open(s)}
+                            />
+                          </AdminRowActions>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && !filtered.length && (
+                  <tr>
+                    <td colSpan={3} className="py-12">
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={sessions.length ? u("noMatches") : t("empty")}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </CollectionRows>
+            </table>
           </div>
         )}
       </section>
@@ -453,7 +447,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
                 {t("cancel")}
               </Button>
               <Button type="primary" onClick={save} loading={busy} disabled={refreshing}>
-                {t("save")}
+                {adminT("common.save")}
               </Button>
             </div>
           </div>
@@ -556,7 +550,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
               )}
               {warning && <Alert type="warning" message={warning} className="mb-3" />}
               {!draft.items.length ? (
-                <div className={emptyClass}>
+                <div className="px-4 py-11 text-center">
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                     description={

@@ -112,7 +112,7 @@ export default function ProductGallery({
   const frame = (
     <div
       className={clsx(
-        "relative mx-auto overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white",
+        "relative ms-0 me-auto overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white",
         live.length
           ? "aspect-square w-full max-w-[560px]"
           : "size-[560px] self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static",
@@ -151,7 +151,10 @@ export default function ProductGallery({
       data-live-product-gallery
     >
       {frame}
-      <div className="mt-3 flex flex-wrap gap-2 justify-center" data-live-gallery-thumbnails>
+      <div
+        className="mt-3 flex w-full max-w-[560px] flex-wrap justify-start gap-2"
+        data-live-gallery-thumbnails
+      >
         {gallery.map((item, index) => (
           <button
             key={item.key}

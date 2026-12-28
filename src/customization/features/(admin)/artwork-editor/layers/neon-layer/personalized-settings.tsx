@@ -13,7 +13,7 @@ import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
 import { SettingOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { Button, Form, Input, InputNumber, Select, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { PropsWithChildren, ReactNode, useEffect, useMemo, useState } from "react";
 import ImageGroup, { BaseImageProps } from "../image-group";
 import AddButton from "../resource-edits/add-button";
@@ -232,7 +232,7 @@ function FontControl({ property }: { property: Partial<IArtworkLayerProperty> })
         />
       </div>
       {neon.inputFontChangeOn && (
-        <div className={classNames(styles.insetPanel)}>
+        <div className={clsx(styles.insetPanel)}>
           <Form.Item label={editorT("选项标题:")} className={"!mt-4"}>
             <Input
               value={neon.fontTitle}
@@ -425,7 +425,7 @@ function ColorControl({ layer }: { layer: IArtworkLayer }) {
         />
       </div>
       {!!neon.inputColorChangeOn && (
-        <div className={classNames(styles.insetPanel)}>
+        <div className={clsx(styles.insetPanel)}>
           <Form.Item label={editorT("选项标题:")} className={"!mt-4"}>
             <Input
               value={neon.colorTitle}
@@ -489,7 +489,7 @@ function PriceControl({ property }: { property: Partial<IArtworkLayerProperty> }
         />
       </Form.Item>
       {neon.priceOn && (
-        <div className={classNames(styles.insetPanel)}>
+        <div className={clsx(styles.insetPanel)}>
           <InlineFormItem label={editorT("字符数量")} bold>
             <Switch
               checked={neon.characterPriceOn}
@@ -599,7 +599,7 @@ function InlineFormItem({
     <Form.Item>
       <div className={"flex items-center gap-x-4"}>
         <span
-          className={classNames("flex w-[65px] shrink-0 justify-end", {
+          className={clsx("flex w-[65px] shrink-0 justify-end", {
             "font-bold": bold,
           })}
         >

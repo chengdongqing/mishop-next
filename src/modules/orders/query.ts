@@ -19,11 +19,13 @@ function orderSearchParams(request: OrderQuery) {
   return params;
 }
 
-export function orderDetailHref(id: number, request: OrderQuery) {
-  return `/orders/${id}?${orderSearchParams(request)}`;
+export function orderDetailHref(id: number) {
+  return `/orders/${id}`;
 }
 
 export function orderListReturnHref(id: number, params: Query) {
+  if (params.source === "reviews" && Object.keys(params).length === 1)
+    return `/orders/reviews#review-${id}`;
   const { page, status, q1 } = params;
   const request = orderQuery(params);
   if (

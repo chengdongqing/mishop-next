@@ -1,24 +1,9 @@
-/* Native number-field pseudo-elements and scoped storefront corner treatment. */
+/* Native number-field pseudo-elements. */
 .input {
   &::-webkit-outer-spin-button,
   &::-webkit-inner-spin-button {
     -webkit-appearance: none !important;
   }
-}
-
-:global(.storefront:not([data-admin-layout])) .container,
-.container.storefrontControl {
-  border-radius: var(--control-radius);
-}
-:global(.storefront:not([data-admin-layout])) .container button:first-child,
-.container.storefrontControl button:first-child {
-  border-start-start-radius: calc(var(--control-radius) - 1px);
-  border-end-start-radius: calc(var(--control-radius) - 1px);
-}
-:global(.storefront:not([data-admin-layout])) .container button:last-child,
-.container.storefrontControl button:last-child {
-  border-start-end-radius: calc(var(--control-radius) - 1px);
-  border-end-end-radius: calc(var(--control-radius) - 1px);
 }
 
 /* Shared quantity stepper: the Glass material and behavior are identical in
@@ -55,6 +40,7 @@
   min-width: 0;
   flex: 1 1 auto;
   width: auto;
+  padding-inline: 0;
   background: transparent;
   color: var(--glass-ink);
   font-variant-numeric: tabular-nums;

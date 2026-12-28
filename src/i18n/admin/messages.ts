@@ -1,3 +1,4 @@
+import { diagnosticsMessages } from "./diagnostics";
 import { coreMessages } from "./core";
 import { orderMessages } from "./orders";
 import { operationsMessages } from "./operations";
@@ -14,6 +15,7 @@ import { bindingDetailMessages } from "./binding-detail";
 import { parseLocale } from "../locales";
 export const adminMessages = {
   ...coreMessages,
+  ...diagnosticsMessages,
   ...orderMessages,
   ...operationsMessages,
   ...catalogMessages,

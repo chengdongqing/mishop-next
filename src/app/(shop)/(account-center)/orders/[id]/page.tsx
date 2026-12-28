@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { orderListReturnHref } from "@/modules/orders/query";
-import type { Query } from "@/lib/query";
 import { readFlashOrderInfo } from "@/modules/flash-sale/read";
 import { getDatabase } from "@/infrastructure/database";
 import { getShopT } from "@/i18n/shop/server";
@@ -25,13 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("shop.orderDetail") };
 }
 
-export default async function OrderPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<Query>;
-}) {
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getShopT();
   const { id: rawId } = await params;
   const id = Number(rawId);
@@ -45,14 +36,6 @@ export default async function OrderPage({
   return (
     <>
       <UserPanelHeading title={t("shop.orderDetail")} extra={<Safety />} />
-      <div className="mb-5">
-        <Link
-          href={orderListReturnHref(id, await searchParams)}
-          className="text-primary underline underline-offset-4"
-        >
-          {t("shop.backToOrderList")}
-        </Link>
-      </div>
       <Header order={order} />
       {flash.map((promotion) => (
         <p key={promotion.skuId} className="my-3 flex flex-wrap items-center gap-2 text-primary">

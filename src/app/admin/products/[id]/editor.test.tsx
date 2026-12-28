@@ -94,7 +94,7 @@ it("只读无保存入口，编辑时必须主动录入库存，冲突保留输�
   }
 });
 
-it("下架商品的详情和SKU画廊立即响应上下移除，保存提交真实顺序", async () => {
+it("下架商品的详情和SKU画廊实际拖放保持条目身份，保存提交真实顺序", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -143,9 +143,51 @@ it("下架商品的详情和SKU画廊立即响应上下移除，保存提交真�
         (input) => input.value,
       );
     }
-    await act(async () =>
-      detail.querySelector<HTMLButtonElement>('button[aria-label="下移"]')!.click(),
-    );
+    async function dragFirstDown(el: Element) {
+      const handles = Array.from(
+        el.querySelectorAll<HTMLButtonElement>('button[aria-label^="拖动图片"]'),
+      );
+      const rows = handles.map((handle) =>
+        handle.closest<HTMLElement>("[data-admin-sortable-id]")!,
+      );
+      expect(rows).toHaveLength(3);
+      const firstId = rows[0].dataset.adminSortableId;
+      rows.forEach((row, i) => {
+        row.getBoundingClientRect = () => new DOMRect(0, i * 64, 300, 60);
+      });
+      const dispatch = async (target: EventTarget, type: string, y: number) => {
+        await act(async () => {
+          const event = new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            clientX: 20,
+            clientY: y,
+          });
+          Object.defineProperties(event, {
+            isPrimary: { value: true },
+            pointerId: { value: 1 },
+            pointerType: { value: "mouse" },
+          });
+          target.dispatchEvent(event);
+        });
+      };
+      await dispatch(handles[0], "pointerdown", 20);
+      await dispatch(document, "pointermove", 32);
+      await dispatch(document, "pointermove", 90);
+      await dispatch(document, "pointerup", 90);
+      const reordered = Array.from(
+        el.querySelectorAll<HTMLButtonElement>('button[aria-label^="拖动图片"]'),
+      ).map((handle) => handle.closest<HTMLElement>("[data-admin-sortable-id]")!);
+      expect(reordered[1]).toBe(rows[0]);
+      expect(reordered[1].dataset.adminSortableId).toBe(firstId);
+      // dnd-kit suppresses the synthetic click generated immediately after a
+      // pointer drop; the next deliberate user click comes after that window.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 75));
+      });
+    }
+    await dragFirstDown(detail);
     expect(images(detail)).toEqual(["/b.png", "/a.png", "/c.png"]);
     await act(async () =>
       Array.from(detail.querySelectorAll("button"))
@@ -153,9 +195,7 @@ it("下架商品的详情和SKU画廊立即响应上下移除，保存提交真�
         .click(),
     );
     expect(images(detail)).toEqual(["/a.png", "/c.png"]);
-    await act(async () =>
-      gallery.querySelector<HTMLButtonElement>('button[aria-label="下移"]')!.click(),
-    );
+    await dragFirstDown(gallery);
     expect(images(gallery)).toEqual(["/gb.png", "/ga.png", "/gc.png"]);
     await act(async () =>
       Array.from(gallery.querySelectorAll("button"))

@@ -43,7 +43,7 @@ async function AccountLayout({ children }: PropsWithChildren) {
 export const metadata = rootMetadata;
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
-    <DynamicRootDocument>
+    <DynamicRootDocument storefront>
       <AccountLayout>{children}</AccountLayout>
     </DynamicRootDocument>
   );

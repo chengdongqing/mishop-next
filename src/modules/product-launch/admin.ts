@@ -1,5 +1,11 @@
-import { and, eq, isNotNull, isNull, like, or, sql } from "drizzle-orm";
+import {
+  rankProductIds,
+  rankedProductFilter,
+  rankedProductOrder,
+} from "@/modules/products/admin-search";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { products, adminReaders, contentEditEvents } from "@/lib/schema";
+import { canManageCampaign } from "@/modules/admin/admin-permissions";
 import { requireCatalogReader } from "@/modules/admin/catalog";
 import { getDatabase, type Database } from "@/infrastructure/database";
 import { currentUserId } from "@/modules/auth/session";
@@ -19,7 +25,7 @@ const input = z.object({
 });
 export async function requireLaunchAdmin() {
   const grant = await requireCatalogReader("/admin/product-launches");
-  if (!grant.canManageContent || !grant.canEditCatalog || !grant.canPublish) forbidden();
+  if (!canManageCampaign(grant, grant.canManageLaunches)) forbidden();
 }
 const catalogProjection = {
   id: products.id,
@@ -45,24 +51,19 @@ export async function readLaunchAdmin() {
 export async function findLaunchProducts(keyword: string) {
   await requireLaunchAdmin();
   const q = z.string().max(100).parse(keyword).trim();
-  return getDatabase()
+  const db = getDatabase();
+  const ranked = await rankProductIds(db, q, "public");
+  return db
     .select(catalogProjection)
     .from(products)
     .where(
       and(
         eq(products.enabled, true),
         isNull(products.launchStatus),
-        q
-          ? or(
-              like(products.name, "%" + q.replace(/[\\%_]/g, "\\$&") + "%"),
-              /^\d{1,10}$/.test(q) && Number(q) <= 2147483647
-                ? eq(products.id, Number(q))
-                : undefined,
-            )
-          : undefined,
+        rankedProductFilter(products.id, ranked),
       ),
     )
-    .orderBy(products.name, products.id)
+    .orderBy(rankedProductOrder(products.id, ranked) ?? products.name, products.id)
     .limit(30);
 }
 export async function saveLaunch(db: Database, userId: number, raw: unknown) {
@@ -73,14 +74,14 @@ export async function saveLaunch(db: Database, userId: number, raw: unknown) {
     return await db.transaction(async (tx) => {
       const [grant] = await tx
         .select({
-          content: adminReaders.canManageContent,
-          catalog: adminReaders.canEditCatalog,
-          publish: adminReaders.canPublish,
+          content: adminReaders.canManageLaunches,
+          canEditCatalog: adminReaders.canEditCatalog,
+          canPublish: adminReaders.canPublish,
         })
         .from(adminReaders)
         .where(eq(adminReaders.userId, userId))
         .for("share");
-      if (!grant?.content || !grant.catalog || !grant.publish) return Result.fail("权限不足");
+      if (!grant || !canManageCampaign(grant, grant.content)) return Result.fail("权限不足");
       // Same product row lock used by all purchase gates and flash activation.
       const [old] = await tx
         .select({ id: products.id, enabled: products.enabled, ...launchFields })

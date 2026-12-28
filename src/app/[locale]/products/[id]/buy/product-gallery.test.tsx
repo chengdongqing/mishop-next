@@ -74,6 +74,9 @@ function point(x: number, y: number, pointerType = "mouse", type = "pointermove"
 }
 it("直连原图，鼠标与留白、离开、触摸、切换规格和破图恢复", async () => {
   await render(["/a.jpg"]);
+  expect(host.firstElementChild?.classList.contains("ms-0")).toBe(true);
+  expect(host.firstElementChild?.classList.contains("me-auto")).toBe(true);
+  expect(host.firstElementChild?.classList.contains("mx-auto")).toBe(false);
   expect(new URL(host.querySelector("img")!.src).pathname).toBe("/a.jpg");
   point(10, 150, "touch");
   expect(lensElement()).toBeNull();
@@ -204,6 +207,12 @@ it("replaces the associated original, honors published order and hidden pictures
   );
   const gallery = host.querySelector("[data-live-product-gallery]")!;
   expect(gallery.className).toContain("lg:sticky");
+  expect(gallery.firstElementChild?.classList.contains("ms-0")).toBe(true);
+  expect(gallery.firstElementChild?.classList.contains("mx-auto")).toBe(false);
+  expect(gallery.firstElementChild?.classList.contains("aspect-square")).toBe(true);
+  expect(
+    gallery.querySelector("[data-live-gallery-thumbnails]")?.classList.contains("justify-start"),
+  ).toBe(true);
   const controls = [...gallery.querySelectorAll("[data-live-gallery-thumbnails] button")];
   expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual([
     "查看图片 4",

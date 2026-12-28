@@ -1,18 +1,9 @@
 import type { ReactNode } from "react";
+import AdminPageHeader from "./page-header";
 
 type Variant = "flash" | "launch";
-const heroBase =
-  "flex items-center justify-between gap-[16px] rounded-[20px] border border-[var(--color-border)] bg-[var(--color-bg)] p-[24px] shadow-[0_4px_18px_rgb(0_0_0/0.025)]";
-const heroCompact = {
-  flash:
-    "[@media(max-width:680px)]:flex-col [@media(max-width:680px)]:items-start [@media(max-width:680px)]:p-[17px]",
-  launch:
-    "[@media(max-width:580px)]:flex-col [@media(max-width:580px)]:items-start [@media(max-width:580px)]:p-[18px]",
-} as const;
 
 export function OperationsHero({
-  variant,
-
   title,
   description,
   actions,
@@ -20,23 +11,16 @@ export function OperationsHero({
   variant: Variant;
 
   title: ReactNode;
-  description: ReactNode;
+  description?: ReactNode;
   actions: ReactNode;
 }) {
   return (
-    <header className={`${heroBase} ${heroCompact[variant]}`}>
-      <div>
-        <h1 className="m-0 text-[clamp(24px,2.4vw,32px)] font-[650] leading-[1.25] text-[var(--color-text-primary)]">
-          {title}
-        </h1>
-        <p
-          className={`my-[5px] text-[13px] leading-[1.65] text-[var(--color-text-secondary)] ${variant === "launch" ? "wrap-anywhere" : ""}`}
-        >
-          {description}
-        </p>
-      </div>
-      {actions}
-    </header>
+    <AdminPageHeader
+      variant="workspace"
+      title={title}
+      description={description}
+      actions={actions}
+    />
   );
 }
 

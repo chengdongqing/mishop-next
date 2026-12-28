@@ -9,6 +9,9 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { useRef, useState } from "react";
 
+const categoryLabel =
+  "flex h-[42px] w-full items-center px-[18px] py-2 text-start text-sm text-white";
+
 export default function CategoryBar({ categories }: { categories: LayoutHeroCategory[] }) {
   const t = useShopT();
   const [current, setCurrent] = useState<number | null>(null);
@@ -40,7 +43,7 @@ export default function CategoryBar({ categories }: { categories: LayoutHeroCate
         {categories.map((c) => (
           <li key={c.id}>
             {!c.children.length ? (
-              <span className="flex h-[42px] items-center ps-[30px] text-white">{c.name}</span>
+              <span className={categoryLabel}>{c.name}</span>
             ) : (
               <button
                 type="button"
@@ -50,7 +53,7 @@ export default function CategoryBar({ categories }: { categories: LayoutHeroCate
                 }}
                 aria-label={c.name}
                 aria-expanded={current === c.id}
-                className="flex w-full cursor-pointer items-center py-2 text-sm hover:bg-[var(--action-bg)] hover:text-white aria-expanded:bg-[var(--action-bg)] aria-expanded:text-white h-[42px] justify-between pe-[18px] ps-[30px] text-start text-white"
+                className={`${categoryLabel} cursor-pointer justify-between hover:bg-[var(--action-bg)] hover:text-white aria-expanded:bg-[var(--action-bg)] aria-expanded:text-white`}
                 onMouseEnter={() => {
                   if (window.matchMedia("(hover:hover)").matches) setCurrent(c.id);
                 }}

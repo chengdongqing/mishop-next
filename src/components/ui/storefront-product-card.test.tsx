@@ -11,6 +11,7 @@ vi.mock("@/services/products", () => ({ findRecommendedProducts: vi.fn() }));
 vi.mock("@/contexts/home-commerce-context", () => ({ useHomeCommerce: () => null }));
 import { ProductGrid, ProductCarousel } from "./recommend-products";
 import ProductList from "@/app/(shop)/search/product-list";
+import { PublicRouteLocaleProvider } from "@/contexts/public-route-locale";
 import styles from "./storefront-product-card.module.css";
 import { productCardStyles } from "./storefront-product-card";
 const p: RecommendedProduct = {
@@ -185,6 +186,30 @@ it("carousel uses the same full-size recommendation card, unavailable CTA is dis
     await act(async () => root.unmount());
     host.remove();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("localized category cards use the regular product route", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <PublicRouteLocaleProvider locale="zh-CN">
+          <ProductList
+            products={[s, { ...s, id: 2, slug: "ultra" }, { ...s, id: 3, slug: "older" }]}
+          />
+        </PublicRouteLocaleProvider>,
+      ),
+    );
+    expect(
+      Array.from(host.querySelectorAll("li > a"), (link) => link.getAttribute("href")),
+    ).toEqual(["/zh-CN/products/phone", "/zh-CN/products/ultra", "/zh-CN/products/older"]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
   }
 });

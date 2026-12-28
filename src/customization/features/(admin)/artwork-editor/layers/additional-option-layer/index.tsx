@@ -13,7 +13,7 @@ import { IResource, IResourceCategory } from "@pod/types/resource";
 import { DeploymentUnitOutlined, SettingOutlined } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { Collapse, Form, Input, InputNumber, Select, Space, Tag, Typography } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import MiniButton from "../../mini-button";
 import ConditionSettings from "../condition-settings";
@@ -238,7 +238,7 @@ function AdditionalOptionSettings() {
 
         {base_option?.category?.value && (
           <>
-            <div className={classNames(styles.insetPanel, addOn.summary)}>
+            <div className={clsx(styles.insetPanel, addOn.summary)}>
               <div className={addOn.summaryTitle}>
                 <span className={"break-words"}>{currentName || editorT("未命名类别")}</span>
                 <EditButton
@@ -426,7 +426,7 @@ function DefaultValuePanel({
             {additionalOptions?.map((item) => (
               <div
                 key={item.id}
-                className={classNames(
+                className={clsx(
                   addOn.item,
                   item.id === category?.valueDefault
                     ? "border-[var(--color-primary)]"
@@ -451,7 +451,7 @@ function DefaultValuePanel({
               >
                 <span>{item.name}</span>
                 <div
-                  className={classNames(
+                  className={clsx(
                     addOn.marker,
                     item.id === category?.valueDefault ? "visible" : "invisible",
                   )}

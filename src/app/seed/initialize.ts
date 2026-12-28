@@ -22,11 +22,6 @@ import { seedVideos } from "./videos";
 import { seedDemoData } from "./demo";
 
 const marker = "mishop_local_initialization";
-// These fingerprints differ only in consolidated schema or retired plugin identity.
-// Accept known initialized local databases without applying future migrations.
-const consolidatedBaseline = "21e0ee4fcb6bca74141189b71bfa0485fbfa5f27cbd03060dde9de7a2ba1498c";
-const previousBaseline = "3fd5ae238c6de9f2e558049f12c280ea7717f967f7840a36ea90e1cc2568893c";
-const legacyBaseline = "d2086e666cfe74dfcfbbbf95e3b15ff8b3e8f651ceb8e66b882eee720f4c7e03";
 export class InitializationError extends Error {}
 
 function seedCredentials() {
@@ -92,8 +87,10 @@ export async function initializeLocalDatabase() {
   }
   const dir = join(process.cwd(), "migrations");
   const files = (await readdir(dir)).filter((file) => /^\d{3}-.+\.sql$/.test(file)).sort();
-  if (files[0] !== "000-base-schema.sql") {
-    throw new InitializationError("The migration baseline is missing.");
+  if (files.length !== 1 || files[0] !== "000-base-schema.sql") {
+    throw new InitializationError(
+      "Expected exactly one fresh database baseline (000-base-schema.sql).",
+    );
   }
   const migrations = await Promise.all(files.map((file) => readFile(join(dir, file), "utf8")));
   const version = createHash("sha256")
@@ -110,7 +107,7 @@ export async function initializeLocalDatabase() {
     demoSetting !== "false"
   )
     throw new InitializationError("MISHOP_SEED_DEMO_DATA must be true or false.");
-  const demo = demoSetting !== "false";
+  const demo = demoSetting === "true";
   const connection = await connectLocalDatabase(url);
   let acquired = false;
   try {
@@ -129,12 +126,7 @@ export async function initializeLocalDatabase() {
           (RowDataPacket & { version: string; completed: number })[]
         >(`SELECT version, completed FROM ${marker} WHERE id=1`);
         const state = states[0];
-        if (
-          state?.completed === 1 &&
-          (state.version === version ||
-            (version === consolidatedBaseline &&
-              [legacyBaseline, previousBaseline].includes(state.version)))
-        ) {
+        if (state?.completed === 1 && state.version === version) {
           return { status: "already_initialized" as const, migrationCount: files.length };
         }
       }

@@ -20,6 +20,7 @@ import type { PaymentPresentation, PaymentProvider } from "@/modules/payments/pr
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/button";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
 
 const supportedProviders: readonly PaymentProvider[] = ["wechat_pay", "alipay"];
 
@@ -82,13 +83,13 @@ export default function PaymentMethods({
       checking.current = false;
     }
   }, [id, router, simulationEnabled, t]);
-  useEffect(() => {
-    if (!processing) return;
-    const interval = window.setInterval(() => {
-      void refresh();
-    }, 8000);
-    return () => window.clearInterval(interval);
-  }, [processing, refresh]);
+  // The push contains only an account-scoped invalidation. The authenticated,
+  // existing payment check is the sole authority on paid/closed/review state.
+  useRealtimeInvalidation("payment", refresh, {
+    enabled: processing,
+    fallbackMs: 8000,
+    connectedMs: 30000,
+  });
 
   async function choose(provider: PaymentProvider) {
     if (starting.current) return;

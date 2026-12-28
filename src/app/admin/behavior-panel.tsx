@@ -1,7 +1,14 @@
 import { readBehaviorReport } from "@/modules/admin/behavior-report";
 import BehaviorPanelView from "./behavior-panel-view";
-export default async function BehaviorPanel({ customer }: { customer?: number }) {
-  const report = await readBehaviorReport(customer);
+import type { OverviewSelection } from "@/modules/admin/overview-contract";
+export default async function BehaviorPanel({
+  customer,
+  selection,
+}: {
+  customer?: number;
+  selection?: OverviewSelection;
+}) {
+  const report = await readBehaviorReport(customer, 1, selection);
   const time = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
     hour: "2-digit",
@@ -13,6 +20,7 @@ export default async function BehaviorPanel({ customer }: { customer?: number })
     <BehaviorPanelView
       key={customer ?? "all"}
       customer={customer}
+      selection={selection}
       initialReport={report}
       initialUpdatedAt={time}
     />

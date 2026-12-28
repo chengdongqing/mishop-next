@@ -1,7 +1,7 @@
 import { CheckIcon } from "@/components/icons/customization/common";
 import { ISelectOption } from "@pod/types/common";
 import { Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo } from "react";
 import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
@@ -28,7 +28,7 @@ export const ColorSelect = memo(function ColorSelect<T extends BasicColorSelectO
       {options.map((item) => (
         <Tooltip open={showTooltip ? undefined : false} title={item.name} key={item.id}>
           <div
-            className={classNames(
+            className={clsx(
               "mb-2.5 me-2.5 size-[50px] cursor-pointer overflow-hidden rounded-[3px] border border-transparent p-[3px] shadow-[0_0_3px_rgba(0,0,0,0.2)]",
               choiceStyles.choice,
               item.id === value && choiceStyles.selected,

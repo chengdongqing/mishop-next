@@ -60,6 +60,9 @@ const known = {
   导入须拥有编辑商品权限: "catalog.errEditForImport",
   "创建失败，请核对商品名或访问标识是否重复": "catalog.errCreateDuplicate",
   库存已变化: "catalog.errStockChanged",
+  "商品状态已变化，请刷新后重试": "catalog.errStaleProduct",
+  请刷新并核对最新规格后再上架: "catalog.errStaleProduct",
+  没有商品上下架权限: "catalog.errPublishPermission",
   商品状态已变化: "catalog.errStateChanged",
 } as const satisfies Record<string, AdminKey>;
 export function catalogError(t: ReturnType<typeof createAdminT>, error: string): string {

@@ -12,7 +12,7 @@ import { IArtworkLayer } from "@pod/types/artwork";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { ConfigProvider } from "antd";
 import { useShallow } from "zustand/react/shallow";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "@pod/routing/navigation";
 import { AdditionalOptionLayerCollapse } from "./additional-option-layer";
@@ -104,7 +104,7 @@ const LayerHeader = memo(function LayerHeader({ title }: { title: string }) {
         <ChevronLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
       </button>
 
-      <div className={classNames(styles.headerTitle, "text-ellipsis")} title={title}>
+      <div className={clsx(styles.headerTitle, "text-ellipsis")} title={title}>
         {title}
       </div>
     </div>

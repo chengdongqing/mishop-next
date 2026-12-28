@@ -6,13 +6,14 @@ import { ButtonLink } from "@/components/ui/button";
 import { DetailProduct } from "@/types/product";
 import { PublicLink as Link, usePublicHref } from "@/contexts/public-route-locale";
 import { useHomeCommerce } from "@/contexts/home-commerce-context";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { PropsWithChildren } from "react";
 
 export default function Links({ product }: { product: DetailProduct }) {
   const t = useShopT();
   const { id, slug } = product;
-  const ref = slug ?? id;
+  const { id: routeRef } = useParams<{ id: string }>();
+  const ref = routeRef ?? slug ?? id;
 
   return (
     <div className={"flex flex-wrap items-center gap-1"}>
@@ -22,8 +23,8 @@ export default function Links({ product }: { product: DetailProduct }) {
           <ProductLink href={`/products/${ref}/specs`}>{t("shop.specs")}</ProductLink>
         </>
       )}
-      <ProductLink href={`/products/${id}/reviews`}>{t("shop.userReviews")}</ProductLink>
-      <BuyNowButton id={id} available={product.skus.some((s) => s.stocks > 0)} />
+      <ProductLink href={`/products/${ref}/reviews`}>{t("shop.userReviews")}</ProductLink>
+      <BuyNowButton id={id} productRef={ref} available={product.skus.some((s) => s.stocks > 0)} />
     </div>
   );
 }
@@ -41,7 +42,15 @@ function ProductLink({ children, href }: PropsWithChildren<{ href: string }>) {
   );
 }
 
-function BuyNowButton({ id, available }: { id: number; available: boolean }) {
+function BuyNowButton({
+  id,
+  productRef,
+  available,
+}: {
+  id: number;
+  productRef: string | number;
+  available: boolean;
+}) {
   const t = useShopT();
   const live = useHomeCommerce();
   const pathname = usePathname();
@@ -55,7 +64,7 @@ function BuyNowButton({ id, available }: { id: number; available: boolean }) {
     ? live.status === "ready" && live.rows.get(id)?.availability === "available"
     : available;
   return (
-    <ButtonLink href={localize(`/products/${id}/buy`)} size={"small"} className="ms-2">
+    <ButtonLink href={localize(`/products/${productRef}/buy`)} size={"small"} className="ms-2">
       {stockAvailable ? t("shop.buyNow") : t("shop.viewProduct")}
     </ButtonLink>
   );

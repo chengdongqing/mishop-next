@@ -1,3 +1,4 @@
+import { publishRealtime } from "@/infrastructure/realtime";
 import { linkOrderEffectPreviews } from "@/modules/customization/effect-preview-repository";
 import { nativeUnitPrice } from "@/modules/customization/native-fee-snapshot";
 import { lockAndLinkBuyerUploads } from "@/modules/customization/buyer-upload-link";
@@ -65,7 +66,7 @@ export async function placeOrder(
     expected.map((i) => i.skuId),
     "checkout",
   );
-  return retryDeadlock(() =>
+  const orderId = await retryDeadlock(() =>
     database.transaction(async (tx) => {
       const nativeMetaLocked = await lockNativePublicationMeta(tx);
       await lockCart(tx, userId);
@@ -240,6 +241,11 @@ export async function placeOrder(
       return orderId;
     }),
   );
+  await Promise.all([
+    publishRealtime({ topic: "storefront" }),
+    publishRealtime({ topic: "overview" }),
+  ]);
+  return orderId;
 }
 
 /** Shared order writer. Caller must hold SKU update lock, validate stock/price, product

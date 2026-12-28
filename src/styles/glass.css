@@ -551,6 +551,17 @@
 :root [data-shop-hero] {
   margin-top: 12px;
 }
+/* Keep the visual separation, but make the gap a hit-testable descendant
+ * of the category navigation while its product panel is open. */
+:root [data-shop-hero-categories]:has(> ul:nth-child(2))::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 225px;
+  inset-block-start: 0;
+  width: 10px;
+  height: 460px;
+  z-index: 10;
+}
 :root [data-shop-hero-categories] > ul:first-child {
   inset-inline-start: 8px;
   inset-block-start: 8px;
@@ -567,7 +578,6 @@
 }
 :root [data-shop-hero-categories] > ul:first-child button {
   border-radius: 999px;
-  padding-inline: 18px;
 }
 :root [data-shop-hero-categories] > ul:first-child button:is(:hover, [aria-expanded="true"]) {
   background: rgb(255 255 255 / 16%);
@@ -612,13 +622,64 @@
 :root [data-shop-hero-arrow="previous"]::after {
   transform: rotate(-135deg);
 }
-:root [data-shop-hero-sub] > ul:first-child {
+/* One six-slot material for the storefront and its live admin preview. */
+:root [data-quick-links-panel] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  width: 234px;
+  max-width: 100%;
+  height: 170px;
+  flex-shrink: 0;
   border-radius: 23px;
+  overflow: hidden;
   background: #454852;
 }
-:root [data-shop-hero-sub] > ul:first-child li::before,
-:root [data-shop-hero-sub] > ul:first-child li::after {
+:root [data-quick-links-panel][data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root [data-quick-links-panel][data-columns="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root [data-quick-links-cell] {
+  position: relative;
+  min-width: 0;
+  color: white;
+}
+:root [data-quick-links-cell]::before,
+:root [data-quick-links-cell]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
   background: rgb(255 255 255 / 12%);
+}
+:root [data-quick-links-cell]::before {
+  inset: 0 8px auto;
+  height: 1px;
+}
+:root [data-quick-links-cell]::after {
+  inset: 8px 0 8px auto;
+  width: 1px;
+}
+:root [data-quick-links-content] {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.3;
+  color: white;
+  opacity: 0.75;
+  transition: opacity 200ms;
+}
+:root [data-quick-links-content]:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  opacity: 1;
 }
 :root [data-shop-hero-sub] > ul:nth-child(2) > li {
   border-radius: 23px;
@@ -667,7 +728,6 @@
     .ant-select-dropdown,
     .ant-picker-panel-container,
     .ant-cascader-dropdown,
-    .ant-modal-content:not(:has([data-editor-dialog])),
     .ant-drawer-content,
     .ant-tooltip-inner,
     .ant-message-notice-content,
@@ -685,13 +745,64 @@
   -webkit-backdrop-filter: blur(22px) saturate(150%);
   backdrop-filter: blur(22px) saturate(150%);
 }
+/* Modal content is opaque in both themes. Floating menus retain glass;
+ * full-screen editor dialogues keep their own color-accurate workspace. */
+:root .ant-modal-content:not(:has([data-editor-dialog])) {
+  border: 1px solid var(--glass-hairline);
+  border-radius: 22px;
+  background: var(--glass-panel);
+  color: var(--glass-ink);
+  box-shadow: var(--glass-highlight), var(--glass-elevation);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Editing drawers are modal surfaces in admin, not floating menus. */
+:root[data-mishop-admin-theme] .ant-drawer-content {
+  background: var(--glass-panel);
+  color: var(--glass-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Storefront header overlays with reading or selection content use an
+ * opaque surface. Match the shared overlay selector's specificity. */
+:root
+  .storefront
+  :is([data-shop-mini-cart-panel], [data-shop-account-panel], [data-shop-search] [role="listbox"]),
+:root .mishop-storefront-appearance .mishop-header-settings-popover .ant-popover-inner {
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 :root .ant-tooltip-inner {
   border-radius: 12px;
 }
 :root [data-shop-account-panel][aria-hidden="true"],
 :root [data-shop-mini-cart-panel][aria-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
   border-color: transparent;
   box-shadow: none;
+}
+/* Enabled non-destructive menu actions must stay legible before hover,
+ * including pause/resume in the launch and flash management controls. */
+:root[data-mishop-admin-theme]
+  .ant-dropdown-menu
+  .ant-dropdown-menu-item:not(
+    .ant-dropdown-menu-item-disabled,
+    .ant-dropdown-menu-item-danger,
+    .ant-dropdown-menu-item-selected
+  ) {
+  color: var(--glass-ink);
+}
+/* More-action popup rows use the same capsule geometry on every admin list. */
+:root
+  .mishop-admin-more-menu.ant-dropdown
+  .ant-dropdown-menu
+  :is(.ant-dropdown-menu-item, .ant-dropdown-menu-submenu-title) {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 999px;
 }
 /* The same surface and option states apply to portal menus, cascaders and
  * selects, regardless of which page or dialog opened them. */
@@ -748,6 +859,28 @@
 :root .ant-modal .ant-modal-title {
   color: var(--glass-ink);
 }
+/* AntD portals can inherit stale default colors. Keep close controls
+ * and modal titles visible while preserving existing dividers. */
+:root[data-mishop-admin-theme] :is(.ant-drawer-title, .ant-modal-confirm-title) {
+  color: var(--glass-ink);
+}
+:root[data-mishop-admin-theme]
+  :is(.ant-modal-close, .ant-drawer-close):not(:disabled, .ant-btn-disabled) {
+  color: var(--glass-ink);
+  background: transparent;
+}
+:root[data-mishop-admin-theme]
+  :is(.ant-modal-close, .ant-drawer-close):not(:disabled, .ant-btn-disabled):is(
+    :hover,
+    :focus-visible
+  ) {
+  color: var(--glass-ink);
+  background: var(--glass-soft);
+}
+:root[data-mishop-admin-theme] :is(.ant-modal-close, .ant-drawer-close):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 :root .ant-modal .ant-modal-content:not(:has([data-editor-dialog])) .ant-modal-header {
   margin-block-end: 16px;
 }
@@ -790,6 +923,13 @@
 :root :is(.ant-popover-arrow, .ant-tooltip-arrow)::after {
   box-shadow: none;
 }
+:root .mishop-storefront-appearance .mishop-header-settings-popover {
+  --antd-arrow-background-color: var(--glass-panel);
+}
+:root .mishop-storefront-appearance .mishop-header-settings-popover .ant-popover-arrow::before {
+  backdrop-filter: none;
+}
+
 :root [data-avatar-upload-action] {
   height: 52px;
   border-radius: 999px;
@@ -1236,7 +1376,7 @@
   border: 0;
   background: transparent;
 }
-:root [data-admin-frame] > aside {
+:root [data-admin-navigation] {
   align-self: start;
   margin-block: var(--admin-glass-sidebar-gap, 20px);
   border: 1px solid var(--glass-hairline);
@@ -1247,13 +1387,13 @@
     0 8px 24px rgb(0 0 0 / 5%);
   backdrop-filter: blur(20px) saturate(140%);
 }
-@media (min-width: 761px) {
-  :root [data-admin-frame] > aside {
+@media (min-width: 901px) {
+  :root [data-admin-navigation] {
     top: var(--admin-sticky-header-offset);
     max-height: calc(100dvh - var(--admin-sticky-header-offset) - var(--admin-glass-sidebar-gap));
   }
 }
-:root [data-admin-frame] > aside nav :is(a, button) {
+:root [data-admin-navigation] nav :is(a, button) {
   border-radius: 12px;
 }
 :root [data-admin-main] :where(section, article, div):is(.rounded-xl, .rounded-2xl) {
@@ -1330,6 +1470,12 @@
     0 4px 18px rgb(0 0 0 / 4%);
   backdrop-filter: blur(12px);
 }
+/* Shared action icons use semantic ink in their resting state, independent of
+ * the Ant Design provider's text-button defaults. Hover and disabled states
+ * continue to have their own treatment. */
+:root .admin-row-action.ant-btn:not(:disabled, .ant-btn-disabled, .ant-btn-dangerous) {
+  color: var(--glass-ink);
+}
 /* Row-action icons are centered independently of the text line box. */
 :root .admin-row-action.ant-btn {
   display: inline-flex;
@@ -1342,9 +1488,50 @@
   align-items: center;
   justify-content: center;
   line-height: 1;
+  color: inherit;
 }
 :root .admin-row-action.ant-btn > .ant-btn-icon > svg {
   display: block;
+  color: inherit;
+}
+:root .admin-row-actions.ant-space {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass-soft);
+  vertical-align: middle;
+}
+:root .admin-row-actions.ant-space > .ant-space-item {
+  display: flex;
+  align-items: center;
+}
+:root
+  .admin-row-actions
+  .admin-row-action.ant-btn:has(> .ant-btn-icon):not(:has(> span:not(.ant-btn-icon))) {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+:root
+  .admin-row-actions
+  .admin-row-action.ant-btn:not(:disabled):is(:hover, :focus-visible, .ant-dropdown-open) {
+  background: var(--glass-control-solid);
+  color: var(--action-text);
+}
+:root .admin-row-actions .admin-row-action.ant-btn:focus-visible {
+  outline: 2px solid var(--action-text);
+  outline-offset: -2px;
+}
+:root .ant-dropdown-menu .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled) {
+  margin: 0;
+  border-radius: 12px;
 }
 /* List view follows the library's individual rounded rows, not a single white slab. */
 :root [data-admin-collection-view="list"] {
@@ -1355,6 +1542,18 @@
 }
 :root [data-admin-collection-view="list"] :is(.ant-table, .ant-table-container) {
   background: transparent;
+}
+/* Tree row groups retain drag contexts while sharing the collection table material. */
+:root [data-admin-collection-view="list"] .taxonomy-heading {
+  background: var(--glass-control-solid);
+  color: var(--glass-muted);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  border-radius: 16px;
+}
+:root [data-admin-collection-view="list"] .taxonomy-row {
+  background: var(--list-row-surface);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  border-radius: 16px;
 }
 :root [data-admin-collection-view="list"] table {
   border-collapse: separate;
@@ -1393,6 +1592,26 @@
   border-inline-end: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
   border-start-end-radius: 16px;
   border-end-end-radius: 16px;
+}
+/* Fixed action column stays accessible inside an overflowing shared list. */
+:root [data-admin-collection-view="list"] [data-admin-sticky-action] {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  width: 76px;
+  min-width: 76px;
+  background: var(--list-row-surface);
+  box-shadow: -7px 0 12px -8px color-mix(in srgb, var(--glass-ink) 35%, transparent);
+}
+:root [data-admin-collection-view="list"] th[data-admin-sticky-action] {
+  z-index: 3;
+  background: var(--glass-control-solid);
+}
+:root [data-admin-collection-view="list"] [data-admin-sticky-action]:dir(rtl) {
+  box-shadow: 7px 0 12px -8px color-mix(in srgb, var(--glass-ink) 35%, transparent);
+}
+:root [data-admin-collection-view="list"] [data-admin-sticky-action]:focus-within {
+  z-index: 4;
 }
 :root [data-admin-collection-view="list"] tbody > tr .ant-space:has(.ant-btn-text) {
   padding: 3px;
@@ -1637,7 +1856,6 @@
       .ant-tooltip-inner,
       .ant-message-notice-content,
       .ant-notification-notice,
-      .ant-modal-content:not(:has([data-editor-dialog])),
       .ant-drawer-content,
       [data-shop-search] [role="listbox"],
       [data-shop-mini-cart-panel],
@@ -1648,7 +1866,7 @@
       [data-account-layout] aside,
       [data-reset-header],
       [data-admin-header-inner],
-      [data-admin-frame] > aside,
+      [data-admin-navigation],
       [data-editor-shell]
         :is(
           [data-editor-header],

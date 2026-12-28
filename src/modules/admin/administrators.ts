@@ -1,3 +1,4 @@
+import { revokeRealtimeIdentity } from "@/infrastructure/realtime";
 import { permissionFields } from "./permission-fields";
 import { inArray, and, count, desc, eq, or, sql } from "drizzle-orm";
 import { forbidden, redirect, notFound } from "next/navigation";
@@ -45,6 +46,16 @@ export async function requireOwner(path = "/admin/system/admins") {
 }
 export type AdministratorSearch = { keyword: string; permission?: PermissionKey | "owner" };
 export async function readAdministrators(page = 1, view: AdministratorSearch = { keyword: "" }) {
+  const list = await readAdministratorList(page, view);
+  const events = await getDatabase()
+    .select()
+    .from(adminPermissionEvents)
+    .orderBy(desc(adminPermissionEvents.id))
+    .limit(20);
+  return { ...list, events };
+}
+
+export async function readAdministratorList(page = 1, view: AdministratorSearch = { keyword: "" }) {
   const actorId = await requireOwner();
   const db = getDatabase();
   const keyword = view.keyword.trim().slice(0, 100),
@@ -81,7 +92,7 @@ export async function readAdministrators(page = 1, view: AdministratorSearch = {
     .offset((current - 1) * size);
   const memberships = rows.length
     ? await db
-        .select({ userId: roleMembers.userId, name: adminRoles.name })
+        .select({ userId: roleMembers.userId, roleId: roleMembers.roleId, name: adminRoles.name })
         .from(roleMembers)
         .innerJoin(adminRoles, eq(adminRoles.id, roleMembers.roleId))
         .where(
@@ -92,20 +103,15 @@ export async function readAdministrators(page = 1, view: AdministratorSearch = {
         )
         .orderBy(adminRoles.id)
     : [];
-  const events = await db
-    .select()
-    .from(adminPermissionEvents)
-    .orderBy(desc(adminPermissionEvents.id))
-    .limit(20);
   return {
     actorId,
     roles: await db.select().from(adminRoles).orderBy(adminRoles.id),
     rows: rows.map((row) => ({
       ...row,
       roleNames: memberships.filter((m) => m.userId === row.id).map((m) => m.name),
+      roleIds: memberships.filter((m) => m.userId === row.id).map((m) => m.roleId),
       phone: maskPhone(row.phone),
     })),
-    events,
     total,
     current,
     size,
@@ -149,17 +155,25 @@ const change = z.object({
 });
 const equal = (a: Permissions | null, b: Permissions | null) =>
   a === null || b === null ? a === b : permissions.every((p) => a[p.key] === b[p.key]);
+/** Invalidate only affected live subscriptions after the grant transaction commits.
+ * Redis failure cannot roll back the committed grant; sockets have short leases and
+ * subsequent authoritative reads always recheck current grants. */
+async function revokePermissionSubscriptions(ids: readonly number[]) {
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += 16)
+    await Promise.allSettled(unique.slice(i, i + 16).map((id) => revokeRealtimeIdentity(id)));
+}
 export async function changeAdministrator(raw: unknown) {
   const actorId = await currentUserId();
   if (!actorId) return Result.fail("请重新登录");
   const parsed = change.safeParse(raw);
   if (!parsed.success) return Result.fail("请选择权限并填写操作原因");
   const { targetId, previous, next, reason, roleIds, previousRoleIds } = parsed.data;
-  if (next === null && reason.length < 2) return Result.fail("移除管理员须填写原因");
+  if (next === null && reason.length < 2) return Result.fail("删除管理员须填写原因");
   if (targetId === actorId) return Result.fail("不能修改自身管理员权限");
   if (next && !permissions.some((p) => next[p.key])) return Result.fail("请至少选择一项后台权限");
   if (next && !validGrant(next)) return Result.fail("请同时授予对应模块的查看权限");
-  return getDatabase().transaction(async (tx) => {
+  const result = await getDatabase().transaction(async (tx) => {
     const [owner] = await tx
       .select(allFields)
       .from(adminReaders)
@@ -186,7 +200,7 @@ export async function changeAdministrator(raw: unknown) {
       .from(adminReaders)
       .where(eq(adminReaders.userId, targetId))
       .for("update");
-    if (existing?.canManageAdministrators) return Result.fail("系统所有者受保护，不可通过后台修改");
+    if (existing?.canManageAdministrators) return Result.fail("超级管理员受保护，不可通过后台修改");
     const actual = existing
       ? (Object.fromEntries(
           permissions.map((p) => [p.key, existing[p.key] === true]),
@@ -230,6 +244,8 @@ export async function changeAdministrator(raw: unknown) {
     });
     return Result.ok();
   });
+  if (result.ok && !equal(previous, next)) await revokePermissionSubscriptions([targetId]);
+  return result;
 }
 
 const create = z.object({
@@ -371,13 +387,14 @@ export async function changeRole(raw: unknown) {
   const parsed = mutation.safeParse(raw);
   if (!actorId || !parsed.success) return Result.fail("角色信息无效");
   const input = parsed.data;
-  return getDatabase().transaction(async (tx) => {
+  let affected: number[] = [];
+  const result = await getDatabase().transaction(async (tx) => {
     const [owner] = await tx
       .select(allFields)
       .from(adminReaders)
       .where(eq(adminReaders.userId, actorId))
       .for("update");
-    if (!owner?.canManageAdministrators) return Result.fail("仅系统所有者可操作");
+    if (!owner?.canManageAdministrators) return Result.fail("仅超级管理员可操作");
     const roles = await tx.select().from(adminRoles).orderBy(adminRoles.id).for("update");
     const before = roles.find((r) => r.id === input.id);
     if (input.id && (!before || before.revision !== input.revision))
@@ -410,7 +427,7 @@ export async function changeRole(raw: unknown) {
         .from(adminReaders)
         .where(eq(adminReaders.userId, userId))
         .for("update");
-      if (!account || account.canManageAdministrators) return Result.fail("系统所有者受保护");
+      if (!account || account.canManageAdministrators) return Result.fail("超级管理员受保护");
       const links = await tx
         .select()
         .from(roleMembers)
@@ -438,6 +455,11 @@ export async function changeRole(raw: unknown) {
       });
     }
     await tx.insert(roleEvents).values({ actorId, roleId, beforeData: before, afterData: after });
+    affected = updates
+      .filter(({ previous, next }) => !equal(previous, next))
+      .map(({ userId }) => userId);
     return Result.ok();
   });
+  if (result.ok) await revokePermissionSubscriptions(affected);
+  return result;
 }

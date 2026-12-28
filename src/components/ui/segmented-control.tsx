@@ -96,7 +96,11 @@ export function RouteSegmentedControl({
       options={options.map(({ value, label }) => ({ value, label }))}
       onChange={(event) => {
         const next = options.find((option) => option.value === event.target.value);
-        if (!next) return;
+        if (
+          !next ||
+          !window.dispatchEvent(new Event("mishop:admin-before-navigate", { cancelable: true }))
+        )
+          return;
         start(() => {
           select(next.value);
           const navigate = () =>

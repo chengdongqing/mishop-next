@@ -1,3 +1,4 @@
+import { ADMIN_SEARCH, PUBLIC_SEARCH, type SearchNamespace } from "./redis-search-keys";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getDatabase } from "@/infrastructure/database";
@@ -13,8 +14,6 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import type Redis from "ioredis";
 import type { SearchDocument } from "./search-engine";
 import {
-  SEARCH_KEYS,
-  SEARCH_PREFIX,
   generationKeys,
   INDEX_FORMAT,
   acquireBuild,
@@ -60,7 +59,13 @@ async function verifyCapacityPolicy(redis: Redis) {
 /** Build one consistent enabled-catalog read snapshot in bounded SQL keyset
  * batches. Redis stores each projection immediately; no complete catalog map
  * or index is retained in any Next.js process. */
-async function build(db: Database, redis: Redis, gen: string, token: string) {
+async function build(
+  db: Database,
+  redis: Redis,
+  gen: string,
+  token: string,
+  namespace: SearchNamespace,
+) {
   return db.transaction(async (tx) => {
     const categories = await tx
       .select({
@@ -73,7 +78,7 @@ async function build(db: Database, redis: Redis, gen: string, token: string) {
     let cursor = 0,
       count = 0;
     for (;;) {
-      if (!(await renewBuild(redis, token, gen))) throw Error("Search build lease lost");
+      if (!(await renewBuild(redis, token, gen, namespace))) throw Error("Search build lease lost");
       const sources = await tx
         .select({
           id: products.id,
@@ -83,7 +88,12 @@ async function build(db: Database, redis: Redis, gen: string, token: string) {
           categoryId: products.categoryId,
         })
         .from(products)
-        .where(and(eq(products.enabled, true), gt(products.id, cursor)))
+        .where(
+          and(
+            namespace === PUBLIC_SEARCH ? eq(products.enabled, true) : undefined,
+            gt(products.id, cursor),
+          ),
+        )
         .orderBy(asc(products.id))
         .limit(BATCH);
       if (!sources.length) break;
@@ -128,7 +138,7 @@ async function build(db: Database, redis: Redis, gen: string, token: string) {
         .innerJoin(productLabels, eq(productLabels.id, productLabelRelations.labelId))
         .where(inArray(productLabelRelations.productId, ids));
       for (const label of labels) docs.get(label.productId)?.labels.push(label.name);
-      await writeGenerationBatch(redis, gen, [...docs.values()]);
+      await writeGenerationBatch(redis, gen, [...docs.values()], namespace);
       count += docs.size;
       if (sources.length < BATCH) break;
     }
@@ -140,53 +150,54 @@ const fresh = (active: SearchGeneration | null, revision: string) =>
   active.format === INDEX_FORMAT &&
   active.revision === revision &&
   Date.now() - active.builtAt < REFRESH_MS;
-async function ensureGeneration(redis: Redis): Promise<SearchGeneration> {
+async function ensureGeneration(
+  redis: Redis,
+  namespace: SearchNamespace,
+): Promise<SearchGeneration> {
   const started = Date.now();
   for (;;) {
-    const [raw, revision] = await redis.mget(SEARCH_KEYS.active, SEARCH_KEYS.revision);
+    const [raw, revision] = await redis.mget(namespace.active, namespace.revision);
     const current = parseGeneration(raw),
       version = revision ?? "0";
     if (fresh(current, version)) {
       const active = current!;
-      const keys = generationKeys(active.gen);
+      const keys = generationKeys(active.gen, namespace);
       if (active.count > 0 && (await redis.exists(keys.masks, keys.lex)) !== 2) {
-        await invalidateGeneration(redis, active.gen);
+        await invalidateGeneration(redis, active.gen, namespace);
         continue;
       }
       // One shared bounded integrity/GC tick, scoped entirely to this catalog.
-      if ((await redis.set(SEARCH_PREFIX + "gc-tick", "1", "PX", 15000, "NX")) === "OK") {
+      if ((await redis.set(namespace.prefix + "gc-tick", "1", "PX", 15000, "NX")) === "OK") {
         try {
-          await verifyGeneration(redis, active.gen, active.count);
+          await verifyGeneration(redis, active.gen, active.count, namespace);
         } catch {
-          await invalidateGeneration(redis, active.gen);
+          await invalidateGeneration(redis, active.gen, namespace);
           continue;
         }
-        await cleanupRetired(redis);
+        await cleanupRetired(redis, namespace);
       }
       return active;
     }
     if (Date.now() - started > WAIT_MS) throw Error("Search index refresh in progress");
     const token = randomUUID();
-    if (!(await acquireBuild(redis, token))) {
+    if (!(await acquireBuild(redis, token, namespace))) {
       await sleep(150);
       continue;
     }
     try {
-      const [latestRaw, latestRevision] = await redis.mget(
-        SEARCH_KEYS.active,
-        SEARCH_KEYS.revision,
-      );
+      const [latestRaw, latestRevision] = await redis.mget(namespace.active, namespace.revision);
       const latest = parseGeneration(latestRaw),
         revisionAtStart = latestRevision ?? "0";
       if (fresh(latest, revisionAtStart)) return latest!;
       await verifyCapacityPolicy(redis);
-      await cleanupRetired(redis);
+      await cleanupRetired(redis, namespace);
       const gen = randomUUID().replace(/-/g, "");
       try {
-        await createGeneration(redis, gen);
-        const count = await build(getDatabase(), redis, gen, token);
-        if (!(await renewBuild(redis, token, gen))) throw Error("Search build lease lost");
-        await verifyGeneration(redis, gen, count);
+        await createGeneration(redis, gen, namespace);
+        const count = await build(getDatabase(), redis, gen, token, namespace);
+        if (!(await renewBuild(redis, token, gen, namespace)))
+          throw Error("Search build lease lost");
+        await verifyGeneration(redis, gen, count, namespace);
         const result = {
           gen,
           count,
@@ -194,16 +205,16 @@ async function ensureGeneration(redis: Redis): Promise<SearchGeneration> {
           builtAt: Date.now(),
           revision: revisionAtStart,
         };
-        if (await publishGeneration(redis, token, result)) return result;
+        if (await publishGeneration(redis, token, result, namespace)) return result;
       } catch (error) {
         // Never remove active generation on an uncertain publish reply. GC
         // rechecks the active pointer before reclaiming this candidate.
-        await redis.zadd(SEARCH_KEYS.gc, Date.now() + RETIRED_GRACE_MS, gen).catch(() => {});
+        await redis.zadd(namespace.gc, Date.now() + RETIRED_GRACE_MS, gen).catch(() => {});
         throw error;
       }
-      await redis.zadd(SEARCH_KEYS.gc, Date.now() + RETIRED_GRACE_MS, gen);
+      await redis.zadd(namespace.gc, Date.now() + RETIRED_GRACE_MS, gen);
     } finally {
-      await releaseBuild(redis, token).catch(() => {});
+      await releaseBuild(redis, token, namespace).catch(() => {});
     }
   }
 }
@@ -214,21 +225,22 @@ const INVALIDATE_MISSING = `
  if ok and v.gen==ARGV[1] then redis.call("DEL",KEYS[1]);redis.call("ZADD",KEYS[2],ARGV[2],ARGV[1]);return 1 end
  return 0
 `;
-async function invalidateGeneration(redis: Redis, gen: string) {
+async function invalidateGeneration(redis: Redis, gen: string, namespace: SearchNamespace) {
   await redis.eval(
     INVALIDATE_MISSING,
     2,
-    SEARCH_KEYS.active,
-    SEARCH_KEYS.gc,
+    namespace.active,
+    namespace.gc,
     gen,
     Date.now() + RETIRED_GRACE_MS,
   );
 }
-export async function rankCatalogSearch(keyword: string) {
+export async function rankCatalogSearch(keyword: string, scope: "public" | "admin" = "public") {
+  const namespace = scope === "admin" ? ADMIN_SEARCH : PUBLIC_SEARCH;
   const redis = getRedis(),
-    active = await ensureGeneration(redis);
+    active = await ensureGeneration(redis, namespace);
   try {
-    return await searchRedisGeneration(redis, active.gen, keyword);
+    return await searchRedisGeneration(redis, active.gen, keyword, namespace);
   } catch (error) {
     if (
       !(error instanceof Error) ||
@@ -237,8 +249,8 @@ export async function rankCatalogSearch(keyword: string) {
       throw error;
     // Index metadata can outlive an interrupted restore. CAS only our stale
     // active pointer, then one rebuild/retry; never clear unrelated Redis keys.
-    await invalidateGeneration(redis, active.gen);
-    const rebuilt = await ensureGeneration(redis);
-    return searchRedisGeneration(redis, rebuilt.gen, keyword);
+    await invalidateGeneration(redis, active.gen, namespace);
+    const rebuilt = await ensureGeneration(redis, namespace);
+    return searchRedisGeneration(redis, rebuilt.gen, keyword, namespace);
   }
 }

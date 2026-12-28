@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import {
   BindingError,
   isCustomizationSchemaMissing,
@@ -88,6 +89,7 @@ export async function publishProductCustomization(
     revalidatePath(customizationDraftPath);
     revalidatePath(customizationDraftPath + "/" + productId);
     revalidatePath("/products/" + productId + "/buy");
+    await publishRealtime({ topic: "storefront" });
     return { ok: true as const, revision: next };
   } catch (error) {
     return {

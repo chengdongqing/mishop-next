@@ -6,3 +6,10 @@ export const collectionViewClasses = {
   cardActions: "border-t border-[var(--admin-border,#e5e5e5)] p-[10px]",
   cardImage: "block px-[8px] pt-[8px] pb-0",
 } as const;
+
+export const collectionListClasses = {
+  toolbar: "flex min-w-0 flex-wrap items-center gap-3",
+  table: "w-full table-fixed text-center text-sm tabular-nums",
+  heading: "text-xs text-neutral-600",
+  pagination: "mt-5 flex justify-end border-t border-[var(--admin-border,#e5e5e5)] pt-[14px]",
+} as const;

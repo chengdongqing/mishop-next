@@ -9,14 +9,18 @@ import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/button";
 import Pagination from "@/components/ui/pagination";
 import { refreshBehaviorReport } from "./behavior-actions";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
+import type { OverviewSelection } from "@/modules/admin/overview-contract";
 import { dateLabel } from "./orders/presentation";
 
 export default function BehaviorPanelView({
   customer,
+  selection,
   initialReport,
   initialUpdatedAt,
 }: {
   customer?: number;
+  selection?: OverviewSelection;
   initialReport: Awaited<ReturnType<typeof readBehaviorReport>>;
   initialUpdatedAt: string;
 }) {
@@ -72,7 +76,7 @@ export default function BehaviorPanelView({
       requestedPage.current = page;
       inFlight.current = true;
       try {
-        const result = await refreshBehaviorReport(customer, page);
+        const result = await refreshBehaviorReport(customer, page, selection);
         if (sequence.current !== request) return;
         requestedPage.current = result.recentPage;
         setReport((previous) =>
@@ -104,9 +108,16 @@ export default function BehaviorPanelView({
         }
       }
     },
-    [customer, locale],
+    [customer, locale, selection],
   );
+  useRealtimeInvalidation("overview", () => refresh(), {
+    enabled: !!selection,
+    initial: false,
+    fallbackMs: 10000,
+    connectedMs: 60000,
+  });
   useEffect(() => {
+    if (selection) return;
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
@@ -117,7 +128,7 @@ export default function BehaviorPanelView({
       clearTimeout(animationTimer.current);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, selection]);
   // A top-level router.refresh supplies new server data without remounting this panel.
   // Keep the currently selected page while allowing a fresh page-one snapshot immediately.
   if (appliedInitial !== initialReport) {
@@ -138,7 +149,7 @@ export default function BehaviorPanelView({
   return (
     <section className="space-y-4" aria-label={t("overview.behavior")}>
       <div className={customer ? "rounded-xl border border-neutral-200 bg-white p-5" : "space-y-3"}>
-        <BehaviorSummaryHeader customer={!!customer} days={report.days}>
+        <BehaviorSummaryHeader customer={!!customer} days={report.days} selected={!!selection}>
           <div className="flex items-center gap-3">
             <span
               className="w-[132px] shrink-0 text-end text-xs tabular-nums text-neutral-500 whitespace-nowrap"
@@ -286,10 +297,12 @@ export default function BehaviorPanelView({
 export function BehaviorSummaryHeader({
   customer = false,
   days = 7,
+  selected = false,
   children,
 }: {
   customer?: boolean;
   days?: number;
+  selected?: boolean;
   children?: ReactNode;
 }) {
   const t = useAdminT();
@@ -304,7 +317,9 @@ export function BehaviorSummaryHeader({
     >
       <div>
         <h2 className="font-semibold">{customer ? t("behavior.customer") : t("behavior.store")}</h2>
-        <p className="mt-2 text-xs text-neutral-500">{t("behavior.intro", { n: days })}</p>
+        <p className="mt-2 text-xs text-neutral-500">
+          {selected ? t("overview.behaviorRetention") : t("behavior.intro", { n: days })}
+        </p>
       </div>
       {children ?? (
         <div className="flex items-center gap-3">

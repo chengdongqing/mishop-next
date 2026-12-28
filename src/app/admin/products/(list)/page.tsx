@@ -169,12 +169,12 @@ export default async function ProductListPage({
                       </CollectionRows>
                     }
                   >
-                    <ProductRows result={result} returnPath={key} />
+                    <ProductRows result={result} />
                   </Suspense>
                 </table>
               </div>
             }
-            grid={<ProductGrid t={t} result={result} view={view} returnPath={key} />}
+            grid={<ProductGrid t={t} result={result} view={view} />}
           />
           <Suspense key={key} fallback={<div className="h-16" />}>
             <Footer result={result} label={labels[filter]} current={current} view={view} />
@@ -235,12 +235,7 @@ function ProductStock({ t, item }: { t: AdminT; item: CatalogItem }) {
     </>
   );
 }
-function ProductGrid({
-  t,
-  result,
-  view,
-  returnPath,
-}: Data & { t: AdminT; view: CatalogView; returnPath: string }) {
+function ProductGrid({ t, result, view }: Data & { t: AdminT; view: CatalogView }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-neutral-600">
@@ -261,7 +256,7 @@ function ProductGrid({
         <SortLink t={t} label={t("catalog.stock")} field="stock" view={view} />
       </div>
       <Suspense key={catalogUrl(1, view)} fallback={<CollectionCards loading count={0} />}>
-        <ProductCards result={result} returnPath={returnPath} />
+        <ProductCards result={result} />
       </Suspense>
     </div>
   );
@@ -330,24 +325,20 @@ async function ProductActions({ result }: Data) {
           {t("common.import")}
         </AdminCollectionAction>
       )}
-      {canCreate && (
-        <AdminCollectionAction kind="create" href="/admin/products/new">
-          {t("common.addNew")}
-        </AdminCollectionAction>
-      )}
+      {canCreate && <AdminCollectionAction kind="create" href="/admin/products/new" />}
     </>
   );
 }
-function productActionProps({ id, name, enabled }: CatalogItem, returnPath: string) {
-  return { id, name, enabled, detailHref: catalogDetailUrl(id, returnPath) };
+function productActionProps({ id, name, enabled }: CatalogItem) {
+  return { id, name, enabled, detailHref: catalogDetailUrl(id) };
 }
-async function ProductRows({ result, returnPath }: Data & { returnPath: string }) {
+async function ProductRows({ result }: Data) {
   const [{ items, canPublish, canDelete }, t] = await Promise.all([result, getAdminT()]);
   return (
     <CollectionRows columns={7} count={items.length} product>
       <ProductListPosition />
       {items.map((item) => {
-        const actions = productActionProps(item, returnPath);
+        const actions = productActionProps(item);
         return (
           <tr
             key={item.id}
@@ -423,7 +414,7 @@ async function ProductRows({ result, returnPath }: Data & { returnPath: string }
     </CollectionRows>
   );
 }
-async function ProductCards({ result, returnPath }: Data & { returnPath: string }) {
+async function ProductCards({ result }: Data) {
   const [{ items, canPublish, canDelete }, t] = await Promise.all([result, getAdminT()]);
   return (
     <CollectionCards count={items.length}>
@@ -435,7 +426,7 @@ async function ProductCards({ result, returnPath }: Data & { returnPath: string 
         >
           <ProductListPosition />
           {items.map((item) => {
-            const actions = productActionProps(item, returnPath);
+            const actions = productActionProps(item);
             return (
               <article
                 className={collectionViewClasses.card}

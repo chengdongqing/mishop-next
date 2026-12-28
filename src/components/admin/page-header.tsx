@@ -4,7 +4,7 @@ type Variant = "catalog" | "workspace";
 /** Shared page frame used by native admin and matching first-load skeleton. */
 export const adminWorkspacePageClass =
   "min-h-[calc(100vh-var(--pod-admin-header-height,50px))] px-[28px] pt-[32px] pb-[24px] [[data-admin-main]_&]:min-h-0 [[data-admin-main]_&]:p-0";
-const workspaceHeadingClass = "min-w-[200px] flex-1";
+const workspaceHeadingClass = "min-w-0 flex-1 sm:min-w-[200px]";
 const workspaceActionsClass =
   "flex min-w-0 flex-wrap items-center justify-end [&_.ant-space]:flex-wrap";
 const headerBase = "rounded-2xl border admin-page-hero p-6";

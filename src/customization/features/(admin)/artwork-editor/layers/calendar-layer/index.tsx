@@ -24,7 +24,7 @@ import {
 } from "@ant-design/icons";
 import { useRequest } from "ahooks";
 import { Collapse, Divider, Form, Input, Radio, Select, Space, Tooltip } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import ConditionSettings from "../condition-settings";
 import ImageGroup from "../image-group";
@@ -163,7 +163,7 @@ function ColorControl() {
         label={editorT("允许用户更改颜色")}
       />
       {calendar.inputColorChangeOn && (
-        <div className={classNames(styles.insetPanel)} style={{ marginTop: "10px" }}>
+        <div className={clsx(styles.insetPanel)} style={{ marginTop: "10px" }}>
           <Form.Item label={editorT("颜色选项:")}>
             <Radio.Group
               value={calendar.colorOption}
@@ -440,7 +440,7 @@ function FontControl() {
         }
       />
       {calendar.inputFontChangeOn && (
-        <div className={classNames(styles.insetPanel)} style={{ marginTop: "10px" }}>
+        <div className={clsx(styles.insetPanel)} style={{ marginTop: "10px" }}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={calendar.fontTitle || ""}

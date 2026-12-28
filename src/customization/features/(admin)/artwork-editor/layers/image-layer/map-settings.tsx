@@ -18,7 +18,7 @@ import { fetchMapStyles } from "@pod/services/mapStyles";
 import { createMapboxSnapshot, toLngLat, toStyleCode } from "@pod/utils/mapbox";
 import { useDebounceEffect, useRequest } from "ahooks";
 import { Form, Input, InputNumber, Select } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
@@ -170,7 +170,7 @@ export default function MapSettings() {
           }}
         />
         {!!map?.showMarker && (
-          <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+          <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
             <Form.Item label={editorT("标记图标:")}>
               <UploadInput
                 value={map?.markerIcon}
@@ -353,7 +353,7 @@ function MapStylesControl() {
         label={editorT("允许用户修改地图样式")}
       />
       {!!map.allowChangeStyle && (
-        <div className={classNames(styles.insetPanel, styles.spacedPanel)}>
+        <div className={clsx(styles.insetPanel, styles.spacedPanel)}>
           <Form.Item label={editorT("选项标题:")}>
             <Input
               value={map.styleTitle}

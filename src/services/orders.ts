@@ -1,4 +1,5 @@
 "use server";
+import { publishRealtime } from "@/infrastructure/realtime";
 import {
   attachEffectPreview,
   effectPreviewUrls,
@@ -163,6 +164,7 @@ export async function receiveOrder(id: number) {
     revalidatePath("/admin");
     revalidatePath("/admin/orders");
     revalidatePath("/admin/orders/" + id);
+    await publishRealtime({ topic: "overview" });
   }
   return changed;
 }

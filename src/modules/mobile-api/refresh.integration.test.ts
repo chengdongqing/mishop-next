@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { it, expect, vi } from "vite-plus/test";
 import { baselineStatements } from "@/tests/schema-fixture";
 import { closeRedis } from "@/infrastructure/redis";
@@ -33,8 +32,8 @@ it.skipIf(!process.env.TEST_MOBILE_SESSION_DATABASE_URL)(
     try {
       const pool = getDatabase().$client;
       expect((await pool.query("SHOW TABLES"))[0]).toEqual([]);
-      for (const ddl of baselineStatements("users", "auth_sessions")) await pool.query(ddl);
-      await pool.query(await readFile("migrations/001-mobile-refresh.sql", "utf8"));
+      for (const ddl of baselineStatements("users", "auth_sessions", "mobile_refresh_tokens"))
+        await pool.query(ddl);
       await pool.query("INSERT INTO users(id) VALUES (1),(2)");
       async function login(userId = 1) {
         const sid = await createTrackedSession(userId, 1, "password");

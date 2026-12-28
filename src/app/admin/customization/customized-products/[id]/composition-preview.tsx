@@ -501,7 +501,6 @@ export default function CompositionPreview({
       </StorefrontButton>
       <div className={styles.purchaseRow}>
         <NumberInput
-          storefrontStyle
           min={1}
           max={maxQuantity}
           value={Math.min(quantity, maxQuantity)}
@@ -513,7 +512,6 @@ export default function CompositionPreview({
           }}
         />
         <StorefrontButton
-          storefrontStyle
           size="large"
           className={styles.cartButton}
           onClick={() => {

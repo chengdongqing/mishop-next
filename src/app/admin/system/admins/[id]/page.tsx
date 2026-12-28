@@ -7,17 +7,10 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { readAdministratorEditor } from "@/modules/admin/administrators";
 import PermissionEditor from "./permission-editor";
 export const metadata = { title: "管理员权限 · 商城管理", robots: { index: false, follow: false } };
-export default async function PermissionPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string }>;
-}) {
+export default async function PermissionPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getAdminT();
   const { id } = await params;
   if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1) notFound();
-  const { mode } = await searchParams;
   const result = readAdministratorEditor(Number(id));
   return (
     <section className="space-y-5">
@@ -32,20 +25,16 @@ export default async function PermissionPage({
         <Suspense
           fallback={
             <div className="grid gap-2">
-              {mode === "remove" ? (
-                <h1 className="text-3xl font-semibold">{t("system.removeAdmin")}</h1>
-              ) : (
-                <Bar width="180px" height={36} />
-              )}
+              <Bar width="180px" height={36} />
               <Bar width="260px" height={20} />
             </div>
           }
         >
-          <Identity result={result} mode={mode} />
+          <Identity result={result} />
         </Suspense>
       </header>
       <Suspense
-        key={id + mode}
+        key={id}
         fallback={
           <div
             aria-busy="true"
@@ -56,22 +45,18 @@ export default async function PermissionPage({
           </div>
         }
       >
-        <Editor result={result} mode={mode} />
+        <Editor result={result} />
       </Suspense>
     </section>
   );
 }
-type Props = { result: ReturnType<typeof readAdministratorEditor>; mode?: string };
-async function Identity({ result, mode }: Props) {
+type Props = { result: ReturnType<typeof readAdministratorEditor> };
+async function Identity({ result }: Props) {
   const [target, t] = await Promise.all([result, getAdminT()]);
   return (
     <>
       <h1 className="text-3xl font-semibold">
-        {mode === "remove"
-          ? t("system.removeAdmin")
-          : target.previous
-            ? t("system.editAdmin")
-            : t("system.grantAdmin")}
+        {target.previous ? t("system.editAdmin") : t("system.grantAdmin")}
       </h1>
       <p className="wrap-anywhere text-sm text-neutral-600 mt-2">
         {target.name} · <span dir="ltr">{target.email ?? t("catalog.notLinked")}</span> · #
@@ -80,7 +65,7 @@ async function Identity({ result, mode }: Props) {
     </>
   );
 }
-async function Editor({ result, mode }: Props) {
+async function Editor({ result }: Props) {
   const [target, t] = await Promise.all([result, getAdminT()]);
   return (
     <>
@@ -88,12 +73,12 @@ async function Editor({ result, mode }: Props) {
         <div className="rounded-xl border border-neutral-200 p-5 bg-white text-neutral-600">
           {t("system.ownerProtect")}
         </div>
-      ) : !target.enabled && mode !== "remove" ? (
+      ) : !target.enabled ? (
         <div className="rounded-xl border border-neutral-200 p-5 bg-white text-neutral-600">
           {t("system.disabledProtect")}
         </div>
       ) : (
-        <PermissionEditor target={target} remove={mode === "remove"} />
+        <PermissionEditor target={target} />
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { recordDiagnosticPrincipal } from "@/modules/diagnostics/request-context";
 import "server-only";
 import { ZodError, z } from "zod";
 import { mobilePrincipal, type MobilePrincipal } from "@/modules/mobile-api/context";
@@ -119,6 +120,7 @@ export function api(handler: Handler, policy: Policy = {}) {
       sessionMode(request);
       const principal =
         policy.auth || policy.optionalAuth ? await resolvePrincipal(request) : undefined;
+      if (policy.auth || policy.optionalAuth) recordDiagnosticPrincipal(principal?.userId);
       if (
         (policy.auth || (policy.optionalAuth && request.headers.has("authorization"))) &&
         !principal

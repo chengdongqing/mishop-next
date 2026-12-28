@@ -4,7 +4,7 @@ import { formatDuration } from "@pod/utils/format";
 import { isLocalSongCover, isLocalSongPreview } from "@pod/utils/music-metadata";
 import { CloseCircleFilled } from "@ant-design/icons";
 import { Row, Space } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { BlackGlue } from "@/components/icons/customization/music";
@@ -118,7 +118,7 @@ function SongTitle({ text }: { text: string }) {
       dir={direction}
     >
       <div
-        className={classNames(
+        className={clsx(
           "inline-block whitespace-nowrap text-[22px] leading-8 font-black text-[var(--color-text-primary,#222)]",
           overflowing && styles.scrollingTitle,
         )}
@@ -155,7 +155,7 @@ function Phonograph({ coverUrl, isPlaying }: PhonographProps) {
 
       <div>
         <Image
-          className={classNames(
+          className={clsx(
             styles.coverImg,
             "size-20 rounded-full bg-black object-contain",
             isPlaying && styles.active,

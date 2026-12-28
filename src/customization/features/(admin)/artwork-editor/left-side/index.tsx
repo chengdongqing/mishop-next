@@ -1,4 +1,4 @@
-import classNames from "classnames";
+import clsx from "clsx";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useParams } from "@pod/routing/navigation";
 import type { ReactNode } from "react";
@@ -12,7 +12,7 @@ export default function LeftSide({ children }: { children?: ReactNode }) {
     <aside data-editor-sidebar data-artwork-layers style={{ height: "100%" }}>
       <div
         data-artwork-layer-panel
-        className={classNames("flex h-full flex-col", chrome.sidebar)}
+        className={clsx("flex h-full flex-col", chrome.sidebar)}
         style={{ display: layerId ? "none" : "flex" }}
       >
         <TemplateBar />

@@ -14,7 +14,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button, ColorPicker, Input, Popover, Space } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import {
   CSSProperties,
   FormEvent,
@@ -211,7 +211,7 @@ function ColorListPopover({
       <button
         type="button"
         aria-label={t("nativeLibrary.colors")}
-        className={classNames(
+        className={clsx(
           "flex h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md bg-[url('/pod-assets/transparent.png')] bg-repeat",
           !bordered && "shadow-[0_3.2px_9.6px_rgba(0,0,0,0.1)]",
           bordered && "border-1 border-[#d6d6d6]",

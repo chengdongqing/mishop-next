@@ -327,11 +327,7 @@ function BindingList({
       actions={
         <Space wrap>
           {selecting && <Button href={route}>{t("binding.back")}</Button>}
-          {!selecting && editable && (
-            <AdminCollectionAction kind="create" href={route + "/new"}>
-              {t("common.addNew")}
-            </AdminCollectionAction>
-          )}
+          {!selecting && editable && <AdminCollectionAction kind="create" href={route + "/new"} />}
         </Space>
       }
       cardWrap={false}

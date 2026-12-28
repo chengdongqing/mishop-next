@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { revokeRealtimeIdentity } from "@/infrastructure/realtime";
 import { randomBytes } from "node:crypto";
 import { redisUrl } from "@/infrastructure/config";
 import type { Database, Transaction } from "@/infrastructure/database";
@@ -233,8 +234,9 @@ export async function authMutation<T>(
   work: (tx: Transaction, fenceUser: (id: number) => Promise<void>) => Promise<T>,
 ) {
   const fences = new Map<number, { k: Keyset; token: string }>();
+  let committed = false;
   try {
-    return await db.transaction((tx) =>
+    const result = await db.transaction((tx) =>
       work(tx, async (id) => {
         if (fences.has(id)) return;
         await tx.select({ id: users.id }).from(users).where(eq(users.id, id)).for("update");
@@ -245,6 +247,8 @@ export async function authMutation<T>(
         fences.set(id, { k, token });
       }),
     );
+    committed = true;
+    return result;
   } finally {
     for (const { k, token } of fences.values())
       try {
@@ -261,6 +265,7 @@ export async function authMutation<T>(
       } catch {
         /* fail closed until bounded pending fence expires; never restore old generation */
       }
+    if (committed) await Promise.all([...fences.keys()].map(revokeRealtimeIdentity));
   }
 }
 export async function closeAuthCache() {

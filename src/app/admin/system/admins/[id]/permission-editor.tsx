@@ -2,10 +2,10 @@
 import { FormTextarea } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useReturnToList } from "@/components/ui/list-detail-flow";
 import Checkbox from "@/components/ui/checkbox";
 import { Radio } from "antd";
-import Button, { ButtonLink } from "@/components/ui/button";
+import Button from "@/components/ui/button";
 import {
   togglePermission,
   combineRoles,
@@ -16,7 +16,6 @@ import {
 import { updateAdministrator } from "../actions";
 export default function PermissionEditor({
   target,
-  remove,
 }: {
   target: {
     id: number;
@@ -24,10 +23,9 @@ export default function PermissionEditor({
     roles?: { id: number; name: string; grants: Record<string, boolean> }[];
     roleIds?: number[];
   };
-  remove: boolean;
 }) {
   const t = useAdminT();
-  const router = useRouter(),
+  const returnToList = useReturnToList("/admin/system/admins"),
     [next, setNext] = useState<Permissions>(target.previous ?? { ...emptyPermissions }),
     [reason, setReason] = useState(""),
     [error, setError] = useState(""),
@@ -37,24 +35,22 @@ export default function PermissionEditor({
   const roles = target.roles ?? [];
   const effective = byRole ? combineRoles(roles.filter((r) => selected.includes(r.id))) : next;
   function save() {
-    if (remove && reason.trim().length < 2) return;
     setError("");
     start(async () => {
       try {
         const r = await updateAdministrator({
           targetId: target.id,
           previous: target.previous,
-          next: remove ? null : effective,
+          next: effective,
           previousRoleIds: target.roleIds ?? [],
-          roleIds: remove || !byRole ? [] : selected,
+          roleIds: byRole ? selected : [],
           reason,
         });
         if (!r.ok) {
           setError(r.error);
           return;
         }
-        router.replace("/admin/system/admins");
-        router.refresh();
+        returnToList();
       } catch {
         setError(t("system.unconfirmed"));
       }
@@ -73,95 +69,84 @@ export default function PermissionEditor({
       }}
     >
       <section className="p-6 border border-neutral-200 rounded-xl bg-white shadow-sm">
-        {!remove ? (
+        <h2 className="text-lg font-semibold">{t("system.business")}</h2>
+        <Radio.Group
+          name="mode"
+          value={byRole ? "role" : "custom"}
+          disabled={pending}
+          onChange={(e) => mode(e.target.value === "role")}
+          className="my-4 flex gap-6"
+          options={[
+            { label: t("system.custom"), value: "custom" },
+            { label: t("system.byRole"), value: "role" },
+          ]}
+        />
+        {byRole ? (
           <>
-            <h2 className="text-lg font-semibold">{t("system.business")}</h2>
-            <Radio.Group
-              name="mode"
-              value={byRole ? "role" : "custom"}
-              disabled={pending}
-              onChange={(e) => mode(e.target.value === "role")}
-              className="my-4 flex gap-6"
-              options={[
-                { label: t("system.custom"), value: "custom" },
-                { label: t("system.byRole"), value: "role" },
-              ]}
-            />
-            {byRole ? (
-              <>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {roles.map((r) => (
-                    <Checkbox
-                      key={r.id}
-                      checked={selected.includes(r.id)}
-                      onChange={(value) =>
-                        select(value ? [...selected, r.id] : selected.filter((id) => id !== r.id))
-                      }
-                    >
-                      {r.name}
-                    </Checkbox>
-                  ))}
-                </div>
-                <p className="mt-4">
-                  {!roles.length
-                    ? t("system.createRoleFirst")
-                    : selected.length
-                      ? t("system.effective") +
-                        permissions
-                          .filter((p) => effective[p.key])
-                          .map((p) => t(`permission.${p.key}`))
-                          .join("、")
-                      : t("system.chooseRole")}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-neutral-500 mt-2 mb-4">{t("system.customInfo")}</p>
-                <div className="grid md:grid-cols-2 gap-3">
-                  {permissions.map((p) => (
-                    <div
-                      key={p.key}
-                      className={
-                        "flex items-start gap-3 p-4 rounded-lg border cursor-pointer " +
-                        (next[p.key]
-                          ? "border-orange-200 bg-orange-50/40"
-                          : "border-neutral-200 hover:bg-neutral-50")
-                      }
-                    >
-                      <Checkbox
-                        alignToFirstLine
-                        aria-label={t(`permission.${p.key}`)}
-                        checked={next[p.key]}
-                        onChange={(checked) =>
-                          setNext((old) => togglePermission(old, p.key, checked))
-                        }
-                      >
-                        <span className="block font-medium">{t(`permission.${p.key}`)}</span>
-                        <span className="block text-xs text-neutral-500">
-                          {t(`permissionDescription.${p.key}`)}
-                        </span>
-                      </Checkbox>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
+            <div className="grid sm:grid-cols-2 gap-4">
+              {roles.map((r) => (
+                <Checkbox
+                  key={r.id}
+                  checked={selected.includes(r.id)}
+                  onChange={(value) =>
+                    select(value ? [...selected, r.id] : selected.filter((id) => id !== r.id))
+                  }
+                >
+                  {r.name}
+                </Checkbox>
+              ))}
+            </div>
+            <p className="mt-4">
+              {!roles.length
+                ? t("system.createRoleFirst")
+                : selected.length
+                  ? t("system.effective") +
+                    permissions
+                      .filter((p) => effective[p.key])
+                      .map((p) => t(`permission.${p.key}`))
+                      .join("、")
+                  : t("system.chooseRole")}
+            </p>
           </>
         ) : (
           <>
-            <h2 className="text-lg font-semibold">{t("system.removeConfirm")}</h2>
-            <p className="mt-3 text-sm text-neutral-600">{t("system.removeInfo")}</p>
+            <p className="text-sm text-neutral-500 mt-2 mb-4">{t("system.customInfo")}</p>
+            <div className="grid md:grid-cols-2 gap-3">
+              {permissions.map((p) => (
+                <div
+                  key={p.key}
+                  className={
+                    "flex items-start gap-3 p-4 rounded-lg border cursor-pointer " +
+                    (next[p.key]
+                      ? "border-orange-200 bg-orange-50/40"
+                      : "border-neutral-200 hover:bg-neutral-50")
+                  }
+                >
+                  <Checkbox
+                    alignToFirstLine
+                    aria-label={t(`permission.${p.key}`)}
+                    checked={next[p.key]}
+                    onChange={(checked) => setNext((old) => togglePermission(old, p.key, checked))}
+                  >
+                    <span className="block font-medium">{t(`permission.${p.key}`)}</span>
+                    <span className="block text-xs text-neutral-500">
+                      {t(`permissionDescription.${p.key}`)}
+                    </span>
+                  </Checkbox>
+                </div>
+              ))}
+            </div>
           </>
         )}
         <label className="block my-5 text-sm">
-          {remove ? t("system.removeReason") : t("system.grantNote")}
+          {t("system.grantNote")}
           <FormTextarea
             className="mt-2 block w-full border rounded-lg border-neutral-300 p-3"
             rows={3}
             maxLength={240}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={remove ? t("system.removePlaceholder") : t("system.grantPlaceholder")}
+            placeholder={t("system.grantPlaceholder")}
           />
         </label>
         {error && (
@@ -171,20 +156,16 @@ export default function PermissionEditor({
         )}
       </section>
       <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border border-neutral-200 bg-white p-4 rounded-xl">
-        <ButtonLink outlined gray className="w-auto px-5" href="/admin/system/admins">
+        <Button type="button" outlined gray className="w-auto px-5" onClick={returnToList}>
           {t("common.cancel")}
-        </ButtonLink>
+        </Button>
         <Button
           type="submit"
           loading={pending}
-          disabled={
-            remove
-              ? !target.previous || reason.trim().length < 2
-              : !changed || !permissions.some((p) => effective[p.key])
-          }
+          disabled={!changed || !permissions.some((p) => effective[p.key])}
           className="w-auto px-5"
         >
-          {remove ? t("system.confirmRemove") : t("system.savePermission")}
+          {t("system.savePermission")}
         </Button>
       </div>
     </form>

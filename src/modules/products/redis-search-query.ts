@@ -1,3 +1,4 @@
+import { PUBLIC_SEARCH, type SearchNamespace } from "./redis-search-keys";
 import type Redis from "ioredis";
 import {
   compact,
@@ -99,8 +100,9 @@ class QueryContext {
   constructor(
     private readonly redis: Redis,
     gen: string,
+    namespace: SearchNamespace,
   ) {
-    this.k = generationKeys(gen);
+    this.k = generationKeys(gen, namespace);
   }
   private remaining() {
     const ms = this.deadline - Date.now();
@@ -262,12 +264,13 @@ export async function searchRedisGeneration(
   redis: Redis,
   gen: string,
   raw: string,
+  namespace: SearchNamespace = PUBLIC_SEARCH,
 ): Promise<RankedProduct[]> {
   const normalized = normalizeSearch(raw.slice(0, MAX_SEARCH_QUERY));
   if (!normalized) return [];
   const tokens = [...new Set(words(normalized))];
   if (!tokens.length) return [];
-  const context = new QueryContext(redis, gen);
+  const context = new QueryContext(redis, gen, namespace);
   const cache = new Map<string, Promise<Posting>>();
   const lookup = (value: string) => {
     const key = compact(value);

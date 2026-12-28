@@ -29,7 +29,8 @@ it("renders a compact text-only account popover and preserves a real logout erro
     expect(trigger.textContent).toContain("MiShop");
     expect(trigger.textContent).toContain("Owner");
     expect(trigger.querySelector("img")).toBeNull();
-    expect(trigger.querySelectorAll("svg")).toHaveLength(1);
+    expect(trigger.querySelectorAll("svg")).toHaveLength(2);
+    expect(trigger.querySelector("[data-admin-account-icon]")).not.toBeNull();
     expect(trigger.className).toContain("text-end");
     expect(host.querySelector(".ant-popover")).toBeNull();
     await act(async () => trigger.click());

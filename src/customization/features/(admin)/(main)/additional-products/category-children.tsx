@@ -5,7 +5,7 @@ import { createResourceRelation, modifyRelationResource } from "@pod/services/co
 import { IResource } from "@pod/types/resource";
 import { CloseOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Input, Popconfirm, Space } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { FormEvent, startTransition, useState, useTransition } from "react";
 import SkuModal from "./sku-modal";
 
@@ -262,7 +262,7 @@ function OptionProduct({
           size={"small"}
           type={"text"}
           loading={isPending}
-          className={classNames(
+          className={clsx(
             "group-hover:opacity-100",
             isPending || isOpen ? "opacity-100" : "opacity-0",
           )}

@@ -5,15 +5,35 @@ import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { forbidden } from "next/navigation";
 import { requireCatalogReader } from "./catalog";
 
-export async function readBehaviorReport(customer?: number, requestedPage = 1) {
+import { readOverviewWindow } from "./overview-window";
+import { rangeDays, type OverviewSelection } from "./overview-contract";
+export async function readBehaviorReport(
+  customer?: number,
+  requestedPage = 1,
+  selection?: OverviewSelection,
+) {
+  const individual = customer !== undefined;
+  if (individual && (!Number.isSafeInteger(customer) || customer! <= 0))
+    throw Error("客户编号无效");
   const grant = await requireCatalogReader(
-    customer ? "/admin/customers/" + customer : "/admin?view=behavior",
+    individual ? "/admin/customers/" + customer : "/admin?view=behavior",
   );
-  if (!grant.canReadBehavior) forbidden();
+  // Date filters are optional and never determine the authorization scope.
+  if (!grant.canReadBehavior || (individual ? !grant.canReadCustomers : !grant.canReadOverview))
+    forbidden();
   const db = getDatabase(),
     days = customer ? BEHAVIOR_RETENTION_DAYS : 7;
+  const range = selection
+    ? await readOverviewWindow(selection.period, selection.date, selection.endDate)
+    : undefined;
   const scope = and(
-    gte(events.createdAt, sql`date_sub(now(),interval ${days} day)`),
+    gte(
+      events.createdAt,
+      sql`date_sub(now(),interval ${range ? BEHAVIOR_RETENTION_DAYS : days} day)`,
+    ),
+    range
+      ? sql`${events.createdAt} >= ${range.start} and ${events.createdAt} < ${range.end} and ${events.createdAt} <= now()`
+      : undefined,
     customer ? eq(events.userId, customer) : undefined,
   );
   const [summary] = await db
@@ -73,5 +93,15 @@ export async function readBehaviorReport(customer?: number, requestedPage = 1) {
         .limit(recentPageSize)
         .offset((recentPage - 1) * recentPageSize)
     : [];
-  return { days, summary, pages, recent, recentTotal, recentPage, recentPageSize };
+  return {
+    days: range
+      ? Math.min(BEHAVIOR_RETENTION_DAYS, Math.max(1, rangeDays(range.start, range.end) - 1))
+      : days,
+    summary,
+    pages,
+    recent,
+    recentTotal,
+    recentPage,
+    recentPageSize,
+  };
 }

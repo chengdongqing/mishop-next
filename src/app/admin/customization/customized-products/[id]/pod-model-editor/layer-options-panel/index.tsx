@@ -6,7 +6,7 @@ import { GatewayOutlined, GroupOutlined } from "@ant-design/icons";
 import { Button, Row, Slider, Space, Switch } from "antd";
 import { useEffect } from "react";
 import { normalizeMask } from "@pod/components/Controls/MaskControl/mask-geometry";
-import classNames from "classnames";
+import clsx from "clsx";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 
 export default function LayerOptionsPanel() {
@@ -16,7 +16,7 @@ export default function LayerOptionsPanel() {
   return (
     <>
       <div
-        className={classNames(
+        className={clsx(
           chrome.sectionBar,
           chrome.sectionHeading,
           "[border-block-start:1px_solid_var(--editor-border)]",

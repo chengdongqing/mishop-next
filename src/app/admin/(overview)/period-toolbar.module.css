@@ -1,0 +1,78 @@
+.toolbar {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar > :first-child {
+  flex: 1 1 160px;
+}
+
+.controls {
+  --range-width: 300px;
+  --period-width: 176px;
+  display: grid;
+  grid-template-columns: max-content var(--period-width);
+  margin-inline-start: auto;
+  justify-items: end;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.calendar {
+  box-sizing: border-box;
+  inline-size: var(--period-width);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.controls[data-period="range"] {
+  --period-width: var(--range-width);
+}
+
+/* Reserve the range width so the toolbar description wraps identically in every mode. */
+@container (width >= 640px) {
+  .controls {
+    padding-inline-start: calc(var(--range-width) - var(--period-width));
+  }
+}
+
+@container (width < 640px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+  }
+}
+
+@container (width < 320px) {
+  :root .controls [data-shop-segmented] > label {
+    padding-inline: 6px;
+  }
+
+  .controls :global(.ant-picker) input {
+    font-size: 12px;
+  }
+}
+
+@container (width < 240px) {
+  :root .controls [data-shop-segmented] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    inline-size: 100%;
+  }
+
+  .calendar :global(.ant-picker-range) {
+    padding-inline: 4px;
+  }
+
+  .calendar :global(.ant-picker-range-separator) {
+    padding-inline: 1px;
+  }
+
+  .controls :global(.ant-picker-suffix) {
+    display: none;
+  }
+}

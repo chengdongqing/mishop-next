@@ -13,7 +13,6 @@ it("管理员授权方式原生单选组切换到角色并返回自定义", asyn
     await act(async () =>
       root.render(
         <PermissionEditor
-          remove={false}
           target={{ id: 1, previous: null, roles: [{ id: 2, name: "测试角色", grants: {} }] }}
         />,
       ),

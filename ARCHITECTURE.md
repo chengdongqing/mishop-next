@@ -24,7 +24,7 @@ Next.js 提供页面和 API，BullMQ Worker 在独立进程运行。Web 和 Work
 
 ## 数据库基线
 
-`migrations/000-base-schema.sql` 提供开发空库的完整结构及必要初始记录。运行 `vp run db:init` 初始化。已完成旧迁移链的开发库会按已验证的结构等价性识别，保留原初始化标记。部分迁移或来源不明的库需要先备份，再按实际表结构审核缺失的迁移。
+`migrations/000-base-schema.sql` 提供开发空库的完整结构及必要初始记录。运行 `vp run db:init` 初始化。基线合并后不再运行历史迁移文件；仅同一完整基线的完成标记允许幂等重跑。旧库、部分迁移或来源不明的库一律拒绝初始化，先备份，再按实际表结构审核缺失的增量。
 
 旧增量迁移保存在 Git 修订 `617e4eefc48ad5c85cc0a53ad084442348d3bf40`。查阅某条历史迁移可运行 `git show 617e4eefc48ad5c85cc0a53ad084442348d3bf40:migrations/033-email-identity.sql`。后续的结构变更写成新的增量迁移。
 

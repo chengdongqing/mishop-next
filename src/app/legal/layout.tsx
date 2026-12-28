@@ -12,7 +12,7 @@ function LegalLayout({ children }: { children: ReactNode }) {
 export const metadata = rootMetadata;
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
-    <DynamicRootDocument>
+    <DynamicRootDocument storefront>
       <LegalLayout>{children}</LegalLayout>
     </DynamicRootDocument>
   );

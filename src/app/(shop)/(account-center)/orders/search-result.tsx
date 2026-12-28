@@ -7,16 +7,9 @@ import { Page } from "@/types/common";
 import type { Order } from "@/types/order";
 import { usePathname, useSearchParams } from "next/navigation";
 import { use, useEffect } from "react";
-import type { orderQuery } from "@/modules/orders/query";
 import OrderList from "./order-list";
 
-export default function SearchResult({
-  searchPromise,
-  request,
-}: {
-  searchPromise: Promise<Page<Order>>;
-  request: ReturnType<typeof orderQuery>;
-}) {
+export default function SearchResult({ searchPromise }: { searchPromise: Promise<Page<Order>> }) {
   const t = useShopT();
   const { page, size, total, pages, data: orders } = use(searchPromise);
 
@@ -35,7 +28,7 @@ export default function SearchResult({
 
   return (
     <>
-      <OrderList orders={orders} request={{ ...request, page }} />
+      <OrderList orders={orders} />
       {pages > 1 && (
         <RoutePagination
           current={page}

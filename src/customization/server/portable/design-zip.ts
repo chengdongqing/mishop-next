@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { unzipSync, zipSync } from "fflate";
 import { DomainError } from "@pod/server/domain";
 
-export const maxDesignArchiveBytes = 64 * 1024 * 1024;
+import { maxDesignArchiveBytes } from "@pod/contracts/api/design-archive";
+export { maxDesignArchiveBytes };
 export const maxDesignAssetBytes = 20 * 1024 * 1024;
 const manifestBytes = 16 * 1024 * 1024;
 const manifestPath = "manifest.json";

@@ -20,7 +20,7 @@ import { isDebugMode } from "@pod/utils/common";
 import { useEventEmitter, useMemoizedFn } from "ahooks";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { Empty, Form, FormInstance } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { Property } from "csstype";
 import {
   memo,
@@ -94,7 +94,7 @@ export default function PodForm() {
         layout={"vertical"}
         style={{ direction }}
         initialValues={{}}
-        className={classNames(
+        className={clsx(
           styles.CustomizationForm,
           inlinePurchase
             ? "m-0 min-w-0 border-0 bg-transparent p-0"

@@ -84,7 +84,7 @@ AUTH_SECRET=REPLACE_WITH_YOUR_RANDOM_SECRET
 AUTH_URL=http://localhost:3000
 MISHOP_SEED_ADMIN_EMAIL=YOUR_LOCAL_ADMIN_EMAIL
 MISHOP_SEED_ADMIN_PASSWORD=YOUR_UNIQUE_12_TO_20_CHARACTER_ALPHANUMERIC_PASSWORD
-MISHOP_SEED_DEMO_DATA=true
+MISHOP_SEED_DEMO_DATA=false
 PAYMENT_TIMEOUT=30
 ```
 
@@ -97,9 +97,9 @@ vp run db:init
 # or, after dependencies are installed: pnpm run db:init
 ```
 
-Wait until MySQL is ready. The initializer applies the baseline and all numbered SQL migrations in order. It prepares products and SKUs, menus and content, administrator roles, legal documents, customization design/media/print schema, orders, payment ledger, OAuth, flash sales, product launches and reviews. Redis indexes, caches and queues are created on demand by the normal services; there is no need to copy or clear Redis data.
+Wait until MySQL is ready. The initializer applies the single complete baseline `migrations/000-base-schema.sql`. It prepares products and SKUs, menus and content, administrator roles, legal documents, customization design/media/print schema, orders, payment ledger, OAuth, flash sales, product launches and reviews. Redis indexes, caches and queues are created on demand by the normal services; there is no need to copy or clear Redis data.
 
-By default, it also creates unmistakably labeled local synthetic examples. Set `MISHOP_SEED_DEMO_DATA=false` before the first initialization to skip the extra test records and retain only the baseline catalog, content and administrator.
+By default only the baseline catalog, homepage content, system settings and administrator are initialized; no synthetic orders or designs. Explicitly set `MISHOP_SEED_DEMO_DATA=true` before first initialization to opt into the following test records.
 
 | Feature                         | Ready-to-use examples                                                                                                                                                                                                                                     |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

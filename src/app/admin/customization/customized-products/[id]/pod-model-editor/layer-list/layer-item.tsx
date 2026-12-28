@@ -10,7 +10,7 @@ import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/e
 import { EditorLayerRow } from "@pod/components/EditorWorkspace/EditorLayerRow";
 import { EditorLayerTitle } from "@pod/components/EditorWorkspace/EditorLayerTitle";
 import { useEditorT } from "@/i18n/admin/editor-client";
-import classNames from "classnames";
+import clsx from "clsx";
 import { CSSProperties, useState } from "react";
 import styles from "./styles.module.css";
 
@@ -65,7 +65,7 @@ const LayerItem = (props: LayerItemProps) => {
   return (
     <EditorLayerRow
       data-selected={props.isActive || undefined}
-      className={classNames(styles.LayerItem, props.isActive && styles.active)}
+      className={clsx(styles.LayerItem, props.isActive && styles.active)}
       ref={handleProps.setNodeRef}
       style={props.style}
       wrap={false}
@@ -88,7 +88,7 @@ const LayerItem = (props: LayerItemProps) => {
         )}
       </button>
       <div
-        className={classNames(
+        className={clsx(
           chrome.layerBody,
           styles.layerBody,
           props.isActive && chrome.layerBodySelected,
@@ -141,7 +141,7 @@ function LayerTitle({
       isEditing={isEditing}
       onIsEditingChange={setIsEditing}
       placeholder={t("名称")}
-      className={classNames(styles.name, "text-ellipsis")}
+      className={clsx(styles.name, "text-ellipsis")}
       onRename={(title) => {
         history.edit(() => {
           layer.title = title.slice(0, 120);

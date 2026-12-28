@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, UserCircleIcon } from "@heroicons/react/24/outline";
 import { useAdminT } from "@/i18n/admin/client";
 import { signOut } from "@/services/auth";
 import HeaderSettingsPopover from "@/components/layout/header-settings-popover";
@@ -21,7 +21,8 @@ export default function AccountMenu({ name, position }: { name: string; position
       initialFocus="[data-admin-account-link]"
       icon={
         <>
-          <span className="min-w-0 max-w-36">
+          <UserCircleIcon data-admin-account-icon className="size-6 shrink-0" aria-hidden />
+          <span data-admin-account-text className="min-w-0 max-w-36">
             <span className="block truncate text-sm font-medium leading-5 text-neutral-800">
               {name}
             </span>

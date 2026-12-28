@@ -415,7 +415,7 @@ function Product() {
         <span className={styles.spacer} />
         <Bar w="35%" h={20} />
       </div>
-      <div className={styles.equalCols}>
+      <div className="grid grid-cols-[minmax(0,560px)_minmax(0,1fr)] gap-5 [@media(max-width:900px)]:grid-cols-1">
         <div className={styles.field}>
           <div className={`${styles.block} ${styles.productImage}`} />
           <div className={styles.inline}>

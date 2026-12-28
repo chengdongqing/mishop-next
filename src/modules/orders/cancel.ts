@@ -1,3 +1,4 @@
+import { publishRealtime } from "@/infrastructure/realtime";
 import { releaseFlashReservation } from "@/modules/flash-sale/order";
 import { OrderStatus } from "@/enums/order";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
@@ -25,7 +26,7 @@ export async function cancelOrderTransaction(
   source: CancellationSource,
   lockPayment: LockPayment,
 ) {
-  return database.transaction(async (tx) => {
+  const changed = await database.transaction(async (tx) => {
     if ("adminId" in source) {
       const [grant] = await tx
         .select({ allowed: adminReaders.canCloseOrders })
@@ -96,4 +97,11 @@ export async function cancelOrderTransaction(
       });
     return true;
   });
+  if (changed) {
+    await Promise.all([
+      publishRealtime({ topic: "storefront" }),
+      publishRealtime({ topic: "overview" }),
+    ]);
+  }
+  return changed;
 }

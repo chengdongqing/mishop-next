@@ -7,7 +7,7 @@ import { loadImage } from "@pod/utils/file";
 import { CloseCircleFilled } from "@ant-design/icons";
 import { useMemoizedFn, useSize, useThrottleEffect, useThrottleFn, useToggle } from "ahooks";
 import { Button, ConfigProvider, Drawer } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useEffect, useRef, useState, useTransition } from "react";
 import PodForm, { handleFormFailed } from "./pod-form";
 import ThumbnailWindow from "./thumbnail-window";
@@ -197,7 +197,7 @@ function CustomizationPanel({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex w-[552px] flex-col overflow-hidden">
       <header
-        className={classNames(
+        className={clsx(
           "flex h-[68px] items-center justify-center border-b [@media(max-width:768px)]:h-12",
           isAtTop ? "border-transparent" : "border-[#e5e7eb]",
         )}
@@ -207,7 +207,7 @@ function CustomizationPanel({ onClose }: { onClose: () => void }) {
         </div>
         <button
           disabled={isPending}
-          className={classNames(
+          className={clsx(
             "group absolute! top-0 right-0 flex h-full w-14 items-center justify-center bg-transparent",
             isPending ? "cursor-progress" : "cursor-pointer",
           )}
@@ -237,7 +237,7 @@ function CustomizationPanel({ onClose }: { onClose: () => void }) {
         <PodForm />
       </main>
       <footer
-        className={classNames(
+        className={clsx(
           "border-t px-20 py-6 [@media(max-width:768px)]:px-6 [@media(max-width:768px)]:py-4",
           isAtBottom ? "border-transparent" : "border-[#e5e7eb]",
         )}
@@ -247,7 +247,7 @@ function CustomizationPanel({ onClose }: { onClose: () => void }) {
           type={"primary"}
           loading={isPending}
           disabled={unavailable}
-          className={classNames(
+          className={clsx(
             "h-11! w-full! rounded-lg! font-bold! uppercase!",
             unavailable && "bg-[var(--color-primary)]! text-white! opacity-50!",
           )}

@@ -37,6 +37,11 @@ CREATE TABLE `admin_readers` (
   `can_revoke_sessions` tinyint(1) NOT NULL DEFAULT '0',
   `can_read_behavior` tinyint(1) NOT NULL DEFAULT '0',
   `can_manage_videos` tinyint(1) NOT NULL DEFAULT '0',
+  `can_manage_legal` tinyint(1) NOT NULL DEFAULT '0',
+  `can_manage_launches` tinyint(1) NOT NULL DEFAULT '0',
+  `can_manage_flash_sales` tinyint(1) NOT NULL DEFAULT '0',
+  `can_manage_appearance` tinyint(1) NOT NULL DEFAULT '0',
+  `can_read_diagnostics` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`user_id`),
   CONSTRAINT `admin_reader_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -122,6 +127,15 @@ CREATE TABLE `auth_sessions` (
   KEY `auth_sessions_expiry` (`expires_at`),
   KEY `auth_sessions_user_version` (`user_id`,`session_version`,`expires_at`),
   CONSTRAINT `auth_sessions_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `mobile_refresh_tokens` (
+  digest varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  session_id varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  consumed_at timestamp NULL DEFAULT NULL,
+  KEY mobile_refresh_session (session_id),
+  CONSTRAINT mobile_refresh_session_fk FOREIGN KEY (session_id)
+    REFERENCES auth_sessions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `banners` (
@@ -408,6 +422,7 @@ CREATE TABLE `layout_brick_tabs` (
   `keyword` varchar(100) DEFAULT NULL COMMENT '搜索关键词',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()),
+  `sort_no` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `layout_brick_tabs_pk` (`name`,`id`),
   KEY `layout_brick_tabs_parent_idx` (`parent_id`)
@@ -418,6 +433,7 @@ CREATE TABLE `layout_bricks` (
   `name` varchar(100) NOT NULL COMMENT '名称',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  `sort_no` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `layout_bricks_pk_2` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='首页商品积木布局数据表';
@@ -438,6 +454,7 @@ CREATE TABLE `layout_header_navs` (
   `href` varchar(255) DEFAULT NULL COMMENT '链接地址',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  `sort_no` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `layout_header_navs_pk_2` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='头部导航数据表';
@@ -447,6 +464,7 @@ CREATE TABLE `layout_hero_categories` (
   `name` varchar(100) NOT NULL COMMENT '名称',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  `sort_no` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `home_hero_categories_pk_2` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='首页轮播图左侧类别数据表';
@@ -820,6 +838,7 @@ CREATE TABLE `product_labels` (
   `picture_url` varchar(255) DEFAULT NULL COMMENT '图片地址',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  `sort_no` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `product_labels_pk_2` (`name`),
   KEY `product_labels_category_idx` (`category_id`)
@@ -955,6 +974,15 @@ CREATE TABLE `videos` (
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='视频表';
+
+CREATE TABLE `storefront_appearance_settings` (
+  id INT NOT NULL PRIMARY KEY,
+  mode ENUM('off','on','scheduled') NOT NULL DEFAULT 'off',
+  starts_at BIGINT NULL,
+  ends_at BIGINT NULL,
+  updated_by INT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 INSERT INTO layout_quick_links(title,icon,href,sort_no) VALUES
 ('保障服务','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/82abdba456e8caaea5848a0cddce03db.png?w=48&h=48','https://api.jr.mi.com/activity/scene/scenePCsearch.html?from=search',0),

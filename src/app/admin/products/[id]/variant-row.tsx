@@ -52,7 +52,7 @@ export default function VariantRow({
           </button>
         )}
       </div>
-      <div className="mb-4 grid grid-cols-4 gap-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {axes.map((a, i) => (
           <label key={i}>
             {a || t("catalog.attributeN", { n: i + 1 })}
@@ -66,7 +66,7 @@ export default function VariantRow({
           </label>
         ))}
       </div>
-      <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr] gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr]">
         <label>
           {t("catalog.variantName")}
           <FormInput

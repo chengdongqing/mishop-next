@@ -1,6 +1,7 @@
 import { releaseFlashReservation } from "@/modules/flash-sale/order";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/infrastructure/database";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { OrderStatus } from "@/enums/order";
 import {
   adminReaders,
@@ -244,7 +245,7 @@ export async function applyVerifiedRefund(
     )
     .limit(1);
   requirePayment(lookup, "refund_not_found");
-  return database.transaction(async (tx) => {
+  const committed = await database.transaction(async (tx) => {
     const [order] = await tx
       .select({
         status: orders.status,
@@ -286,28 +287,38 @@ export async function applyVerifiedRefund(
         request.userId === order.userId,
       "refund_state_conflict",
     );
+    const outcome = (status: AppliedRefund, changed = false, restocked = false) => ({
+      status,
+      userId: order.userId,
+      changed,
+      restocked,
+    });
     const keys = notice ? await noticeAlreadyApplied(tx, provider, "refund", notice) : null;
     if (keys?.duplicate)
-      return refund.state === "succeeded"
-        ? "succeeded"
-        : refund.state === "failed"
-          ? "failed"
-          : refund.state === "review"
-            ? "review"
-            : "pending";
+      return outcome(
+        refund.state === "succeeded"
+          ? "succeeded"
+          : refund.state === "failed"
+            ? "failed"
+            : refund.state === "review"
+              ? "review"
+              : "pending",
+      );
     const remember = async () => {
       if (notice && keys)
         await recordNotice(tx, provider, "refund", notice, refund.merchantRefundNo, keys);
     };
     if (result.status === "unknown" || result.status === "not_found") {
       await remember();
-      return refund.state === "succeeded"
-        ? "succeeded"
-        : refund.state === "failed"
-          ? "failed"
-          : refund.state === "review"
-            ? "review"
-            : "pending";
+      return outcome(
+        refund.state === "succeeded"
+          ? "succeeded"
+          : refund.state === "failed"
+            ? "failed"
+            : refund.state === "review"
+              ? "review"
+              : "pending",
+      );
     }
     requirePayment(
       payment.provider === provider &&
@@ -333,11 +344,11 @@ export async function applyVerifiedRefund(
       );
     if (refund.state === "succeeded") {
       await remember();
-      return "succeeded";
+      return outcome("succeeded");
     }
     if (refund.state === "review") {
       await remember();
-      return "review";
+      return outcome("review");
     }
     const meta = {
       providerRefundId: result.providerRefundId ?? refund.providerRefundId,
@@ -353,7 +364,7 @@ export async function applyVerifiedRefund(
         .set({ ...meta, state })
         .where(eq(paymentRefunds.id, refund.id));
       await remember();
-      return state;
+      return outcome(state, state !== refund.state);
     }
     const eligible =
       request.state === "refund_pending" &&
@@ -374,7 +385,7 @@ export async function applyVerifiedRefund(
         .set({ ...meta, state: "review", refundedAt: result.refundedAt })
         .where(eq(paymentRefunds.id, refund.id));
       await remember();
-      return "review";
+      return outcome("review", true);
     }
     if (request.kind === "refund") {
       // Only never-shipped reserved goods are restocked. Returned goods need
@@ -424,8 +435,18 @@ export async function applyVerifiedRefund(
       note: "系统核验支付平台整单退款结果（由该管理员申请）",
     });
     await remember();
-    return "succeeded";
+    return outcome("succeeded", true, request.kind === "refund");
   });
+  if (committed.changed) {
+    // Only verified refund transitions invalidate views. Returned goods are not
+    // restocked automatically, so storefront refresh follows actual restock only.
+    await Promise.allSettled([
+      publishRealtime({ topic: "payment", userId: committed.userId }),
+      publishRealtime({ topic: "overview" }),
+      ...(committed.restocked ? [publishRealtime({ topic: "storefront" })] : []),
+    ]);
+  }
+  return committed.status;
 }
 
 async function refreshRefundByRow(

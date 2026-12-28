@@ -18,6 +18,11 @@ const permissions = {
   customers: true,
   content: true,
   videos: true,
+  launch: true,
+  flash: true,
+  appearance: true,
+  diagnostics: true,
+  legal: true,
 };
 it("keeps the host menu order, group disclosure, active descendants and permissions", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -72,6 +77,8 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
             orders: false,
             fulfillment: false,
             system: false,
+            appearance: false,
+            diagnostics: false,
             catalog: false,
           }}
         />,

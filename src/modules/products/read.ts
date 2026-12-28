@@ -1,3 +1,4 @@
+import { hasLabelOrder, labelOrder } from "./label-order";
 import { PUBLIC_TAGS, publicData } from "@/modules/storefront/public-cache";
 import { availability, searchThumbnails } from "./discovery";
 import { ProductOrderBy } from "@/enums/product";
@@ -235,7 +236,7 @@ export async function findSearchFacets(
       .select({ id: productLabels.id, name: productLabels.name })
       .from(productLabels)
       .where(eq(productLabels.categoryId, request.categoryId))
-      .orderBy(productLabels.id);
+      .orderBy(labelOrder(await hasLabelOrder()), productLabels.id);
     const labelCounts = new Map<number, number>();
     if (ranked === null || ranked.length) {
       const query = db
@@ -272,7 +273,8 @@ export async function findProductLabels(categoryId: number) {
       name: productLabels.name,
     })
     .from(productLabels)
-    .where(eq(productLabels.categoryId, categoryId));
+    .where(eq(productLabels.categoryId, categoryId))
+    .orderBy(labelOrder(await hasLabelOrder()), productLabels.id);
 }
 
 /** Public search suggestions: one bounded candidate cache across all layouts/locales.

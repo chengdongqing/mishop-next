@@ -1,4 +1,4 @@
-import classNames from "classnames";
+import clsx from "clsx";
 import React, { CSSProperties, Ref } from "react";
 import styles from "./Action.module.css";
 
@@ -17,7 +17,7 @@ export const Action = ({ active, className, cursor, highlight, style, ...props }
     <button
       type="button"
       {...props}
-      className={classNames(styles.Action, className, highlight && styles.highlight)}
+      className={clsx(styles.Action, className, highlight && styles.highlight)}
       tabIndex={0}
       style={
         {

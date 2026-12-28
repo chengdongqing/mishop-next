@@ -1,4 +1,5 @@
 import { getDatabase } from "@/infrastructure/database";
+import { canManageCampaign } from "@/modules/admin/admin-permissions";
 import { requireCatalogReader } from "@/modules/admin/catalog";
 import { currentUserId } from "@/modules/auth/session";
 import { sql } from "drizzle-orm";
@@ -24,7 +25,7 @@ import { saveFlashSession, setFlashSessionEnabled } from "./admin-write";
 import { selectedFlashSkus, searchFlashProducts, searchFlashSkus } from "./admin-catalog";
 async function requireFlashRead() {
   const reader = await requireCatalogReader("/admin/flash-sales");
-  if (!reader.canManageContent || !reader.canEditCatalog || !reader.canPublish) forbidden();
+  if (!canManageCampaign(reader, reader.canManageFlashSales)) forbidden();
   return reader;
 }
 export async function readFlashAdmin() {

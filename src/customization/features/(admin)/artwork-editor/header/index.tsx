@@ -20,7 +20,7 @@ import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useToggle } from "ahooks";
 import { App, Button, Space } from "antd";
 import { NotificationInstance } from "antd/lib/notification/interface";
-import classNames from "classnames";
+import clsx from "clsx";
 import { cloneDeep } from "lodash";
 import { memo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@pod/routing/navigation";
@@ -63,7 +63,7 @@ const HeaderLeft = memo(() => {
   return (
     <>
       <Space>
-        <div className={classNames(chrome.heading, "text-ellipsis")} title={artwork?.name}>
+        <div className={clsx(chrome.heading, "text-ellipsis")} title={artwork?.name}>
           {artwork?.name}
         </div>
         <div>{artwork ? `(${artwork.width}x${artwork.high})` : "(800x800)"}</div>

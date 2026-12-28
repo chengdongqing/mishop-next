@@ -14,7 +14,6 @@ interface NumberInputProps {
   value?: number;
   min?: number;
   max?: number;
-  storefrontStyle?: boolean;
   labels?: { decrease: string; increase: string; quantity: string };
 
   onChange?(value: number): void;
@@ -25,7 +24,6 @@ export default function NumberInput({
   min = 0,
   max = Number.MAX_VALUE,
   onChange,
-  storefrontStyle,
   labels,
 }: NumberInputProps) {
   const t = useShopT();
@@ -39,9 +37,8 @@ export default function NumberInput({
   return (
     <div
       className={clsx(
-        "flex h-[var(--control-height)] w-[150px] items-center border border-[var(--color-border)] bg-[var(--color-bg)] focus-within:outline-[length:var(--focus-width)] focus-within:outline-[var(--color-focus)] focus-within:outline-offset-1",
+        "flex h-[var(--control-height)] w-[132px] items-center border border-[var(--color-border)] bg-[var(--color-bg)] focus-within:outline-[length:var(--focus-width)] focus-within:outline-[var(--color-focus)] focus-within:outline-offset-1",
         styles.container,
-        storefrontStyle && styles.storefrontControl,
       )}
     >
       <button
@@ -65,7 +62,7 @@ export default function NumberInput({
         onBlur={() => setEmpty(false)}
         className={clsx(
           styles.input,
-          "h-full w-[72px] border-0 text-center text-[16px] text-[var(--color-text-primary)] outline-none",
+          "h-full border-0 text-center text-[16px] text-[var(--color-text-primary)] outline-none",
         )}
         onChange={(e) => {
           setEmpty(e.target.value === "");

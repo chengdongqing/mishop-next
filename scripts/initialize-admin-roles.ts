@@ -20,7 +20,7 @@ async function initialize() {
       "SELECT * FROM admin_readers WHERE user_id IN (1,57,58,59) ORDER BY user_id FOR UPDATE",
     );
     if (!accounts.find((a) => a.user_id === 1)?.can_manage_administrators)
-      throw Error("未找到系统所有者");
+      throw Error("未找到超级管理员");
     const demo: Record<string, number> = { catalog: 57, orders: 58, content: 59 };
     for (const [key, { name, grant }] of Object.entries(permissionTemplates)) {
       const expected = { ...emptyPermissions, ...grant };

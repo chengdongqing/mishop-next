@@ -14,7 +14,7 @@ import { updateTreeData } from "@pod/utils/tree";
 import { LoadingOutlined } from "@ant-design/icons";
 import { useRequest, useUnmount } from "ahooks";
 import { Form, Input, Row, Spin, TreeSelect } from "antd";
-import classNames from "classnames";
+import clsx from "clsx";
 import { memo, useEffect, useMemo, useState } from "react";
 import MiniButton from "../../mini-button";
 import ImageGroup from "../image-group";
@@ -489,7 +489,7 @@ function RepositionPanel({
   useUnmount(finishReposition);
 
   return (
-    <div className={classNames(styles.repositionPanel, styles.insetPanel)}>
+    <div className={clsx(styles.repositionPanel, styles.insetPanel)}>
       <div className={"flex justify-between gap-x-10 overflow-hidden"}>
         <div className={"flex-1 overflow-hidden"}>
           <span className={"text-[12px] font-bold break-words text-[var(--editor-text)]"}>

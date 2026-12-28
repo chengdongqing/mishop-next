@@ -1,7 +1,7 @@
 import { calculateTransformOrigin } from "@pod/features/(admin)/artwork-editor/artwork-canvas/utils";
 import { BoundingRect, OriginX } from "@pod/types/common";
 import { calculateCosSinValues } from "@pod/utils/geometry";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useRef } from "react";
 import useDrag from "../hooks/useDrag";
 import useKeyboardControl from "../hooks/useKeyboardControl";
@@ -226,7 +226,7 @@ export function TextRectControl({
       }}
     >
       {/* 标识文字 */}
-      {label && <div className={classNames(styles.label, "text-ellipsis")}>{label}</div>}
+      {label && <div className={clsx(styles.label, "text-ellipsis")}>{label}</div>}
       {/* 角度标识 */}
       {rotatable && showDegrees && <div className={styles.angle}>{Math.round(angle)}deg</div>}
       {/* 宽高标识 */}
@@ -234,8 +234,8 @@ export function TextRectControl({
         {Math.round(rect.width)}x{Math.round(rect.height)}
       </div>
       {/* 水平和垂直轴线 */}
-      <div className={classNames(styles.axis, styles.x)} />
-      <div className={classNames(styles.axis, styles.y)} />
+      <div className={clsx(styles.axis, styles.x)} />
+      <div className={clsx(styles.axis, styles.y)} />
       {/* 旋转控件 */}
       {rotatable && (
         <>

@@ -4,7 +4,7 @@ import { IArtwork } from "@pod/types/artwork";
 import { ICampaignProductImage } from "@pod/types/campaign";
 import { NullableRef } from "@pod/types/common";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
-import classNames from "classnames";
+import clsx from "clsx";
 import { useRef } from "react";
 import styles from "./styles.module.css";
 
@@ -31,7 +31,7 @@ export default function ThumbnailWindow(props: ThumbnailWindowProps) {
     <div
       hidden={!visible}
       ref={containerRef}
-      className={classNames(
+      className={clsx(
         styles.MockupThumbnail,
         "fixed! right-2.5 top-2.5 z-[200] overflow-hidden bg-white shadow-[0_3px_10px_rgba(0,0,0,0.2)] will-change-transform",
         sticky ? "rounded-[6px]" : "rounded-[3px]",
@@ -73,7 +73,7 @@ export default function ThumbnailWindow(props: ThumbnailWindowProps) {
       {/* 蒙层 */}
       {sticky && (
         <div
-          className={classNames(
+          className={clsx(
             "absolute! top-0 z-[100] flex h-full w-5 items-center justify-center bg-[#444] text-[14px] text-white",
             sticky === "left" ? "right-0" : "left-0",
           )}

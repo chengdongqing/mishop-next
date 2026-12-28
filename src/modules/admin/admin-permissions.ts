@@ -132,6 +132,41 @@ export const permissions = [
     description: "维护视频、封面及展示顺序",
     requires: null,
   },
+  {
+    group: "运营配置",
+    key: "canManageLegal",
+    label: "法律文档管理",
+    description: "维护并发布法律文档",
+    requires: null,
+  },
+  {
+    group: "运营配置",
+    key: "canManageLaunches",
+    label: "首发管理",
+    description: "管理首发活动（同时须有商品编辑及发布权限）",
+    requires: null,
+  },
+  {
+    group: "运营配置",
+    key: "canManageFlashSales",
+    label: "闪购管理",
+    description: "管理闪购场次及活动价格（同时须有商品编辑及发布权限）",
+    requires: null,
+  },
+  {
+    group: "系统管理",
+    key: "canManageAppearance",
+    label: "商城外观管理",
+    description: "修改全站外观（包括黑白模式）",
+    requires: null,
+  },
+  {
+    group: "系统管理",
+    key: "canReadDiagnostics",
+    label: "查看日志诊断",
+    description: "查看运行日志、IP、登录身份及近期安全审计；仅授权可信岗位",
+    requires: null,
+  },
 ] as const;
 export type PermissionKey = (typeof permissions)[number]["key"];
 export type Permissions = Record<PermissionKey, boolean>;
@@ -179,7 +214,16 @@ export const permissionTemplates: Record<string, { name: string; grant: Partial<
       canShipOrders: true,
     },
   },
-  content: { name: "内容运营", grant: { canManageContent: true, canManageVideos: true } },
+  content: {
+    name: "内容运营",
+    grant: {
+      canManageContent: true,
+      canManageVideos: true,
+      canManageLegal: true,
+      canManageLaunches: true,
+      canManageFlashSales: true,
+    },
+  },
   customer: {
     name: "客户运营",
     grant: {
@@ -195,3 +239,11 @@ export const permissionTemplates: Record<string, { name: string; grant: Partial<
     grant: { canReadOverview: true, canReadCatalog: true, canReadOrders: true },
   },
 };
+
+// Campaign grants may come from a different role than the catalog grants.
+export function canManageCampaign(
+  grant: Pick<Permissions, "canEditCatalog" | "canPublish">,
+  campaign: boolean,
+) {
+  return campaign && grant.canEditCatalog && grant.canPublish;
+}

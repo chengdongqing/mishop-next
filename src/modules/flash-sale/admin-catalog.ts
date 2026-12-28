@@ -1,3 +1,8 @@
+import {
+  rankProductIds,
+  rankedProductFilter,
+  rankedProductOrder,
+} from "@/modules/products/admin-search";
 import type { Database } from "@/infrastructure/database";
 import { sql } from "drizzle-orm";
 export type FlashEligibility = "eligible" | "unpublished" | "customized" | "price";
@@ -54,12 +59,13 @@ export async function searchFlashProducts(
   pageValue: unknown,
 ): Promise<FlashCatalogPage<FlashCatalogProduct>> {
   const q = query(value),
-    p = page(pageValue),
-    filter = q
-      ? sql`WHERE LOCATE(${q},p.name)>0 OR LOCATE(${q},COALESCE(p.slug,''))>0 OR CAST(p.id AS CHAR)=${q} OR EXISTS(SELECT 1 FROM product_skus k2 WHERE k2.product_id=p.id AND (LOCATE(${q},k2.name)>0 OR CAST(k2.id AS CHAR)=${q}))`
-      : sql``;
+    p = page(pageValue);
+  const ranked = await rankProductIds(db, q);
+  const predicate = rankedProductFilter(sql`p.id`, ranked);
+  const filter = predicate ? sql`WHERE ${predicate}` : sql``;
+  const relevance = rankedProductOrder(sql`p.id`, ranked);
   const [rows] = await db.execute(
-    sql`SELECT p.id,p.name,p.picture_url AS pictureUrl,(SELECT COUNT(*) FROM product_skus k WHERE k.product_id=p.id) AS skuCount,p.launch_status AS launchStatus,DATE_FORMAT(p.launch_starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS launchStartsAt,${productEligibility} AS eligibility FROM products p LEFT JOIN product_customization_configs c ON c.product_id=p.id ${filter} ORDER BY (p.enabled=1 AND c.published_revision IS NULL) DESC,p.name,p.id LIMIT ${productSize + 1} OFFSET ${(p - 1) * productSize}`,
+    sql`SELECT p.id,p.name,p.picture_url AS pictureUrl,(SELECT COUNT(*) FROM product_skus k WHERE k.product_id=p.id) AS skuCount,p.launch_status AS launchStatus,DATE_FORMAT(p.launch_starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS launchStartsAt,${productEligibility} AS eligibility FROM products p LEFT JOIN product_customization_configs c ON c.product_id=p.id ${filter} ORDER BY (p.enabled=1 AND c.published_revision IS NULL) DESC,${relevance ?? sql`p.name`},p.id LIMIT ${productSize + 1} OFFSET ${(p - 1) * productSize}`,
   );
   const result = (rows as unknown as FlashCatalogProduct[]).map((r) => ({
     ...r,

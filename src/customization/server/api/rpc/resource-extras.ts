@@ -1,4 +1,9 @@
-import { and, asc, count, desc, eq, inArray, like } from "drizzle-orm";
+import {
+  rankProductIds,
+  rankedProductFilter,
+  rankedProductOrder,
+} from "@/modules/products/admin-search";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "@/infrastructure/database";
 import { products, productSkus } from "@/lib/schema";
 import "server-only";
@@ -90,10 +95,8 @@ export const productSkuOptions = async (filters: ListInput) => {
   });
   const db = getDatabase();
   const term = typeof domainInput.name === "string" ? domainInput.name.trim() : "";
-  const where = and(
-    eq(products.enabled, true),
-    term ? like(products.name, "%" + term.replace(/[\\%_]/g, "\\$&") + "%") : undefined,
-  );
+  const ranked = await rankProductIds(db, term, "public");
+  const where = and(eq(products.enabled, true), rankedProductFilter(products.id, ranked));
   const sort =
     domainInput.orderBy === "title"
       ? products.name
@@ -113,7 +116,7 @@ export const productSkuOptions = async (filters: ListInput) => {
     })
     .from(products)
     .where(where)
-    .orderBy(direction(sort), asc(products.id))
+    .orderBy(rankedProductOrder(products.id, ranked) ?? direction(sort), asc(products.id))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
   const skuRows = items.length

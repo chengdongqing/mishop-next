@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { parseLocale, supportedLocales } from "@/i18n/locales";
@@ -7,11 +8,13 @@ import { publicIntroductionByPath } from "@/modules/storefront/public-routes";
 import { isRegisteredTemplate } from "@/modules/products/presentation";
 import type { DetailProduct } from "@/types/product";
 export type Props = { params: Promise<{ locale: string; id: string }> };
+const readIntroduction = cache((id: string) => publicIntroductionByPath(id, "on-demand"));
+
 export async function loadPublicProduct(params: Props["params"], templateOnly = false) {
   const { locale: raw, id } = await params;
   const locale = parseLocale(raw);
   setRequestLocale(locale);
-  const intro = await publicIntroductionByPath(id, "on-demand");
+  const intro = await readIntroduction(id);
   if (!intro) notFound();
   if (templateOnly && !isRegisteredTemplate(intro.detailMode, intro.detailTemplate))
     redirect("/" + locale + "/products/" + (intro.slug ?? intro.id) + "/buy");

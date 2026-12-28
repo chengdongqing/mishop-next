@@ -259,3 +259,102 @@ it.skipIf(process.env.MISHOP_CHART_DONUT_BROWSER_TEST !== "1")(
     }
   },
 );
+
+it("monetary ranking keeps full large amount and unit in row and readout", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  host.style.width = "240px";
+  const root = createRoot(host);
+  const amount = "\u00a5999,999,999,999,999.99";
+  try {
+    await act(async () =>
+      root.render(
+        <HorizontalBarChart
+          title="Spend"
+          unit="cny"
+          data={[
+            {
+              key: 1,
+              label: "Customer",
+              value: 999999999999999.99,
+              valueLabel: amount,
+              detail: "100 items",
+            },
+          ]}
+        />,
+      ),
+    );
+    const button = host.querySelector<HTMLButtonElement>("button")!;
+    expect(button.textContent).toContain(amount);
+    expect(button.querySelector('[class*="overflow-wrap"]')).not.toBeNull();
+    await act(async () => button.click());
+    expect(host.querySelector('[aria-live="polite"]')?.textContent).toContain(amount);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("availability donut links each legend and visible segment to actual filter URL", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <DonutChart
+          title="Availability"
+          data={[
+            {
+              key: "available",
+              label: "Available",
+              value: 2,
+              href: "/admin/products?filter=available",
+            },
+            { key: "missing", label: "Missing", value: 1, href: "/admin/products?filter=missing" },
+            {
+              key: "unpublished",
+              label: "Unpublished",
+              value: 0,
+              href: "/admin/products?filter=unpublished",
+            },
+          ]}
+        />,
+      ),
+    );
+    const legend = [...host.querySelectorAll<HTMLAnchorElement>("a[aria-label]")];
+    expect(legend.map((a) => a.getAttribute("href"))).toEqual([
+      "/admin/products?filter=available",
+      "/admin/products?filter=missing",
+      "/admin/products?filter=unpublished",
+    ]);
+    expect(host.querySelectorAll("svg a").length).toBe(2);
+    expect(legend.every((a) => a.tabIndex === 0)).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("densely sampled chart keeps every accessible value but only sparse tick labels", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  try {
+    const points = Array.from({ length: 25 }, (_, i) => ({
+      key: i,
+      label: String(i).padStart(2, "0") + ":00",
+      value: i === 11 ? 2 : 0,
+    }));
+    await act(async () => root.render(<ColumnChart title="Hourly failures" data={points} />));
+    expect(host.querySelectorAll("button[aria-pressed]")).toHaveLength(25);
+    expect(host.querySelectorAll("[data-chart-tick]").length).toBeLessThanOrEqual(5);
+    expect(host.querySelectorAll('.tabular-nums[aria-hidden="true"]')).toHaveLength(0);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

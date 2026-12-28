@@ -1,8 +1,13 @@
 import { importArtworkZip } from "@pod/services/artwork";
 import { useAdminT } from "@/i18n/admin/client";
+import { useEditorT } from "@/i18n/admin/editor-client";
+import SegmentedControl from "@/components/ui/segmented-control";
+import { maxDesignArchiveBytes, maxDesignArchiveMiB } from "@pod/contracts/api/design-archive";
+import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+import styles from "./import-modal.module.css";
 import { useTeeinblueJobs } from "@pod/features/standalone/imports/teeinblue-jobs";
 import type { TeeinblueJobInput } from "@pod/contracts/api/imports";
-import { App, Form, Input, Modal } from "antd";
+import { App, Form, Input, Modal, Radio, Upload } from "antd";
 import { useEffect, useRef, useState } from "react";
 
 export default function ImportModal(props: {
@@ -10,30 +15,40 @@ export default function ImportModal(props: {
   onCancel(): void;
   onImported(): void;
 }) {
-  const t = useAdminT();
+  const t = useAdminT(),
+    editorT = useEditorT();
   const [form] = Form.useForm<Pick<TeeinblueJobInput, "sourceUrl">>();
   const [linkSubmitting, setLinkSubmitting] = useState(false);
   const [linkError, setLinkError] = useState("");
+  const [mode, setMode] = useState<"zip" | "link">("link");
   const [zip, setZip] = useState<File>();
-  const fileInput = useRef<HTMLInputElement>(null);
+  const sourceUrl = Form.useWatch("sourceUrl", form);
   const zipRequest = useRef(false);
   const enqueue = useTeeinblueJobs((state) => state.enqueue);
   const linkRequest = useRef<AbortController | null>(null);
   const { notification } = App.useApp();
 
-  useEffect(() => {
-    if (!props.open) {
-      setLinkError("");
-      setZip(undefined);
-      if (fileInput.current) fileInput.current.value = "";
-      form.resetFields();
-    }
-  }, [props.open, form]);
   useEffect(() => () => linkRequest.current?.abort(), []);
 
   function submit() {
-    if (zip) void startZipImport(zip);
-    else form.submit();
+    if (linkSubmitting || zipRequest.current || linkRequest.current) return;
+    if (mode === "zip") {
+      if (zip) void startZipImport(zip);
+    } else form.submit();
+  }
+  function chooseZip(file: File, count: number) {
+    if (linkSubmitting) return Upload.LIST_IGNORE;
+    setLinkError("");
+    if (
+      count !== 1 ||
+      !/\.zip$/i.test(file.name) ||
+      !file.size ||
+      file.size > maxDesignArchiveBytes
+    ) {
+      setZip(undefined);
+      setLinkError(t("nativeLibrary.invalidDesignZip", { n: maxDesignArchiveMiB }));
+    } else setZip(file);
+    return Upload.LIST_IGNORE;
   }
 
   async function startZipImport(file: File) {
@@ -61,7 +76,7 @@ export default function ImportModal(props: {
   }
 
   async function startLinkImport(values: Pick<TeeinblueJobInput, "sourceUrl">) {
-    if (zip || zipRequest.current || linkRequest.current) return;
+    if (mode !== "link" || zipRequest.current || linkRequest.current) return;
     setLinkError("");
     const controller = new AbortController();
     linkRequest.current = controller;
@@ -100,17 +115,47 @@ export default function ImportModal(props: {
   return (
     <Modal
       open={props.open}
+      afterOpenChange={(open) => {
+        if (open) return;
+        setLinkError("");
+        setZip(undefined);
+        setMode("link");
+        form.resetFields();
+      }}
       onCancel={linkSubmitting ? undefined : props.onCancel}
       closable={!linkSubmitting}
       keyboard={!linkSubmitting}
       maskClosable={false}
       title={t("nativeLibrary.importDesign")}
       width="480px"
-      okText={t("nativeLibrary.startImport")}
-      okButtonProps={{ loading: linkSubmitting }}
+      okText={editorT("确定")}
+      okButtonProps={{
+        "aria-label": editorT("确定"),
+        loading: linkSubmitting,
+        disabled: linkSubmitting || (mode === "zip" ? !zip : !sourceUrl?.trim()),
+      }}
       cancelButtonProps={{ disabled: linkSubmitting }}
       onOk={submit}
     >
+      <div className="mb-5 mt-3">
+        <SegmentedControl
+          as={Radio.Group}
+          aria-label={t("nativeLibrary.importDesign")}
+          optionType="button"
+          buttonStyle="solid"
+          value={mode}
+          disabled={linkSubmitting}
+          options={[
+            { value: "link", label: t("nativeLibrary.productLink") },
+            { value: "zip", label: t("nativeLibrary.designZip") },
+          ]}
+          onChange={(event) => {
+            if (linkSubmitting) return;
+            setMode(event.target.value);
+            setLinkError("");
+          }}
+        />
+      </div>
       <Form
         form={form}
         layout="vertical"
@@ -118,19 +163,47 @@ export default function ImportModal(props: {
         autoComplete="off"
         disabled={linkSubmitting}
         onFinish={startLinkImport}
-        style={{ marginTop: "10px" }}
       >
-        <Form.Item label={t("nativeLibrary.designZip")}>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".zip,application/zip"
-            aria-label={t("nativeLibrary.designZip")}
-            disabled={linkSubmitting}
-            onChange={(event) => setZip(event.target.files?.[0])}
-          />
-        </Form.Item>
-        {!zip && (
+        {mode === "zip" ? (
+          <div>
+            <Upload.Dragger
+              aria-label={t("nativeLibrary.designZip")}
+              className={styles.zipDrop}
+              accept=".zip,application/zip"
+              multiple={false}
+              disabled={linkSubmitting}
+              showUploadList={false}
+              beforeUpload={(file, files) => chooseZip(file, files.length)}
+            >
+              <div className="flex min-h-32 flex-col items-center justify-center gap-2 px-4 py-5">
+                <ArrowUpTrayIcon className="size-9 text-[var(--admin-muted)]" aria-hidden />
+                <p className="m-0 max-w-full break-all text-sm font-medium">
+                  {zip ? zip.name : t("nativeLibrary.dropDesignZip")}
+                </p>
+                <p className="m-0 text-xs text-[var(--admin-muted)]">
+                  {zip
+                    ? t("nativeLibrary.replaceDesignZip")
+                    : t("nativeLibrary.designZipLimit", { n: maxDesignArchiveMiB })}
+                </p>
+              </div>
+            </Upload.Dragger>
+            {zip && (
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  disabled={linkSubmitting}
+                  className="cursor-pointer rounded-full px-3 py-1 text-[var(--action-text)] disabled:cursor-not-allowed"
+                  onClick={() => {
+                    setZip(undefined);
+                    setLinkError("");
+                  }}
+                >
+                  {t("nativeLibrary.removeDesignZip")}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
           <Form.Item
             label={t("nativeLibrary.productLink")}
             name="sourceUrl"

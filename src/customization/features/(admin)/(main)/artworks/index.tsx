@@ -14,13 +14,13 @@ import { useAdminSession } from "@pod/contexts/admin-session";
 import { LazyContainer, Scaffold } from "@pod/components";
 import { ParamsType, useTable } from "@pod/hooks/useTable";
 import { fetchArtworkPageable } from "@pod/services/artwork";
-import { useArtworkTableStore } from "@pod/stores/artwork/artworkTable";
+import { useArtworkListRetention } from "@pod/routing/artwork-list-retention";
 import { IBasicArtwork } from "@pod/types/artwork";
 import { adjustImageSize } from "@pod/utils/document";
 import { Page } from "@pod/utils/request";
 import { useLocalStorageState, useToggle, useUpdateEffect } from "ahooks";
 import { Empty, Modal, Skeleton, Space } from "antd";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "@pod/routing/navigation";
 import styles from "./styles.module.css";
 import ArtworkCard, { type ArtworkViewMode } from "./artwork-card";
@@ -28,7 +28,7 @@ import ImportModal from "./import-modal";
 
 export default function ArtworksPage() {
   const t = useAdminT();
-  const { tableData, queryParams, setTableData, setQueryParams } = useArtworkTableStore();
+  const retention = useArtworkListRetention();
 
   const {
     loading: tableLoading,
@@ -38,25 +38,33 @@ export default function ArtworksPage() {
     setParams,
     pagination,
   } = useTable(fetchArtworkPageable, {
-    defaultParams: {
-      status: "all",
-      ...queryParams,
-      page: typeof queryParams.page === "number" ? queryParams.page : 1,
-    },
-    defaultTableData: tableData,
-    onSuccess(data) {
-      setTableData(data);
+    manual: true,
+    defaultParams: { status: "all", page: 1, limit: 12 },
+    onSuccess() {
+      retention?.clearSaved();
     },
   });
+
+  // Activity reconnects effects when the list becomes visible again. The
+  // original table data remains mounted; don't launch a new initial request.
+  useEffect(() => {
+    if (!loadedTableData) fetchData();
+  }, [fetchData, loadedTableData]);
 
   const completedImportVersion = useTeeinblueJobs((state) => state.completedVersion);
   useUpdateEffect(() => {
     fetchData();
   }, [completedImportVersion]);
 
-  useUpdateEffect(() => {
-    setQueryParams(params);
-  }, [params]);
+  const savedArtworks = retention?.saved;
+  const displayTableData = useMemo(
+    () =>
+      loadedTableData && {
+        ...loadedTableData,
+        rows: loadedTableData.rows.map((artwork) => savedArtworks?.get(artwork.id) ?? artwork),
+      },
+    [loadedTableData, savedArtworks],
+  );
 
   return (
     <Scaffold
@@ -67,8 +75,8 @@ export default function ArtworksPage() {
     >
       <div className={styles.library}>
         <SearchableArtworkGrid
-          tableData={loadedTableData}
-          loading={tableLoading}
+          tableData={displayTableData}
+          loading={tableLoading || !loadedTableData}
           pagination={pagination}
           params={params}
           setParams={setParams}
@@ -96,9 +104,7 @@ function Header({ refreshArtworks }: { refreshArtworks(): void }) {
         )}
         {!readOnly && <ImportJobsButton />}
         {!readOnly && (
-          <AdminCollectionAction kind="create" onClick={() => navigate("/artworks/create")}>
-            {t("common.addNew")}
-          </AdminCollectionAction>
+          <AdminCollectionAction kind="create" onClick={() => navigate("/artworks/create")} />
         )}
       </Space>
 

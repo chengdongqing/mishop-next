@@ -1,55 +1,82 @@
 "use client";
 
 import { TrashIcon, PencilSquareIcon, EyeIcon } from "@heroicons/react/24/outline";
-import { Switch, Tooltip } from "antd";
+import PublicationSwitch from "@/components/admin/publication-switch";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AdminMoreActions from "@/components/admin/more-actions";
 import AdminModal from "@/components/admin/admin-modal";
 import { catalogError } from "@/i18n/admin/catalog-errors";
-import { removeCatalogDraft } from "../actions";
+import { publishProduct, removeCatalogDraft } from "../actions";
 import { useAdminT } from "@/i18n/admin/client";
 import { AdminRowActions, AdminRowAction } from "@/components/admin/row-actions";
-import PublicationButton from "../publication-button";
+import { reviewProduct } from "./publication-review";
 
-/** The same publishing guard is retained for both the list and detail editor. */
+type Review = Awaited<ReturnType<typeof reviewProduct>>;
 export function ProductPublicationStatus({
   id,
-  detailHref,
   name,
   enabled,
   canPublish,
 }: {
   id: number;
-  detailHref: string;
   name: string;
   enabled: boolean;
   canPublish: boolean;
 }) {
   const t = useAdminT();
-  const router = useRouter();
-  if (enabled && canPublish) {
-    return <PublicationButton id={id} name={name} enabled display="switch" />;
+  const [review, setReview] = useState<Review>();
+  const request = useRef(0);
+  async function prepare() {
+    if (enabled || !canPublish) return;
+    const current = ++request.current;
+    setReview(undefined);
+    try {
+      const result = await reviewProduct(id);
+      if (current === request.current) setReview(result);
+    } catch {
+      if (current === request.current) setReview({ ok: false, error: t("common.error") });
+    }
   }
+  const data = review?.ok ? review.data : undefined;
   return (
-    <Tooltip
-      title={
+    <PublicationSwitch
+      name={(!enabled && data?.name) || name}
+      enabled={enabled}
+      disabled={!canPublish}
+      action={
         canPublish
-          ? t("catalog.reviewPublish")
+          ? t(enabled ? "catalog.unpublish" : "catalog.publish")
           : t(enabled ? "catalog.published" : "catalog.unpublished")
       }
+      unconfirmed={t("catalog.publicationUnconfirmed")}
+      onOpen={prepare}
+      ready={enabled || !!data}
+      submit={async () => {
+        const result = await publishProduct(id, enabled, enabled ? undefined : data?.version);
+        return result.ok ? undefined : catalogError(t, result.error);
+      }}
     >
-      <span className="inline-flex">
-        <Switch
-          checked={enabled}
-          disabled={!canPublish}
-          aria-label={t(enabled ? "catalog.published" : "catalog.reviewPublish") + " " + name}
-          onChange={() => {
-            if (canPublish) router.push(detailHref, { scroll: false });
-          }}
-        />
-      </span>
-    </Tooltip>
+      {!enabled &&
+        (!review ? (
+          <p role="status">{t("common.loading")}</p>
+        ) : !review.ok ? (
+          <p role="alert" className="mt-2 text-red-600">
+            {catalogError(t, review.error)}
+          </p>
+        ) : (
+          <ul className="mt-3 max-h-[40vh] divide-y divide-neutral-200 overflow-y-auto text-sm">
+            {review.data.variants.map((sku) => (
+              <li key={sku.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <bdi className="wrap-anywhere">{sku.name}</bdi>
+                <span className="tabular-nums">
+                  <bdi>¥{sku.price}</bdi> · {t("catalog.stock")} {sku.stocks}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </PublicationSwitch>
   );
 }
 

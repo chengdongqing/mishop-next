@@ -1,6 +1,8 @@
 "use client";
 
 import NextLink from "next/link";
+import { useListDetailScope, useRetainedDetail } from "@/components/ui/list-detail-flow";
+import { normalizeInterceptedId } from "@/lib/intercepted-detail";
 import {
   useParams as useNextParams,
   usePathname,
@@ -29,12 +31,20 @@ export function EmbeddedArtworkNavigationProvider({
 export function useParams() {
   const route = useNextParams<Record<string, string>>();
   const embedded = useContext(EmbeddedArtworkContext);
+  const scoped = useListDetailScope();
+  const pathname = usePathname();
   const params = embedded?.params ?? route;
+  const intercepted = scoped && !embedded;
+  const artworkId = intercepted ? normalizeInterceptedId(params.artworkId) : params.artworkId;
+  const layerId =
+    intercepted && params.layerId ? normalizeInterceptedId(params.layerId) : params.layerId;
+  const creating =
+    artworkId === "create" || (intercepted && pathname === "/admin/customization/artworks/create");
   return {
     ...params,
     id: params.id === "create" ? undefined : params.id,
-    artworkId: params.artworkId === "create" ? undefined : params.artworkId,
-    layerId: params.layerId || undefined,
+    artworkId: creating ? undefined : artworkId,
+    layerId: layerId || undefined,
   };
 }
 const prefix = "/admin/customization";
@@ -77,7 +87,9 @@ export type NavigateFunction = (to: string | number, options?: Options) => void;
 export function useNavigate(): NavigateFunction {
   const router = useRouter();
   const pathname = usePathname();
-  const { layerId } = useParams();
+  const { layerId, artworkId } = useParams();
+  const retainedDetail = useRetainedDetail();
+  const scoped = useListDetailScope();
   const embedded = useContext(EmbeddedArtworkContext);
   return useCallback(
     (to, options) => {
@@ -88,13 +100,32 @@ export function useNavigate(): NavigateFunction {
       }
       const base = layerId ? pathname.slice(0, pathname.lastIndexOf("/")) : pathname;
       const href = to.startsWith("/") ? hostPath(to) : base + "/" + to;
-      if (options?.replace) router.replace(href);
-      else router.push(href);
+      const library = prefix + "/artworks";
+      const editingArtwork =
+        artworkId &&
+        (pathname === library + "/" + artworkId ||
+          pathname.startsWith(library + "/" + artworkId + "/"));
+      if (retainedDetail && editingArtwork) {
+        // Layer selection is editor state, not a new list-to-detail visit.
+        // Keep one history entry for the whole editor, so close returns to
+        // the exact list entry even after opening multiple layers.
+        if (href === library) return router.back();
+        if (href === library + "/" + artworkId || href.startsWith(library + "/" + artworkId + "/"))
+          return router.replace(href, { scroll: false });
+      }
+      const openingArtwork = scoped && pathname === library && href.startsWith(library + "/");
+      if (options?.replace) router.replace(href, openingArtwork ? { scroll: false } : undefined);
+      else router.push(href, openingArtwork ? { scroll: false } : undefined);
     },
-    [router, pathname, layerId, embedded],
+    [router, pathname, layerId, artworkId, embedded, retainedDetail, scoped],
   );
 }
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
 export function Link({ to, ...props }: LinkProps) {
-  return <NextLink href={hostPath(to)} {...props} />;
+  const scoped = useListDetailScope();
+  const pathname = usePathname();
+  const href = hostPath(to);
+  const openingArtwork =
+    scoped && pathname === prefix + "/artworks" && href.startsWith(prefix + "/artworks/");
+  return <NextLink href={href} scroll={openingArtwork ? false : undefined} {...props} />;
 }

@@ -24,6 +24,8 @@ test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM products')" -gt 0
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM product_skus WHERE stocks>0')" -gt 0
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM admin_roles')" -gt 0
 test "$("${MYSQL[@]}" -e 'SELECT can_manage_administrators FROM admin_readers WHERE user_id=1')" = 1
+test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM admin_readers WHERE user_id=1 AND can_manage_legal AND can_manage_launches AND can_manage_flash_sales AND can_manage_appearance AND can_read_diagnostics')" = 1
+test "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM admin_roles WHERE JSON_EXTRACT(grants_data,'$.canManageAppearance') = TRUE OR JSON_EXTRACT(grants_data,'$.canReadDiagnostics') = TRUE")" = 0
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM users WHERE id=1 AND email_verified_at IS NOT NULL AND LENGTH(password)>50')" = 1
 test "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM payment_attempts WHERE state='simulated' AND merchant_trade_no LIKE 'SIMULATED-DEMO-%' AND verified_at IS NULL AND provider_transaction_id IS NULL")" = 5
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM payment_attempts')" = 5

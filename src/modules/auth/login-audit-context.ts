@@ -1,3 +1,4 @@
+import { diagnosticContext } from "@/modules/diagnostics/request-context";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { isIP } from "node:net";
 import { classifyDevice } from "./device-info";
@@ -18,11 +19,14 @@ export function loginMetadata(request: Request, timezone: unknown) {
   ];
   const sourceIp = candidates.find((candidate) => candidate && isIP(candidate)) || null;
   const device = classifyDevice(request.headers.get("user-agent"));
+  const zone = normalizeLoginTimezone(timezone);
+  const diagnostic = diagnosticContext.getStore();
+  if (diagnostic && !diagnostic.finished && zone) diagnostic.clientTimezone = zone;
   return {
     sourceIp,
     // Forwarded headers are not an authenticated network identity or location.
     ipSource: sourceIp ? "unverified_proxy" : null,
-    timezone: normalizeLoginTimezone(timezone),
+    timezone: zone,
     userAgent:
       device.browserFamily === "Unknown" && device.osFamily === "Unknown"
         ? null

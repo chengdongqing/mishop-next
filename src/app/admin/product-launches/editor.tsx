@@ -1,17 +1,31 @@
 "use client";
-import { CollectionRecords } from "@/components/admin/collection-loading";
-import { AdminSubmitSearch } from "@/components/admin/search-icon";
-import { Alert, Button, DatePicker, Drawer, Empty, Modal, Select, Spin, Switch, Tag } from "antd";
 import {
-  CalendarDaysIcon,
-  ClockIcon,
-  FolderOpenIcon,
-  PauseCircleIcon,
-  PlusIcon,
-  RocketLaunchIcon,
-} from "@heroicons/react/24/outline";
+  AdminCollectionAction,
+  AdminRouteRefreshButton,
+} from "@/components/admin/collection-controls";
+import { CollectionRows } from "@/components/admin/collection-loading";
+import SegmentedControl from "@/components/ui/segmented-control";
+import { AdminRowAction, AdminRowActions } from "@/components/admin/row-actions";
+import AdminMoreActions from "@/components/admin/more-actions";
+import { collectionListClasses } from "@/components/admin/collection-view-styles";
+import { AdminSubmitSearch } from "@/components/admin/search-icon";
+import {
+  Alert,
+  Button,
+  DatePicker,
+  Drawer,
+  Empty,
+  Modal,
+  Radio,
+  Select,
+  Spin,
+  Switch,
+  Tag,
+} from "antd";
+import { CalendarDaysIcon, ClockIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import { useLocale } from "next-intl";
+import { useAdminT } from "@/i18n/admin/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
@@ -35,12 +49,7 @@ import {
   type LaunchRow,
   type LaunchStatus,
 } from "./model";
-import {
-  OperationMetric,
-  OperationsHero,
-  OperationsListToolbar,
-  OperationsSummary,
-} from "@/components/admin/operations-layout";
+import { OperationsHero } from "@/components/admin/operations-layout";
 import styles from "./launch-admin.module.css";
 
 const panelHeaderClass = "mb-[16px] flex items-start gap-[12px]";
@@ -103,6 +112,7 @@ function ProductIdentity({ product, locale }: { product: LaunchOption; locale: s
   );
 }
 function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: Props) {
+  const adminT = useAdminT();
   const locale = useLocale(),
     t = useMemo(() => launchAdminT(locale), [locale]),
     router = useRouter();
@@ -257,165 +267,142 @@ function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: P
         ),
     });
   };
-  const stats = [
-    { key: "all", Icon: FolderOpenIcon },
-    { key: "upcoming", Icon: ClockIcon },
-    { key: "open", Icon: RocketLaunchIcon },
-    { key: "paused", Icon: PauseCircleIcon },
-  ] as const;
   return (
-    <section className={styles.page} data-launch-admin>
+    <section className="min-w-0" data-launch-admin>
       {holder}
       <OperationsHero
         variant="launch"
 
         title={t("title")}
-        description={t("description")}
         actions={
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusIcon className="size-5" />}
+          <AdminCollectionAction
+            kind="create"
             disabled={loading || acting !== null}
             onClick={() => open()}
-          >
-            {t("create")}
-          </Button>
+          />
         }
       />
-      <OperationsSummary variant="launch">
-        {stats.map(({ key, Icon }) => (
-          <OperationMetric
-            variant="launch"
-            key={key}
-            label={t(key)}
-            disabled={loading}
-            value={
-              loading ? (
-                <span className="inline-block h-6 w-12 rounded bg-neutral-200 motion-safe:animate-pulse" />
-              ) : (
-                counts[key]
-              )
-            }
-            icon={<Icon className="size-6" aria-hidden />}
-            pressed={filter === key}
-            onClick={() => setFilter(key)}
-          />
-        ))}
-      </OperationsSummary>
-      <section className={styles.list} aria-labelledby="launch-list-heading">
-        <OperationsListToolbar
-          variant="launch"
-          id="launch-list-heading"
-          title={t("list")}
-          notice={rows.length === 200 && <small className={styles.help}>{t("latestLimit")}</small>}
-        >
-          <Select<LaunchFilter>
-            aria-label={t("filter")}
-            disabled={loading}
-            value={filter}
-            onChange={setFilter}
-            options={statuses.map((status) => ({
-              value: status,
-              label: loading ? t(status) : `${t(status)} (${counts[status]})`,
-            }))}
-            className="w-full min-w-0"
-          />
-          <AdminSubmitSearch
-            disabled={loading}
-            allowClear
-            onSearch={setQuery}
-            aria-label={t("search")}
-            placeholder={t("search")}
-
-            className="admin-search-control w-full min-w-0"
-          />
-        </OperationsListToolbar>
+      <section data-admin-collection-surface className="min-w-0">
+        <div data-admin-collection-toolbar className="space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <AdminSubmitSearch
+              disabled={loading}
+              allowClear
+              onSearch={setQuery}
+              aria-label={t("search")}
+              placeholder={t("search")}
+              className="admin-search-control w-64 max-w-full"
+            />
+            <AdminRouteRefreshButton />
+          </div>
+          <div className="overflow-x-auto pb-1">
+            <SegmentedControl
+              as={Radio.Group}
+              aria-label={t("filter")}
+              optionType="button"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              options={statuses.map((v) => ({
+                value: v,
+                label: loading ? t(v) : `${t(v)} ${counts[v]}`,
+              }))}
+            />
+          </div>
+          {rows.length === 200 && <small className={styles.help}>{t("latestLimit")}</small>}
+        </div>
         {listError && (
           <div className="px-[20px] py-[14px]">
             <Alert type="error" message={listError} closable onClose={() => setListError("")} />
           </div>
         )}
-        {loading ? (
-          <CollectionRecords />
-        ) : !filtered.length ? (
-          <div className="px-[16px] py-[52px] text-center">
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={<span>{rows.length ? t("noMatches") : t("empty")}</span>}
-            >
-              {!rows.length && (
-                <>
-                  <p className={styles.help}>{t("emptyHint")}</p>
-                  <Button
-                    type="primary"
-                    icon={<PlusIcon className="size-4" />}
-                    disabled={acting !== null}
-                    onClick={() => open()}
-                  >
-                    {t("create")}
-                  </Button>
-                </>
-              )}
-            </Empty>
-          </div>
-        ) : (
-          <>
-            <div className={styles.listHead} aria-hidden>
-              <span>{t("product")}</span>
-              <span>{t("launchTime")}</span>
-              <span>{t("state")}</span>
-              <span>{t("actions")}</span>
-            </div>
-            <div className={styles.rows}>
+        <div data-admin-collection-view="list" className="overflow-x-auto">
+          <table className={collectionListClasses.table + " min-w-[650px]"}>
+            <thead className={collectionListClasses.heading}>
+              <tr>
+                <th scope="col" className="p-4 text-start">
+                  {t("product")}
+                </th>
+                <th scope="col" className="w-56">
+                  {t("launchTime")}
+                </th>
+                <th scope="col" className="w-32">
+                  {t("state")}
+                </th>
+                <th scope="col" className="w-24">
+                  {t("actions")}
+                </th>
+              </tr>
+            </thead>
+            <CollectionRows loading={loading} columns={4} count={filtered.length}>
               {filtered.map((row) => {
                 const status = launchStatus(row, now),
                   iso = asIso(row.launchStartsAt);
                 return (
-                  <article className={styles.row} key={row.id} data-launch-product={row.id}>
-                    <ProductIdentity product={row} locale={locale} />
-                    <div className={styles.schedule}>
-                      <span className={styles.mobileLabel}>{t("launchTime")}</span>
-                      <span className="flex items-center gap-[7px] wrap-anywhere text-[13px] leading-[1.65] text-[var(--color-text-primary)]">
-                        <CalendarDaysIcon className="size-4 shrink-0" aria-hidden />
-                        {formatDate(iso)}
-                      </span>
-                      {status === "upcoming" && iso && (
-                        <Countdown start={Date.parse(iso)} now={now} locale={locale} />
-                      )}
-                    </div>
-                    <div className={styles.status}>
-                      <Tag color={colors[status]}>{t(status)}</Tag>
-                      {!row.enabled && <small className={styles.muted}>{t("unpublished")}</small>}
-                    </div>
-                    <div className={styles.actions}>
-                      <Button disabled={acting !== null || !row.enabled} onClick={() => open(row)}>
-                        {t("editShort")}
-                      </Button>
-                      <Button
-                        disabled={acting !== null || !row.enabled || !iso}
-                        loading={acting === row.id}
-                        onClick={() =>
-                          action(row, row.launchStatus === "paused" ? "scheduled" : "paused")
-                        }
-                      >
-                        {t(row.launchStatus === "paused" ? "resume" : "pause")}
-                      </Button>
-                      <Button
-                        type="link"
-                        danger
-                        disabled={acting !== null}
-                        onClick={() => action(row, "ordinary")}
-                      >
-                        {t("ordinary")}
-                      </Button>
-                    </div>
-                  </article>
+                  <tr key={row.id} data-launch-product={row.id}>
+                    <td className="p-4 text-start">
+                      <ProductIdentity product={row} locale={locale} />
+                    </td>
+                    <td className="p-3">
+                      <div className={styles.schedule}>
+                        <span className="flex items-center gap-[7px] wrap-anywhere text-[13px] leading-[1.65] text-[var(--color-text-primary)]">
+                          <CalendarDaysIcon className="size-4 shrink-0" aria-hidden />
+                          {formatDate(iso)}
+                        </span>
+                        {status === "upcoming" && iso && (
+                          <Countdown start={Date.parse(iso)} now={now} locale={locale} />
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <div className={styles.status}>
+                        <Tag color={colors[status]}>{t(status)}</Tag>
+                        {!row.enabled && <small className={styles.muted}>{t("unpublished")}</small>}
+                      </div>
+                    </td>
+                    <td>
+                      <AdminRowActions>
+                        <AdminRowAction
+                          label={t("editShort")}
+                          disabled={acting !== null || !row.enabled}
+                          icon={<PencilSquareIcon className="size-5" />}
+                          onClick={() => open(row)}
+                        />
+                        <AdminMoreActions
+                          disabled={acting !== null}
+                          items={[
+                            {
+                              key: "pause",
+                              disabled: !row.enabled || !iso,
+                              label: t(row.launchStatus === "paused" ? "resume" : "pause"),
+                              onClick: () =>
+                                action(row, row.launchStatus === "paused" ? "scheduled" : "paused"),
+                            },
+                            {
+                              key: "ordinary",
+                              danger: true,
+                              label: t("ordinary"),
+                              onClick: () => action(row, "ordinary"),
+                            },
+                          ]}
+                        />
+                      </AdminRowActions>
+                    </td>
+                  </tr>
                 );
               })}
-            </div>
-          </>
-        )}
+              {!loading && !filtered.length && (
+                <tr>
+                  <td colSpan={4} className="py-12">
+                    <Empty
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      description={rows.length ? t("noMatches") : t("empty")}
+                    />
+                  </td>
+                </tr>
+              )}
+            </CollectionRows>
+          </table>
+        </div>
       </section>
       <Drawer
         title={draft?.expected.status ? t("edit") : t("create")}
@@ -431,7 +418,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: P
               {t("cancel")}
             </Button>
             <Button type="primary" loading={busy} onClick={save}>
-              {t("save")}
+              {adminT("common.save")}
             </Button>
           </div>
         }

@@ -41,7 +41,10 @@ async function OrderItem({ order }: { order: ReviewOrder }) {
   const t = await getShopT(),
     locale = await getLocale();
   return (
-    <li className={"shop-card mb-4 overflow-hidden text-[var(--color-text-muted)]"}>
+    <li
+      id={`review-${order.id}`}
+      className={"shop-card mb-4 scroll-mt-4 overflow-hidden text-[var(--color-text-muted)]"}
+    >
       <div
         className={
           "border-primary flex min-h-[60px] flex-wrap items-center justify-between gap-2 border-b bg-[var(--shop-surface-soft)] px-5 py-3 sm:px-6"

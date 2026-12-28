@@ -25,7 +25,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <UserPanelHeading title={t("shop.orders")} extra={<Safety />} />
       <FilterBar />
       <Suspense key={searchKey} fallback={<ShopSkeleton variant="order-list" contentOnly />}>
-        <SearchResult searchPromise={searchPromise} request={request} />
+        <SearchResult searchPromise={searchPromise} />
       </Suspense>
     </>
   );

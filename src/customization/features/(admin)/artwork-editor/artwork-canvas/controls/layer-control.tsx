@@ -9,7 +9,7 @@ import { useReposition } from "@pod/hooks/artwork";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { BoundingRect } from "@pod/types/common";
 import { useThrottleFn } from "ahooks";
-import classNames from "classnames";
+import clsx from "clsx";
 import React, { useRef } from "react";
 import { useArtworkFontReady } from "@pod/hooks/artwork/useArtworkFontReady";
 import {
@@ -77,7 +77,7 @@ export function LayerPlaceholder({
 
   return (
     <rect
-      className={classNames(styles.layerItem, isActive && styles.active)}
+      className={clsx(styles.layerItem, isActive && styles.active)}
       width={width}
       height={height}
       fill="transparent"

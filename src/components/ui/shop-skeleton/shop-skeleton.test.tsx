@@ -54,8 +54,9 @@ it("distinct route boundaries prevent inheriting home or spinner loading", () =>
     "src/app/(shop)/(account-center)/user/addresses/loading.tsx": "addresses",
     "src/app/(shop)/(account-center)/user/favorites/loading.tsx": "favorites",
     "src/app/[locale]/products/[id]/buy/loading.tsx": "product",
-    "src/app/[locale]/products/[id]/specs/loading.tsx": "specifications",
-    "src/app/[locale]/products/[id]/reviews/loading.tsx": "reviews",
+    "src/app/[locale]/products/[id]/(details)/(overview)/loading.tsx": "introduction",
+    "src/app/[locale]/products/[id]/(details)/specs/loading.tsx": "specifications",
+    "src/app/[locale]/products/[id]/(details)/reviews/loading.tsx": "reviews",
     "src/app/[locale]/category/[id]/loading.tsx": "search",
     "src/app/[locale]/legal/[kind]/loading.tsx": "document",
     "src/app/account/devices/loading.tsx": "account-devices",
@@ -64,6 +65,16 @@ it("distinct route boundaries prevent inheriting home or spinner loading", () =>
   for (const [path, variant] of Object.entries(paths)) {
     expect(existsSync(path), path).toBe(true);
     expect(readFileSync(path, "utf8"), path).toContain(`variant="${variant}"`);
+  }
+  // All presentation routes share the product shell. Their leaf fallbacks
+  // must never redraw the static header/navigation as a page skeleton.
+  const productRoot = "src/app/[locale]/products/[id]";
+  expect(readFileSync(productRoot + "/layout.tsx", "utf8")).toContain("<ProductFrame");
+  for (const leaf of ["buy", "(details)/(overview)", "(details)/specs", "(details)/reviews"]) {
+    expect(readFileSync(productRoot + "/" + leaf + "/loading.tsx", "utf8")).not.toContain(" frame");
+    expect(readFileSync(productRoot + "/" + leaf + "/page.tsx", "utf8")).not.toContain(
+      "<ProductFrame",
+    );
   }
   expect(readFileSync("src/app/(shop)/search/page.tsx", "utf8")).toContain(
     'variant="search-results"',
@@ -74,6 +85,13 @@ it("distinct route boundaries prevent inheriting home or spinner loading", () =>
   const frame = renderToStaticMarkup(<ShopSkeleton variant="product" frame />),
     inner = renderToStaticMarkup(<ShopSkeleton variant="product" />);
   expect(frame.length).toBeGreaterThan(inner.length);
+  // The product skeleton keeps the same desktop gallery track and gap as the
+  // purchase page, rather than shifting the right-hand panel upon readiness.
+  const purchaseColumns = "grid-cols-[minmax(0,560px)_minmax(0,1fr)] gap-5";
+  expect(inner).toContain(purchaseColumns);
+  expect(readFileSync("src/app/[locale]/products/[id]/buy/page.tsx", "utf8")).toContain(
+    purchaseColumns,
+  );
 });
 
 it("keeps storefront page skeletons isolated from descendant routes", () => {

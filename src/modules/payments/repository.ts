@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database, Transaction } from "@/infrastructure/database";
 import { paymentTimeoutMinutes } from "@/infrastructure/config";
+import { publishRealtime } from "@/infrastructure/realtime";
 import { OrderStatus, PaymentMethod } from "@/enums/order";
 import { adminReaders, orderEvents, orderItems, orders } from "@/lib/schema";
 import { assertLineSchema } from "@/modules/cart/schema-readiness";
@@ -265,10 +266,11 @@ export async function applyVerifiedPayment(
     )
     .limit(1);
   requirePayment(lookup, "payment_reference_unknown");
-  return database.transaction(async (tx) => {
+  const outcome = await database.transaction(async (tx) => {
     const [order] = await tx
       .select({
         status: orders.status,
+        userId: orders.userId,
         paymentTime: orders.paymentTime,
         amount: orders.payableAmount,
         paymentOrderNumber: orders.paymentOrderNumber,
@@ -289,15 +291,16 @@ export async function applyVerifiedPayment(
       "payment_reference_unknown",
     );
     requirePayment(attempt.state !== "simulated", "payment_reference_unknown");
+    const applied = (status: AppliedPayment) => ({ status, userId: order.userId });
     const keys = notice ? await noticeAlreadyApplied(tx, provider, "payment", notice) : null;
-    if (keys?.duplicate) return "duplicate";
+    if (keys?.duplicate) return applied("duplicate");
     const remember = async () => {
       if (notice && keys)
         await recordNotice(tx, provider, "payment", notice, attempt.merchantTradeNo, keys);
     };
     if (result.status !== "paid") {
       await remember();
-      return "ignored";
+      return applied("ignored");
     }
     requirePayment(
       result.amountMinor === attempt.amountMinor &&
@@ -313,7 +316,7 @@ export async function applyVerifiedPayment(
         "payment_notification_conflict",
       );
       await remember();
-      return "duplicate";
+      return applied("duplicate");
     }
     if (attempt.providerTransactionId)
       requirePayment(
@@ -344,7 +347,7 @@ export async function applyVerifiedPayment(
         })
         .where(eq(paymentAttempts.id, attempt.id));
       await remember();
-      return "review";
+      return applied("review");
     }
     requirePayment(
       ["creating", "pending", "closing"].includes(attempt.state),
@@ -386,8 +389,17 @@ export async function applyVerifiedPayment(
     requirePayment(event.affectedRows === 1, "payment_event_conflict");
     // No production staging hook until native print/checkout is separately enabled.
     await remember();
-    return "paid";
+    return applied("paid");
   });
+  // Publish only committed transitions, never provider receipts or order data.
+  // Delivery failure cannot roll back a verified ledger or alter the response.
+  if (outcome.status === "paid" || outcome.status === "review") {
+    await Promise.allSettled([
+      publishRealtime({ topic: "payment", userId: outcome.userId }),
+      ...(outcome.status === "paid" ? [publishRealtime({ topic: "overview" })] : []),
+    ]);
+  }
+  return outcome.status;
 }
 
 export async function finalizeOrderCancellation(

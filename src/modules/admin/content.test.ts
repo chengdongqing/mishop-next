@@ -81,6 +81,26 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await saveContent({ ...quick, id: link.id, enabled: false })).ok).toBe(true);
       expect(await findQuickLinks()).toHaveLength(0);
       expect(await db.select().from(schema.contentEditEvents)).toHaveLength(5);
+      const banner = {
+        kind: "banner",
+        type: "home_hero",
+        src: "/cover.png",
+        href: "/search",
+        target: "_self",
+        associatedId: null,
+      };
+      expect((await saveContent({ ...banner, enabled: false })).ok).toBe(true);
+      const [ad] = await db.select().from(schema.banners);
+      expect(
+        (await saveContent({ ...banner, id: ad.id, href: "/products", enabled: true })).ok,
+      ).toBe(true);
+      const [updated] = await db.select().from(schema.banners);
+      expect(updated).toMatchObject({ href: "/products", enabled: false, sortNo: ad.sortNo });
+      expect((await saveContent({ ...banner, enabled: true })).ok).toBe(true);
+      const advertisements = await db.select().from(schema.banners);
+      expect(advertisements).toHaveLength(2);
+      expect(advertisements[1].sortNo).toBe(ad.sortNo + 1);
+
       await client.query("UPDATE admin_readers SET can_manage_videos=0");
       expect((await saveContent(video)).ok).toBe(false);
       await expect(readAdminVideos()).rejects.toThrow();
