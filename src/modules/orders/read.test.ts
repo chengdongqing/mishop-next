@@ -3,7 +3,7 @@ import { expect, it } from "vite-plus/test";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import * as schema from "@/lib/schema";
-import { readOrders, readOrder } from "./read";
+import { readOrders, readOrder, hasOwnedOrder, readOwnedPaymentStatus } from "./read";
 import { orderQuery } from "./query";
 it("订单筛选忽略未知状态和非法页码", () => {
   expect(orderQuery({ status: "bad", page: "-2", q1: ["手机", "电视"] })).toEqual({
@@ -67,6 +67,21 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(visible.data.map((o) => o.id)).toEqual([2]);
       const clamped = await readOrders(db, 7, { page: 2, size: 1 });
       expect([clamped.page, clamped.pages, clamped.data[0].id]).toEqual([1, 1, 2]);
+      await client.query(
+        "UPDATE orders SET status='completed',payment_method='alipay', payment_time=NOW() WHERE id=1",
+      );
+      const beforeProjections = queries;
+      expect(await hasOwnedOrder(db, 7, 1)).toBe(true);
+      expect(await readOwnedPaymentStatus(db, 7, 1)).toEqual({
+        status: "completed",
+        paymentTime: expect.any(Date),
+        paymentMethod: "alipay",
+      });
+      expect(queries - beforeProjections).toBe(2);
+      for (const id of [3, 999]) {
+        expect(await hasOwnedOrder(db, 7, id)).toBe(false);
+        expect(await readOwnedPaymentStatus(db, 7, id)).toBeNull();
+      }
       // Direct own detail remains accessible for receipt/after-sale rights.
       expect((await readOrder(db, 7, 1))?.id).toBe(1);
       expect((await readOrder(db, 7, 2))?.afterSaleActive).toBe(true);

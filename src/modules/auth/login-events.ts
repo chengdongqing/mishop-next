@@ -5,7 +5,16 @@ export { loginMetadata } from "./login-audit-context";
 
 export async function recordSuccessfulLogin(
   userId: number,
-  method: "password" | "sms" | "email" | "github" | "google" | "wechat" | "alipay",
+  method:
+    | "password"
+    | "sms"
+    | "email"
+    | "github"
+    | "google"
+    | "wechat"
+    | "alipay"
+    | "qr-mobile"
+    | "oauth-handoff",
   metadata?: LoginAuditMetadata,
 ) {
   try {

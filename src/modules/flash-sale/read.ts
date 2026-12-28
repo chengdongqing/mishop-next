@@ -57,7 +57,7 @@ export function homeFlashQuery() {
 }
 export async function readFlashOffers(
   db: Database,
-  filter?: { skuId: number } | { itemId: number },
+  filter?: { skuId: number } | { itemId: number } | { productId: number },
 ): Promise<FlashOffer[]> {
   try {
     if (!filter) {
@@ -67,7 +67,9 @@ export async function readFlashOffers(
     const where =
       "skuId" in filter
         ? sql`AND i.sku_id=${filter.skuId} AND s.ends_at>UTC_TIMESTAMP(3)`
-        : sql`AND i.id=${filter.itemId}`;
+        : "productId" in filter
+          ? sql`AND p.id=${filter.productId} AND s.ends_at>UTC_TIMESTAMP(3)`
+          : sql`AND i.id=${filter.itemId}`;
     const [rows] = await db.execute(
       sql`${projection} ${where} ORDER BY CASE WHEN s.starts_at<=UTC_TIMESTAMP(3) AND s.ends_at>UTC_TIMESTAMP(3) THEN 0 WHEN s.starts_at>UTC_TIMESTAMP(3) THEN 1 ELSE 2 END, CASE WHEN s.ends_at<=UTC_TIMESTAMP(3) THEN -TIMESTAMPDIFF(SECOND,'1970-01-01',s.ends_at) ELSE TIMESTAMPDIFF(SECOND,'1970-01-01',s.starts_at) END,s.id,i.id LIMIT 100`,
     );

@@ -89,3 +89,68 @@ body:has([data-auth-layout]) {
     line-height: 1.3;
   }
 }
+
+/* A compact corner toggle belongs to the shared sign-in card, not its footer.
+   Both password and QR layouts keep the same segmented tabs/top baseline. */
+.auth-qr-corner {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 66px;
+  block-size: 66px;
+  border-start-end-radius: inherit;
+  border: 0;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 8px;
+  cursor: pointer;
+  color: var(--action-text, var(--color-text-primary));
+  background: transparent;
+}
+.auth-qr-corner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  background: linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--color-primary) 23%, var(--color-bg)),
+    color-mix(in srgb, var(--color-primary) 9%, var(--color-bg))
+  );
+  transition: opacity 0.18s ease;
+}
+[dir="rtl"] .auth-qr-corner::before {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.auth-qr-corner svg {
+  width: 28px;
+  height: 28px;
+}
+.auth-qr-corner:hover::before {
+  opacity: 0.76;
+}
+.auth-qr-corner:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
+}
+.auth-qr-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+@media (max-width: 639px) {
+  .auth-qr-corner {
+    inline-size: 58px;
+    block-size: 58px;
+    padding: 6px;
+  }
+  .auth-qr-corner svg {
+    width: 26px;
+    height: 26px;
+  }
+}

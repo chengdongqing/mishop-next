@@ -1,4 +1,5 @@
 "use server";
+import { readAccountSummary } from "@/modules/account/summary";
 import { authMutation } from "@/modules/auth/session-cache";
 import { currentUserId, requireUserId } from "@/modules/auth/session";
 
@@ -26,7 +27,7 @@ import { activeStates } from "@/modules/after-sales/states";
 import { ActionState } from "@/types/common";
 import { User } from "@/types/user";
 import bcrypt from "bcryptjs";
-import { and, eq, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -319,49 +320,11 @@ export async function modifyPassword(
 }
 
 /**
- * 统计用户数量
+ * 统计当前用户的订单、收藏和售后
  */
 export async function countStats() {
   const userId = await requireUserId();
-
-  // 查询待支付的订单数量
-  const pendingPaymentCountPromise = countOrderByStatus(userId, OrderStatus.PENDING_PAYMENT);
-  // 查询待收货的订单数量
-  const pendingDeliveryCountPromise = countOrderByStatus(userId, OrderStatus.PENDING_DELIVERY);
-  // 查询待评价的订单数量
-  const pendingReviewCountPromise = countOrderByStatus(userId, OrderStatus.COMPLETED);
-  // 查询喜欢的商品数量
-  const favoriteCountPromise = getDatabase().$count(
-    favoriteProducts,
-    eq(favoriteProducts.userId, userId),
-  );
-
-  const [pendingPaymentCount, pendingDeliveryCount, pendingReviewCount, favoriteCount] =
-    await Promise.all([
-      pendingPaymentCountPromise,
-      pendingDeliveryCountPromise,
-      pendingReviewCountPromise,
-      favoriteCountPromise,
-    ]);
-
-  return {
-    pendingPaymentCount,
-    pendingDeliveryCount,
-    pendingReviewCount,
-    favoriteCount,
-  };
-}
-
-function countOrderByStatus(userId: number, status: OrderStatus) {
-  return getDatabase().$count(
-    orders,
-    and(
-      eq(orders.userId, userId),
-      eq(orders.status, status),
-      isNull(orders.buyerHiddenAt),
-      status === OrderStatus.COMPLETED ? eq(orders.isReviewed, false) : undefined,
-    ),
-  );
+  return readAccountSummary(getDatabase(), userId);
 }
 
 /**

@@ -1,17 +1,8 @@
 "use server";
-import { getDatabase } from "@/infrastructure/database";
-import { positiveId } from "@/modules/cart/rules";
-import { coalescedFlashOffers } from "@/modules/flash-sale/public-cache";
-import { readFlashOffers } from "@/modules/flash-sale/read";
-import { cachedLaunchCards } from "@/modules/product-launch/read";
-
+import { readPublicFlashOffers, readPublicProductLaunches } from "@/modules/storefront/promotions";
 export async function listFlashOffers(skuId?: number) {
-  if (skuId !== undefined && !positiveId.safeParse(skuId).success) return [];
-  return coalescedFlashOffers(skuId === undefined ? "home" : `sku:${skuId}`, () =>
-    readFlashOffers(getDatabase(), skuId === undefined ? undefined : { skuId }),
-  );
+  return readPublicFlashOffers(skuId);
 }
-
 export async function listProductLaunches() {
-  return cachedLaunchCards(getDatabase());
+  return readPublicProductLaunches();
 }

@@ -390,6 +390,18 @@ export const authSessions = mysqlTable(
   ],
 );
 
+export const mobileRefreshTokens = mysqlTable(
+  "mobile_refresh_tokens",
+  {
+    digest: varchar("digest", { length: 64 }).primaryKey(),
+    sessionId: varchar("session_id", { length: 64 })
+      .notNull()
+      .references(() => authSessions.id, { onDelete: "cascade" }),
+    consumedAt: timestamp("consumed_at"),
+  },
+  (t) => [index("mobile_refresh_session").on(t.sessionId)],
+);
+
 export const oauthAccounts = mysqlTable(
   "oauth_accounts",
   {

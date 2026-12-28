@@ -33,6 +33,7 @@ export type LoginAuditMetadata = ReturnType<typeof loginMetadata>;
 export const loginAuditContext = new AsyncLocalStorage<LoginAuditMetadata>();
 export function loginAuditMethod(provider: string) {
   if (provider === "email-code") return "email";
+  if (provider === "qr-mobile") return "qr-mobile";
   if (["password", "github", "google", "wechat", "alipay"].includes(provider))
     return provider as "password" | "github" | "google" | "wechat" | "alipay";
   return null;

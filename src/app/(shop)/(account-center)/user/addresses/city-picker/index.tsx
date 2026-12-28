@@ -5,7 +5,7 @@ import { displayAddress } from "@/lib/utils";
 import { CityItem } from "@/types/user";
 import clsx from "clsx";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import cities, { City } from "./cities";
+import { regionChildren, type City } from "@/modules/locations/china-regions";
 
 interface CitySelectorProps {
   t?: ReturnType<typeof createShopT>;
@@ -18,13 +18,6 @@ interface CitySelectorProps {
   ariaDescribedby?: string;
   onChange?(values: CityItem[]): void;
 }
-function childrenFor(path: CityItem[]): City[] {
-  let options = cities;
-  for (const item of path)
-    options = options.find((city) => city.code === item.code)?.children ?? [];
-  return options;
-}
-
 export default function CityPicker({
   value: propValue = [],
   t = createShopT("zh-CN"),
@@ -44,7 +37,7 @@ export default function CityPicker({
   const panelId = useId();
   const level = draft.length === 3 ? 2 : draft.length;
   const path = draft.slice(0, level);
-  const options = childrenFor(path);
+  const options = regionChildren(path.map((item) => item.code));
   const tips = [t("shopHome.province"), t("shopHome.cityRegion"), t("shopHome.district")][level];
   // Focus the next set of choices after opening or selecting a level.
   useLayoutEffect(() => {

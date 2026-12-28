@@ -1,3 +1,4 @@
+import { qrSignInGrant } from "@/modules/mobile-api/qr-context";
 import Google from "next-auth/providers/google";
 import GitHub from "next-auth/providers/github";
 import Credentials from "next-auth/providers/credentials";
@@ -43,6 +44,22 @@ const alipay = chinaLoginConfig("alipay");
 export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   session: { strategy: "jwt", maxAge: SESSION_MAX_AGE },
   providers: [
+    Credentials({
+      id: "qr-mobile",
+      name: "手机扫码登录",
+      credentials: {},
+      authorize: async () => {
+        const grant = qrSignInGrant.getStore();
+        if (!grant || grant.used) return null;
+        grant.used = true;
+        return {
+          id: grant.id,
+          sessionVersion: grant.sessionVersion,
+          sessionDevice: grant.sessionDevice,
+          sessionLoginMetadata: grant.sessionLoginMetadata,
+        };
+      },
+    }),
     Credentials({
       id: "password",
       name: "密码登录",
@@ -241,12 +258,22 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
       if (!id || typeof version !== "number" || !Number.isSafeInteger(version) || version < 1)
         return null;
       if (account && user) {
-        const newSid = await createTrackedSession(
-          id,
-          version,
-          account.provider,
-          user.sessionDevice ?? deviceContext.getStore(),
-        );
+        const device = user.sessionDevice ?? deviceContext.getStore();
+        const source = account.provider === "qr-mobile" ? qrSignInGrant.getStore() : undefined;
+        if (
+          account.provider === "qr-mobile" &&
+          (!source || source.id !== String(id) || source.sessionVersion !== version)
+        )
+          return null;
+        const newSid = source
+          ? await createTrackedSession(
+              id,
+              version,
+              account.provider,
+              device,
+              source.sourceSessionId,
+            )
+          : await createTrackedSession(id, version, account.provider, device);
         if (!newSid) throw new Error("Login session could not be registered");
         token.sid = newSid;
         const method = loginAuditMethod(account.provider);

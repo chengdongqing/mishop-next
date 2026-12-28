@@ -102,22 +102,24 @@ export async function getEditor(id: number) {
   if (!grant?.read) forbidden();
   const snapshot = await db.transaction((tx) => lockedCatalog(tx, id));
   if (!snapshot) notFound();
-  const categories = await db
-    .select({
-      id: productCategories.id,
-      name: productCategories.name,
-      parentId: productCategories.parentId,
-    })
-    .from(productCategories)
-    .orderBy(productCategories.parentId, productCategories.id);
-  const labels = await db
-    .select({
-      id: productLabels.id,
-      name: productLabels.name,
-      categoryId: productLabels.categoryId,
-    })
-    .from(productLabels)
-    .orderBy(productLabels.id);
+  const [categories, labels] = await Promise.all([
+    db
+      .select({
+        id: productCategories.id,
+        name: productCategories.name,
+        parentId: productCategories.parentId,
+      })
+      .from(productCategories)
+      .orderBy(productCategories.parentId, productCategories.id),
+    db
+      .select({
+        id: productLabels.id,
+        name: productLabels.name,
+        categoryId: productLabels.categoryId,
+      })
+      .from(productLabels)
+      .orderBy(productLabels.id),
+  ]);
   return {
     snapshot,
     version: version(snapshot),

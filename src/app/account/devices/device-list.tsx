@@ -51,6 +51,8 @@ export default function DeviceList({
     password: t("shopHome.devicePasswordMethod"),
     legacy: t("shopHome.deviceLegacyMethod"),
     "email-code": t("shopHome.deviceEmailMethod"),
+    "qr-mobile": t("shopHome.deviceQrMethod"),
+    "oauth-handoff": t("shopHome.deviceBrowserMethod"),
     github: "GitHub",
     google: "Google",
     wechat: t("shopHome.socialWechat"),

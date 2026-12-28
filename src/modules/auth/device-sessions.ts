@@ -72,7 +72,9 @@ export async function createTrackedSession(
   version: number,
   method: string,
   device?: DeviceInfo,
+  sourceSessionId?: string,
 ) {
+  if (sourceSessionId !== undefined && !sessionId(sourceSessionId)) return null;
   const id = randomBytes(32).toString("hex"),
     now = floorDate(),
     expiresAt = new Date(now.getTime() + SESSION_MAX_AGE * 1000);
@@ -81,6 +83,22 @@ export async function createTrackedSession(
     const created = await getDatabase().transaction(async (tx) => {
       const user = await lockUser(tx, userId, "update");
       if (!user?.enabled || user.version !== version) return false;
+      // A device authorization must also have a current originating session
+      // while holding the same user lock as revokeTrackedSession/authMutation.
+      // A just-revoked source cannot mint a fresh independent session.
+      if (sourceSessionId) {
+        const [source] = await tx
+          .select({ last: authSessions.lastActivityAt, expires: authSessions.expiresAt })
+          .from(authSessions)
+          .where(owned(sourceSessionId, userId, version))
+          .for("share");
+        if (
+          !source ||
+          source.expires.getTime() <= Date.now() ||
+          source.last.getTime() <= Date.now() - SESSION_IDLE_MS
+        )
+          return false;
+      }
       // Expired ordinary sessions and old versions cannot authenticate. Keep legacy tombstones
       // through their original signed lifetime, to prevent repeated migration after logout.
       await tx
@@ -98,9 +116,16 @@ export async function createTrackedSession(
         id,
         userId,
         sessionVersion: version,
-        loginMethod: ["password", "email-code", "github", "google", "wechat", "alipay"].includes(
-          method,
-        )
+        loginMethod: [
+          "password",
+          "email-code",
+          "github",
+          "google",
+          "wechat",
+          "alipay",
+          "qr-mobile",
+          "oauth-handoff",
+        ].includes(method)
           ? method
           : "unknown",
         ...safeDevice(device),

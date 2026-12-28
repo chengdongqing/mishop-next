@@ -338,12 +338,16 @@ async function ProductActions({ result }: Data) {
     </>
   );
 }
+function productActionProps({ id, name, enabled }: CatalogItem, returnPath: string) {
+  return { id, name, enabled, detailHref: catalogDetailUrl(id, returnPath) };
+}
 async function ProductRows({ result, returnPath }: Data & { returnPath: string }) {
   const [{ items, canPublish, canDelete }, t] = await Promise.all([result, getAdminT()]);
   return (
     <CollectionRows columns={7} count={items.length} product>
       <ProductListPosition />
       {items.map((item) => {
+        const actions = productActionProps(item, returnPath);
         return (
           <tr
             key={item.id}
@@ -359,7 +363,7 @@ async function ProductRows({ result, returnPath }: Data & { returnPath: string }
                 <ProductThumbnail key={item.pictureUrl} src={item.pictureUrl} />
                 <div className="min-w-0">
                   <Link
-                    href={catalogDetailUrl(item.id, returnPath)}
+                    href={actions.detailHref}
                     scroll={false}
                     className="line-clamp-2 wrap-anywhere font-semibold text-neutral-900 hover:text-primary"
                     title={item.name}
@@ -392,22 +396,10 @@ async function ProductRows({ result, returnPath }: Data & { returnPath: string }
               <ProductStock t={t} item={item} />
             </td>
             <td className="whitespace-nowrap px-2 py-4">
-              <ProductPublicationStatus
-                id={item.id}
-                detailHref={catalogDetailUrl(item.id, returnPath)}
-                name={item.name}
-                enabled={item.enabled}
-                canPublish={canPublish}
-              />
+              <ProductPublicationStatus {...actions} canPublish={canPublish} />
             </td>
             <td data-catalog-actions className="px-1 py-4">
-              <ProductListActions
-                id={item.id}
-                detailHref={catalogDetailUrl(item.id, returnPath)}
-                name={item.name}
-                enabled={item.enabled}
-                canDelete={canDelete}
-              />
+              <ProductListActions {...actions} canDelete={canDelete} />
             </td>
           </tr>
         );
@@ -442,75 +434,69 @@ async function ProductCards({ result, returnPath }: Data & { returnPath: string 
           aria-label={t("catalog.gridProducts")}
         >
           <ProductListPosition />
-          {items.map((item) => (
-            <article
-              className={collectionViewClasses.card}
-              id={`product-${item.id}`}
-              key={item.id}
-              aria-label={item.name}
-            >
-              <Link
-                href={catalogDetailUrl(item.id, returnPath)}
-                scroll={false}
-                className={collectionViewClasses.cardImage}
-                aria-label={t("catalog.viewProduct", { name: item.name })}
+          {items.map((item) => {
+            const actions = productActionProps(item, returnPath);
+            return (
+              <article
+                className={collectionViewClasses.card}
+                id={`product-${item.id}`}
+                key={item.id}
+                aria-label={item.name}
               >
-                <ProductThumbnail src={item.pictureUrl} large />
-              </Link>
-              <div className={collectionViewClasses.cardBody}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
-                  <span>
-                    {item.categoryName ?? t("catalog.uncategorized")} · #{item.id}
-                  </span>
-                  <ProductPublicationStatus
-                    id={item.id}
-                    detailHref={catalogDetailUrl(item.id, returnPath)}
-                    name={item.name}
-                    enabled={item.enabled}
-                    canPublish={canPublish}
-                  />
-                </div>
                 <Link
-                  href={catalogDetailUrl(item.id, returnPath)}
+                  href={actions.detailHref}
                   scroll={false}
-                  title={item.name}
-                  className="my-2 block line-clamp-2 wrap-anywhere text-[15px] font-semibold text-neutral-900 hover:text-primary"
+                  className={collectionViewClasses.cardImage}
+                  aria-label={t("catalog.viewProduct", { name: item.name })}
                 >
-                  {item.name}
+                  <ProductThumbnail src={item.pictureUrl} large />
                 </Link>
-                {!!item.placements.length && (
-                  <p
-                    className="mb-2 line-clamp-1 text-xs text-neutral-500"
-                    title={item.placements.join("、")}
-                  >
-                    {item.placements.join("、")}
-                  </p>
-                )}
-                <ProductPrice t={t} item={item} />
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-neutral-200 pt-2 text-xs">
-                  <div>
-                    <p className="mb-1 text-neutral-500">{t("catalog.skuStock")}</p>
-                    <ProductStock t={t} item={item} />
+                <div className={collectionViewClasses.cardBody}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
+                    <span>
+                      {item.categoryName ?? t("catalog.uncategorized")} · #{item.id}
+                    </span>
+                    <ProductPublicationStatus {...actions} canPublish={canPublish} />
                   </div>
-                  <div>
-                    <p className="mb-1 text-neutral-500">{t("catalog.sales")}</p>
-                    <p className="font-semibold tabular-nums">
-                      {t("catalog.units", { n: item.sales })}
+                  <Link
+                    href={actions.detailHref}
+                    scroll={false}
+                    title={item.name}
+                    className="my-2 block line-clamp-2 wrap-anywhere text-[15px] font-semibold text-neutral-900 hover:text-primary"
+                  >
+                    {item.name}
+                  </Link>
+                  {!!item.placements.length && (
+                    <p
+                      className="mb-2 line-clamp-1 text-xs text-neutral-500"
+                      title={item.placements.join("、")}
+                    >
+                      {item.placements.join("、")}
                     </p>
+                  )}
+                  <ProductPrice t={t} item={item} />
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-neutral-200 pt-2 text-xs">
+                    <div>
+                      <p className="mb-1 text-neutral-500">{t("catalog.skuStock")}</p>
+                      <ProductStock t={t} item={item} />
+                    </div>
+                    <div>
+                      <p className="mb-1 text-neutral-500">{t("catalog.sales")}</p>
+                      <p className="font-semibold tabular-nums">
+                        {t("catalog.units", { n: item.sales })}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div data-admin-collection-card-actions className={collectionViewClasses.cardActions}>
-                <ProductListActions
-                  id={item.id}
-                  detailHref={catalogDetailUrl(item.id, returnPath)}
-                  name={item.name}
-                  enabled={item.enabled}
-                  canDelete={canDelete}
-                />
-              </div>
-            </article>
-          ))}
+                <div
+                  data-admin-collection-card-actions
+                  className={collectionViewClasses.cardActions}
+                >
+                  <ProductListActions {...actions} canDelete={canDelete} />
+                </div>
+              </article>
+            );
+          })}
         </div>
       ) : (
         <div className="p-14 text-center">

@@ -13638,3 +13638,10 @@ const cities: City[] = [
 ];
 
 export default cities;
+
+/** Resolve a path in the shared tree; codes are scoped by ancestors. */
+export function regionChildren(path: readonly string[]): City[] {
+  let options = cities;
+  for (const code of path) options = options.find((city) => city.code === code)?.children ?? [];
+  return options;
+}

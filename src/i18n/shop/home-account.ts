@@ -585,6 +585,13 @@ export const homeAccountMessages = {
   ],
   "shopHome.unknownDevice": ["未知设备", "未知裝置", "Unknown device", "جهاز غير معروف"],
   "shopHome.unknownBrowser": ["未知浏览器", "未知瀏覽器", "Unknown browser", "متصفح غير معروف"],
+  "shopHome.deviceBrowserMethod": [
+    "网页授权",
+    "網頁授權",
+    "Browser authorization",
+    "تفويض المتصفح",
+  ],
+  "shopHome.deviceQrMethod": ["手机扫码", "手機掃碼", "Phone QR sign-in", "تسجيل الدخول برمز QR"],
   "shopHome.deviceLegacyMethod": ["历史登录", "歷史登入", "Previous sign-in", "تسجيل دخول سابق"],
   "shopHome.deviceExpiryHelp": [
     "连续 7 天未活动会话失效，每次登录最长 30 天。",

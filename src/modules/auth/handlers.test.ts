@@ -18,6 +18,7 @@ vi.mock("./repository", () => ({
 it("Auth.js 会话只包含用户 ID，撤销后再次读取为空", async () => {
   vi.stubEnv("AUTH_SECRET", randomUUID());
   vi.stubEnv("AUTH_TRUST_HOST", "true");
+  vi.stubEnv("AUTH_URL", "http://localhost");
   try {
     const { handlers } = await import("@/auth");
 

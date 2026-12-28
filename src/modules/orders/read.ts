@@ -8,6 +8,29 @@ import { and, count, inArray, desc, eq, like, or, SQL, isNull, sql } from "drizz
 import { activeOwnedAfterSaleOrders } from "@/modules/after-sales/repository";
 import type { Database } from "@/infrastructure/database";
 import { positiveId } from "../cart/rules";
+
+// Direct owner access includes hidden orders. Mutations still lock and recheck.
+function ownedOrder(userId: number, id: number) {
+  return and(eq(orders.id, id), eq(orders.userId, userId));
+}
+
+export async function hasOwnedOrder(db: Database, userId: number, id: number) {
+  if (!positiveId.safeParse(id).success) return false;
+  return Boolean(
+    await db.query.orders.findFirst({ columns: { id: true }, where: ownedOrder(userId, id) }),
+  );
+}
+
+export async function readOwnedPaymentStatus(db: Database, userId: number, id: number) {
+  if (!positiveId.safeParse(id).success) return null;
+  return (
+    (await db.query.orders.findFirst({
+      columns: { status: true, paymentTime: true, paymentMethod: true },
+      where: ownedOrder(userId, id),
+    })) ?? null
+  );
+}
+
 export async function readOrder(db: Database, userId: number, id: number): Promise<Order | null> {
   if (!positiveId.safeParse(id).success) return null;
   await assertLineSchema(db, "order_items");
@@ -15,7 +38,7 @@ export async function readOrder(db: Database, userId: number, id: number): Promi
     with: {
       items: true,
     },
-    where: and(eq(orders.id, id), eq(orders.userId, userId)),
+    where: ownedOrder(userId, id),
   });
 
   if (!order) {

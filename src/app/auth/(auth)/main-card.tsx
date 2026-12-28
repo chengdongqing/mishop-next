@@ -12,7 +12,7 @@ export default function MainCard({ children }: PropsWithChildren) {
       id="auth-main"
       tabIndex={-1}
       className={
-        "w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[var(--color-bg-secondary)]"
+        "relative w-full min-w-0 rounded-sm p-5 sm:p-[40px_45px] sm:shadow-[var(--shadow-panel)] dark:bg-[var(--color-bg-secondary)]"
       }
     >
       <Suspense fallback={<PanelTab query="" />}>

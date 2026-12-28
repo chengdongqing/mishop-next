@@ -3,8 +3,8 @@
 import { ProductOrderBy } from "@/enums/product";
 import { getDatabase } from "@/infrastructure/database";
 import { currentUserId } from "@/modules/auth/session";
-import { findHotProductNames, findProductDetails, searchProducts } from "@/modules/products/read";
-import { readProductPurchaseOptions } from "@/modules/products/purchase";
+import { findHotProductNames, searchProducts } from "@/modules/products/read";
+import { readStorefrontPurchase } from "@/modules/storefront/purchase";
 import { recommendProducts } from "@/modules/products/recommendation/read";
 import {
   normalizeContext,
@@ -14,10 +14,7 @@ import type { RecommendedProduct } from "@/types/product";
 
 /** Request-time public purchase data. Never put this result in ISR or a shared cache. */
 export async function readPublicPurchase(id: number) {
-  if (!Number.isSafeInteger(id) || id < 1) return null;
-  const product = await findProductDetails(String(id));
-  if (!product) return null;
-  return { product, ...(await readProductPurchaseOptions(product.id)) };
+  return readStorefrontPurchase(id);
 }
 
 /** Public suggestions use exactly the same enabled-only relevance engine. */

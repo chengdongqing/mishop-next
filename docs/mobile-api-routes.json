@@ -1,0 +1,206 @@
+[
+  {
+    "path": "/api/v1/addresses",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "path": "/api/v1/addresses/{id}",
+    "methods": ["DELETE", "PATCH"]
+  },
+  {
+    "path": "/api/v1/after-sales/{id}",
+    "methods": ["PATCH"]
+  },
+  {
+    "path": "/api/v1/auth/email-code/login",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/email-code/send",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/login",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/logout",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/oauth/start",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/oauth/{id}/approve",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/oauth/{id}/exchange",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/providers",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/auth/refresh",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/reset-password",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/auth/signup",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/cart",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "path": "/api/v1/cart/merge",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/cart/selection",
+    "methods": ["DELETE", "PATCH"]
+  },
+  {
+    "path": "/api/v1/cart/{id}",
+    "methods": ["DELETE", "PATCH"]
+  },
+  {
+    "path": "/api/v1/cart/{id}/price",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/categories",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/checkout",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/favorites",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "path": "/api/v1/favorites/{id}",
+    "methods": ["DELETE"]
+  },
+  {
+    "path": "/api/v1/flash-sale",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/flash-sale/{id}",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/home",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/legal/{kind}",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/me",
+    "methods": ["GET", "PATCH"]
+  },
+  {
+    "path": "/api/v1/me/avatar",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/me/stats",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/orders",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "path": "/api/v1/orders/reviews",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/orders/{id}",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/after-sales",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/cancel",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/hide",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/payment",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/receive",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/review",
+    "methods": ["GET", "POST"]
+  },
+  {
+    "path": "/api/v1/orders/{id}/review/products/{productId}",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/product-launches",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/products",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/products/hot",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/products/recommendations",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/products/{id}",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/products/{id}/reviews",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/qr-login",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/qr-login/{id}",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/api/v1/qr-login/{id}/approve",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/qr-login/{id}/complete",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/api/v1/regions",
+    "methods": ["GET"]
+  }
+]

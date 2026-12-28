@@ -18,9 +18,14 @@ const query = z.strictObject({
     .pipe(z.number().max(500))
     .optional(),
 });
-const headers = { "Cache-Control": "no-store" };
+import { apiHeaders, requestOriginAllowed } from "@/services/mobile-api/http";
+export { preflight as OPTIONS } from "@/services/mobile-api/http";
 
 export async function GET(request: Request) {
+  const headers = apiHeaders(request);
+  headers.set("Cache-Control", "no-store");
+  if (!requestOriginAllowed(request))
+    return Response.json({ error: "origin_not_allowed" }, { status: 403, headers });
   const params = new URL(request.url).searchParams;
   const input = query.safeParse(Object.fromEntries(params));
   if (!input.success || params.size !== new Set(params.keys()).size)

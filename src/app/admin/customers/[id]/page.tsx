@@ -296,7 +296,11 @@ async function Details({ id }: { id: string }) {
                                 ? "Alipay"
                                 : log.method === "email"
                                   ? t("auth.email")
-                                  : t("catalog.sms")}
+                                  : log.method === "qr-mobile"
+                                    ? "QR"
+                                    : log.method === "oauth-handoff"
+                                      ? "OAuth"
+                                      : t("catalog.sms")}
                     </td>
                     <td>{log.sourceIp || t("catalog.notProvided")}</td>
                     <td>{log.timezone || t("catalog.notProvided")}</td>
