@@ -217,8 +217,8 @@ function ColorControl() {
               >
                 <Select
                   allowClear
-                  showSearch
-                  optionFilterProp={"name"}
+                  showSearch={{ optionFilterProp: "name" }}
+
                   value={calendar.colorSelectCategory?.value}
                   options={colorCategories}
                   fieldNames={{ label: "name", value: "id" }}
@@ -468,8 +468,8 @@ function FontControl() {
           >
             <Select
               allowClear
-              showSearch
-              optionFilterProp={"name"}
+              showSearch={{ optionFilterProp: "name" }}
+
               value={calendar.fontSelectCategory?.value}
               options={fontCategories}
               fieldNames={{ label: "name", value: "id" }}

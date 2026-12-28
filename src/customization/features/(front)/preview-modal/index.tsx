@@ -1,9 +1,11 @@
+import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { useFrontContext } from "@pod/contexts/front/FrontContext";
 import { useImageSize } from "@pod/hooks/useImageSize";
 import { useIsMobile } from "@pod/hooks/useMobile";
 import { adjustImageSize } from "@pod/utils/document";
-import { Button, Modal, Spin } from "antd";
+import { Button, Modal } from "antd";
+import { useShopT } from "@/i18n/shop/client";
 import clsx from "clsx";
 import { useMemo } from "react";
 import styles from "./styles.module.css";
@@ -22,6 +24,7 @@ export default function PreviewModal(props: PreviewModalProps) {
   const { openByDrawer, previewOnly } = useFrontContext();
   const isMobile = useIsMobile();
 
+  const t = useShopT();
   const loading = !previewUrl;
   const size = useImageSize(previewUrl);
 
@@ -33,7 +36,7 @@ export default function PreviewModal(props: PreviewModalProps) {
     <Modal
       open={open}
       footer={null}
-      maskClosable={false}
+      mask={{ closable: false }}
       width={
         size && adjustedSize ? Math.max(Math.min(size.width, adjustedSize.width), 400) : undefined
       }
@@ -44,18 +47,18 @@ export default function PreviewModal(props: PreviewModalProps) {
       )}
       onCancel={onCancel}
     >
-      <Spin spinning={loading}>
+      {previewUrl ? (
+        <img src={previewUrl} alt="" className="m-auto block max-w-full object-scale-down" />
+      ) : (
         <div
-          style={{
-            display: "block",
-            minHeight: loading ? "30vh" : undefined,
-          }}
+          role="status"
+          aria-busy="true"
+          aria-label={t("shop.effectPreviewLoading")}
+          className="relative mx-auto h-[min(360px,48dvh)] w-full overflow-hidden rounded-lg"
         >
-          {previewUrl && (
-            <img src={previewUrl} alt={""} className="m-auto block! max-w-full object-scale-down" />
-          )}
+          <PreviewCanvasSkeleton />
         </div>
-      </Spin>
+      )}
       {!loading && (
         <div className="mt-[30px] flex justify-end gap-[18px]">
           <Button

@@ -360,13 +360,12 @@ export function LayerSelect(props: LayerSelectProps) {
   return (
     <Select
       allowClear
-      showSearch
+      showSearch={{ optionFilterProp: "title" }}
       value={props.value}
       onChange={props.onChange}
       placeholder={editorT("选择一个图层")}
       options={props.options}
       fieldNames={{ label: "title", value: "layer_id" }}
-      optionFilterProp={"title"}
     />
   );
 }

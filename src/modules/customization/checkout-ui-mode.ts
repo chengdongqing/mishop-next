@@ -9,6 +9,7 @@ export async function nativeCheckoutUiMode() {
   if (!config || config.mode === "isolated_fixture") return config?.mode ?? null;
   const host = (await headers()).get("host");
   if (!host) return null;
+  if (config.mode === "manual") return host === new URL(config.origin).host ? config.mode : null;
   try {
     const url = new URL("http://" + host);
     return url.host === host && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)

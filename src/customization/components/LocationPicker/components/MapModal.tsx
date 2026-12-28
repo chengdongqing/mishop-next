@@ -140,12 +140,12 @@ export default function MapModal(props: MapModalProps) {
       open={open}
       width={width + padding * 2}
       styles={{
-        content: {
+        container: {
           padding,
         },
       }}
       forceRender
-      maskClosable={false}
+      mask={{ closable: false }}
       cancelText={lang?.cancel ?? "Cancel"}
       okText={lang?.ok ?? "Select & continue"}
       onCancel={props.onClose}

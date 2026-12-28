@@ -1,9 +1,12 @@
 import { it, expect, vi } from "vite-plus/test";
 import fixture from "@/docs/examples/pod-runtime-rich-fixture.json";
 import type { PoolConnection } from "mysql2/promise";
+import { isManualNativeOrderLine } from "./manual-order-line";
 import { buildNativeCheckoutLine } from "./customization-checkout";
 import {
   materializeNativePrintPlan,
+  prepareLocalTestOrderPrintPlan,
+  nativeLineKey,
   nativeDigest,
   parseNativePrintProfile,
   readNativeCheckoutProduction,
@@ -97,6 +100,25 @@ it("materializes exact physical 300 DPI immutable RGB artwork, binds SKU and rej
   expect(plan.regions[0]).toMatchObject({ widthPx: 400, heightPx: 300, dpi: 300 });
   expect(plan.regions[0].layers).toHaveLength(1);
   expect(reader).not.toHaveBeenCalled();
+  const local = structuredClone(line.snapshot);
+  local.production!.localTest = { v: 1, printStatus: "verified" };
+  const localKey = nativeLineKey(local);
+  const localEvent = { ...event, snapshotDigest: localKey, customizationId: localKey.slice(0, 48) };
+  await expect(materializeNativePrintPlan(localEvent, local)).rejects.toThrow(
+    "permanently ineligible",
+  );
+  const localPlan = await prepareLocalTestOrderPrintPlan(localEvent, local);
+  expect(localPlan.regions[0]).toMatchObject({ widthPx: 400, heightPx: 300, dpi: 300 });
+  local.production!.localTest = { v: 1, printStatus: "blocked", reason: "source_resolution" };
+  const reviewKey = nativeLineKey(local);
+  await expect(
+    prepareLocalTestOrderPrintPlan(
+      { ...event, snapshotDigest: reviewKey, customizationId: reviewKey.slice(0, 48) },
+      local,
+    ),
+  ).resolves.toMatchObject({ regions: [{ dpi: 300 }] });
+  local.production!.localTest = { v: 1, printStatus: "blocked", reason: "nested_groups" };
+  expect(() => prepareLocalTestOrderPrintPlan(localEvent, local)).toThrow("not verified");
   await expect(
     materializeNativePrintPlan({ ...event, hostSkuId: 1001 }, line.snapshot, reader),
   ).rejects.toThrow();
@@ -240,6 +262,7 @@ it("actual local mode requires complete current published physical regions and i
       });
       if (!blocked.ok) throw Error("expected local fixture line");
       vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("MISHOP_PAYMENT_SIMULATION_ENABLED", "false");
       expect(
         await revalidateNativeCheckoutSnapshotDetailed({
           productId: 100,
@@ -249,6 +272,7 @@ it("actual local mode requires complete current published physical regions and i
         }),
       ).toEqual({ ok: false, reason: "unavailable" });
       vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("MISHOP_PAYMENT_SIMULATION_ENABLED", "true");
       for (const error of [
         new ProductionError("asset_missing", "source image resolution below print DPI"),
         new Error("production asset integrity failed"),
@@ -419,4 +443,76 @@ it("safe print diagnostics preserve known reason and numeric layer context, neve
   e.layerId = 4;
   expect(nativePrintDiagnostic(e)).toBe("nested_groups artworkId=1060 templateId=1 layerId=4");
   expect(nativePrintDiagnostic(new Error("private token or buyer answer"))).toBe("unknown");
+});
+
+it("accepts only a current published SKU in production and freezes material for manual work without a print profile", async () => {
+  const { snapshot, raw, profile } = await synthetic();
+  for (const [key, value] of Object.entries({
+    NODE_ENV: "production",
+    AUTH_URL: "https://shop.example.invalid",
+    MISHOP_NATIVE_CHECKOUT_ENABLED: "true",
+    MISHOP_NATIVE_CHECKOUT_TEST: "0",
+    MISHOP_PAYMENT_SIMULATION_ENABLED: "false",
+  }))
+    vi.stubEnv(key, value);
+  const record = {
+    product: snapshot.product,
+    revision: 1,
+    publishedRevision: 1,
+    current: true,
+    skuScope: [{ skuId: 1000, attributeRevision: 1 }],
+    designs: [],
+    preview: snapshot,
+    presentation: emptyPresentation(),
+    mockupAssets: [],
+  };
+  try {
+    vi.mocked(readPublishedNativeRecord).mockResolvedValue(record);
+    const request = { productId: 100, skuId: 1000, revision: snapshot.digest, selection: raw };
+    expect(await nativeCheckoutReady(100, 1000)).toBe(true);
+    const line = await resolveNativeCheckoutSnapshot(request);
+    expect(line?.snapshot.production).toMatchObject({
+      fulfillment: "manual",
+      profile: null,
+      artifact: { digest: snapshot.digest },
+    });
+    expect(line?.snapshot.production).not.toHaveProperty("localTest");
+    expect(isManualNativeOrderLine(line?.lineKey, line?.snapshot, 100, 1000)).toBe(true);
+    expect(isManualNativeOrderLine(line?.lineKey, line?.snapshot, 100, 1001)).toBe(false);
+    expect(isManualNativeOrderLine("a".repeat(64), line?.snapshot, 100, 1000)).toBe(false);
+    expect(await resolveNativeCheckoutSnapshot({ ...request, skuId: 1001 })).toBeNull();
+    expect(
+      await resolveNativeCheckoutSnapshot({ ...request, selection: { ...raw, designs: [] } }),
+    ).toBeNull();
+    vi.mocked(readPublishedNativeRecord).mockResolvedValue({
+      ...record,
+      presentation: {
+        ...record.presentation,
+        regions: profile.regions.map(({ printAreaId, ...region }) => ({
+          ...region,
+          artworkId: printAreaId,
+        })),
+      },
+    });
+    const printable = await resolveNativeCheckoutSnapshot(request);
+    expect(printable?.snapshot.production?.profile).toEqual(profile);
+    const materialize = vi.spyOn(printModule, "materializeNativePrintPlan");
+    try {
+      materialize.mockRejectedValueOnce(
+        new ProductionError("unsupported_design", "source image resolution below print DPI"),
+      );
+      expect(
+        (await resolveNativeCheckoutSnapshot(request))?.snapshot.production?.manualPrintIssue,
+      ).toBe("source_resolution");
+      materialize.mockRejectedValueOnce(new Error("production asset integrity failed"));
+      expect(await resolveNativeCheckoutSnapshot(request)).toBeNull();
+    } finally {
+      materialize.mockRestore();
+    }
+    vi.mocked(readPublishedNativeRecord).mockResolvedValue({ ...record, current: false });
+    expect(await resolveNativeCheckoutSnapshot(request)).toBeNull();
+  } finally {
+    vi.unstubAllEnvs();
+    vi.mocked(readPublishedNativeRecord).mockReset();
+  }
 });

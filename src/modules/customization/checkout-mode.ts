@@ -1,7 +1,6 @@
 import "server-only";
 
-/** Explicit development smoke only. No ordinary development/production database
- * may activate native checkout until verified payment + production rollout. */
+/** Explicit development smoke with its own isolated database and renderer. */
 export type NativeCheckoutTestConfig = {
   profileFile: string;
   origin: string;
@@ -53,16 +52,35 @@ export function nativeCheckoutTestConfig(
 
 export type NativeCheckoutConfig =
   | (NativeCheckoutTestConfig & { mode: "isolated_fixture" })
-  | { mode: "local_development" };
+  | { mode: "local_development" }
+  | { mode: "manual"; origin: string };
+export function manualCheckoutOrigin(env: Record<string, string | undefined> = process.env) {
+  try {
+    const url = new URL(env.AUTH_URL ?? "");
+    return url.protocol === "https:" && url.href === url.origin + "/" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Local real-account checkout is deliberately separate from the isolated print
- * fixture. It allows simulated order/payment only, never the real gateway or renderer. */
+ * fixture. It allows local checkout in either Next runtime; simulation stays loopback-only, and
+ * these orders never use real gateways or rendering. */
 export function nativeCheckoutConfig(
   env: Record<string, string | undefined> = process.env,
 ): NativeCheckoutConfig | null {
   const fixture = nativeCheckoutTestConfig(env);
   if (fixture) return { ...fixture, mode: "isolated_fixture" };
+  if (env.MISHOP_NATIVE_CHECKOUT_ENABLED === "true") {
+    const origin = manualCheckoutOrigin(env);
+    return origin &&
+      env.MISHOP_NATIVE_CHECKOUT_TEST !== "1" &&
+      env.MISHOP_PAYMENT_SIMULATION_ENABLED !== "true"
+      ? { mode: "manual", origin }
+      : null;
+  }
   if (
-    env.NODE_ENV !== "development" ||
+    !["development", "production"].includes(env.NODE_ENV ?? "") ||
     env.VERCEL ||
     env.MISHOP_NATIVE_CHECKOUT_LOCAL !== "1" ||
     env.MISHOP_NATIVE_CHECKOUT_TEST === "1" ||
@@ -96,6 +114,7 @@ export function nativeCheckoutRequestAllowed(
   const host = headers.get("host"),
     origin = headers.get("origin");
   if (!host || !origin || headers.get("sec-fetch-site") === "cross-site") return false;
+  if (config.mode === "manual") return origin === config.origin && host === new URL(origin).host;
   try {
     const url = new URL(origin);
     return (

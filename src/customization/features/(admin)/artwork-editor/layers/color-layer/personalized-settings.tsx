@@ -289,8 +289,8 @@ function ColorControl({ property }: { property: Partial<IArtworkLayerProperty> }
             >
               <Select
                 allowClear
-                showSearch
-                optionFilterProp={"name"}
+                showSearch={{ optionFilterProp: "name" }}
+
                 value={bc.colorSelectCategory?.value}
                 options={colorCategories}
                 fieldNames={{ label: "name", value: "id" }}

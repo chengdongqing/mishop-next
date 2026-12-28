@@ -1,3 +1,4 @@
+import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useAdminT } from "@/i18n/admin/client";
 import { ArtworkMockup, LazyContainer } from "@pod/components";
@@ -13,7 +14,7 @@ import {
 import createArtworkImage from "@pod/utils/artwork/createArtworkImage";
 import { adjustImageSize } from "@pod/utils/document";
 import { useEventEmitter, useMemoizedFn, useSize, useToggle } from "ahooks";
-import { Alert, Button, Modal, Row, Skeleton, Space, Spin, Switch } from "antd";
+import { Alert, Button, Modal, Row, Space, Spin, Switch } from "antd";
 import { memo, useEffect, useState, type CSSProperties } from "react";
 import CustomizationForm from "./customization-form";
 import { editorSideClasses as styles } from "../right-side/editor-side-classes";
@@ -231,7 +232,7 @@ function ArtworkPreviewModal({
       >
         {loading && (
           <div
-            className="max-w-full overflow-hidden"
+            className="relative max-w-full overflow-hidden rounded-lg"
             style={{
               width: Math.floor(normalSize.width),
               aspectRatio: `${normalSize.width} / ${normalSize.height}`,
@@ -239,12 +240,10 @@ function ArtworkPreviewModal({
             role="status"
             aria-label={t("common.loading")}
           >
-            <div aria-hidden="true" className="flex w-full! h-full!">
-              <Skeleton.Image active className={overrides.skeleton} />
-            </div>
+            <PreviewCanvasSkeleton />
           </div>
         )}
-        {previewFailed && <Alert type="error" message={editorT("生成预览失败，请关闭后重试")} />}
+        {previewFailed && <Alert type="error" title={editorT("生成预览失败，请关闭后重试")} />}
         {previewUrl && (
           <img
             alt=""

@@ -37,7 +37,7 @@ export function useReposition(): UseRepositionObject {
   async function startReposition(category: IResourceCategory, isGroup: boolean) {
     if (!category.list.length) {
       notification.warning({
-        message: "当前分组下没有剪贴画可定位",
+        title: "当前分组下没有剪贴画可定位",
       });
       return;
     }

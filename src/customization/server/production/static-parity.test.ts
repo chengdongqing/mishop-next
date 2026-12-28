@@ -189,3 +189,134 @@ it("stable optional unselected clipart keeps only its verified authored base ima
     ).toThrow(/unresolved clipart/);
   }
 });
+
+it("manual review converts only authentic undersized raster into a quality warning; stable auto remains strict", async () => {
+  const f = await syntheticStaticParityFixture(),
+    art = f.artifact.campaign.products[0].printAreas[0].artwork!,
+    template = art.document.templates[0] as unknown as { id: number; layers: typeof f.layers };
+  const layer = structuredClone(f.layers[4]) as (typeof f.layers)[number] & { url: string };
+  delete layer.tools.flipX;
+  delete layer.tools.clipart_reposition;
+  layer.tools.width = 300;
+  layer.tools.height = 300;
+  layer.property = { individuation_image: { option: 0 } };
+  template.layers = [layer];
+  const selection = canonicalHandoffSelection(f.artifact, f.selection);
+  const validation = validateRuntimeSelection(f.artifact, selection);
+  const args = [
+    f.event,
+    f.artifact,
+    selection,
+    validation,
+    f.profile,
+    f.assets,
+    "d".repeat(64),
+  ] as const;
+  expect(() => materializePrintPlan(...args)).toThrow("below print DPI");
+  const plan = materializePrintPlan(...args, { manualQualityReview: true });
+  expect(plan.qualityWarnings).toEqual(["source_resolution"]);
+  expect(plan.regions[0]).toMatchObject({ widthPx: 400, heightPx: 300, dpi: 300 });
+  expect(plan.regions[0].layers[0].url).toBe(f.assets.get(layer.url)?.data);
+  f.assets.delete(layer.url);
+  expect(() => materializePrintPlan(...args, { manualQualityReview: true })).toThrow(
+    "approved raster asset unavailable",
+  );
+});
+
+it("operator-only authenticated clipart placement uses the same native transform without enabling arbitrary image modes", async () => {
+  const f = await syntheticStaticParityFixture(),
+    art = f.artifact.campaign.products[0].printAreas[0].artwork!,
+    template = art.document.templates[0] as unknown as { id: number; layers: typeof f.layers };
+  const layer = structuredClone(f.layers[4]) as (typeof f.layers)[number] & { url: string };
+  delete layer.tools.flipX;
+  template.layers = [layer];
+  const args = [
+    f.event,
+    f.artifact,
+    f.selection,
+    f.validation,
+    f.profile,
+    f.assets,
+    "d".repeat(64),
+  ] as const;
+  expect(() => materializePrintPlan(...args)).toThrow("unverified image crop");
+  let plan = materializePrintPlan(...args, { manualQualityReview: true });
+  expect(plan.qualityWarnings).toEqual(["image_transform"]);
+  expect(plan.regions[0].layers[0].url).toBe(f.assets.get(layer.url)?.data);
+  expect(plan.regions[0].layers[0].tools).toMatchObject({
+    left: 190,
+    top: 45,
+    width: 100,
+    height: 100,
+    angle: 4,
+  });
+
+  // Frozen group relation/geometry follows the same exact positioning routine.
+  layer.property = {
+    individuation_image: { option: 2 },
+    clipartGroup: { group: { valueCategoryId: 30, valueDefault: 32 } },
+  };
+  art.resources = [{ ...art.resources[0], pid: 30 }] as never;
+  layer.tools.grouped_reposition = { "33": { width: 80, height: 80, left: 3, top: 4, angle: 2 } };
+  plan = materializePrintPlan(...args, { manualQualityReview: true });
+  expect(plan.regions[0].layers[0].tools).toMatchObject({
+    left: 183,
+    top: 44,
+    width: 80,
+    height: 80,
+    angle: 2,
+  });
+  expect(plan.qualityWarnings).toEqual(["image_transform"]);
+  (layer.tools.grouped_reposition as Record<string, Record<string, number>>)["33"].width = -1;
+  expect(() => materializePrintPlan(...args, { manualQualityReview: true })).toThrow(
+    "invalid clipart reposition geometry",
+  );
+  layer.property = { individuation_image: { option: 3 }, imageUpload: { requiredOn: true } };
+  expect(() => materializePrintPlan(...args, { manualQualityReview: true })).toThrow(
+    "unverified image crop",
+  );
+});
+
+it("manual export honors authored image stretch and validated absolute nested group geometry", async () => {
+  const f = await syntheticStaticParityFixture(),
+    art = f.artifact.campaign.products[0].printAreas[0].artwork!,
+    template = art.document.templates[0] as unknown as { id: number; layers: typeof f.layers };
+  const layer = structuredClone(f.layers[4]) as (typeof f.layers)[number] & { url: string };
+  delete layer.tools.flipX;
+  delete layer.tools.clipart_reposition;
+  layer.tools.width = 100;
+  layer.tools.height = 80;
+  layer.property = { individuation_image: { option: 0 } };
+  template.layers = [layer];
+  const args = [
+    f.event,
+    f.artifact,
+    f.selection,
+    f.validation,
+    f.profile,
+    f.assets,
+    "d".repeat(64),
+  ] as const;
+  expect(() => materializePrintPlan(...args)).toThrow("image aspect ratio");
+  let plan = materializePrintPlan(...args, { manualQualityReview: true });
+  expect(plan.qualityWarnings).toEqual(["image_aspect"]);
+  expect(plan.regions[0].layers[0].tools).toMatchObject({
+    width: 100,
+    height: 80,
+    left: 180,
+    top: 40,
+  });
+  layer.pid = 10;
+  template.layers = [f.layers[0], layer];
+  expect(() => materializePrintPlan(...args)).toThrow("nested groups");
+  plan = materializePrintPlan(...args, { manualQualityReview: true });
+  expect(plan.qualityWarnings).toEqual(["nested_groups", "image_aspect"]);
+  expect(plan.regions[0].layers[0]).toMatchObject({
+    pid: 0,
+    tools: { width: 100, height: 80, left: 180, top: 40 },
+  });
+  layer.pid = 999;
+  expect(() => materializePrintPlan(...args, { manualQualityReview: true })).toThrow(
+    "invalid nested group graph",
+  );
+});

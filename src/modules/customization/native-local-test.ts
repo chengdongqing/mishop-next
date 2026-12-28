@@ -32,3 +32,12 @@ export function parseNativeLocalTest(value: unknown) {
 export function hasNativeLocalTest(snapshot: CustomizationSnapshot | null | undefined) {
   return !!snapshot?.production && Object.hasOwn(snapshot.production, "localTest");
 }
+
+/** Local-only explicit manual export can continue when the sole known issue is optical resolution. */
+export function localTestPrintEligible(value: unknown) {
+  const test = parseNativeLocalTest(value);
+  return (
+    test?.printStatus === "verified" ||
+    (test?.printStatus === "blocked" && test.reason === "source_resolution")
+  );
+}

@@ -3,6 +3,7 @@ import {
   addCustomizedToCart,
   addNativeCustomizedToCart,
   findCartItems,
+  getCheckoutData,
   removeFromCart,
 } from "@/services/cart";
 import { nativeCheckoutConfig } from "@/modules/customization/checkout-mode";
@@ -10,7 +11,10 @@ import {
   resolveNativeCheckoutSnapshotDetailed,
   revalidateNativeCheckoutSnapshotDetailed,
 } from "@/modules/customization/customization-checkout";
-import { readCart } from "./read";
+import { readCart, readCheckoutDetailed } from "./read";
+import { calcOrderSummary } from "../orders/summary";
+import { requiresNativeCustomization } from "@/modules/customization/published-customization";
+import { cartCustomizationDisplayIssues } from "./customization-display";
 import { deleteCartItems, writeCart } from "./write";
 import type { CartProduct } from "@/types/product";
 vi.mock("@/modules/customization/effect-preview-repository", () => ({
@@ -50,9 +54,20 @@ vi.mock("@/modules/customization/customization-checkout", () => ({
   },
   revalidateNativeCheckoutSnapshotDetailed: vi.fn(async () => ({ ok: false, reason: "version" })),
 }));
+vi.mock("./customization-display", () => ({
+  cartCustomizationDisplayIssues: vi.fn(
+    async (_db, lines: CartProduct[]) =>
+      new Map(
+        lines
+          .filter((line) => line.lineKey)
+          .map((line) => [line, "个性化结算暂未开放，请取消选择或删除"]),
+      ),
+  ),
+}));
 vi.mock("./read", () => ({
   readCart: vi.fn(async () => []),
   readCheckout: vi.fn(async () => null),
+  readCheckoutDetailed: vi.fn(),
 }));
 vi.mock("./write", () => ({
   writeCart: vi.fn(async () => {}),
@@ -88,6 +103,15 @@ const custom: CartProduct = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(nativeCheckoutConfig).mockReturnValue(null);
+  vi.mocked(requiresNativeCustomization).mockResolvedValue(false);
+  vi.mocked(cartCustomizationDisplayIssues).mockImplementation(
+    async (_db, lines) =>
+      new Map(
+        lines
+          .filter((line) => line.lineKey)
+          .map((line) => [line, "个性化结算暂未开放，请取消选择或删除"]),
+      ),
+  );
 });
 it("纯预览入口不能写入定制购物车", async () => {
   const result = await addCustomizedToCart({
@@ -185,16 +209,18 @@ it("native add trusts only server line and host product/SKU, strips production f
     "add",
   );
   vi.mocked(readCart).mockResolvedValue([ordinary, native]);
-  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({ ok: true });
+  vi.mocked(cartCustomizationDisplayIssues).mockResolvedValue(new Map());
   const rows = await findCartItems();
+  expect(cartCustomizationDisplayIssues).toHaveBeenCalledOnce();
+  expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
   expect(rows[1].customizationIssue).toBeUndefined();
   expect(rows[1].customization?.production).toBeUndefined();
   expect(native.customization.production.privatePlan.synthetic).toBe(true);
-  vi.mocked(revalidateNativeCheckoutSnapshotDetailed).mockResolvedValue({
-    ok: false,
-    reason: "version",
-  });
+  vi.mocked(cartCustomizationDisplayIssues).mockResolvedValue(
+    new Map([[native, "个性化设计版本已更新，请刷新重试"]]),
+  );
   expect((await findCartItems())[1].customizationIssue).toContain("版本已更新");
+  expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
 });
 
 it("native add exposes safe printer quality reason without writing cart", async () => {
@@ -213,4 +239,53 @@ it("native add exposes safe printer quality reason without writing cart", async 
     error: "设计图片分辨率不足，无法满足印刷尺寸，请调整图片或联系商家",
   });
   expect(writeCart).not.toHaveBeenCalled();
+});
+
+it("confirmation reads cheap cart metadata and previews but leaves native print preflight to submit", async () => {
+  const items = [ordinary, native];
+  vi.mocked(readCheckoutDetailed).mockResolvedValue({
+    ok: true,
+    data: { products: items, summary: calcOrderSummary(items) },
+  });
+  vi.mocked(cartCustomizationDisplayIssues).mockResolvedValue(new Map());
+  const result = await getCheckoutData();
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw Error("Expected checkout confirmation");
+  expect(result.data.products[1].customization?.production).toBeUndefined();
+  expect(cartCustomizationDisplayIssues).toHaveBeenCalledOnce();
+  expect(cartCustomizationDisplayIssues).toHaveBeenCalledWith(expect.anything(), items);
+  expect(requiresNativeCustomization).toHaveBeenCalledExactlyOnceWith(
+    ordinary.productId,
+    ordinary.skuId,
+  );
+  expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
+
+  vi.mocked(cartCustomizationDisplayIssues).mockResolvedValue(
+    new Map([[native, "个性化设计版本已更新，请刷新重试"]]),
+  );
+  const stale = await getCheckoutData();
+  expect(stale).toMatchObject({
+    ok: false,
+    issues: [{ lineId: native.id, reason: "个性化设计版本已更新，请刷新重试" }],
+  });
+  expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
+});
+it("confirmation preserves cheap ordinary design requirement and live checkout errors", async () => {
+  vi.mocked(readCheckoutDetailed).mockResolvedValue({
+    ok: false,
+    issues: [{ reason: "该规格暂时缺货" }],
+  });
+  expect(await getCheckoutData()).toEqual({ ok: false, issues: [{ reason: "该规格暂时缺货" }] });
+  expect(cartCustomizationDisplayIssues).not.toHaveBeenCalled();
+  vi.mocked(readCheckoutDetailed).mockResolvedValue({
+    ok: true,
+    data: { products: [ordinary], summary: calcOrderSummary([ordinary]) },
+  });
+  vi.mocked(cartCustomizationDisplayIssues).mockResolvedValue(new Map());
+  vi.mocked(requiresNativeCustomization).mockResolvedValue(true);
+  expect(await getCheckoutData()).toMatchObject({
+    ok: false,
+    issues: [{ lineId: ordinary.id, reason: "该商品需要先完成个性化设计" }],
+  });
+  expect(revalidateNativeCheckoutSnapshotDetailed).not.toHaveBeenCalled();
 });

@@ -1,7 +1,6 @@
 "use client";
 import { useShopT } from "@/i18n/shop/client";
 
-import "@ant-design/v5-patch-for-react-19";
 import { Alert, ConfigProvider, Modal, theme } from "antd";
 import { useLocale } from "next-intl";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
@@ -46,7 +45,7 @@ export default function Privacy({ action }: { action?: "delete" }) {
           centered
           width={480}
           destroyOnHidden
-          maskClosable={false}
+          mask={{ closable: false }}
           keyboard={!pending}
           closable={!pending}
           confirmLoading={pending}
@@ -76,8 +75,8 @@ export default function Privacy({ action }: { action?: "delete" }) {
           }}
         >
           <p className="my-3 text-base font-medium">{t("shopHome.deleteAccountAsk")}</p>
-          <Alert type="warning" showIcon message={t("shopHome.deleteAccountPermanent")} />
-          {error && <Alert className="mt-3" type="error" showIcon message={error} />}
+          <Alert type="warning" showIcon title={t("shopHome.deleteAccountPermanent")} />
+          {error && <Alert className="mt-3" type="error" showIcon title={error} />}
         </Modal>
       </ConfigProvider>
       <PrivacyItem

@@ -4,13 +4,21 @@
     font-weight: bold;
   }
 
+  :global([data-native-form-field] > .ant-form-item) {
+    margin-block-end: 10px;
+  }
+
+  :global([data-native-form-field] .ant-form-item-label) {
+    padding-block-end: 4px;
+  }
+
   :global(.ant-input)::placeholder {
     text-transform: none;
   }
 
   :global(.ant-input),
   :global(.ant-input-affix-wrapper),
-  :global(.ant-select-single .ant-select-selector) {
+  :global(.ant-select-single) {
     border-radius: 6px;
   }
 

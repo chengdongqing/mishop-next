@@ -38,7 +38,7 @@ export default function SkuModal({
           marginTop: 24,
         },
       }}
-      maskClosable={false}
+      mask={{ closable: false }}
       onCancel={onCancel}
     >
       <AdminSubmitSearch
@@ -88,9 +88,9 @@ const productColumns = (t: ReturnType<typeof useAdminT>): TableColumnType<Produc
     width: 131,
     render: (product) =>
       product.is_sku === 0 ? (
-        <Tag bordered={false}>{t("nativeLibrary.singleVariant")}</Tag>
+        <Tag variant="filled">{t("nativeLibrary.singleVariant")}</Tag>
       ) : (
-        <Tag bordered={false} color={"green"}>
+        <Tag variant="filled" color={"green"}>
           {t("nativeLibrary.multipleVariants")}
         </Tag>
       ),

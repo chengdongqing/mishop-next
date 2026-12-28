@@ -5,6 +5,7 @@ import { paymentTimeoutMinutes } from "@/infrastructure/config";
 import { publishRealtime } from "@/infrastructure/realtime";
 import { OrderStatus, PaymentMethod } from "@/enums/order";
 import { adminReaders, orderEvents, orderItems, orders } from "@/lib/schema";
+import { isManualNativeOrderLine } from "@/modules/customization/manual-order-line";
 import { assertLineSchema } from "@/modules/cart/schema-readiness";
 import { cancelOrderTransaction, type CancellationSource } from "@/modules/orders/cancel";
 import { paymentAttempts, paymentNotifications } from "./schema";
@@ -85,14 +86,22 @@ export async function createOwnedPayment(
     );
     const expiresAt = expiry(order.createdAt);
     requirePayment(expiresAt.getTime() > Date.now(), "payment_expired");
-    // Native custom production is still explicitly gated to isolated proof.
     const lines = await tx
-      .select({ lineKey: orderItems.lineKey, customization: orderItems.customization })
+      .select({
+        lineKey: orderItems.lineKey,
+        customization: orderItems.customization,
+        productId: orderItems.productId,
+        skuId: orderItems.skuId,
+      })
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId));
     requirePayment(lines.length > 0, "order_not_payable");
     requirePayment(
-      lines.every((line) => !line.lineKey && !line.customization),
+      lines.every(
+        (line) =>
+          (!line.lineKey && !line.customization) ||
+          isManualNativeOrderLine(line.lineKey, line.customization, line.productId, line.skuId),
+      ),
       "custom_payment_not_ready",
     );
     const amountMinor = toMinor(order.amount);
@@ -387,7 +396,7 @@ export async function applyVerifiedPayment(
       .set({ paymentAt: result.paidAt })
       .where(and(eq(orderEvents.orderId, attempt.orderId), isNull(orderEvents.paymentAt)));
     requirePayment(event.affectedRows === 1, "payment_event_conflict");
-    // No production staging hook until native print/checkout is separately enabled.
+    // Payment stops at pending packing. Production files are requested separately by an operator.
     await remember();
     return applied("paid");
   });

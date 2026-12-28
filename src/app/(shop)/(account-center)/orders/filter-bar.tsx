@@ -106,6 +106,7 @@ function SearchBar() {
       className="group flex h-[42px] w-full shrink-0 items-center rounded-[var(--control-radius)] border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-primary)] transition-[border-color,box-shadow] duration-200 hover:border-[var(--control-border)] focus-within:border-[var(--color-focus)] focus-within:shadow-[0_0_0_1px_var(--color-focus)] sm:w-[220px]"
     >
       <FormInput
+        variant="borderless"
         aria-label={t("shop.productOrOrder")}
         name={"q1"}
         autoComplete={"off"}

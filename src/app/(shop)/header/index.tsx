@@ -9,14 +9,21 @@ import { useShopT } from "@/i18n/shop/client";
 import NavBar from "./nav-bar";
 import TopBar from "./top-bar";
 
-/** These two pages share a real, persistent header while their body streams. */
-function CartHeader({ checkout }: { checkout: boolean }) {
+/** Cart, checkout and payment share one persistent header while their bodies stream. */
+function CommerceHeader({ pathname }: { pathname: string }) {
   const t = useShopT();
   const { products } = useCart();
   return (
     <MiniHeader
-      title={t(checkout ? "shop.confirmOrder" : "shop.cartTitle")}
-      extra={!checkout && products.length > 0 && t("shop.cartHint")}
+      title={t(
+        pathname === "/orders/pay"
+          ? "shop.payOrder"
+          : pathname === "/cart/checkout"
+            ? "shop.confirmOrder"
+            : "shop.cartTitle",
+      )}
+      extra={pathname === "/cart" && products.length > 0 && t("shop.cartHint")}
+      sticky={pathname !== "/cart/checkout"}
     />
   );
 }
@@ -31,10 +38,9 @@ export default function Header({
   refreshHotNames?: boolean;
 }) {
   const pathname = usePathname();
-  if (pathname === "/cart" || pathname === "/cart/checkout") {
-    return <CartHeader checkout={pathname === "/cart/checkout"} />;
+  if (pathname === "/cart" || pathname === "/cart/checkout" || pathname === "/orders/pay") {
+    return <CommerceHeader pathname={pathname} />;
   }
-  if (pathname === "/orders/pay") return null;
 
   return (
     <header>

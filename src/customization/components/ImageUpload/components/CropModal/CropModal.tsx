@@ -165,7 +165,7 @@ export function CropModal({
       width={"450px"}
       destroyOnHidden
       closeIcon={false}
-      maskClosable={false}
+      mask={{ closable: false }}
       okText={lang?.ok || "Select"}
       cancelText={lang?.cancel || "Cancel"}
       onCancel={onCancel}

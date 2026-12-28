@@ -81,7 +81,7 @@
 :is(.pod-native, [data-mishop-customization]) .ant-input-number-handler-wrap {
   z-index: 1;
 }
-:is(.pod-native, [data-mishop-customization]) .ant-select-selection-placeholder {
+:is(.pod-native, [data-mishop-customization]) .ant-select-placeholder {
   font-weight: normal;
 }
 :is(.pod-native, [data-mishop-customization]) .ant-input-number-suffix {

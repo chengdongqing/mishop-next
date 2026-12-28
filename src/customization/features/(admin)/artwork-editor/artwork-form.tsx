@@ -75,7 +75,7 @@ const ArtworkForm = memo(function ArtworkForm({ open, artwork, ...props }: Artwo
       title={`${id ? editorT("编辑") : editorT("创建")}设计`}
       width={"500px"}
       closable={false}
-      maskClosable={false}
+      mask={{ closable: false }}
       footer={null}
       styles={{
         body: {

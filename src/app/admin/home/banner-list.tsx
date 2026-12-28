@@ -24,7 +24,52 @@ import { Button, Radio, Switch } from "antd";
 import SegmentedControl from "@/components/ui/segmented-control";
 import AdminMoreActions from "@/components/admin/more-actions";
 import AdminModal from "@/components/admin/admin-modal";
+import AdminImagePreview from "@/components/admin/admin-image-preview";
 import { TrashIcon } from "@heroicons/react/24/outline";
+
+/** Keep the actual image preview separate from drag handles and draft edits. */
+export function BannerPreview({
+  src,
+  large = false,
+  tall = false,
+}: {
+  src: string;
+  large?: boolean;
+  tall?: boolean;
+}) {
+  const t = useAdminT();
+  const [preview, setPreview] = useState<string | null>(null);
+  if (!/^(https?:\/\/|\/[^/])/.test(src))
+    return <ProductThumbnail src={src} large={large || tall} />;
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={t("ops.image.preview", { label: t("home.imageUrl"), n: 1, total: 1 })}
+        className={
+          (large || tall ? "block w-full" : "shrink-0") +
+          " cursor-pointer rounded-lg hover:ring-1 hover:ring-primary focus-visible:outline-2 focus-visible:outline-primary"
+        }
+        onClick={() => setPreview(src)}
+      >
+        {tall ? (
+          <Image
+            src={src}
+            alt=""
+            width={234}
+            height={614}
+            className="block h-auto w-full"
+            unoptimized
+          />
+        ) : (
+          <ProductThumbnail src={src} large={large} />
+        )}
+      </button>
+      {preview && <AdminImagePreview urls={[preview]} index={0} onClose={() => setPreview(null)} />}
+    </>
+  );
+}
 
 type Banner = typeof banners.$inferSelect;
 type Floors = { value: string; label: string; parentId?: number }[];
@@ -368,18 +413,7 @@ function DraftBannerCard({
             onChange={(enabled) => onChange({ enabled })}
           />
         </div>
-        {/^(https?:\/\/|\/[^/])/.test(ad.src) ? (
-          <Image
-            src={ad.src}
-            alt=""
-            width={234}
-            height={614}
-            className="block h-auto w-full"
-            unoptimized
-          />
-        ) : (
-          <ProductThumbnail src={ad.src} large />
-        )}
+        <BannerPreview src={ad.src} tall />
       </div>
       <div className="absolute inset-x-1 bottom-1 z-10 flex items-center justify-end rounded-lg bg-[var(--admin-surface,#fff)] p-1 shadow-sm [&_.admin-row-action]:size-7! [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
         <AdminRowActions>
@@ -465,7 +499,7 @@ function BannerCard({
             }}
           />
         </div>
-        <ProductThumbnail src={ad.src} large />
+        <BannerPreview src={ad.src} large />
         <p className="mt-2 truncate text-xs text-neutral-500">{ad.href}</p>
         {floorName && <p className="mt-1 text-xs font-medium">{floorName}</p>}
       </div>
@@ -495,7 +529,7 @@ function BannerRow({
       <th className="p-4 text-start font-normal">
         <div className="flex items-center gap-2">
           {h.handle}
-          <ProductThumbnail src={ad.src} />
+          <BannerPreview src={ad.src} />
           <span className="truncate">{ad.href}</span>
         </div>
       </th>

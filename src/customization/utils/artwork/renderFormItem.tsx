@@ -19,7 +19,7 @@ import { IResource } from "@pod/types/resource";
 import { ILanguagePack } from "@pod/types/translate";
 import { transformText } from "@pod/utils/artwork/textLayerUtils";
 import { Form, Input, InputNumber, Row, Switch } from "antd";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 import Decimal from "decimal.js";
 import { Suspense, useContext, useEffect, useMemo } from "react";
 import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
@@ -644,7 +644,7 @@ export function CustomizationFee1({
   direction,
   langData,
 }: {
-  direction?: Property.Direction;
+  direction?: NonNullable<CSSProperties["direction"]>;
   langData?: ILanguagePack;
 }) {
   const { customizeFees, additionalProductFees } = useFrontContext();

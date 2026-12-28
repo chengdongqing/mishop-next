@@ -34,7 +34,7 @@ export default function ClipartSearch({
         width={546}
         title={editorT("剪贴画类别")}
         onCancel={onCancel}
-        maskClosable={false}
+        mask={{ closable: false }}
         footer={null}
       >
         <Spin spinning={loading}>

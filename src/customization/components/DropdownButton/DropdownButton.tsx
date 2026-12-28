@@ -36,7 +36,7 @@ export function DropdownButton(props: DropdownButtonProps) {
           open={open}
           onOpenChange={setOpen}
           styles={{
-            body: { padding: 0 },
+            container: { padding: 0 },
           }}
           placement={props.dropdownPlacement}
           classNames={{

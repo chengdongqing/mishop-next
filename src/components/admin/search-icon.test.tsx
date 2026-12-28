@@ -36,6 +36,11 @@ it("shared GET search keeps native form data, accessible submit and inline clear
     const field = host.querySelector<HTMLInputElement>('input[name="q"]')!;
     expect(field.getAttribute("aria-label")).toBe("Search product name");
     expect(field.maxLength).toBe(80);
+    // AntD allowClear renders an affix wrapper inside the label. Keep this
+    // exact DOM structure covered by the shared capsule's inner reset.
+    expect(
+      host.querySelector(".admin-search-native-form > label > .ant-input-affix-wrapper > input"),
+    ).toBe(field);
     field.value = "typed";
     await act(async () =>
       host.querySelector<HTMLButtonElement>(".admin-search-native-submit")!.click(),

@@ -50,7 +50,7 @@ export default function ColorModal({
         width={500}
         open={open}
         onCancel={onClose}
-        maskClosable={false}
+        mask={{ closable: false }}
         footer={null}
         styles={{
           body: { marginTop: 20 },
@@ -101,13 +101,13 @@ function CreateForm({
 
     if (!name) {
       notification.warning({
-        message: editorT("请输入名称"),
+        title: editorT("请输入名称"),
       });
       return;
     }
     if (!color) {
       notification.warning({
-        message: editorT("请选择色值"),
+        title: editorT("请选择色值"),
       });
       return;
     }
@@ -193,7 +193,7 @@ function BuiltinColorSelect({
             onToggle={(checked) => {
               if (colors.length <= 1 && !checked) {
                 notification.warning({
-                  message: editorT("请至少保留1种效果"),
+                  title: editorT("请至少保留1种效果"),
                 });
                 return;
               }
@@ -289,7 +289,7 @@ function ColorList({ neon }: { neon: IArtworkLayerProperty["neon"] }) {
                     });
                   } else {
                     notification.warning({
-                      message: editorT("请至少保留1种效果"),
+                      title: editorT("请至少保留1种效果"),
                     });
                   }
                 }}

@@ -205,7 +205,7 @@ export function ManagedResourceCategoryList({
         const { data } = await deleteCategory(id);
         if (data) {
           notification.success({
-            message: t("nativeLibrary.success"),
+            title: t("nativeLibrary.success"),
             description: t("nativeLibrary.deleted"),
           });
           if (id === selectedId) onSelect(null);
@@ -220,7 +220,7 @@ export function ManagedResourceCategoryList({
       const { data } = await cloneCategory(id);
       if (data) {
         notification.success({
-          message: t("nativeLibrary.success"),
+          title: t("nativeLibrary.success"),
           description: t("nativeLibrary.copied"),
         });
         onChange();

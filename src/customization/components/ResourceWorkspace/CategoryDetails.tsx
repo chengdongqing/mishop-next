@@ -76,7 +76,7 @@ export function ResourceCategoryDetails({ kind, id, onChange }: CategoryDetailsP
       if (data) {
         onChange(data.id);
         notification.success({
-          message: id ? t("nativeLibrary.saved") : t("nativeLibrary.created"),
+          title: id ? t("nativeLibrary.saved") : t("nativeLibrary.created"),
         });
       }
     } catch {

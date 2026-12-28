@@ -1,6 +1,5 @@
 "use client";
 
-import "@ant-design/v5-patch-for-react-19";
 import { Alert, ConfigProvider, Modal, QRCode, theme } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import zhTW from "antd/locale/zh_TW";
@@ -235,17 +234,17 @@ export default function PaymentMethods({
             document.body
           }
           styles={{
-            content: {
+            container: {
               border: "1px solid var(--color-border)",
               boxShadow: "0 24px 72px rgb(0 0 0 / 22%)",
             },
           }}
           closable={!busy}
           keyboard={!busy}
-          maskClosable={!busy}
+          mask={{ closable: !busy }}
           onCancel={close}
           destroyOnHidden
-          focusTriggerAfterClose
+          focusable={{ focusTriggerAfterClose: true }}
           footer={
             <div className="flex justify-end gap-2">
               {(processing || !!dialogPresentation) && (
@@ -335,7 +334,7 @@ export default function PaymentMethods({
               <Alert
                 showIcon
                 type={dialogError ? "error" : "info"}
-                message={notice}
+                title={notice}
                 className="text-start"
               />
             )}

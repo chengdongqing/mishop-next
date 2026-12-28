@@ -157,7 +157,7 @@ async function choose(value: string) {
     ?.options?.find((item) => item.value === value)?.label;
   await act(async () =>
     host
-      .querySelector(".ant-select-selector")!
+      .querySelector(".ant-select")!
       .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
   );
   const option = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")].find(
@@ -224,7 +224,7 @@ it("单次提交仅发送选择，失败保留输入，成功才刷新商城购�
   await act(async () => submitEvent());
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("设计已更新");
   expect(field("姓名")?.value).toBe("小米");
-  expect(host.querySelector(".ant-select-selection-item")?.textContent).toBe("方形");
+  expect(host.querySelector(".ant-select-content")?.textContent).toContain("方形");
   expect(mocks.reloadCart).not.toHaveBeenCalled();
   expect(mocks.push).not.toHaveBeenCalled();
   let resolve!: (result: { ok: true }) => void;

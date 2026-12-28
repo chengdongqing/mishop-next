@@ -221,7 +221,7 @@ function PersonalizedItems() {
                   if (ivt.numberMax && value! > ivt.numberMax) {
                     ivt.numberMin = null;
                     notification.warning({
-                      message: editorT("文本图层中个性化设置的最小值不能大于最大值!"),
+                      title: editorT("文本图层中个性化设置的最小值不能大于最大值!"),
                       duration: 1,
                     });
                     return;
@@ -244,7 +244,7 @@ function PersonalizedItems() {
                   if (ivt.numberMin && value! < ivt.numberMin) {
                     ivt.numberMax = null;
                     notification.warning({
-                      message: editorT("文本图层中个性化设置的最大值不能小于最小值!"),
+                      title: editorT("文本图层中个性化设置的最大值不能小于最小值!"),
                       duration: 1,
                     });
                     return;
@@ -610,8 +610,8 @@ function ColorControl() {
               >
                 <Select
                   allowClear
-                  showSearch
-                  optionFilterProp={"name"}
+                  showSearch={{ optionFilterProp: "name" }}
+
                   value={ivt.colorSelectCategory?.value}
                   options={colorCategories}
                   fieldNames={{ label: "name", value: "id" }}
@@ -686,8 +686,8 @@ function ColorControl() {
               >
                 <Select
                   allowClear
-                  showSearch
-                  optionFilterProp={"name"}
+                  showSearch={{ optionFilterProp: "name" }}
+
                   value={ivt.multicolorSelectCategory?.value}
                   options={multicolorCategories}
                   fieldNames={{ label: "name", value: "id" }}
@@ -973,8 +973,8 @@ function FontControl() {
           >
             <Select
               allowClear
-              showSearch
-              optionFilterProp={"name"}
+              showSearch={{ optionFilterProp: "name" }}
+
               value={ivt.fontSelectCategory?.value}
               options={fontCategories}
               fieldNames={{ label: "name", value: "id" }}

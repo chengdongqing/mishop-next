@@ -29,8 +29,8 @@ import {
 import {
   resolveNativeCheckoutSnapshotDetailed,
   nativeCheckoutErrorMessages,
-  revalidateNativeCheckoutSnapshotDetailed,
 } from "@/modules/customization/customization-checkout";
+import { cartCustomizationDisplayIssues } from "@/modules/cart/customization-display";
 import { approveCartCustomization } from "@/modules/cart/checkout-policy";
 import { nativeUnitPrice, nativeFeePerUnit } from "@/modules/customization/native-fee-snapshot";
 import Decimal from "decimal.js";
@@ -116,7 +116,7 @@ export async function addNativeCustomizedToCart(
   const config = nativeCheckoutConfig();
   if (
     !config ||
-    (config.mode === "local_development" && !nativeCheckoutRequestAllowed(config, await headers()))
+    (config.mode !== "isolated_fixture" && !nativeCheckoutRequestAllowed(config, await headers()))
   )
     return Result.fail("个性化结算暂未开放");
   const parsed = nativeCustomizationRequest.safeParse(request);
@@ -266,39 +266,19 @@ export async function modifyAllChecked(checked: boolean) {
 
 export async function findCartItems(): Promise<CartProduct[]> {
   const userId = await requireUserId();
-  const products = await readCart(getDatabase(), userId);
-  // Preserve the complete trusted snapshot until approval/issue evaluation,
-  // then strip the production projection from all browser-bound cart rows.
-  const urls = await effectPreviewUrls("cart", userId, products);
-  return Promise.all(
-    products.map(async (raw) => {
-      const product = attachEffectPreview(raw, urls);
-      if (!product.lineKey) return buyerCustomization(product);
-      if (
-        !product.customization ||
-        !isNativeCustomization(product.customization) ||
-        !nativeCheckoutConfig()
-      )
-        return buyerCustomization({
-          ...product,
-          customizationIssue: "个性化结算暂未开放，请取消选择或删除",
-        });
-      const result = validCustomization(product.lineKey, product.customization)
-        ? await revalidateNativeCheckoutSnapshotDetailed({
-            productId: product.productId,
-            skuId: product.skuId,
-            lineKey: product.lineKey,
-            snapshot: product.customization,
-            userId,
-          })
-        : { ok: false as const, reason: "selection" as const };
-      return buyerCustomization(
-        result.ok
-          ? product
-          : { ...product, customizationIssue: nativeCheckoutErrorMessages[result.reason] },
-      );
-    }),
-  );
+  const db = getDatabase();
+  const products = await readCart(db, userId);
+  // Display checks and authorized preview URL metadata are independent.
+  // Full native checkout/print approval belongs to checkout and order creation.
+  const [urls, issues] = await Promise.all([
+    effectPreviewUrls("cart", userId, products),
+    cartCustomizationDisplayIssues(db, products),
+  ]);
+  return products.map((raw) => {
+    const product = attachEffectPreview(raw, urls);
+    const issue = issues.get(raw);
+    return buyerCustomization(issue ? { ...product, customizationIssue: issue } : product);
+  });
 }
 
 /** Public, bounded discount validation for local guest cart. No identity or stock is reserved. */
@@ -393,10 +373,27 @@ export async function syncCart(products: CartProduct[]) {
 export async function getCheckoutData(): Promise<CheckoutRead> {
   const userId = await requireUserId();
   try {
-    const checkout = await readCheckoutDetailed(getDatabase(), userId);
+    const db = getDatabase();
+    const checkout = await readCheckoutDetailed(db, userId);
     if (!checkout.ok) return checkout;
+    const products = checkout.data.products;
+    // Confirmation is a read, not approval for an order. Native publication
+    // metadata and previews are cheap; full asset/print preflight is reserved
+    // for the server-side createOrder action, which repeats catalog checks.
+    const [displayIssues, urls] = await Promise.all([
+      cartCustomizationDisplayIssues(db, products),
+      effectPreviewUrls("cart", userId, products),
+    ]);
     const issues: CheckoutIssue[] = [];
-    for (const product of checkout.data.products) {
+    for (const product of products) {
+      const issue = displayIssues.get(product);
+      if (issue) {
+        issues.push(checkoutRowIssue(product, issue));
+        continue;
+      }
+      if (product.lineKey) continue;
+      // An ordinary row might now require a native design. Preserve the
+      // existing cheap policy for it; it never performs a print preflight.
       try {
         await approveCartCustomization([product], userId);
       } catch (error) {
@@ -409,7 +406,6 @@ export async function getCheckoutData(): Promise<CheckoutRead> {
       }
     }
     if (issues.length) return { ok: false, issues };
-    const urls = await effectPreviewUrls("cart", userId, checkout.data.products);
     return {
       ok: true,
       data: {

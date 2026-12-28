@@ -6,6 +6,7 @@ import { createShopT } from "@/i18n/shop/messages";
 import Header from "../header";
 import CartLoading from "./(cart)/loading";
 import CheckoutLoading from "./checkout/loading";
+import PaymentLoading from "../orders/pay/(payment)/loading";
 
 const fixture = vi.hoisted(() => ({
   pathname: "/cart",
@@ -67,6 +68,7 @@ it("keeps the real shared mini header mounted while only cart and checkout bodie
     expect(host.querySelector("header")).toBe(realHeader);
     expect(host.querySelectorAll("header")).toHaveLength(1);
     expect(realHeader.querySelector("h2")?.textContent).toBe(t("shop.confirmOrder"));
+    expect(realHeader.hasAttribute("data-shop-header-scroll-away")).toBe(true);
     expect(host.querySelector("[data-cart-table-skeleton]")).toBeNull();
     expect(host.querySelector("[data-checkout-address-skeleton]")?.children).toHaveLength(4);
     expect(host.querySelector("[data-checkout-products-skeleton]")).not.toBeNull();
@@ -75,6 +77,20 @@ it("keeps the real shared mini header mounted while only cart and checkout bodie
     expect(host.querySelector("[data-checkout-actions-skeleton]")).not.toBeNull();
     expect(host.querySelector("[data-checkout-body-skeleton] button")).toBeNull();
     expect(host.querySelector("[data-full-nav]")).toBeNull();
+    fixture.pathname = "/orders/pay";
+    await act(async () =>
+      root.render(
+        <>
+          <Header navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} />
+          <PaymentLoading />
+        </>,
+      ),
+    );
+    expect(host.querySelector("header")).toBe(realHeader);
+    expect(host.querySelectorAll("header")).toHaveLength(1);
+    expect(realHeader.querySelector("h2")?.textContent).toBe(t("shop.payOrder"));
+    expect(realHeader.hasAttribute("data-shop-header-scroll-away")).toBe(false);
+    expect(host.querySelector('[data-shop-skeleton="payment"]')).not.toBeNull();
   } finally {
     await act(async () => root.unmount());
     fixture.pathname = "/cart";

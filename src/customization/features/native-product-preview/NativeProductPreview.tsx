@@ -28,7 +28,6 @@ import { localizeBuyerUploadError } from "@/i18n/shop/errors";
 import { useCart } from "@/contexts/cart-context";
 import { addNativeCustomizedToCart } from "@/services/cart";
 import { Alert, App, ConfigProvider, Button, Drawer, Modal, theme } from "antd";
-import "@ant-design/v5-patch-for-react-19";
 import { legacyCampaign } from "@pod/services/canonical-adapters";
 import { NotificationBridge } from "@pod/utils/notification";
 import {
@@ -438,7 +437,7 @@ export default function NativeProductPreview({
                           </Button>
                           <Drawer
                             title="商品定制"
-                            width={640}
+                            size={640}
                             open={drawerOpen}
                             forceRender
                             onClose={() => setDrawerOpen(false)}
@@ -511,7 +510,7 @@ export default function NativeProductPreview({
                         onCancel={closeMockups}
                         width={760}
                       >
-                        {mockupError && <Alert type="error" message={mockupError} />}
+                        {mockupError && <Alert type="error" title={mockupError} />}
                         <NativePreviewImages
                           scenes={data.mockups ?? []}
                           exports={mockupExports}

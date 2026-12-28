@@ -118,7 +118,7 @@ export default function LegalEditor({
         className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4"
       >
         {!loading && !available && (
-          <Alert type="warning" showIcon message={t("legal.migration")} className="mb-4" />
+          <Alert type="warning" showIcon title={t("legal.migration")} className="mb-4" />
         )}
         <div className="mb-4 overflow-x-auto">
           <SegmentedControl
@@ -174,7 +174,7 @@ export default function LegalEditor({
             className="mb-3"
             showIcon
             type={message === "saved" ? "success" : "error"}
-            message={t(`legal.${message}`)}
+            title={t(`legal.${message}`)}
           />
         )}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">

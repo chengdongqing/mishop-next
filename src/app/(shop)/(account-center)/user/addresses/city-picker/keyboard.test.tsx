@@ -47,6 +47,9 @@ it("城市三级选择由真实按钮操作，退出保留已提交地区并恢�
     ]);
     expect(onChange).toHaveBeenCalledTimes(1);
     await act(async () => trigger.click());
+    expect(host.querySelector('[data-city-choice][aria-pressed="true"]')?.textContent).toBe(
+      "东城区",
+    );
     await act(async () =>
       document.activeElement!.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),

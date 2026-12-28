@@ -1,7 +1,6 @@
 "use client";
 
 import { ConfigProvider } from "antd";
-import "@ant-design/v5-patch-for-react-19";
 import zhCN from "antd/locale/zh_CN";
 import zhTW from "antd/locale/zh_TW";
 import enUS from "antd/locale/en_US";

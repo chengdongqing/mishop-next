@@ -19,6 +19,7 @@ vi.mock("@/modules/customization/effect-preview-repository", () => ({
 }));
 vi.mock("@/modules/auth/session", () => ({ currentUserId: async () => 1 }));
 vi.mock("@/i18n/admin/server", () => ({ getAdminT: async () => createAdminT(mocks.locale) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => mocks.locale }));
 vi.mock("next/navigation", () => ({
   notFound: () => {

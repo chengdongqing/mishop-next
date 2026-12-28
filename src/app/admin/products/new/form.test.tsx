@@ -42,7 +42,7 @@ it("new product validates required category, supports 3 levels in RTL, and submi
     expect(host.querySelector(".ant-select-rtl")).not.toBeNull();
     await act(async () =>
       host
-        .querySelector(".ant-select-selector")!
+        .querySelector(".ant-select")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     );
     await act(async () => item("Root").click());

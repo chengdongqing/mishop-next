@@ -83,13 +83,6 @@
   object-fit: contain;
   background: white;
 }
-.generatedSkeleton,
-.previewSkeleton:global(.ant-skeleton),
-.previewSkeleton:global(.ant-skeleton-image) {
-  display: flex;
-  width: 100% !important;
-  height: 100% !important;
-}
 .generatedDownload {
   position: absolute;
   inset-block-end: 8px;

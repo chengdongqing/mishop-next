@@ -57,7 +57,7 @@ export function formatCustomizationDisplay(
     return [
       {
         label: safeLabel,
-        value: safeValue || t("shop.customBlank"),
+        value: safeValue.trim() ? safeValue : t("shop.customBlank"),
         color: color && /^#[0-9a-f]{6}$/i.test(rawValue) ? rawValue : undefined,
         photo,
       },

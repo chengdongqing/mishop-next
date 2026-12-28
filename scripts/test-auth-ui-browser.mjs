@@ -66,7 +66,7 @@ try {
         input: style(input.parentElement),
         select: style(selector),
         font: getComputedStyle(input).fontSize,
-        selectFont: getComputedStyle(selector.querySelector(".ant-select-selection-item")).fontSize,
+        selectFont: getComputedStyle(selector.querySelector(".ant-select-content-value")).fontSize,
       };
     });
   const light = await fieldStyles();

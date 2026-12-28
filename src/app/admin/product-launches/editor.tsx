@@ -312,7 +312,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: P
         </div>
         {listError && (
           <div className="px-[20px] py-[14px]">
-            <Alert type="error" message={listError} closable onClose={() => setListError("")} />
+            <Alert type="error" title={listError} closable onClose={() => setListError("")} />
           </div>
         )}
         <div data-admin-collection-view="list" className="overflow-x-auto">
@@ -406,10 +406,10 @@ function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: P
       </section>
       <Drawer
         title={draft?.expected.status ? t("edit") : t("create")}
-        width="min(720px,100vw)"
+        size={"min(720px,100vw)"}
         open={!!draft}
         onClose={close}
-        maskClosable={false}
+        mask={{ closable: false }}
         keyboard={!busy}
         destroyOnHidden
         footer={
@@ -439,15 +439,18 @@ function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: P
                   <Select<number>
                     className="admin-search-select"
                     aria-label={t("choose")}
-                    showSearch
-                    filterOption={false}
-                    loading={searching}
-                    onSearch={(v) => {
-                      setKeyword(v.slice(0, 100));
-                      setSearching(true);
-                      setSearchError(false);
+                    showSearch={{
+                      filterOption: false,
+                      searchValue: keyword,
+                      onSearch: (v) => {
+                        setKeyword(v.slice(0, 100));
+                        setSearching(true);
+                        setSearchError(false);
+                      },
                     }}
-                    searchValue={keyword}
+
+                    loading={searching}
+
                     placeholder={t("search")}
                     value={draft.product?.id}
                     onChange={(id) => update({ product: choices.get(id) ?? null })}
@@ -546,7 +549,7 @@ function LaunchAdminBody({ rows, initialOptions, serverNow, loading = false }: P
               </div>
               <p className={styles.help}>{t("previewHelp")}</p>
             </section>
-            {error && <Alert type="error" showIcon message={error} />}
+            {error && <Alert type="error" showIcon title={error} />}
           </div>
         )}
       </Drawer>

@@ -19,18 +19,6 @@
   display: flex;
   flex-direction: column;
 }
-.skeleton:global(.ant-skeleton),
-.skeleton:global(.ant-skeleton-image) {
-  display: flex;
-  width: 100% !important;
-  height: 100% !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton :global(.ant-skeleton-image) {
-    animation: none !important;
-  }
-}
-
 /* Preserve form space for tall artwork; do not crop or alter the SVG. */
 .spin {
   flex: 1 1 auto;

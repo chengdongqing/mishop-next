@@ -7,6 +7,7 @@ import type { Order, OrderItem } from "@/types/order";
 import clsx from "clsx";
 import { useLocale } from "next-intl";
 import ProductImage from "@/components/ui/product-image";
+import { formatCustomizationDisplay } from "@/components/ui/customization-summary";
 import Link from "next/link";
 import { orderDetailHref } from "@/modules/orders/query";
 import ActionGroup from "./action-group";
@@ -93,6 +94,7 @@ function Header({ order, detailHref }: { order: Order; detailHref: string }) {
 
 function ProductList({ products }: { products: OrderItem[] }) {
   const { price } = useShopFormats();
+  const locale = useLocale();
   return (
     <div className="min-w-0 flex-1">
       {products.map((item) => {
@@ -123,11 +125,13 @@ function ProductList({ products }: { products: OrderItem[] }) {
               )}
               {item.customization && (
                 <div className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  {item.customization.display.map((entry, index) => (
-                    <p key={index}>
-                      {entry.label}: {entry.value}
-                    </p>
-                  ))}
+                  {formatCustomizationDisplay(item.customization.display, locale).map(
+                    (entry, index) => (
+                      <p key={index}>
+                        {entry.label}: {entry.value}
+                      </p>
+                    ),
+                  )}
                 </div>
               )}
               <div>

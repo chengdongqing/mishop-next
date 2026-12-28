@@ -5,10 +5,12 @@ const env = {
   MISHOP_PAYMENT_SIMULATION_ENABLED: "true",
   DATABASE_URL: "mysql://fixture:unused@127.0.0.1:3306/mishop",
 } as const;
-it("strict development-only local gate", () => {
+it("strict local opt-in works in both Next runtimes", () => {
   expect(localPaymentSimulationEnabled(env)).toBe(true);
+  expect(localPaymentSimulationEnabled({ ...env, NODE_ENV: "production" })).toBe(true);
   for (const extra of [
-    { NODE_ENV: "production" },
+    { VERCEL: "1" },
+    { AUTH_URL: "https://shop.example.invalid" },
     { MISHOP_PAYMENT_SIMULATION_ENABLED: "false" },
     { DATABASE_URL: "mysql://fixture:unused@remote.example.com/mishop" },
     { DATABASE_URL: "mysql://fixture:unused@127.0.0.1/other" },
@@ -16,7 +18,8 @@ it("strict development-only local gate", () => {
     { MISHOP_WECHAT_PAY_ENABLED: "true" },
     { MISHOP_ALIPAY_ENABLED: "true" },
   ] as const)
-    expect(localPaymentSimulationEnabled({ ...env, ...extra })).toBe(false);
+    for (const NODE_ENV of ["development", "production"] as const)
+      expect(localPaymentSimulationEnabled({ ...env, NODE_ENV, ...extra })).toBe(false);
 });
 it("automated gate requires opt-in and non-default disposable port", () => {
   const test = {

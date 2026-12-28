@@ -22,7 +22,7 @@ const HorizontalAlignControl = memo(function HorizontalAlignControl() {
   return (
     <EditorPopover
       styles={{
-        body: {
+        container: {
           padding: 0,
         },
       }}

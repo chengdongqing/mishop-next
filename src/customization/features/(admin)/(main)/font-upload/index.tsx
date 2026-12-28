@@ -62,7 +62,7 @@ export default function FontUploadPage() {
       })
       .then(() => {
         notification.success({
-          message: t("nativeLibrary.fontUploaded"),
+          title: t("nativeLibrary.fontUploaded"),
         });
       })
       .then(refresh)
@@ -195,7 +195,7 @@ function FontHeader({ font }: { font: IFont }) {
     clearTimeout(timer.current);
     if (!name) {
       notification.warning({
-        message: t("nativeLibrary.enterName"),
+        title: t("nativeLibrary.enterName"),
       });
       return;
     }
@@ -301,7 +301,7 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
                 try {
                   await downloadFontFile(font.name, font.url_append);
                 } catch {
-                  notification.error({ message: t("nativeLibrary.fontDownloadFailed") });
+                  notification.error({ title: t("nativeLibrary.fontDownloadFailed") });
                 }
               }}
             />
@@ -313,7 +313,7 @@ function FontFooter({ font, onChange }: { font: IFont; onChange(): void }) {
                 await deleteCustomFont(font.id);
                 onChange();
                 notification.success({
-                  message: t("nativeLibrary.success"),
+                  title: t("nativeLibrary.success"),
                   description: t("nativeLibrary.fontDeleted"),
                 });
               }}

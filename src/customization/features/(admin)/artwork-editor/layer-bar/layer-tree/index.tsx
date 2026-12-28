@@ -199,7 +199,7 @@ export default function LayerTree() {
                 setActiveImageLayer(null);
               },
               (error) => {
-                notification.warning({ message: error });
+                notification.warning({ title: error });
               },
               activeImageLayer.templateId,
             );

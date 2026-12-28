@@ -99,6 +99,12 @@ export const bindingMessages = {
     "Customers will see the customization entry; customized checkout remains unavailable.",
     "سيظهر مدخل التخصيص للعملاء؛ يبقى الشراء المخصص غير متاح.",
   ],
+  "binding.confirmInfoManual": [
+    "发布后，买家可购买符合条件的定制规格。已付款订单可在后台请求高清图稿；缺少印刷参数时由管理员人工处理。",
+    "發佈後，買家可購買符合條件的客製規格。已付款訂單可在後台要求高清圖稿；缺少印刷參數時由管理員人工處理。",
+    "Eligible variants can be purchased after publication. Staff can request print files for paid orders and handle missing print settings manually.",
+    "يمكن شراء الخيارات المؤهلة بعد النشر. يستطيع المسؤول طلب ملفات الطباعة للطلبات المدفوعة ومعالجة الإعدادات الناقصة يدويًا.",
+  ],
   "binding.confirmInfoLocal": [
     "发布后顾客可看到定制入口。已通过设计和打印尺寸校验的规格可以在本地测试下单，仅模拟支付。",
     "發佈後顧客可看到客製入口。已通過設計與列印尺寸驗證的規格可在本機測試下單，僅模擬付款。",

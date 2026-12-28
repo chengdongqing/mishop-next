@@ -7,10 +7,7 @@ import { createOwnedPayment } from "@/modules/payments/repository";
 import { refreshOwnedPayment } from "@/modules/payments/service";
 import { startWholeOrderRefund } from "@/modules/payments/refunds";
 import { PaymentError, paymentProviders } from "@/modules/payments/protocol";
-import {
-  localPaymentSimulationEnabled,
-  simulateOwnedOrderPayment,
-} from "@/modules/payments/simulation";
+import { simulationRequestAllowed, simulateOwnedOrderPayment } from "@/modules/payments/simulation";
 import { headers } from "next/headers";
 import { Result } from "@/lib/result";
 const input = z.object({
@@ -40,19 +37,9 @@ export async function checkOrderPayment(orderId: number) {
   }
 }
 
-/** Only local browser, explicit development opt-in, and authenticated owner. */
+/** Only an exact loopback same-origin request, explicit local opt-in, and authenticated owner. */
 export async function simulateLocalOrderPayment(raw: unknown) {
-  if (!localPaymentSimulationEnabled()) return Result.fail("payment_unavailable");
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") ?? "";
-  const origin = requestHeaders.get("origin");
-  const loopback = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/;
-  if (
-    !loopback.test(host) ||
-    (origin && !/^https?:\/\//.test(origin)) ||
-    (origin && !loopback.test(URL.parse(origin)?.host ?? ""))
-  )
-    return Result.fail("payment_unavailable");
+  if (!simulationRequestAllowed(await headers())) return Result.fail("payment_unavailable");
   const user = await currentUserId(),
     parsed = input.safeParse(raw);
   if (!user) return Result.fail("payment_signin");

@@ -1,5 +1,4 @@
 "use client";
-import "@ant-design/v5-patch-for-react-19";
 import { Button, ConfigProvider, Modal, theme } from "antd";
 import { useLocale } from "next-intl";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";

@@ -76,6 +76,12 @@ export interface PrintPlan {
   regions: PrintRegionPlan[];
   /** Candidate only: never selected by the normal host payment/checkout path. */
   renderProfile?: "native-static-experimental-v1";
+  qualityWarnings?: readonly (
+    | "source_resolution"
+    | "image_transform"
+    | "nested_groups"
+    | "image_aspect"
+  )[];
 }
 export const MAX_REGION_PIXELS = 40_000_000;
 export const MAX_JOB_PIXELS = 80_000_000;
@@ -278,6 +284,7 @@ function materializeLayers(
   sx: number,
   sy: number,
   experimental: boolean,
+  qualityWarnings?: Set<"source_resolution" | "image_transform" | "nested_groups" | "image_aspect">,
 ) {
   const note = new Map(answers.map((a) => [a.layerId, a.value ?? {}])),
     fonts = new Map<string, string>(),
@@ -291,13 +298,20 @@ function materializeLayers(
       fail("asset_missing", "approved raster asset unavailable");
     const targetW = Math.ceil(number(tools.width) * sx),
       targetH = Math.ceil(number(tools.height) * sy);
-    if (a!.width! < targetW || a!.height! < targetH)
-      fail("unsupported_design", "source image resolution below print DPI");
+    if (a!.width! < targetW || a!.height! < targetH) {
+      if (!qualityWarnings) fail("unsupported_design", "source image resolution below print DPI");
+      qualityWarnings.add("source_resolution");
+    }
     if (
       !explicitTransform &&
       Math.abs(a!.width! / a!.height! - number(tools.width) / number(tools.height)) > 0.002
-    )
-      fail("unsupported_design", "image aspect ratio/crop requires verified native reposition");
+    ) {
+      // Native ImageLayer uses preserveAspectRatio="none" against the authored
+      // rectangle. Preserve that exact visual in operator export only.
+      if (!qualityWarnings)
+        fail("unsupported_design", "image aspect ratio/crop requires verified native reposition");
+      qualityWarnings.add("image_aspect");
+    }
     return a!.data;
   }
   /** Resolve native clipart/group selection and materialize authored relative
@@ -452,7 +466,8 @@ function materializeLayers(
     delete p.anotherLayer;
     p.individuation_image = { ...obj(p.individuation_image), option: 0 };
   }
-  if (experimental) {
+  const groupsAllowed = experimental || !!qualityWarnings;
+  if (groupsAllowed) {
     const byId = new Map(rawLayers.map((l) => [Number(l.layer_id ?? l.id), l]));
     if (byId.size !== rawLayers.length || [...byId.keys()].some((id) => !positiveId(id)))
       fail("validation_failed", "invalid or duplicate group graph layer IDs");
@@ -473,9 +488,12 @@ function materializeLayers(
     try {
       // Native groups organize absolute child geometry; only the candidate
       // profile may flatten a verified graph. The stable path is unchanged.
-      if (!experimental && (number(original.pid || 0) !== 0 || original.type === "group"))
+      if (!groupsAllowed && (number(original.pid || 0) !== 0 || original.type === "group"))
         fail("unsupported_design", "nested groups need a production transform verifier");
-      if (experimental && original.type === "group") continue;
+      if (groupsAllowed && original.type === "group") {
+        qualityWarnings?.add("nested_groups");
+        continue;
+      }
       if (!visible.has(id)) continue;
       const layer = structuredClone(original),
         tools = obj(layer.tools),
@@ -509,7 +527,7 @@ function materializeLayers(
         fail("unsupported_design", "unverified layer geometry or effects");
       delete p.condition;
       layer.visible = true;
-      if (experimental) layer.pid = 0;
+      if (groupsAllowed) layer.pid = 0;
       if (layer.type === "text" || (experimental && layer.type === "paragraph")) {
         const paragraph = layer.type === "paragraph";
         const cfg = obj(paragraph ? p.individuation_paragraph : p.individuation_text),
@@ -651,6 +669,26 @@ function materializeLayers(
           chosen.push({ ...layer, tools, property: p });
           continue;
         }
+        if (
+          qualityWarnings &&
+          [1, 2].includes(mode) &&
+          (tools.clipart_reposition || tools.grouped_reposition) &&
+          !p.imageUpload &&
+          !p.map &&
+          !p.imageText &&
+          !layer.__uploaded_url &&
+          !layer.__image_updated &&
+          !tools.flipX &&
+          !tools.flipY
+        ) {
+          // Reuse the native clipart placement verifier, not a screenshot or
+          // unchecked transform. Selected asset dimensions, placement bounds,
+          // and source geometry are still checked by applyResolvedImage.
+          applyResolvedImage(layer, tools, p);
+          qualityWarnings.add("image_transform");
+          chosen.push({ ...layer, tools, property: p });
+          continue;
+        }
         if (experimental) {
           applyResolvedImage(layer, tools, p);
           chosen.push({ ...layer, tools, property: p });
@@ -761,9 +799,12 @@ export function materializePrintPlan(
   rawProfile: unknown,
   assets: Map<string, LoadedAsset>,
   assetsDigest: string,
-  options: { experimentalStaticParity?: boolean } = {},
+  options: { experimentalStaticParity?: boolean; manualQualityReview?: boolean } = {},
 ): PrintPlan {
   const experimental = options.experimentalStaticParity === true;
+  const qualityWarnings = options.manualQualityReview
+    ? new Set<"source_resolution" | "image_transform" | "nested_groups" | "image_aspect">()
+    : undefined;
   if (
     experimental &&
     (process.env.NODE_ENV === "production" ||
@@ -821,6 +862,7 @@ export function materializePrintPlan(
         s.widthPx / aw,
         s.heightPx / ah,
         experimental,
+        qualityWarnings,
       );
     } catch (error) {
       if (error instanceof ProductionError) {
@@ -861,6 +903,7 @@ export function materializePrintPlan(
     assetsDigest,
     regions,
     ...(experimental && { renderProfile: "native-static-experimental-v1" as const }),
+    ...(qualityWarnings?.size ? { qualityWarnings: [...qualityWarnings] } : {}),
   };
   if (Buffer.byteLength(JSON.stringify(plan)) > MAX_PLAN_BYTES)
     fail("asset_missing", "embedded print assets exceed job budget");

@@ -3,10 +3,26 @@ import UserNavs from "./user-navs";
 import MiLogo from "@/components/ui/mi-logo";
 import { ReactNode } from "react";
 
-export default function MiniHeader({ title, extra }: { title: ReactNode; extra?: ReactNode }) {
+export default function MiniHeader({
+  title,
+  extra,
+  sticky = true,
+}: {
+  title: ReactNode;
+  extra?: ReactNode;
+  sticky?: boolean;
+}) {
   return (
-    <header data-shop-mini-header className={"border-b-2 border-[var(--color-primary)]"}>
-      <div className={"w-primary flex h-[100] items-center justify-between"}>
+    <header
+      data-shop-mini-header
+      data-shop-header-scroll-away={sticky ? undefined : ""}
+      className={"border-b-2 border-[var(--color-primary)]"}
+    >
+      <div
+        className={
+          "w-primary flex h-[var(--shop-mini-header-height,100px)] items-center justify-between"
+        }
+      >
         <div className={"flex items-center"}>
           <div className={"w-[93]"}>
             <MiLogo size={48} />

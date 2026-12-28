@@ -39,7 +39,18 @@ export default function ActionGroup({
         </ButtonLink>
       )}
       {order.status === "pending_payment" && (
-        <ButtonLink href={`/orders/pay?id=${order.id}`} outlined size={"small"}>
+        <ButtonLink
+          href={`/orders/pay?id=${order.id}`}
+          outlined
+          size={"small"}
+          prefetch={false}
+          onNavigate={(event) => {
+            // A checkout document must leave the retained order-detail layout.
+            // Native navigation avoids capturing the static pay route as an order ID.
+            event.preventDefault();
+            window.location.assign(`/orders/pay?id=${order.id}`);
+          }}
+        >
           {t("shop.pay")}
         </ButtonLink>
       )}

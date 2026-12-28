@@ -1,5 +1,5 @@
 import { useQueryParams } from "@pod/hooks/useQueryParams";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 
 export function useExternalData() {
   const params = useQueryParams();
@@ -14,7 +14,7 @@ export function useExternalData() {
   // 书写方向
   const direction = (
     phpData?.is_rtl || params.direction === "rtl" ? "rtl" : undefined
-  ) as Property.Direction;
+  ) as NonNullable<CSSProperties["direction"]>;
 
   // 是否预览模式
   const isPreview = params.preview === "3";

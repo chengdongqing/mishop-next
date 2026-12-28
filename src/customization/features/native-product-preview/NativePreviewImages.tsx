@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "antd";
+import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
 import { useState } from "react";
 
 type PreviewScene = { id: number; name: string; width: number; height: number };
@@ -42,7 +42,7 @@ function PreviewSlot({
             aria-hidden={ready || undefined}
             data-native-preview-image-skeleton={pending ? "" : undefined}
           >
-            <Skeleton.Image className="!grid !h-full !w-full !place-items-center [&_.ant-skeleton-image]:!grid [&_.ant-skeleton-image]:!h-full [&_.ant-skeleton-image]:!w-full [&_.ant-skeleton-image]:!place-items-center [&_.ant-skeleton-image]:!bg-transparent [&_svg]:!size-8 [&_svg]:!opacity-40" />
+            <PreviewCanvasSkeleton />
           </div>
         )}
         {item && !failed && (

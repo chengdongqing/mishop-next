@@ -69,7 +69,7 @@ it("bounds the visible window and resets page one when changing size", async () 
     expect(host.querySelector("[role=combobox]")).not.toBeNull();
     await act(async () =>
       host
-        .querySelector(".ant-select-selector")!
+        .querySelector(".ant-select")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     );
     const options = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")];

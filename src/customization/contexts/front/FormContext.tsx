@@ -3,7 +3,7 @@ import { ICampaignProductImage } from "@pod/types/campaign";
 import { IFormGroup } from "@pod/types/preview";
 import { ILanguagePack } from "@pod/types/translate";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 import { createContext, PropsWithChildren, useContext, useMemo } from "react";
 
 interface ContextDescriptor {
@@ -12,7 +12,7 @@ interface ContextDescriptor {
   templateId?: number;
   layers: IArtworkLayer[];
   formGroups: IFormGroup[];
-  direction?: Property.Direction;
+  direction?: NonNullable<CSSProperties["direction"]>;
   langData?: ILanguagePack;
   productImages?: ICampaignProductImage[];
   productId?: number | null;

@@ -10,7 +10,6 @@ import { parseLocale, localeDirection } from "@/i18n/locales";
 import "dayjs/locale/zh-tw";
 import "dayjs/locale/ar";
 import "dayjs/locale/zh-cn";
-import "@ant-design/v5-patch-for-react-19";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import { usePathname } from "next/navigation";

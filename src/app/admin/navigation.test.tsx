@@ -38,7 +38,7 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
       Array.from(host.querySelector("nav")!.children).map(
         (e) => e.querySelector("button")?.textContent ?? e.textContent,
       ),
-    ).toEqual(["运营总览", "商品管理", "商品定制", "订单管理", "客户管理", "运营配置", "系统管理"]);
+    ).toEqual(["运营总览", "商品管理", "订单管理", "客户管理", "商品定制", "运营配置", "系统管理"]);
     expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("运营总览");
     const orders = button("订单管理");
     expect(orders.getAttribute("aria-expanded")).toBe("false");

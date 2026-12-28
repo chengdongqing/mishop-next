@@ -322,12 +322,12 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
         </div>
         {listError && (
           <div className="p-4">
-            <Alert type="error" message={listError} closable onClose={() => setListError("")} />
+            <Alert type="error" title={listError} closable onClose={() => setListError("")} />
           </div>
         )}
         {!loading && !ready ? (
           <div className="p-5">
-            <Alert type="warning" message={t("migration")} />
+            <Alert type="warning" title={t("migration")} />
           </div>
         ) : (
           <div data-admin-collection-view="list" className="overflow-x-auto">
@@ -431,10 +431,10 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
       </section>
       <Drawer
         open={!!draft}
-        width="min(1200px, 100vw)"
+        size={"min(1200px, 100vw)"}
         title={draft?.id ? `${t("edit")} · ${draft.title}` : t("create")}
         onClose={close}
-        maskClosable={false}
+        mask={{ closable: false }}
         keyboard={!busy && !picker}
         destroyOnHidden
         footer={
@@ -546,9 +546,9 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
                 </div>
               </div>
               {draft.items.some((i) => i.existing) && (
-                <Alert type="info" showIcon message={u("lockedHint")} className="mb-3" />
+                <Alert type="info" showIcon title={u("lockedHint")} className="mb-3" />
               )}
-              {warning && <Alert type="warning" message={warning} className="mb-3" />}
+              {warning && <Alert type="warning" title={warning} className="mb-3" />}
               {!draft.items.length ? (
                 <div className="px-4 py-11 text-center">
                   <Empty
@@ -716,7 +716,7 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
                 </div>
               )}
             </section>
-            {error && <Alert type="error" message={error} showIcon role="alert" />}
+            {error && <Alert type="error" title={error} showIcon role="alert" />}
           </div>
         )}
       </Drawer>

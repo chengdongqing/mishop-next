@@ -107,31 +107,34 @@ it("saves pre-navigation scroll, preserves the original list and unmounts the de
   expect(detailCleanup).toHaveBeenCalledTimes(1);
 });
 
-it("does not retain static create/import actions or accidentally navigate backwards from direct detail URLs", async () => {
-  const render = () =>
-    act(async () =>
-      root.render(
-        <ListDetailFlow
-          staticActions={["new"]}
-          detail={<DetailReturnLink href="/list">Return</DetailReturnLink>}
-        >
-          <div data-testid="list">List</div>
-        </ListDetailFlow>,
-      ),
-    );
-  await render();
-  mocks.slot = "new";
-  mocks.pathname = "/list/new";
-  await render();
-  expect(host.querySelector('[data-testid="list"]')).toBeNull();
-  expect(host.querySelector("a")?.getAttribute("href")).toBe("/list");
-  expect(mocks.router.back).not.toHaveBeenCalled();
-  mocks.slot = null;
-  mocks.pathname = "/list";
-  await render();
-  expect(host.querySelector('[data-testid="list"]')).not.toBeNull();
-  expect(host.querySelector("a")).toBeNull();
-});
+it.each(["new", "pay"])(
+  "does not retain static %s actions or navigate backwards from their direct URLs",
+  async (action) => {
+    const render = () =>
+      act(async () =>
+        root.render(
+          <ListDetailFlow
+            staticActions={[action]}
+            detail={<DetailReturnLink href="/list">Return</DetailReturnLink>}
+          >
+            <div data-testid="list">List</div>
+          </ListDetailFlow>,
+        ),
+      );
+    await render();
+    mocks.slot = action;
+    mocks.pathname = `/list/${action}`;
+    await render();
+    expect(host.querySelector('[data-testid="list"]')).toBeNull();
+    expect(host.querySelector("a")?.getAttribute("href")).toBe("/list");
+    expect(mocks.router.back).not.toHaveBeenCalled();
+    mocks.slot = null;
+    mocks.pathname = "/list";
+    await render();
+    expect(host.querySelector('[data-testid="list"]')).not.toBeNull();
+    expect(host.querySelector("a")).toBeNull();
+  },
+);
 
 it("recognizes sibling-resource interceptions by the final numeric URL segment", async () => {
   const render = () =>

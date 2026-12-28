@@ -1,14 +1,14 @@
-import zhCN from "antd/es/date-picker/locale/zh_CN";
-import zhTW from "antd/es/date-picker/locale/zh_TW";
-import enUS from "antd/es/date-picker/locale/en_US";
-import arEG from "antd/es/date-picker/locale/ar_EG";
+import zhCN from "antd/locale/zh_CN";
+import zhTW from "antd/locale/zh_TW";
+import enUS from "antd/locale/en_US";
+import arEG from "antd/locale/ar_EG";
 import "dayjs/locale/zh-cn";
 import "dayjs/locale/zh-tw";
 import "dayjs/locale/ar";
 
 export const adminCalendarLanguages = {
   "zh-CN": {
-    picker: zhCN,
+    picker: zhCN.DatePicker!,
     dayjs: "zh-cn",
     date: "YYYY[年]MM[月]DD[日]",
     dateTime: "YYYY[年]MM[月]DD[日] HH:mm",
@@ -16,7 +16,7 @@ export const adminCalendarLanguages = {
     year: "YYYY[\u5e74]",
   },
   "zh-TW": {
-    picker: zhTW,
+    picker: zhTW.DatePicker!,
     dayjs: "zh-tw",
     date: "YYYY[年]MM[月]DD[日]",
     dateTime: "YYYY[年]MM[月]DD[日] HH:mm",
@@ -24,7 +24,7 @@ export const adminCalendarLanguages = {
     year: "YYYY[\u5e74]",
   },
   en: {
-    picker: enUS,
+    picker: enUS.DatePicker!,
     dayjs: "en",
     date: "MMM D, YYYY",
     dateTime: "MMM D, YYYY HH:mm",
@@ -32,7 +32,7 @@ export const adminCalendarLanguages = {
     year: "YYYY",
   },
   ar: {
-    picker: arEG,
+    picker: arEG.DatePicker!,
     dayjs: "ar",
     date: "D MMM YYYY",
     dateTime: "D MMM YYYY HH:mm",

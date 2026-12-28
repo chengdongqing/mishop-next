@@ -94,7 +94,7 @@ try {
   await page.getByRole("button", { name: "打开弹窗" }).click();
   const dialog = page.getByRole("dialog", { name: "主题弹窗测试" });
   await dialog.waitFor();
-  const popupSurface = dialog.locator(".ant-modal-content");
+  const popupSurface = dialog.locator(".ant-modal-container");
   assert.equal(await color(popupSurface, "background-color"), "rgb(36, 39, 45)");
   await dialog.locator(".ant-modal-close").click();
   await dialog.waitFor({ state: "hidden" });

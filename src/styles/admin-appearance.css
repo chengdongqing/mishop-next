@@ -299,7 +299,7 @@
 
 /* Click-to-open storefront theme Popover. The AntD portal remains inside its
    trigger's theme and writing-direction scope, shared by the two header settings. */
-.mishop-header-settings-popover .ant-popover-inner {
+.mishop-header-settings-popover .ant-popover-container {
   padding: 14px;
   border: 1px solid var(--color-border);
   border-radius: 12px;
@@ -429,7 +429,7 @@
   }
 }
 .admin-search-native-form,
-.admin-search-control.ant-input-search .ant-input-group {
+.admin-search-control.ant-input-search {
   display: flex;
   align-items: center;
   min-height: 40px;
@@ -444,12 +444,11 @@
     border-color var(--duration-fast),
     box-shadow var(--duration-fast);
 }
-.admin-search-native-form > label > input,
+.admin-search-native-form > label > :is(input, .ant-input-affix-wrapper),
+.admin-search-native-form > label > .ant-input-affix-wrapper > input,
 .admin-search-native-form > .admin-search-field,
 .admin-search-native-form > .admin-search-field .ant-input,
-.admin-search-control.ant-input-search
-  .ant-input-group
-  > :is(.ant-input, .ant-input-affix-wrapper) {
+.admin-search-control.ant-input-search > :is(.ant-input, .ant-input-affix-wrapper) {
   flex: 1 1 auto;
   min-width: 0;
   width: auto;
@@ -458,14 +457,6 @@
   background: transparent;
   outline: none;
   box-shadow: none;
-}
-.admin-search-control.ant-input-search .ant-input-group-addon {
-  display: flex;
-  flex: 0 0 auto;
-  width: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 .admin-search-native-submit,
 .admin-search-control.ant-input-search .ant-input-search-button {
@@ -497,11 +488,11 @@
   cursor: not-allowed;
 }
 .admin-search-native-form:hover,
-.admin-search-control.ant-input-search:hover .ant-input-group {
+.admin-search-control.ant-input-search:hover {
   border-color: var(--color-focus);
 }
 .admin-search-native-form:focus-within,
-.admin-search-control.ant-input-search:focus-within .ant-input-group {
+.admin-search-control.ant-input-search:focus-within {
   border-color: var(--color-focus);
   box-shadow: 0 0 0 1px var(--color-focus);
 }
@@ -523,13 +514,12 @@
    search, applied only to Liquid Glass admin search controls, not edit fields. */
 :root[data-mishop-admin-theme] {
   .admin-search-control:not(.ant-input-search):not(.ant-select),
-  .admin-search-control.ant-input-search .ant-input-group,
+  .admin-search-control.ant-input-search,
   :is(
-      .admin-search-control.ant-select,
-      .admin-search-select.ant-select,
-      .admin-search-select .ant-select
-    )
-    .ant-select-selector {
+    .admin-search-control.ant-select,
+    .admin-search-select.ant-select,
+    .admin-search-select .ant-select
+  ) {
     min-width: 0;
     min-height: 40px;
     border: 1px solid transparent !important;
@@ -563,13 +553,14 @@
   }
 
   .admin-search-control:not(.ant-input-search):not(.ant-select) > input,
-  .admin-search-native-form > label > input,
+  .admin-search-native-form > label > :is(input, .ant-input-affix-wrapper),
+  .admin-search-native-form > label > .ant-input-affix-wrapper > input,
   .admin-search-native-form > :is(.admin-search-field, .ant-input, .ant-input-affix-wrapper),
   .admin-search-native-form > .admin-search-field :is(.ant-input, .ant-input-affix-wrapper),
-  .admin-search-control.ant-input-search
-    .ant-input-group
-    > :is(.ant-input, .ant-input-affix-wrapper),
-  .admin-search-control.ant-input-search .ant-input-affix-wrapper > input {
+  .admin-search-control.ant-input-search > :is(.ant-input, .ant-input-affix-wrapper),
+  .admin-search-control.ant-input-search .ant-input-affix-wrapper > input,
+  .admin-search-select .ant-select-input,
+  .admin-search-control.ant-select .ant-select-input {
     min-width: 0;
     border: 0 !important;
     border-radius: 0 !important;
@@ -634,7 +625,7 @@
     cursor: not-allowed;
     opacity: 0.65;
   }
-  .admin-search-control.ant-select .ant-select-selector:has(.ant-select-prefix) {
+  .admin-search-control.ant-select:has(.ant-select-prefix) {
     gap: 4px;
     padding-inline-start: 12px;
     padding-inline-end: 3px;
@@ -643,33 +634,22 @@
     inset-inline-end: 42px;
   }
   .admin-search-control.ant-select:has(.ant-select-prefix):has(.ant-select-clear)
-    .ant-select-selection-wrap {
+    .ant-select-content {
     margin-inline-end: 18px;
   }
 
   /* AntD Search retains its real submit action and keyboard semantics,
      but visually matches the inset circular button of the storefront. */
-  .admin-search-control.ant-input-search .ant-input-group {
+  .admin-search-control.ant-input-search {
     display: flex;
     align-items: center;
     padding: 3px;
     gap: 2px;
   }
-  .admin-search-control.ant-input-search
-    .ant-input-group
-    > :is(.ant-input, .ant-input-affix-wrapper) {
+  .admin-search-control.ant-input-search > :is(.ant-input, .ant-input-affix-wrapper) {
     flex: 1 1 auto;
     width: auto;
     padding-inline: 8px;
-  }
-  .admin-search-control.ant-input-search .ant-input-group-addon {
-    display: flex;
-    align-items: center;
-    flex: 0 0 auto;
-    width: auto;
-    padding: 0;
-    background: transparent;
-    border: 0;
   }
   .admin-search-control.ant-input-search .ant-input-search-button {
     width: 34px;
@@ -687,48 +667,45 @@
   }
 
   .admin-search-control:not(.ant-input-search):not(.ant-select):not(:has(input:disabled)):hover,
-  .admin-search-control.ant-input-search:not(:has(input:disabled)):hover .ant-input-group,
+  .admin-search-control.ant-input-search:not(:has(input:disabled)):hover,
   :is(
       .admin-search-control.ant-select,
       .admin-search-select.ant-select,
       .admin-search-select .ant-select
-    ):not(.ant-select-disabled):hover
-    .ant-select-selector {
+    ):not(.ant-select-disabled):hover {
     border-color: var(--glass-border) !important;
   }
   .admin-search-control:not(.ant-input-search):not(.ant-select):focus-within,
-  .admin-search-control.ant-input-search:focus-within .ant-input-group,
+  .admin-search-control.ant-input-search:focus-within,
   :is(
-      .admin-search-control.ant-select,
-      .admin-search-select.ant-select,
-      .admin-search-select .ant-select
-    ):focus-within
-    .ant-select-selector {
+    .admin-search-control.ant-select,
+    .admin-search-select.ant-select,
+    .admin-search-select .ant-select
+  ):focus-within {
     border-color: var(--color-focus) !important;
     outline: none;
     box-shadow: 0 0 0 1px var(--color-focus) !important;
   }
   .admin-search-native-form input,
-  .admin-search-select .ant-select-selector,
-  .admin-search-select .ant-select-selection-item,
-  .admin-search-select .ant-select-selection-search-input,
-  .admin-search-select .ant-select-selection-placeholder {
+  .admin-search-select,
+  .admin-search-select .ant-select-content-value,
+  .admin-search-select .ant-select-input,
+  .admin-search-select .ant-select-placeholder {
     font-size: 14px !important;
   }
   .admin-search-control input::placeholder,
-  .admin-search-select .ant-select-selection-placeholder,
-  .admin-search-select.ant-select .ant-select-selection-placeholder {
+  .admin-search-select .ant-select-placeholder,
+  .admin-search-select.ant-select .ant-select-placeholder {
     color: var(--glass-muted) !important;
     opacity: 1;
   }
   .admin-search-control:not(.ant-input-search):not(.ant-select):has(input:disabled),
-  .admin-search-control.ant-input-search:has(input:disabled) .ant-input-group,
+  .admin-search-control.ant-input-search:has(input:disabled),
   :is(
-      .admin-search-control.ant-select,
-      .admin-search-select.ant-select,
-      .admin-search-select .ant-select
-    ).ant-select-disabled
-    .ant-select-selector {
+    .admin-search-control.ant-select,
+    .admin-search-select.ant-select,
+    .admin-search-select .ant-select
+  ).ant-select-disabled {
     opacity: 0.65;
     cursor: not-allowed;
   }

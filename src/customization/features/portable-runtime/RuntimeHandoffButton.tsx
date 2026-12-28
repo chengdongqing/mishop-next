@@ -307,8 +307,8 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
             ? "仅验证当前预览，不创建订单或打印文件。"
             : "仅保存本地定制选择文件；不能加购、生成订单或支付。"}
       </p>
-      {validated && <Alert type="success" message="上一次定制验证通过；修改后请重新验证。" />}
-      {error && <Alert type="error" message={error} />}
+      {validated && <Alert type="success" title="上一次定制验证通过；修改后请重新验证。" />}
+      {error && <Alert type="error" title={error} />}
     </div>
   );
 }

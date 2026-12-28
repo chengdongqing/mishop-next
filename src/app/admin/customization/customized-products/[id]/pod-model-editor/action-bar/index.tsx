@@ -176,7 +176,7 @@ export default function ActionBar() {
         <Dropdown
           trigger={["click"]}
           placement="bottomLeft"
-          overlayStyle={{ width: 240, maxWidth: "calc(100vw - 24px)" }}
+          styles={{ root: { width: 240, maxWidth: "calc(100vw - 24px)" } }}
           menu={{
             items: artworkOptions,
             style: { maxHeight: "min(360px, 60vh)", overflowY: "auto" },

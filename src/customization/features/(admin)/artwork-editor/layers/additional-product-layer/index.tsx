@@ -194,8 +194,8 @@ function AdditionalProductSettings() {
       >
         <Select
           allowClear
-          showSearch
-          optionFilterProp={"name"}
+          showSearch={{ optionFilterProp: "name" }}
+
           loading={loading}
           placeholder={editorT("请选择")}
           options={categories}

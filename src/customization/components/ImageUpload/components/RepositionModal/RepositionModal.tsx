@@ -93,7 +93,7 @@ export function RepositionModal({ open, layerId, onCancel, onChange }: Repositio
       open={open}
       width={modalWidth}
       closeIcon={false}
-      maskClosable={false}
+      mask={{ closable: false }}
       footer={footer}
       style={{
         paddingBottom: "100px",

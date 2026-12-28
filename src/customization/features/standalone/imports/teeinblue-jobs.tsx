@@ -259,7 +259,7 @@ export function TeeinblueJobsProvider({
         if (job.status === "completed") {
           notification.success({
             key: "teeinblue-job-" + key(job),
-            message: t("nativeLibrary.importComplete"),
+            title: t("nativeLibrary.importComplete"),
             description: (
               <Space direction="vertical">
                 <span>
@@ -282,7 +282,7 @@ export function TeeinblueJobsProvider({
         } else {
           notification.error({
             key: "teeinblue-job-" + key(job),
-            message: t("nativeLibrary.importFailed"),
+            title: t("nativeLibrary.importFailed"),
             description: (
               <Space direction="vertical">
                 <span>{job.error || t("nativeLibrary.checkJob")}</span>
@@ -354,7 +354,7 @@ function ImportJobsDrawer() {
     try {
       const count = await clearHistory(id);
       notification.success({
-        message: count
+        title: count
           ? t("nativeLibrary.clearedCount", { n: count })
           : t("nativeLibrary.nothingToClear"),
       });
@@ -372,7 +372,7 @@ function ImportJobsDrawer() {
         sourceUrl: job.sourceUrl,
         downloadAssets: job.downloadAssets,
       });
-      notification.success({ message: t("nativeLibrary.retryStarted") });
+      notification.success({ title: t("nativeLibrary.retryStarted") });
     } catch {
       /* request helper already showed the error */
     } finally {
@@ -383,7 +383,7 @@ function ImportJobsDrawer() {
     <Drawer
       open={open}
       title={t("nativeLibrary.jobTitle")}
-      width={550}
+      size={550}
       onClose={hide}
       extra={
         <Space>
@@ -409,8 +409,8 @@ function ImportJobsDrawer() {
       }
     >
       <Space direction="vertical" style={{ width: "100%" }} size="middle">
-        <Alert type="info" showIcon message={t("nativeLibrary.continues")} />
-        {error && <Alert type="warning" showIcon message={t(error)} />}
+        <Alert type="info" showIcon title={t("nativeLibrary.continues")} />
+        {error && <Alert type="warning" showIcon title={t(error)} />}
         {!jobs.length && !loading && <Empty description={t("nativeLibrary.historyEmpty")} />}
         {jobs.map((job) => (
           <section
@@ -525,7 +525,7 @@ function ImportJobsDrawer() {
                   <Alert
                     type="error"
                     showIcon
-                    message={job.error || t("nativeLibrary.genericImportFailed")}
+                    title={job.error || t("nativeLibrary.genericImportFailed")}
                   />
                   <Button
                     onClick={() => void retry(job)}

@@ -56,7 +56,7 @@ export function EditorDialog({
     // The only dialog dismissal here is Escape. Preserve native text input
     // handling and nested menu/dialog semantics; artwork save/cancel remains
     // solely the existing editor header's responsibility.
-    const key: Event = event.nativeEvent;
+    const key: Event = "nativeEvent" in event ? event.nativeEvent : event;
     if (
       !onClose ||
       !(key instanceof KeyboardEvent) ||
@@ -79,7 +79,7 @@ export function EditorDialog({
       title={title}
       footer={null}
       closable={false}
-      maskClosable={false}
+      mask={{ closable: false }}
       keyboard={!!onClose}
       onCancel={cancel}
       destroyOnHidden
@@ -90,9 +90,10 @@ export function EditorDialog({
       zIndex={1100}
       width="100vw"
       style={{ top: 0, maxWidth: "100vw", margin: 0, paddingBottom: 0 }}
+      classNames={{ container: "pod-editor-dialog-surface" }}
       styles={{
         wrapper: { overflow: "hidden" },
-        content: {
+        container: {
           height: "100vh",
           padding: 0,
           borderRadius: 0,

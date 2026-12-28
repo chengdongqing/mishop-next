@@ -30,10 +30,12 @@ const local = {
   MISHOP_NATIVE_CHECKOUT_LOCAL: "1",
   MISHOP_PAYMENT_SIMULATION_ENABLED: "true",
 };
-it("local mode allows explicit development+simulation only, never real provider or production", () => {
+it("explicit loopback checkout works in next dev and next start without real payment", () => {
   expect(nativeCheckoutConfig(local)).toEqual({ mode: "local_development" });
+  expect(nativeCheckoutConfig({ ...local, NODE_ENV: "production" })).toEqual({
+    mode: "local_development",
+  });
   for (const change of [
-    { NODE_ENV: "production" },
     { NODE_ENV: "test" },
     { VERCEL: "1" },
     { MISHOP_NATIVE_CHECKOUT_LOCAL: "0" },
@@ -45,7 +47,8 @@ it("local mode allows explicit development+simulation only, never real provider 
     { DATABASE_URL: "mysql://fixture@remote.invalid/mishop" },
     { DATABASE_URL: "mysql://fixture@localhost/other" },
   ])
-    expect(nativeCheckoutConfig({ ...local, ...change })).toBeNull();
+    for (const NODE_ENV of ["development", "production"])
+      expect(nativeCheckoutConfig({ ...local, NODE_ENV, ...change })).toBeNull();
   expect(nativeCheckoutConfig(safe)?.mode).toBe("isolated_fixture");
 });
 it("local native mutations require exact loopback origin and authenticated action host", () => {
@@ -69,4 +72,31 @@ it("local native mutations require exact loopback origin and authenticated actio
     expect(
       nativeCheckoutRequestAllowed(config, new Headers(headers as Record<string, string>)),
     ).toBe(false);
+});
+
+it("opens real manual checkout only on the configured HTTPS origin, without opening simulation", () => {
+  const env = {
+    NODE_ENV: "production",
+    AUTH_URL: "https://shop.example.invalid",
+    MISHOP_NATIVE_CHECKOUT_ENABLED: "true",
+    MISHOP_PAYMENT_ENABLED: "true",
+  };
+  const config = nativeCheckoutConfig(env);
+  expect(config).toEqual({ mode: "manual", origin: env.AUTH_URL });
+  expect(nativeCheckoutTestConfig(env)).toBeNull();
+  expect(nativeCheckoutConfig({ ...env, MISHOP_PAYMENT_SIMULATION_ENABLED: "true" })).toBeNull();
+  expect(nativeCheckoutConfig({ ...env, MISHOP_NATIVE_CHECKOUT_ENABLED: "false" })).toBeNull();
+  expect(nativeCheckoutConfig({ ...env, AUTH_URL: "http://shop.example.invalid" })).toBeNull();
+  const same = { host: "shop.example.invalid", origin: env.AUTH_URL };
+  expect(nativeCheckoutRequestAllowed(config, new Headers(same))).toBe(true);
+  for (const request of [
+    { host: "shop.example.invalid" },
+    { ...same, origin: "https://other.example.invalid" },
+    { ...same, host: "other.example.invalid", "x-forwarded-host": "shop.example.invalid" },
+    { ...same, "sec-fetch-site": "cross-site" },
+  ]) {
+    expect(
+      nativeCheckoutRequestAllowed(config, new Headers(request as Record<string, string>)),
+    ).toBe(false);
+  }
 });

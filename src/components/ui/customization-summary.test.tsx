@@ -31,6 +31,19 @@ it("preserves exact typed values and merchant labels, localizes known fields, ne
   ]);
 });
 
+it.each(["zh-CN", "zh-TW", "en", "ar"])("uses a dash for blank customization in %s", (locale) => {
+  expect(
+    formatCustomizationDisplay(
+      [
+        { label: "Name", value: "" },
+        { label: "Note", value: "  " },
+        { label: "Number", value: "0" },
+      ],
+      locale,
+    ).map((entry) => entry.value),
+  ).toEqual(["—", "—", "0"]);
+});
+
 it("renders included immutable fees, an upload marker without a private image request, and the correct local simulation status", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.body.appendChild(document.createElement("div")),

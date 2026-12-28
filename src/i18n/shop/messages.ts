@@ -588,7 +588,7 @@ export const shopMessages = {
     "Selection recorded",
     "تم تسجيل الاختيار",
   ],
-  "shop.customBlank": ["未填写", "未填寫", "Not entered", "لم يُدخل"],
+  "shop.customBlank": ["—", "—", "—", "—"],
   "shop.customNoRecordedOptions": [
     "没有记录额外选项",
     "沒有記錄額外選項",

@@ -4,6 +4,7 @@ import CloseIcon from "@/components/ui/close-icon";
 import { displayAddress } from "@/lib/utils";
 import { CityItem } from "@/types/user";
 import clsx from "clsx";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { regionChildren, type City } from "@/modules/locations/china-regions";
 
@@ -76,10 +77,11 @@ export default function CityPicker({
         aria-controls={panelId}
         aria-describedby={describedBy ?? ariaDescribedby}
         className={clsx(
-          "h-[60px] w-full cursor-pointer rounded-sm border px-5 text-start text-[17px] bg-[var(--color-field)]",
-          error ? "border-[var(--color-error)]" : "border-transparent",
+          "flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 rounded-full border bg-[var(--color-field)] px-5 py-2 text-start text-base transition-colors",
+          error
+            ? "border-[var(--color-error)]"
+            : "border-transparent hover:border-[var(--color-border)] aria-expanded:border-[var(--color-focus)]",
           value.length ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]",
-          open && "!border-[var(--color-primary)]",
         )}
         onClick={() => {
           if (open) close();
@@ -89,30 +91,45 @@ export default function CityPicker({
           }
         }}
       >
-        {value.length ? displayAddress(value) : placeholder}
+        <span className="min-w-0 break-words">
+          {value.length ? displayAddress(value) : placeholder}
+        </span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className={clsx(
+            "size-4 shrink-0 text-[var(--color-text-muted)] motion-safe:transition-transform",
+            open && "rotate-180",
+          )}
+        />
       </button>
       <div
         ref={panel}
         id={panelId}
         role="group"
+        data-shop-region-panel=""
         aria-label={t("shopHome.chooseCity")}
-        className="absolute inset-x-0 top-full z-1 mt-2.5 rounded-[4px] border border-[var(--color-primary)] bg-[var(--color-bg)] p-4 shadow-[0_0_0_2px_rgba(255,92,0,0.2)]"
+        className="absolute inset-x-0 top-full z-10 mt-2 rounded-[20px] border border-[var(--glass-border,var(--color-border))] bg-[var(--shop-surface-raised,var(--color-bg))] p-3 shadow-[var(--glass-elevation,0_8px_24px_rgb(0_0_0/0.15))] sm:p-4"
         hidden={!open}
       >
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3 text-[14px] text-[var(--color-text-muted)]">
-          <div className="flex gap-2">
+        <div className="flex items-start justify-between gap-2 border-b border-[var(--color-border)] pb-2 text-sm text-[var(--color-text-muted)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {draft.map((item, index) => (
               <button
                 key={item.code}
                 type="button"
-                className="cursor-pointer text-[var(--color-primary)]"
+                className="min-h-8 max-w-full cursor-pointer rounded-full bg-[var(--color-field)] px-3 py-1 text-[var(--action-text)] hover:bg-[var(--color-bg-secondary)]"
                 aria-label={t("shopHome.reselect", { name: item.name })}
                 onClick={() => setDraft(draft.slice(0, index))}
               >
                 {item.name}
               </button>
             ))}
-            <span aria-live="polite">{t("shopHome.chooseRegion", { region: tips })}</span>
+            <span
+              aria-live="polite"
+              className="inline-flex min-h-8 items-center rounded-full border border-[var(--action-text)] px-3 font-medium text-[var(--action-text)]"
+            >
+              {t("shopHome.chooseRegion", { region: tips })}
+            </span>
           </div>
           <CloseIcon
             aria-label={t("shopHome.closeCity")}
@@ -121,20 +138,19 @@ export default function CityPicker({
             onClick={close}
           />
         </div>
-        <div className="cursor-pointer pt-3.5 text-[14px] leading-5 text-[var(--color-text-primary)]">
-          <div className="flex flex-wrap gap-3.5">
-            {options.map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                data-city-choice
-                className="transition-all duration-200 hover:text-[var(--color-primary)]"
-                onClick={() => choose(item)}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
+        <div className="mt-2 flex max-h-[min(15rem,45dvh)] flex-wrap items-start gap-1.5 overflow-y-auto p-1 text-sm text-[var(--color-text-primary)]">
+          {options.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              data-city-choice
+              aria-pressed={draft[level]?.code === item.code}
+              className="min-h-9 max-w-full cursor-pointer rounded-full border border-transparent px-3 py-1.5 text-start hover:bg-[var(--color-field)] aria-pressed:border-[var(--action-text)] aria-pressed:bg-[var(--color-field)] aria-pressed:text-[var(--action-text)]"
+              onClick={() => choose(item)}
+            >
+              {item.name}
+            </button>
+          ))}
         </div>
       </div>
     </div>

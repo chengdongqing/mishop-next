@@ -15,7 +15,7 @@ export default function EmptyCart() {
         <Image
           unoptimized
           data-shop-neutral-illustration="both"
-          src={"https://cdn.cnbj1.fds.api.mi-img.com/staticsfile/cart/cart-empty.png"}
+          src={"/cart-empty.svg"}
           alt={""}
           width={359}
           height={273}

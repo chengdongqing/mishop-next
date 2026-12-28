@@ -54,7 +54,7 @@ const TemplateForm = memo(function TemplateForm({
       onOk={form.submit}
       title={editorT("编辑模板")}
       width={"400px"}
-      maskClosable={false}
+      mask={{ closable: false }}
     >
       <Form
         form={form}

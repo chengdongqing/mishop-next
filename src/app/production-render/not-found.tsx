@@ -1,1 +1,3 @@
-export { default } from "@/components/layout/not-found-page";
+export default function RenderUnavailable() {
+  return <p role="status">Render unavailable</p>;
+}

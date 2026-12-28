@@ -11,6 +11,8 @@ function escape(target: HTMLElement) {
   );
 }
 it("uses a real accessible full-screen AntD dialog, guards editable Escape, and restores host focus/inert on unmount", async () => {
+  // rc-util uses the same hardcoded ID for every portal in test mode.
+  vi.stubEnv("NODE_ENV", "development");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -52,7 +54,8 @@ it("uses a real accessible full-screen AntD dialog, guards editable Escape, and 
       "Model editor",
     );
     expect(dialog.style.width).toBe("100vw");
-    const body = dialog.querySelector<HTMLElement>(".ant-modal-content")!;
+    const body = dialog.querySelector<HTMLElement>(".ant-modal-container")!;
+    expect(body.classList.contains("pod-editor-dialog-surface")).toBe(true);
     expect(body.style.height).toBe("100vh");
     expect(body.style.padding).toBe("0px");
     expect(header.inert).toBe(true);
@@ -108,5 +111,6 @@ it("uses a real accessible full-screen AntD dialog, guards editable Escape, and 
     portal.remove();
     header.remove();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });

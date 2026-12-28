@@ -96,6 +96,7 @@ it.each(["en", "ar"])(
     const form = input.form!;
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(input.value).toBe("sample");
+    expect(input.classList.contains("ant-input-borderless")).toBe(true);
     expect(form.classList.contains("focus-within:border-[var(--color-focus)]")).toBe(true);
     expect(form.classList.contains("focus-within:shadow-[0_0_0_1px_var(--color-focus)]")).toBe(
       true,

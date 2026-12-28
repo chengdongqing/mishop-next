@@ -38,7 +38,7 @@ async function switchLocale(currentName: string, label: string, value: string) {
   await p.hover();
   assert.equal(await p.getAttribute("aria-expanded"), "false");
   await p.click();
-  await page.locator(".mishop-header-settings-popover .ant-popover-inner").waitFor();
+  await page.locator(".mishop-header-settings-popover .ant-popover-container").waitFor();
   await page.getByRole("button", { name: label, exact: true }).click();
   await page.waitForFunction((locale: string) => document.documentElement.lang === locale, value, {
     timeout: 30000,

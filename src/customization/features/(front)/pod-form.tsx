@@ -21,7 +21,7 @@ import { useEventEmitter, useMemoizedFn } from "ahooks";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
 import { Empty, Form, FormInstance } from "antd";
 import clsx from "clsx";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 import {
   memo,
   useCallback,
@@ -161,7 +161,7 @@ export default function PodForm() {
 interface ArtworkFormItemsProps {
   campaign: ICampaign | null;
   artwork: IArtwork;
-  direction?: Property.Direction;
+  direction?: NonNullable<CSSProperties["direction"]>;
   langData?: ILanguagePack;
   images?: ICampaignProductImage[];
   productId?: number | null;

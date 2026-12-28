@@ -1,1 +1,3 @@
-export { default } from "@/components/layout/forbidden-page";
+export default function RenderUnavailable() {
+  return <p role="status">Render unavailable</p>;
+}

@@ -70,11 +70,11 @@ import {
 export default function ProductBindingEditor({
   model: initialModel,
   initialOptions,
-  checkoutTesting = false,
+  checkoutTesting = null,
 }: {
   model: ProductCustomizationDraft;
   initialOptions: DesignOption[];
-  checkoutTesting?: boolean;
+  checkoutTesting?: "manual" | "local_development" | "isolated_fixture" | null;
 }) {
   const t = useAdminT(),
     locale = useLocale(),
@@ -403,11 +403,13 @@ export default function ProductBindingEditor({
                     modal.confirm({
                       title: t("binding.confirmPublish"),
                       content: t(
-                        checkoutTesting
-                          ? allSkusHavePrintSizes
-                            ? "binding.confirmInfoLocal"
-                            : "binding.confirmInfoLocalMissingRegions"
-                          : "binding.confirmInfo",
+                        checkoutTesting === "manual"
+                          ? "binding.confirmInfoManual"
+                          : checkoutTesting
+                            ? allSkusHavePrintSizes
+                              ? "binding.confirmInfoLocal"
+                              : "binding.confirmInfoLocalMissingRegions"
+                            : "binding.confirmInfo",
                       ),
                       onOk: () => (dirty ? save(true) : publishCurrent()),
                     })
@@ -432,7 +434,7 @@ export default function ProductBindingEditor({
                   ? "success"
                   : "error"
               }
-              message={
+              title={
                 status === "草稿已保存"
                   ? t("binding.saved")
                   : status === "顾客定制预览已发布"
@@ -448,7 +450,7 @@ export default function ProductBindingEditor({
         )}
         {!model.editable && (
           <div className={noticeClass}>
-            <Alert type="info" message={t("binding.readOnly")} />
+            <Alert type="info" title={t("binding.readOnly")} />
           </div>
         )}
         <StepCard title={t("binding.basicInfo")}>
@@ -657,7 +659,7 @@ export default function ProductBindingEditor({
               ) : (
                 <Alert
                   type="info"
-                  message={editDisabledReason ?? t("binding.presentationUnavailable")}
+                  title={editDisabledReason ?? t("binding.presentationUnavailable")}
                 />
               )
             }

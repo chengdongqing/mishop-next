@@ -122,7 +122,7 @@ const FormItemLabel = (props: { formGroup: IFormGroup }) => {
   function handleClick() {
     if (!formGroup.layer.selectable) {
       notification.warning({
-        message: editorT("当前图层已锁定,请解锁后再编辑"),
+        title: editorT("当前图层已锁定,请解锁后再编辑"),
       });
     } else {
       navigate(formGroup.layerId.toString(), {

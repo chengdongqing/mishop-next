@@ -268,8 +268,8 @@ function ConditionItem({
               <div style={{ whiteSpace: "nowrap" }}>{editorT("当图层")}</div>
               <Select
                 allowClear
-                showSearch
-                optionFilterProp={"title"}
+                showSearch={{ optionFilterProp: "title" }}
+
                 options={availableLayers}
                 fieldNames={{ label: "title", value: "layer_id" }}
                 value={condition.watch_option}

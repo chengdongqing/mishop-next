@@ -47,7 +47,7 @@ export default function CategoryTree({
           .then((res) => {
             if (res.data) {
               notification.success({
-                message: t("nativeLibrary.success"),
+                title: t("nativeLibrary.success"),
                 description: t("nativeLibrary.deleted"),
               });
 
@@ -69,7 +69,7 @@ export default function CategoryTree({
       const { data } = await cloneClipartCategory(id);
       if (data) {
         notification.success({
-          message: t("nativeLibrary.success"),
+          title: t("nativeLibrary.success"),
           description: t("nativeLibrary.copied"),
         });
         onChange();
@@ -123,7 +123,7 @@ export default function CategoryTree({
                     onDelete={() => {
                       if (!item.isLeaf)
                         return notification.warning({
-                          message: t("nativeLibrary.operationFailed"),
+                          title: t("nativeLibrary.operationFailed"),
                           description: t("nativeLibrary.deleteChildrenFirst"),
                         });
                       handleDelete(item.id);

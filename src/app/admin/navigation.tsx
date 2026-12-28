@@ -155,8 +155,9 @@ export default function AdminNavigation({
     .filter((entry): entry is Extract<NavEntry, { children: NavEntry[] }> => "children" in entry);
   const entries: NavEntry[] = [
     ...direct.filter((item) => item.href !== "/admin/customers"),
-    ...sections.filter((section) => section.id === "customization" || section.id === "orders"),
+    ...sections.filter((section) => section.id === "orders"),
     ...direct.filter((item) => item.href === "/admin/customers"),
+    ...sections.filter((section) => section.id === "customization"),
     ...sections.filter((section) => section.id !== "orders" && section.id !== "customization"),
   ];
   return (

@@ -9,7 +9,7 @@ import { ShippingAddress } from "@/types/user";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import Title from "./title";
 
 interface Props {
@@ -38,7 +38,7 @@ export default function CheckoutAddresses({
 
   return (
     <>
-      <section className={"mb-[30]"} ref={containerRef}>
+      <section className={"mb-[30] scroll-mt-2"} ref={containerRef}>
         <Title>{t("shop.shippingAddress")}</Title>
         <ul
           id="checkout-addresses"
@@ -62,6 +62,7 @@ export default function CheckoutAddresses({
       {!compact && !value && addresses.length > 0 && (
         <AddressTopBar
           address={addresses[0]}
+          containerRef={containerRef}
           onSelect={() => {
             onChange(addresses[0]);
 
@@ -97,31 +98,38 @@ function ExpandButton({ expanded, onToggle }: { expanded: boolean; onToggle: () 
   );
 }
 
-function AddressTopBar({ address, onSelect }: { address: ShippingAddress; onSelect: () => void }) {
+function AddressTopBar({
+  address,
+  containerRef,
+  onSelect,
+}: {
+  address: ShippingAddress;
+  containerRef: RefObject<HTMLElement | null>;
+  onSelect: () => void;
+}) {
   const t = useShopT();
-  const visible = useElementVisible(null, () => {
-    return window.scrollY > 300;
-  });
+  const visible = useElementVisible(containerRef, (rect) => !!rect && rect.bottom <= 8);
 
   if (!visible) {
     return null;
   }
 
   return (
-    <div
-      className={
-        "fixed top-0 right-0 left-0 z-20 bg-[var(--color-bg)] shadow-[0_3px_6px_#0000001a]"
-      }
-    >
-      <div className={"w-primary flex h-[70] items-center justify-between"}>
-        <div className={"flex gap-x-1"}>
+    <div className="pointer-events-none fixed inset-x-0 top-2 z-40">
+      <div
+        data-shop-checkout-address-bar
+        className="w-primary pointer-events-auto flex min-h-[64px] items-center justify-between gap-4 py-3 text-sm"
+      >
+        <div className="flex min-w-0 flex-wrap gap-x-2 break-words">
           <span>{address.recipientName}</span>
           <span>{address.recipientPhone}</span>
           <span>
             {displayAddress(address.city)} {address.address}
           </span>
         </div>
-        <Button onClick={onSelect}>{t("shop.chooseAddress")}</Button>
+        <Button className="shrink-0" onClick={onSelect}>
+          {t("shop.chooseAddress")}
+        </Button>
       </div>
     </div>
   );

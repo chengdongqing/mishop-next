@@ -42,7 +42,7 @@ type OrderPublicationLine = {
   lineKey?: string | null;
   customization?: CustomizationSnapshot | null;
 };
-type PublicationRow = {
+export type PublicationRow = {
   product_id: number;
   revision: number;
   published_revision: number | null;
@@ -50,6 +50,37 @@ type PublicationRow = {
   preview_digest: string | null;
 };
 type ArtworkRow = { artwork_id: number; payload: unknown };
+
+/** Shared exact frozen binding check. Display can use a current metadata
+ * read; transactional callers still lock publication and catalog first. */
+export function matchesNativePublicationBinding(
+  config: PublicationRow,
+  settings: {
+    presentation: ReturnType<typeof emptyPresentation>;
+    skuScope?: PublishedSkuRevision[];
+    revision: number | null;
+    digest: string;
+  },
+  line: OrderPublicationLine,
+  requireLegacyProof: boolean,
+) {
+  const binding = parseNativeOrderPublication(line.customization?.production?.publication);
+  return Boolean(
+    binding &&
+    config.published_digest &&
+    config.preview_digest &&
+    publishedSkuMatches(
+      settings,
+      line.skuId ?? 0,
+      line.attributeRevision ?? 1,
+      requireLegacyProof,
+    ) &&
+    binding.sourceArtifactDigest === config.preview_digest &&
+    binding.revision === config.published_revision &&
+    binding.presentationDigest === settings.digest &&
+    (settings.revision === null || settings.revision === config.published_revision),
+  );
+}
 /** Run while host product rows are held FOR SHARE and meta lock acquired.
  * Draft-only configs do not change ordinary product buying semantics. Published
  * config always requires a current native selection. */
@@ -132,19 +163,18 @@ export async function assertNativePublication(
       const p = line.customization!.production!,
         published = p.publication;
       if (published !== undefined) {
-        const binding = parseNativeOrderPublication(published);
-        if (!binding) throw new CartError("个性化设计已更新，请重新设计");
         if (
-          !publishedSkuMatches(
-            { presentation: expectedPresentation, skuScope },
-            line.skuId ?? 0,
-            line.attributeRevision ?? 1,
+          !matchesNativePublicationBinding(
+            config,
+            {
+              presentation: expectedPresentation,
+              skuScope,
+              revision: settingsRevision,
+              digest: presentationDigest(expectedPresentation),
+            },
+            line,
             nativeCheckoutConfig()?.mode !== "isolated_fixture",
-          ) ||
-          binding.sourceArtifactDigest !== config.preview_digest ||
-          binding.revision !== config.published_revision ||
-          binding.presentationDigest !== presentationDigest(expectedPresentation) ||
-          (settingsRevision !== null && settingsRevision !== config.published_revision)
+          )
         )
           throw new CartError("个性化设计已更新，请重新设计");
       } else if (hasPublication || line.customization!.designRevision !== config.preview_digest)

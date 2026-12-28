@@ -57,7 +57,7 @@ export const ZoomControl = memo(function ZoomControl({
       trigger={["click"]}
       open={open}
       onOpenChange={setOpen}
-      overlayStyle={{ width: "max-content" }}
+      styles={{ root: { width: "max-content" } }}
     >
       <span style={{ display: "inline-flex" }}>
         <EditorButton

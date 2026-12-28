@@ -43,7 +43,7 @@ async function Details({ id }: { id: string }) {
       key={model.product.id}
       model={model}
       initialOptions={options}
-      checkoutTesting={Boolean(await nativeCheckoutUiMode())}
+      checkoutTesting={await nativeCheckoutUiMode()}
     />
   );
 }

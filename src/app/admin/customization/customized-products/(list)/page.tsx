@@ -66,7 +66,7 @@ async function Results({
       query={q}
       editable={model.editable}
       publishable={model.publishable}
-      checkoutTesting={Boolean(await nativeCheckoutUiMode())}
+      checkoutTesting={await nativeCheckoutUiMode()}
       status={status}
     />
   );

@@ -56,8 +56,8 @@ function FormDrawer({ open, onClose }: { open?: boolean; onClose: () => void }) 
         wrapper: open ? undefined : "ant-drawer-content-wrapper-hidden",
       }}
       forceRender
-      width={"auto"}
-      maskClosable={false}
+      size={"auto"}
+      mask={{ closable: false }}
       drawerRender={() => <DrawerContent onClose={onClose} />}
       onClose={onClose}
     />

@@ -381,8 +381,8 @@ function MapStylesControl() {
           >
             <Select
               allowClear
-              showSearch
-              optionFilterProp={"name"}
+              showSearch={{ optionFilterProp: "name" }}
+
               value={map.styleCategoryId}
               options={mapStyles}
               fieldNames={{ label: "name", value: "id" }}

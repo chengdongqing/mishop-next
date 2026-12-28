@@ -98,9 +98,9 @@ try {
   await switcher().hover();
   assert.equal(await switcher().getAttribute("aria-expanded"), "false");
   await switcher().click();
-  await page.locator(".mishop-header-settings-popover .ant-popover-inner").waitFor();
+  await page.locator(".mishop-header-settings-popover .ant-popover-container").waitFor();
   assert.equal(
-    await color(".mishop-header-settings-popover .ant-popover-inner", "background-color"),
+    await color(".mishop-header-settings-popover .ant-popover-container", "background-color"),
     "rgb(20, 20, 20)",
   );
   assert.equal(await follow().isChecked(), true);
@@ -175,10 +175,10 @@ try {
         const dialog = page.getByRole("dialog", { name: /添加收货地址/ });
         await dialog.waitFor();
         await dialog.getByRole("textbox", { name: "姓名", exact: true }).waitFor();
-        assert.ok(await page.locator(".ant-modal-content").count());
+        assert.ok(await page.locator(".ant-modal-container").count());
         assert.equal(
           await page
-            .locator(".ant-modal-content")
+            .locator(".ant-modal-container")
             .evaluate((e: Element) => getComputedStyle(e).backgroundColor),
           "rgb(20, 20, 20)",
         );

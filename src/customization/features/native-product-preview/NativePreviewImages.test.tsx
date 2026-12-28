@@ -10,8 +10,6 @@ const scenes = [
   { id: 2, name: "Back", width: 400, height: 800 },
 ];
 
-vi.mock("antd", () => ({ Skeleton: { Image: () => <div data-test-image-placeholder /> } }));
-
 it("keeps each proportional image skeleton until its own result, then clears pending slots after an error", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div"),
@@ -38,7 +36,7 @@ it("keeps each proportional image skeleton until its own result, then clears pen
         (el) => el.style.aspectRatio,
       ),
     ).toEqual(["2 / 1", "0.5 / 1"]);
-    expect(host.querySelectorAll("[data-test-image-placeholder]")).toHaveLength(2);
+    expect(host.querySelectorAll("[data-preview-canvas-skeleton]")).toHaveLength(2);
     const first = { id: 1, name: "Front", url: "blob:test-front" };
     await render(true, [first]);
     expect(host.querySelector("img")?.getAttribute("src")).toBe("blob:test-front");

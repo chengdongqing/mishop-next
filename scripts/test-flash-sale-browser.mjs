@@ -256,7 +256,7 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.locator("html.dark").waitFor();
   await p.waitForTimeout(500);
-  const bounds = await p.locator(".ant-drawer-content:visible").boundingBox();
+  const bounds = await p.locator(".ant-drawer-section:visible").boundingBox();
   console.log(
     "mobile drawer dimensions",
     bounds,
@@ -264,13 +264,13 @@ try {
   );
   assert(bounds && bounds.width <= 391);
   const background = await p
-    .locator(".ant-drawer-content:visible")
+    .locator(".ant-drawer-section:visible")
     .evaluate((el) => getComputedStyle(el).backgroundColor);
   assert.notEqual(background, "rgb(255, 255, 255)");
   await editor.getByRole("button", { name: "Add product variants", exact: true }).click();
   pick = p.getByRole("dialog", { name: "Choose variants for the event" });
   await pick.waitFor();
-  const modalBounds = await p.locator(".ant-modal-content:visible").boundingBox();
+  const modalBounds = await p.locator(".ant-modal-container:visible").boundingBox();
   if (process.env.FLASH_SCREENSHOT_PATH)
     await p.screenshot({ path: process.env.FLASH_SCREENSHOT_PATH });
   assert(modalBounds && modalBounds.width <= 390);

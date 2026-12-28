@@ -242,6 +242,11 @@ it("denies non-local, unauthorized, invalid ledger/marker, normal-operation bypa
     vi.stubEnv("MISHOP_PAYMENT_ENABLED", "false");
     vi.stubEnv("NODE_ENV", "production");
     expect(simulationRequestAllowed(local)).toBe(false);
+    vi.stubEnv("DATABASE_URL", "mysql://fixture:synthetic@127.0.0.1:3306/mishop");
+    expect(simulationRequestAllowed(local)).toBe(true);
+    expect(simulationRequestAllowed(cross)).toBe(false);
+    vi.stubEnv("AUTH_URL", "https://shop.example.invalid");
+    expect(simulationRequestAllowed(local)).toBe(false);
   } finally {
     vi.unstubAllEnvs();
   }

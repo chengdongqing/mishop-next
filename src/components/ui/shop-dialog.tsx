@@ -1,6 +1,5 @@
 "use client";
 
-import "@ant-design/v5-patch-for-react-19";
 import { Button, ConfigProvider, Modal, theme } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import zhTW from "antd/locale/zh_TW";
@@ -155,14 +154,14 @@ export function ShopDialog({
         centered
         getContainer={workspace}
         destroyOnHidden
-        focusTriggerAfterClose={focusTriggerAfterClose}
+        focusable={{ focusTriggerAfterClose: focusTriggerAfterClose }}
         closable={
           closable
             ? { disabled: !!pending, "aria-label": closeLabel ?? t("shopHome.close") }
             : false
         }
         keyboard={closable && !pending}
-        maskClosable={maskClosable && !pending}
+        mask={{ closable: maskClosable && !pending }}
         onCancel={cancel}
         afterClose={afterClose}
         styles={{

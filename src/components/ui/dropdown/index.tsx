@@ -157,11 +157,12 @@ export default function Dropdown<K>({
         ref={menu}
         id={id}
         role="menu"
+        data-shop-menu-panel=""
         aria-label={label ?? "选项"}
         hidden={!open}
         style={overlayStyle}
         className={clsx(
-          "absolute top-full z-[99] rounded-[1px] bg-[var(--color-bg)] shadow-[0_5px_29px_0_hsla(0,0%,64%,0.2)] [transform-origin:0_0] transition-all duration-200 dark:bg-[#2c2c2e]!",
+          "absolute top-full z-[99] rounded-[1px] bg-[var(--color-bg)] shadow-[0_5px_29px_0_hsla(0,0%,64%,0.2)] [transform-origin:0_0] transition-all duration-200",
           isSelect ? "inset-x-0 max-h-[300px] overflow-y-auto" : "left-1/2",
           open
             ? isSelect

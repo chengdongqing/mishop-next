@@ -120,7 +120,7 @@ it("keeps account dialogs within their shared appearance scope", async () => {
     await act(async () => {
       close = shopDialog.alert("Account appearance");
     });
-    expect(account.querySelector(".ant-modal-content")?.textContent).toContain(
+    expect(account.querySelector(".ant-modal-container")?.textContent).toContain(
       "Account appearance",
     );
     await act(async () => close());

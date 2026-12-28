@@ -1,5 +1,4 @@
 "use client";
-import "@ant-design/v5-patch-for-react-19";
 import { Tooltip } from "antd";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { useShopT } from "@/i18n/shop/client";

@@ -45,7 +45,7 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   assert.equal((await page.goto(base + "/admin/products?category=79001")).status(), 200);
-  const selected = page.locator(".ant-cascader .ant-select-selection-item");
+  const selected = page.locator(".ant-cascader .ant-select-content-value");
   await selected.waitFor();
   assert.equal(await page.locator('input[name="category"]').inputValue(), "79001");
   assert.equal(await selected.innerText(), "SMOKE Parent");
@@ -56,7 +56,7 @@ try {
     await page.getByText("Category fixture unrelated product", { exact: true }).count(),
     0,
   );
-  const selector = page.locator(".ant-cascader .ant-select-selector");
+  const selector = page.locator(".ant-cascader");
   await selector.click();
   await page.locator(".ant-cascader-menu-item").filter({ hasText: "SMOKE Parent" }).click();
   await page.locator(".ant-cascader-menu-item").filter({ hasText: "SMOKE Child" }).click();
@@ -68,7 +68,7 @@ try {
   assert.equal(await page.getByText("Category fixture parent product", { exact: true }).count(), 0);
   assert.equal(await page.getByText("Category fixture child product", { exact: true }).count(), 0);
   assert.equal(
-    await page.locator(".ant-cascader .ant-select-selection-item").innerText(),
+    await page.locator(".ant-cascader .ant-select-content-value").innerText(),
     "SMOKE Parent / SMOKE Child / SMOKE Leaf",
   );
   assert.deepEqual(errors, []);

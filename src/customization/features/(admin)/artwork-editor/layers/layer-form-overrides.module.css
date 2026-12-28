@@ -44,7 +44,7 @@
 }
 
 .imageEffects {
-  :global(.ant-select-selector .ant-select-selection-item > div > img) {
+  :global(.ant-select .ant-select-content-value > div > img) {
     display: none !important;
   }
 

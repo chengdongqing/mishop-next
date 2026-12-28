@@ -91,7 +91,7 @@ export default function PresentationEditor({
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
       {section === "regions" && (
         <>
-          <Alert type="info" message={t("binding.printHint")} />
+          <Alert type="info" title={t("binding.printHint")} />
           <Select<number | "shared">
             aria-label={t("binding.printRegionScope")}
             value={regionScope}
@@ -268,7 +268,7 @@ export default function PresentationEditor({
       {section === "mapping" && (
         <>
           <Typography.Title level={5}>{t("binding.skuMapping")}</Typography.Title>
-          <Alert type="info" message={t("binding.skuHint")} />
+          <Alert type="info" title={t("binding.skuHint")} />
           {value.skuRules.map(
             (r, i) =>
               (skuId === undefined || r.skuId === skuId) && (

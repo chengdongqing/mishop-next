@@ -166,7 +166,7 @@ export default function BasicInformation({
       if (res.data) {
         onChange(res.data.id);
         notification.success({
-          message: id ? t("nativeLibrary.saved") : t("nativeLibrary.created"),
+          title: id ? t("nativeLibrary.saved") : t("nativeLibrary.created"),
         });
         // 刷新树节点
         loadTreeNode();

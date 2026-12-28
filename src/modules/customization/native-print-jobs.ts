@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
 import sharp from "sharp";
 import { getDatabase } from "@/infrastructure/database";
@@ -9,15 +9,31 @@ import {
   validCustomization,
 } from "@/modules/cart/customization";
 import type { CustomizationSnapshot } from "@/types/customization";
-import { hasNativeLocalTest } from "./native-local-test";
-import { nativeCheckoutTestConfig } from "./checkout-mode";
+import { hasNativeLocalTest, localTestPrintEligible } from "./native-local-test";
+import {
+  nativeCheckoutTestConfig,
+  manualCheckoutOrigin,
+  nativeCheckoutRequestAllowed,
+} from "./checkout-mode";
+import { isManualNativeOrderLine, isLocalTestNativeOrderLine } from "./manual-order-line";
+import {
+  paidPrintStatus,
+  localTestPrintEnabled,
+  localTestPrintMutation,
+  localPrintReceipt,
+  verifiedPrintReceipt,
+} from "./order-print-policy";
+import { isPrintFailure, type PrintFailure } from "./order-print-errors";
+import { nativePrintDiagnostic } from "./customization-checkout";
 import {
   prepareNativeOrderPrintPlan,
+  prepareLocalTestOrderPrintPlan,
+  prepareManualOrderPrintPlan,
   nativeSelectionDigest,
   nativeSnapshotDigest,
 } from "./native-print-plan";
 import type { PrintPlan } from "@pod/server/production/plan";
-import { renderWithBrowser } from "@pod/server/production/browser-renderer";
+import { BrowserRenderFailure, renderWithBrowser } from "@pod/server/production/browser-renderer";
 import type { OrderPaidEvent } from "@pod/server/production/protocol";
 
 type OrderLine = RowDataPacket & {
@@ -49,21 +65,34 @@ const oid = (value: unknown) => {
 };
 const parse = (value: unknown) =>
   typeof value === "string" ? (JSON.parse(value) as unknown) : value;
-function checkedSnapshot(line: OrderLine) {
+function checkedSnapshot(line: OrderLine, manual: boolean, localTest = false) {
   if (
-    line.status !== "pending_packing" ||
+    (manual ? !paidPrintStatus(line.status) : line.status !== "pending_packing") ||
     !line.payment_time ||
-    !line.payment_order_number?.startsWith("native-fixture-")
+    !line.payment_order_number ||
+    (!manual && !line.payment_order_number.startsWith("native-fixture-"))
   )
-    throw Error("Only explicitly simulated paid order may print");
+    throw Error("Order is not eligible for production files");
   const snapshot = customizationSnapshot.parse(parse(line.customization)) as CustomizationSnapshot;
   if (
-    hasNativeLocalTest(snapshot) ||
+    hasNativeLocalTest(snapshot) !== localTest ||
     !validCustomization(line.line_key, snapshot) ||
     snapshot.production?.kind !== "mishop.native-checkout" ||
     nativeSnapshotDigest(snapshot) !== line.line_key
   )
     throw Error("Missing trusted native order snapshot");
+  if (
+    manual &&
+    !localTest &&
+    !isManualNativeOrderLine(line.line_key, snapshot, line.product_id, line.sku_id)
+  )
+    throw Error("Invalid manual production snapshot");
+  if (
+    localTest &&
+    (!isLocalTestNativeOrderLine(line.line_key, snapshot, line.product_id, line.sku_id) ||
+      !localTestPrintEligible(snapshot.production?.localTest))
+  )
+    throw Error("Local test print profile is not verified");
   return snapshot;
 }
 function eventFromLine(
@@ -92,11 +121,128 @@ function eventFromLine(
     snapshotDigest: nativeSnapshotDigest(snapshot),
   };
 }
-/** One manually requested, idempotent print proof for a synthetic paid item.
- * This does not update order/payment/shipping or execute any external provider. */
-export async function runNativePrintJob(orderId: number, itemId: number) {
-  const config = nativeCheckoutTestConfig();
-  if (!config) throw Error("Native print smoke disabled outside isolated fixture");
+function manualRendererConfig(env: Record<string, string | undefined> = process.env) {
+  const origin = env.MISHOP_NATIVE_RENDER_ORIGIN;
+  const renderSecret = env.MISHOP_NATIVE_RENDER_SECRET;
+  if (
+    !origin ||
+    !renderSecret ||
+    !/^[a-zA-Z0-9_-]{32,128}$/.test(renderSecret) ||
+    renderSecret === env.AUTH_SECRET ||
+    renderSecret === env.MISHOP_NATIVE_TEST_RENDER_SECRET
+  )
+    return null;
+  try {
+    const url = new URL(origin);
+    return url.origin === origin &&
+      url.protocol === "http:" &&
+      url.hostname === "127.0.0.1" &&
+      url.port
+      ? { origin, renderSecret }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// Domain-separated private credential, consistent across Next route/action
+// workers, available only in the explicitly local test environment.
+function localTestRendererConfig() {
+  if (!localTestPrintEnabled() || !process.env.AUTH_SECRET) return null;
+  const port = Number(process.env.PORT || "3000");
+  if (!Number.isSafeInteger(port) || port < 1024 || port > 65535) return null;
+  const origin = `http://localhost:${port}`;
+  return {
+    origin,
+    renderSecret: createHmac("sha256", process.env.AUTH_SECRET)
+      .update("mishop-local-test-print-v1:" + origin)
+      .digest("hex"),
+  };
+}
+
+export function nativePrintFailure(error: unknown): PrintFailure {
+  if (!(error instanceof Error)) return "unknown";
+  if (error instanceof BrowserRenderFailure && isPrintFailure(error.code)) return error.code;
+  const message = error.message;
+  if (message === "Order files are unavailable") return "permission";
+  if (
+    message === "Manual test printing is unavailable" ||
+    message === "Local test printing is unavailable"
+  )
+    return "request";
+  if (message.includes("payment is required") || message.includes("simulated receipt is required"))
+    return "receipt";
+  if (
+    message === "Order is not eligible for production files" ||
+    message === "Order item not found"
+  )
+    return "order_state";
+  if (
+    message === "Native renderer is not configured" ||
+    message === "explicit local Chromium executable required"
+  )
+    return "renderer_config";
+  if (message.startsWith("browserType.launch:") || message === "Native Chromium launch failed")
+    return "renderer_launch";
+  if (
+    message === "Native rendering failed" ||
+    message === "private native render route unavailable"
+  )
+    return "renderer_response";
+  if (
+    message === "Raster dimensions differ from approved profile" ||
+    message === "Final PNG metadata differs" ||
+    message === "Missing or too large output"
+  )
+    return "output_dimensions";
+  if (message === "Production job is already running") return "busy";
+  if (message.includes("snapshot") || message.includes("proof differs")) return "snapshot";
+  const diagnostic = nativePrintDiagnostic(error).split(" ")[0];
+  if (isPrintFailure(diagnostic)) return diagnostic;
+  if (/^(asset_|buyer_upload_|font_asset|raster_asset)/.test(diagnostic)) return "asset";
+  if (diagnostic !== "unknown") return "unsupported_design";
+  return "unknown";
+}
+
+type PrintConnection = Awaited<
+  ReturnType<ReturnType<typeof getDatabase>["$client"]["getConnection"]>
+>;
+
+async function assertManualPrintAccess(connection: PrintConnection, actorId: number) {
+  const [grant] = await connection.execute<RowDataPacket[]>(
+    "SELECT 1 FROM admin_readers WHERE user_id=? AND can_read_orders=1 AND can_fulfill_orders=1 FOR SHARE",
+    [actorId],
+  );
+  if (grant.length !== 1) throw Error("Order files are unavailable");
+}
+
+async function assertVerifiedPayment(
+  connection: PrintConnection,
+  orderId: number,
+  localTest = false,
+) {
+  const receipt = localTest ? localPrintReceipt : `p.state='paid' AND ${verifiedPrintReceipt}`;
+  const [payment] = await connection.execute<RowDataPacket[]>(
+    `SELECT p.id FROM payment_attempts p JOIN orders o ON o.id=p.order_id WHERE p.order_id=? AND ${receipt}`,
+    [orderId],
+  );
+  if (payment.length !== 1)
+    throw Error(
+      localTest ? "Verified simulated receipt is required" : "Verified payment is required",
+    );
+}
+
+/** Explicit operator request or isolated smoke. Never changes fulfillment. */
+export async function runNativePrintJob(
+  orderId: number,
+  itemId: number,
+  actorId?: number,
+  request?: Pick<Headers, "get">,
+) {
+  const manual = actorId !== undefined;
+  let config = manual ? manualRendererConfig() : nativeCheckoutTestConfig();
+  let localTest = false;
+  if (!manual && !config) throw Error("Native renderer is not configured");
   oid(orderId);
   oid(itemId);
   const pool = getDatabase().$client;
@@ -104,18 +250,43 @@ export async function runNativePrintJob(orderId: number, itemId: number) {
   let event: OrderPaidEvent, snapshot: CustomizationSnapshot;
   try {
     await connection.beginTransaction();
+    if (manual) await assertManualPrintAccess(connection, actorId);
     const [rows] = await connection.execute<OrderLine[]>(
       "SELECT o.id AS order_id,i.id AS order_item_id,i.product_id,i.sku_id,i.quantity,o.status,o.payment_time,o.payment_order_number,i.line_key,i.customization FROM orders o INNER JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND i.id=? FOR UPDATE",
       [orderId, itemId],
     );
     if (rows.length !== 1) throw Error("Order item not found");
     const line = rows[0];
-    snapshot = checkedSnapshot(line);
+    localTest =
+      manual &&
+      hasNativeLocalTest(
+        customizationSnapshot.parse(parse(line.customization)) as CustomizationSnapshot,
+      );
+    if (localTest) {
+      if (!localTestPrintMutation(request)) throw Error("Local test printing is unavailable");
+      config = localTestRendererConfig();
+    }
+    if (manual && !localTest && request) {
+      const origin = manualCheckoutOrigin();
+      if (!origin || !nativeCheckoutRequestAllowed({ mode: "manual", origin }, request))
+        throw Error("Manual test printing is unavailable");
+    }
+    if (!config) throw Error("Native renderer is not configured");
+    if (manual) await assertVerifiedPayment(connection, orderId, localTest);
+    snapshot = checkedSnapshot(line, manual, localTest);
+    if (
+      manual &&
+      (snapshot.production?.profile === null ||
+        (snapshot.production?.manualPrintIssue &&
+          snapshot.production.manualPrintIssue !== "source_resolution"))
+    )
+      throw Error("Order requires manual production");
     const [jobs] = await connection.execute<JobRow[]>(
       "SELECT event_id,status,snapshot_digest,line_key,plan,proof FROM native_print_jobs WHERE order_id=? AND order_item_id=? FOR UPDATE",
       [orderId, itemId],
     );
     const existing = jobs[0];
+    let eventId: string;
     if (existing) {
       if (
         existing.snapshot_digest !== nativeSnapshotDigest(snapshot) ||
@@ -123,19 +294,25 @@ export async function runNativePrintJob(orderId: number, itemId: number) {
       )
         throw Error("Existing print proof differs");
       if (existing.status === "outputs_reported") {
+        const proof = parse(existing.proof) as { testOnly?: boolean } | null;
+        if (!!proof?.testOnly !== localTest) throw Error("Existing proof category differs");
         await connection.commit();
-        return parse(existing.proof);
+        return proof;
       }
-      throw Error(
-        "Existing native print job is not completed; inspect rather than reprint automatically",
+      if (!manual || existing.status !== "failed") throw Error("Production job is already running");
+      eventId = existing.event_id;
+      await connection.execute(
+        "UPDATE native_print_jobs SET status='accepted',plan=NULL,failure_code=NULL WHERE event_id=? AND status='failed'",
+        [eventId],
+      );
+    } else {
+      eventId = randomUUID();
+      await connection.execute(
+        "INSERT INTO native_print_jobs(event_id,order_id,order_item_id,snapshot_digest,line_key,status) VALUES(?,?,?,?,?,'accepted')",
+        [eventId, orderId, itemId, nativeSnapshotDigest(snapshot), line.line_key],
       );
     }
-    const eventId = randomUUID();
     event = eventFromLine(line, snapshot, eventId);
-    await connection.execute(
-      "INSERT INTO native_print_jobs(event_id,order_id,order_item_id,snapshot_digest,line_key,status) VALUES(?,?,?,?,?,'accepted')",
-      [eventId, orderId, itemId, event.snapshotDigest, line.line_key],
-    );
     await connection.commit();
   } catch (error) {
     await connection.rollback();
@@ -144,7 +321,11 @@ export async function runNativePrintJob(orderId: number, itemId: number) {
     connection.release();
   }
   try {
-    const plan = await prepareNativeOrderPrintPlan(event!, snapshot!);
+    const plan = localTest
+      ? await prepareLocalTestOrderPrintPlan(event!, snapshot!)
+      : manual
+        ? await prepareManualOrderPrintPlan(event!, snapshot!)
+        : await prepareNativeOrderPrintPlan(event!, snapshot!);
     const serialized = JSON.stringify(plan);
     if (Buffer.byteLength(serialized) > 24 * 1024 * 1024) throw Error("Print plan exceeds maximum");
     await pool.execute(
@@ -152,11 +333,16 @@ export async function runNativePrintJob(orderId: number, itemId: number) {
       [serialized, event!.eventId],
     );
     const images = await renderWithBrowser(
-      { podOrigin: config.origin, renderSecret: config.renderSecret },
+      { podOrigin: config!.origin, renderSecret: config!.renderSecret },
       plan,
       process.env.CHROME_EXECUTABLE ||
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof BrowserRenderFailure) throw error;
+      const category = nativePrintFailure(error);
+      if (category === "renderer_config" || category === "renderer_launch") throw error;
+      throw Error("Native rendering failed");
+    });
     const verified = [];
     for (const region of plan.regions) {
       const raw = images.get(region.printAreaId);
@@ -195,21 +381,28 @@ export async function runNativePrintJob(orderId: number, itemId: number) {
       itemId,
       snapshotDigest: event!.snapshotDigest,
       status: "outputs_reported",
-      mockFulfillment: true,
+      mockFulfillment: !manual || localTest,
+      ...(localTest ? { testOnly: true } : {}),
+      ...(plan.qualityWarnings?.length ? { qualityWarnings: plan.qualityWarnings } : {}),
       outputs: verified.map(({ bytes, ...region }) => ({ ...region, bytes: bytes.length })),
     };
     const tx = await pool.getConnection();
     try {
       await tx.beginTransaction();
+      if (manual) await assertManualPrintAccess(tx, actorId);
       const [current] = await tx.execute<OrderLine[]>(
         "SELECT o.id AS order_id,i.id AS order_item_id,i.product_id,i.sku_id,i.quantity,o.status,o.payment_time,o.payment_order_number,i.line_key,i.customization FROM orders o INNER JOIN order_items i ON i.order_id=o.id WHERE o.id=? AND i.id=? FOR UPDATE",
         [orderId, itemId],
       );
       if (
         !current[0] ||
-        snapshotIdentity(checkedSnapshot(current[0])) !== snapshotIdentity(snapshot!)
+        snapshotIdentity(checkedSnapshot(current[0], manual, localTest)) !==
+          snapshotIdentity(snapshot!)
       )
         throw Error("Order snapshot changed");
+      if (localTest && !localTestPrintMutation(request))
+        throw Error("Local test printing is unavailable");
+      if (manual) await assertVerifiedPayment(tx, orderId, localTest);
       const [jobs] = await tx.execute<JobRow[]>(
         "SELECT event_id,status,snapshot_digest,line_key,plan,proof FROM native_print_jobs WHERE event_id=? FOR UPDATE",
         [event!.eventId],
@@ -250,8 +443,8 @@ export async function runNativePrintJob(orderId: number, itemId: number) {
     return proof;
   } catch (error) {
     await pool.execute(
-      "UPDATE native_print_jobs SET status='failed',failure_code='render_or_validation_failed' WHERE event_id=? AND status IN ('accepted','rendering')",
-      [event!.eventId],
+      "UPDATE native_print_jobs SET status='failed',failure_code=? WHERE event_id=? AND status IN ('accepted','rendering')",
+      [manual ? nativePrintFailure(error) : "render_or_validation_failed", event!.eventId],
     );
     throw error;
   }
@@ -261,31 +454,43 @@ export async function readNativeRenderPlan(
   providedSecret: string | null,
   host: string | null,
 ): Promise<PrintPlan | null> {
-  const config = nativeCheckoutTestConfig();
-  if (
-    !config ||
-    !providedSecret ||
-    host !== new URL(config.origin).host ||
-    !/^[0-9a-f-]{36}$/i.test(eventId)
-  )
-    return null;
-  const expected = Buffer.from(config.renderSecret),
-    actual = Buffer.from(providedSecret);
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+  if (!providedSecret || !/^[0-9a-f-]{36}$/i.test(eventId)) return null;
+  const actual = Buffer.from(providedSecret);
+  const fixture = nativeCheckoutTestConfig();
+  const manual = manualRendererConfig();
+  const local = localTestRendererConfig();
+  const matches = (config: { origin: string; renderSecret: string } | null) => {
+    if (!config || host !== new URL(config.origin).host) return false;
+    const expected = Buffer.from(config.renderSecret);
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  };
+  const fixtureAllowed = matches(fixture);
+  const localAllowed = matches(local);
+  if (!fixtureAllowed && !localAllowed && !matches(manual)) return null;
+  const marker = "JSON_CONTAINS_PATH(i.customization,'one','$.production.localTest')";
+  const mode = localAllowed
+    ? `(JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='verified' OR (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='blocked' AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.reason'))='source_resolution'))
+       AND EXISTS (SELECT 1 FROM payment_attempts p WHERE ${localPrintReceipt})`
+    : `IFNULL(${marker},0)=0 AND IFNULL(JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.fulfillment'))='manual',0)=${fixtureAllowed ? 0 : 1}`;
   const [rows] = await getDatabase().$client.execute<JobRow[]>(
-    "SELECT event_id,status,snapshot_digest,line_key,plan,proof FROM native_print_jobs WHERE event_id=? AND status='rendering'",
+    `SELECT j.event_id,j.status,j.snapshot_digest,j.line_key,j.plan,j.proof FROM native_print_jobs j JOIN order_items i ON i.id=j.order_item_id AND i.order_id=j.order_id JOIN orders o ON o.id=i.order_id WHERE j.event_id=? AND j.status='rendering' AND ${mode}`,
     [eventId],
   );
   if (!rows[0]?.plan) return null;
   const plan = parse(rows[0].plan) as PrintPlan;
-  if (plan.event?.eventId !== eventId || plan.event.snapshotDigest !== rows[0].snapshot_digest)
+  if (
+    (fixtureAllowed && plan.qualityWarnings?.length) ||
+    plan.event?.eventId !== eventId ||
+    plan.event.snapshotDigest !== rows[0].snapshot_digest
+  )
     return null;
   // Candidate render rows are accepted only in the explicit isolated test
   // harness. The existing test checkout config above already binds loopback
   // mishop_test/secret; production and normal local DB remain closed.
   if (
     plan.renderProfile !== undefined &&
-    (plan.renderProfile !== "native-static-experimental-v1" ||
+    (!fixtureAllowed ||
+      plan.renderProfile !== "native-static-experimental-v1" ||
       process.env.MISHOP_NATIVE_STATIC_PARITY_TEST !== "1")
   )
     return null;

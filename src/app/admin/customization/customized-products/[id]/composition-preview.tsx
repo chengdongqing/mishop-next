@@ -1,7 +1,8 @@
 "use client";
+import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
-import { Alert, App, Button, Empty, Modal, Skeleton, Typography, Tooltip, Checkbox } from "antd";
+import { Alert, App, Button, Empty, Modal, Typography, Tooltip, Checkbox } from "antd";
 import {
   PlusOutlined,
   EditOutlined,
@@ -480,7 +481,7 @@ export default function CompositionPreview({
           </AdminCampaignPreviewContext.Provider>
         </NativeArtworkRasterContext.Provider>
       ) : loaded?.key === loadKey ? (
-        <Alert type="error" message={t("binding.previewFailed")} />
+        <Alert type="error" title={t("binding.previewFailed")} />
       ) : (
         <AdminPersonalizationSkeleton />
       )}
@@ -695,7 +696,7 @@ export default function CompositionPreview({
               <Alert
                 type="info"
                 showIcon
-                message={editDisabledReason}
+                title={editDisabledReason}
                 action={
                   retryDesignDetails ? (
                     <Button size="small" onClick={retryDesignDetails}>
@@ -705,7 +706,7 @@ export default function CompositionPreview({
                 }
               />
             )}
-            {notice && <Alert type="info" message={notice} />}
+            {notice && <Alert type="info" title={notice} />}
           </section>
           <section className={styles.form} aria-label={t("binding.liveForm")}>
             <div className={styles.productHeader}>
@@ -870,7 +871,7 @@ export default function CompositionPreview({
         width={790}
         destroyOnHidden
       >
-        {error && <Alert type="error" message={error} />}
+        {error && <Alert type="error" title={error} />}
         <div aria-busy={busy} className={styles.generatedImages}>
           {(busy ? previewSlots : generated).map((slot) => {
             const item = generated.find((image) => image.fileName === slot.fileName);
@@ -900,12 +901,8 @@ export default function CompositionPreview({
                     </Tooltip>
                   </>
                 ) : (
-                  <div
-                    className={styles.generatedSkeleton}
-                    role="status"
-                    aria-label={t("common.loading")}
-                  >
-                    <Skeleton.Image active className={styles.previewSkeleton} />
+                  <div className="absolute inset-0" role="status" aria-label={t("common.loading")}>
+                    <PreviewCanvasSkeleton />
                   </div>
                 )}
               </figure>

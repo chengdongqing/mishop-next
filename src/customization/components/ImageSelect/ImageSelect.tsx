@@ -158,7 +158,7 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
       onSuccess: onClick,
       onError() {
         notification.error({
-          message: isFont ? "字体加载失败" : "资源加载失败",
+          title: isFont ? "字体加载失败" : "资源加载失败",
           description: item.name,
         });
       },

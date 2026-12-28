@@ -142,7 +142,7 @@ export default function AppearanceForm({ initial }: { initial: StorefrontAppeara
               <Alert
                 showIcon
                 type="error"
-                message={t(result === "invalid" ? "settings.invalid" : "ops.save.unconfirmed")}
+                title={t(result === "invalid" ? "settings.invalid" : "ops.save.unconfirmed")}
               />
             )}
             {result === "saved" && (

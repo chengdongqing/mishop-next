@@ -23,9 +23,10 @@ import { dispatchSyntheticPaymentCallback } from "./simulation-callback";
 import { assertPaymentSchema } from "./repository";
 import { newMerchantReference, requirePayment, toMinor, type PaymentProvider } from "./protocol";
 
-/** Opt-in and fail closed; cannot be enabled in production, remote DB, or alongside real payment. */
+/** Opt-in and fail closed; a local next start build is allowed, but deployments and real payment are not. */
 export function localPaymentSimulationEnabled(env: NodeJS.ProcessEnv = process.env) {
   if (
+    env.VERCEL ||
     env.MISHOP_PAYMENT_SIMULATION_ENABLED !== "true" ||
     env.MISHOP_PAYMENT_ENABLED === "true" ||
     env.MISHOP_WECHAT_PAY_ENABLED === "true" ||
@@ -36,7 +37,18 @@ export function localPaymentSimulationEnabled(env: NodeJS.ProcessEnv = process.e
     const url = new URL(env.DATABASE_URL ?? "");
     if (url.protocol !== "mysql:" || !["localhost", "127.0.0.1"].includes(url.hostname))
       return false;
-    if (env.NODE_ENV === "development") return url.pathname === "/mishop";
+    const configuredOrigin = env.AUTH_URL?.trim() || env.NEXTAUTH_URL?.trim();
+    if (configuredOrigin) {
+      const origin = new URL(configuredOrigin);
+      if (
+        !["http:", "https:"].includes(origin.protocol) ||
+        !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) ||
+        origin.href !== origin.origin + "/"
+      )
+        return false;
+    }
+    if (env.NODE_ENV === "development" || env.NODE_ENV === "production")
+      return url.pathname === "/mishop";
     return (
       env.NODE_ENV === "test" &&
       env.MISHOP_PAYMENT_SIMULATION_TEST === "1" &&

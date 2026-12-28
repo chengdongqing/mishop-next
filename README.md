@@ -1,41 +1,61 @@
 <div align="center">
 
-# MiShop Next · 小米商城
+<img src="public/logo.png" alt="小米 Logo" width="64" height="64" />
 
-基于 Next.js 的现代全栈商城，内置商品个性化定制（POD）、设计编辑器及运营管理后台。
+# 小米商城
 
-**Next.js 16 · React 19 · TypeScript · Vite+ · MySQL · Redis**
+个人开发演示项目，非小米官方商城。基于 Next.js，包含商品个性化定制（POD）、设计编辑器和运营管理后台。
+
+**Next.js 16 · React 19 · Ant Design 6 · TypeScript 6 · Vite+**
 
 [English](./README.en.md) · [快速开始](#-快速开始) · [功能](#-功能一览) · [开发文档](#-开发文档)
 
-<img src="readme/home.png" alt="商城首页" width="220" /> <img src="readme/buy.png" alt="商品购买页" width="220" /> <img src="readme/account.png" alt="个人中心" width="220" />
+<img src="readme/home.png" alt="新版商城首页" width="430" /> <img src="readme/buy.png" alt="新版商品购买页与规格选择" width="430" />
 
 </div>
 
 ## ✨ 功能一览
 
-| 模块     | 当前能力                                                                                                                                                               |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 商城     | 首页、分类与商品详情、规格选择、购物车、结算、收藏、评价和视频                                                                                                         |
-| 商品搜索 | Redis Search 索引，支持拼音、同义词、简繁转换、纠错和相关度排序；MySQL 为数据权威来源                                                                                  |
-| 商品定制 | 内置设计编辑器、素材库、设计导入、Zustand 状态、文字/图片编辑、模板、实时预览、样机透视、效果图及定制订单链路                                                          |
-| 运营后台 | 商品、分类、SKU、客户、订单履约、售后、内容、行为统计、管理员角色与权限                                                                                                |
-| 账号     | 已验证邮箱的验证码及密码登录，邮箱绑定、登录设备管理、密码恢复、个人资料及地址（手机号可选，不作为登录方式）；GitHub/Google OAuth，微信/支付宝网站授权需审核资格和凭据 |
-| 支付     | 微信 Native、支付宝电脑网站支付的验签、回调、金额校验、幂等账本、整单退款；本地独立模拟流程                                                                            |
-| UI       | Ant Design、统一前后台主题、响应式布局、骨架屏、四语言入口及 RTL                                                                                                       |
-| 自动化   | BullMQ 超时订单处理、Socket.IO 支付状态通知、VP 格式/代码质量检查和回归测试                                                                                            |
+小米商城是一个完整的全栈电商实践，涵盖消费者商城、可视化商品定制、运营管理与系统管理。既关注用户体验，也关注服务端架构、实时数据与安全边界。
+
+### 🛍️ 商城与运营管理
+
+- **商城业务**：首页导航及商品楼层可视化配置、商品分类、SPU/SKU、规格库存、闪购、新品首发、收藏、购物车、订单支付、售后退款、商品评价与视频管理。
+- **运营后台**：商品、分类、客户、订单、评价、首发/闪购与首页内容管理；可视化统计图、访问行为、销售及订单趋势，结合 Socket.IO 实时更新。
+- **视觉化配置**：首页首屏分类、顶部导航、快捷入口与商品楼层预览；草稿统一保存/取消、拖拽排序、双击原地编辑。商品图片与分组支持层级式拖拽排序。
+- **系统管理**：管理员、可分配角色权限、操作审计、日志诊断与异常追踪（时间、状态、耗时、关联请求、已验证用户和连接 IP）；敏感信息脱敏，权限在服务端校验。
+
+### 🎨 原生 POD 定制与设计编辑器
+
+- **内置可视化设计工作台**：SVG/Canvas 图层编辑、文字与字体、图片/剪贴画、模板、分组、条件可见性、图层顺序、旋转/缩放、裁剪和定位；Zustand 与响应式表单联动。
+- **高级图像处理**：WebGL（glfx）样机透视变换、叠加图层、实时效果图、买家图片上传与裁剪；Sharp、浏览器渲染实现图片生成与转换，支持 PNG/WebP 输出。
+- **素材与设计包**：素材、字体、颜色、选项等资源管理；授权私有文件存储、设计 ZIP 导入/导出、商品链接导入、资源完整性校验与去重，便于跨环境迁移设计。
+- **商品个性化**：每个 SKU 可关联设计与印刷区域，动态表单、必填/条件校验、定制附加费、真实规格/库存和订单冻结快照；后台可下载授权原图，并在满足条件时手动生成高清平面 PNG 用于人工加工（不等同自动印刷履约）。
+
+### ⚡ 全栈技术与体验亮点
+
+- **Next.js 混合渲染**：App Router、React Server Components、Server Actions、SSR/SSG/ISR；商品与内容更新驱动缓存失效，价格、库存及账户等动态数据独立校验。
+- **React 19 深度使用**：React Compiler、Activity 保留列表状态，配合拦截路由恢复原滚动位置、分页及筛选；Suspense 区域骨架屏，减少整页闪烁和重复加载。
+- **智能商品搜索**：Redis Search 索引、拼音、同义词、简繁转换、前缀/模糊匹配、纠错、相关度排序；分类、标签、库存、价格/销量/评分排序和分页，MySQL 为权威数据源，故障时明确降级。
+- **Liquid Glass 风格**：统一前后台设计语言、半透明导航与胶囊交互、深浅色主题、实色浮层、响应式布局、Motion 动效和可访问键盘操作；不改变真实商品/设计的媒体色彩。
+- **国际化与内容**：next-intl 支持简体中文、繁体中文、英语、阿拉伯语及 RTL；React Markdown 实现多语言协议、隐私政策、帮助中心的后台编辑、预览、发布与审计。
+- **认证与通信**：Auth.js、邮箱验证码及密码、账号绑定、设备会话与找回密码、GitHub/Google OAuth 第三方登录、SMTP 邮件；微信/支付宝授权依赖相应资质和配置。Socket.IO、Redis、BullMQ 处理实时刷新、状态通知、订单超时和后台任务。
+- **支付与 API**：微信 Native 与支付宝网站支付适配器、金额校验、回调验签、幂等账本及整单退款；独立本地模拟模式可测试交互，不是真实扣款。标准 `/api/v1` REST 接口供移动端使用，复用商城业务规则。
 
 ## 🧱 技术栈
 
-| 层             | 技术                                                        |
-| -------------- | ----------------------------------------------------------- |
-| 应用           | Next.js App Router 16、React 19、TypeScript、Server Actions |
-| 界面           | Ant Design、Tailwind CSS 4、Motion、Heroicons               |
-| 设计编辑       | SVG、Canvas、Zustand、dnd-kit、Sharp                        |
-| 数据           | MySQL 8.4+、Drizzle ORM、Redis 8（含 Search/FT 命令）       |
-| 认证与邮件     | Auth.js、OAuth、Nodemailer SMTP                             |
-| 队列与实时通信 | BullMQ、Socket.IO                                           |
-| 工具链         | Node.js 24、pnpm 11.8.0、Vite+（VP / Oxc / Vitest）         |
+| 层             | 技术与用途                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| 全栈应用       | Next.js 16、React 19、TypeScript 6、React Compiler、App Router、Server Actions                    |
+| UI 与交互      | Ant Design 6、Tailwind CSS 4、Liquid Glass 风格、Motion 12、Heroicons、dnd-kit、ahooks、clsx      |
+| 设计编辑与图像 | SVG、Canvas、WebGL/glfx、Zustand 5、Sharp、Playwright、fflate（ZIP）、可选 Google Fonts 与 Mapbox |
+| 数据与搜索     | MySQL 8.4+、Drizzle ORM、Redis 8、Redis Search、ioredis、pinyin-pro、OpenCC、Zod 4、Decimal.js    |
+| 内容与国际化   | React Markdown、next-intl、RTL、Day.js、自研 SVG 统计图表                                         |
+| 认证与邮件     | Auth.js 5（beta）、OAuth 2.0、bcryptjs、Nodemailer 11、SMTP                                       |
+| 实时与异步任务 | Socket.IO 4、Redis Pub/Sub、BullMQ 5                                                              |
+| 测试与工程化   | Node.js 24、pnpm 11、Vite+ 1（Oxc / Vitest）、Playwright、单一数据库基线                          |
+
+深入了解：[渲染与缓存](./docs/storefront-rendering.md) · [高级搜索](./docs/storefront-product-search.md) · [定制编辑器](./docs/native-customization.md) · [移动端 API](./docs/mobile-api.md) · [日志诊断](./docs/diagnostics.md)。
 
 ## 🚀 快速开始
 
@@ -60,9 +80,9 @@ vp install
 docker run --name mysql \
 -e MYSQL_ROOT_PASSWORD=yourpassword \
 -p 3306:3306 \
--d mysql \
--e MYSQL_DATABASE=mishop
-docker run --name redis -p 6379:6379 -d redis
+-e MYSQL_DATABASE=mishop \
+-d mysql:8.4
+docker run --name redis -p 6379:6379 -d redis:8
 ```
 
 如果手动安装 MySQL，启动服务即可。首次初始化可自动创建 `DATABASE_URL` 指定的本地数据库（默认 `mishop`，连接账号须有建库权限）；也可自行提前创建空库。真实生产库应采用独立账号及最小权限。
@@ -118,8 +138,8 @@ vp run db:init
 ### 5. 启动服务
 
 ```bash
-vp run dev:all
-# 仅启动 Web 服务：vp run dev
+pnpm run dev:all
+# 仅启动 Web 服务：pnpm run dev
 ```
 
 | 地址                          | 用途                                     |
@@ -133,27 +153,29 @@ vp run dev:all
 
 完整字段及说明以 [`.env.local.example`](./.env.local.example) 为准。默认不连接真实支付或邮件，只需基础本地环境即可启动。
 
-| 服务         | 主要配置                                                                                        | 启用条件                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| SMTP         | `SMTP_HOST/PORT/SECURE/USER/PASSWORD/FROM`                                                      | 授权发信地址，465 为 TLS，587 为 STARTTLS；未配置时邮件验证码功能明确失败 |
-| GitHub OAuth | `AUTH_GITHUB_ID/SECRET`                                                                         | OAuth App 回调 `/api/auth/callback/github`                                |
-| Google OAuth | `AUTH_GOOGLE_ID/SECRET`                                                                         | Web Client 回调 `/api/auth/callback/google`                               |
-| 微信登录     | `AUTH_WECHAT_ID/SECRET/ORIGIN`                                                                  | 获批网站应用、HTTPS 授权域、回调 `/api/auth/callback/wechat`              |
-| 支付宝登录   | `AUTH_ALIPAY_ID/PRIVATE_KEY/PUBLIC_KEY/ORIGIN`                                                  | 获批网站授权能力、HTTPS、回调 `/api/auth/callback/alipay`                 |
-| 字体和地图   | `GOOGLE_FONTS_API_KEY`, `MAPBOX_ACCESS_TOKEN`                                                   | Google 字体服务端密钥；Mapbox 仅使用公开 `pk.` Token                      |
-| 本地模拟支付 | `MISHOP_PAYMENT_SIMULATION_ENABLED=true`                                                        | 仅开发环境、loopback 的 `/mishop` 数据库和本地站点；真实支付开关全部关闭  |
-| 真实支付     | `MISHOP_PAYMENT_ENABLED`、`MISHOP_PAYMENT_SCHEMA_READY`、渠道开关、HTTPS 公网 Origin 及商户密钥 | 默认关闭，独立审核、真实商户资质和受控联调后才可启用                      |
+| 服务         | 主要配置                                                                                        | 启用条件                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| SMTP         | `SMTP_HOST/PORT/SECURE/USER/PASSWORD/FROM`                                                      | 授权发信地址，465 为 TLS，587 为 STARTTLS；未配置时邮件验证码功能明确失败                   |
+| GitHub OAuth | `AUTH_GITHUB_ID/SECRET`                                                                         | OAuth App 回调 `/api/auth/callback/github`                                                  |
+| Google OAuth | `AUTH_GOOGLE_ID/SECRET`                                                                         | Web Client 回调 `/api/auth/callback/google`                                                 |
+| 微信登录     | `AUTH_WECHAT_ID/SECRET/ORIGIN`                                                                  | 获批网站应用、HTTPS 授权域、回调 `/api/auth/callback/wechat`                                |
+| 支付宝登录   | `AUTH_ALIPAY_ID/PRIVATE_KEY/PUBLIC_KEY/ORIGIN`                                                  | 获批网站授权能力、HTTPS、回调 `/api/auth/callback/alipay`                                   |
+| 字体和地图   | `GOOGLE_FONTS_API_KEY`, `MAPBOX_ACCESS_TOKEN`                                                   | Google 字体服务端密钥；Mapbox 仅使用公开 `pk.` Token                                        |
+| 本地模拟支付 | `MISHOP_PAYMENT_SIMULATION_ENABLED=true`                                                        | 仅本机 `next dev` / `next start`、loopback `/mishop` 数据库和同源站点；真实支付开关全部关闭 |
+| 真实支付     | `MISHOP_PAYMENT_ENABLED`、`MISHOP_PAYMENT_SCHEMA_READY`、渠道开关、HTTPS 公网 Origin 及商户密钥 | 默认关闭，独立审核、真实商户资质和受控联调后才可启用                                        |
 
 GitHub 与 Google 在本地开发通常可使用 `http://localhost:3000` 作为回调前缀；生产使用实际 HTTPS 地址。微信、支付宝网站登录与支付资质及密钥相互独立，不可混用。OAuth 不会按邮箱自动合并账号或授予管理员权限。请参考 [认证配置](./docs/email-auth.md) 和 [支付配置/回调](./docs/payments.md)。
+
+若只想在自己的电脑测试个性化下单与模拟付款，可以同时开启 `MISHOP_NATIVE_CHECKOUT_LOCAL=1` 与 `MISHOP_PAYMENT_SIMULATION_ENABLED=true`，保持所有真实支付渠道关闭。此模式仅限回环数据库及同源本机请求（`dev` 与 `start` 都可使用），模拟账本留有独立标记，不会成为真实收款。正式使用个性化业务时改为 `MISHOP_NATIVE_CHECKOUT_ENABLED=true`，配置商城 HTTPS `AUTH_URL`；支付与人工图稿生成分别配置，详见[定制业务与图稿边界](./docs/native-production-parity.md)。
 
 ## 🛠️ 开发与验证
 
 ```bash
-vp fmt               # 格式化
-vp check             # 格式、Lint 与类型检查
-vp test              # 回归测试
-vp run build         # 生产构建
-vp run start:all     # 启动构建后的 Web、队列和 Socket.IO
+pnpm exec vp fmt                  # 格式化
+pnpm exec vp check                # 格式、Lint 与类型检查
+pnpm exec vp test --maxWorkers=1  # 回归测试
+pnpm run build                    # 生产构建
+pnpm run start:all                # 启动构建后的 Web、队列和 Socket.IO
 ```
 
 Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis 集成测试使用独立的一次性测试实例和 `TEST_DATABASE_URL`、`TEST_REDIS_URL`；不得复用业务数据。检查已覆盖的数据及边界参考 [架构说明](./ARCHITECTURE.md)。
@@ -176,14 +198,25 @@ Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis
 
 ## 🖼️ 界面预览
 
+主图为当前版本的未登录商城首页与商品购买页实拍。
+
+<details>
+<summary>历史界面参考（搜索、购物车、订单、认证和个人中心）</summary>
+
 <img src="readme/search.png" alt="搜索页" width="190" /> <img src="readme/cart.png" alt="购物车" width="190" /> <img src="readme/orders.png" alt="订单列表" width="190" /> <img src="readme/auth.png" alt="认证页" width="190" />
 
-> 仓库中的历史截图仅作界面参考，新版本实际功能与布局以运行项目为准。
+<img src="readme/account.png" alt="个人中心" width="190" />
+
+</details>
 
 ### 文档管理（用户协议、隐私政策、帮助中心）
 
-后台「运营配置 → 文档管理」按文档类别、语言独立编辑 Markdown、预览和保存发布；保存校验版本以防覆盖他人的修改，并记录内容编辑审计。缺少文档表的旧库需先备份并审核历史迁移 `034-legal-documents.sql`（只新增文档表），之后可执行 `vpx ./scripts/seed-legal-documents.ts` 补齐 12 份默认文档；该命令仅为本地开发数据库设计，重复运行不覆盖任何已保存文档。全新初始化会自动执行迁移并建立默认文档。未迁移前公开页面仍显示内置默认文档，但管理页面不能保存。正式上线前须核实运营主体、产品政策及实际适用法律。
+后台「运营配置 → 文档管理」按文档类别、语言独立编辑 Markdown、预览和保存发布；保存校验版本以防覆盖他人的修改，并记录内容编辑审计。缺少文档表的旧库需先备份并审核历史迁移 `034-legal-documents.sql`（只新增文档表），之后可执行 `vpx ./scripts/seed-legal-documents.ts` 补齐 12 份默认文档；该命令仅为本地开发数据库设计，重复运行不覆盖任何已保存文档。全新初始化通过数据库基线建立默认文档。未迁移前公开页面仍显示内置默认文档，但管理页面不能保存。正式上线前须核实运营主体、产品政策及实际适用法律。
 
 ### SKU 属性与订单快照（036）
 
 历史迁移 `036-sku-attribute-snapshots.sql` 新增 SKU/购物车的规格版本及订单明细的可空属性快照。此前已有规格本就不可更改，因此旧购物车从版本 1 开始；旧订单不推断过去的属性值，继续显示原始商品名、规格简称、图片与成交价格。下架商品可修正规格属性并保留 SKU ID；新订单记录完整属性组合。属性变化后旧购物车及结算请求须删除旧项后重新选择，不能自动改为另一种规格。实际更换物理商品应新建 SKU、单独维护库存，不能复用旧 SKU 的 ID；定制产品须复核原 SKU 的打印与设计绑定。
+
+## 📄 许可证与声明
+
+项目代码使用 [MIT License](./LICENSE)。本项目是个人学习与开源演示，非小米官方产品；小米及第三方品牌标识、图片、字体等素材的权利归原权利人所有，代码许可证不代表对这些素材的再分发授权。公开发布前请核实所使用素材的授权。

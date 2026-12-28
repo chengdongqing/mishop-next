@@ -64,8 +64,8 @@ export default function BasicPrecondition() {
       <Form.Item label={editorT("当选择了另一个图层:")}>
         <Select
           allowClear
-          showSearch
-          optionFilterProp={"title"}
+          showSearch={{ optionFilterProp: "title" }}
+
           placeholder={editorT("请选择")}
           options={filteredLayers}
           fieldNames={{ label: "title", value: "layer_id" }}

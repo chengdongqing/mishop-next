@@ -142,7 +142,7 @@ export default function LocaleSelection() {
       }
     >
       <Select
-        showSearch
+        showSearch={{ filterOption: filterOption, optionFilterProp: "children" }}
         value={calendar.locale}
         onChange={(value) => {
           editLayerDraft((draft) => {
@@ -155,9 +155,8 @@ export default function LocaleSelection() {
         placeholder={editorT("搜索或选择日历语言")}
         popupMatchSelectWidth={false}
         className="localeSelect"
-        filterOption={filterOption}
+
         suffixIcon={<SearchOutlined />}
-        optionFilterProp="children"
       >
         {Object.entries(groupLabels).map(([group, label]) => (
           <Select.OptGroup key={group} label={editorT(label)}>

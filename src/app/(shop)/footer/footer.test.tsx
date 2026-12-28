@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderToReadableStream } from "react-dom/server";
-import type { ComponentProps } from "react";
+import { createElement, type ComponentProps } from "react";
 import { createShopT } from "@/i18n/shop/messages";
 import type { Locale } from "@/types/common";
 import Footer from "./index";
@@ -14,7 +14,8 @@ vi.mock("@/contexts/public-route-locale", () => ({
   PublicAnchor: ({ children, ...props }: ComponentProps<"a">) => <a {...props}>{children}</a>,
 }));
 vi.mock("next/image", () => ({
-  default: (props: ComponentProps<"img">) => <img {...props} />,
+  default: ({ unoptimized, ...props }: ComponentProps<"img"> & { unoptimized?: boolean }) =>
+    createElement("img", { ...props, "data-unoptimized": unoptimized ? "true" : undefined }),
 }));
 
 async function markup(locale: Locale) {
@@ -42,6 +43,16 @@ describe("storefront footer", () => {
       expect(html).toContain(createShopT(locale)("shopHome.liveSupport"));
       expect(html.match(/<button/g)).toHaveLength(2);
     }
+  });
+
+  it("loads Xiaomi certification CDN images directly without the Next image optimizer", async () => {
+    const html = await markup("zh-CN");
+    const cdnImages = [...html.matchAll(/<img[^>]+src="https:\/\/[^" ]+"[^>]*>/g)].map(
+      (match) => match[0],
+    );
+    expect(cdnImages).toHaveLength(4);
+    expect(cdnImages.every((image) => image.includes('data-unoptimized="true"'))).toBe(true);
+    expect(html).toMatch(/<img[^>]+src="\/logo\.png"[^>]*>/);
   });
 
   it.skipIf(process.env.MISHOP_FOOTER_BROWSER_TEST !== "1")(

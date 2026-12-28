@@ -50,7 +50,7 @@ it("uses a real accessible Arabic AntD combobox and preserves native FormData, r
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("الفئة");
     await act(async () =>
       host
-        .querySelector(".ant-select-selector")!
+        .querySelector(".ant-select")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     );
     const option = [...document.querySelectorAll<HTMLElement>(".ant-select-item-option")].find(

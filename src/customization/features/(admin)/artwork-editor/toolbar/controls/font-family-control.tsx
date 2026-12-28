@@ -146,7 +146,7 @@ function FontPanel({ tools, layerId }: { tools: FontFields; layerId: number | nu
     } catch {
       if (requestId === selection.current)
         notification.warning({
-          message: `字体【${fontFamily}】加载失败，已保留原字体`,
+          title: `字体【${fontFamily}】加载失败，已保留原字体`,
         });
     }
   }
@@ -154,7 +154,7 @@ function FontPanel({ tools, layerId }: { tools: FontFields; layerId: number | nu
   async function applyGoogle(family: string, variant: string, fileUrl: string, requestId: number) {
     if (requestId !== selection.current) return;
     if (!/^\/api\/google-font\/[a-f0-9]{64}$/.test(fileUrl)) {
-      notification.warning({ message: editorT("Google 字体文件地址无效，已保留原字体") });
+      notification.warning({ title: editorT("Google 字体文件地址无效，已保留原字体") });
       return;
     }
     await onFontChange(
@@ -355,9 +355,8 @@ function GoogleFontForm({
             value: item,
           }))}
           loading={googleFont.isFamilyLoading}
-          showSearch
-          filterOption={false}
-          onSearch={search}
+          showSearch={{ filterOption: false, onSearch: search }}
+
           onChange={handleFamilyChange}
           onOpenChange={(open) => {
             selectOpeningRef.current = open;
@@ -418,8 +417,8 @@ function CustomFontForm({
           aria-label={editorT("自定义字体系列")}
           options={diyFonts}
           fieldNames={{ label: "name", value: "id" }}
-          showSearch
-          optionFilterProp={"name"}
+          showSearch={{ optionFilterProp: "name" }}
+
           onChange={handleFamilyChange}
           onOpenChange={(open) => {
             selectOpeningRef.current = open;

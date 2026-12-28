@@ -4,7 +4,7 @@ import { NullableRef } from "@pod/types/common";
 import { IFormGroup } from "@pod/types/preview";
 import { ILanguagePack } from "@pod/types/translate";
 import { FormInstance } from "antd";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 import { createContext, PropsWithChildren, RefObject, useContext } from "react";
 
 export interface PreviewButtonInstance {
@@ -26,7 +26,7 @@ interface ContextDescriptor {
   filteredArtworksRef?: RefObject<IArtwork[]>;
   langData?: ILanguagePack;
   form: FormInstance;
-  direction: Property.Direction;
+  direction: NonNullable<CSSProperties["direction"]>;
   images: ICampaignProductImage[];
   currentImage: ICampaignProductImage | null;
   hasSkuTemplateConnection: boolean;

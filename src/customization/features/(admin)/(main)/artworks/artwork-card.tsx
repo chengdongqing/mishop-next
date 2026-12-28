@@ -190,7 +190,7 @@ function ActionBar(props: ArtworkCardProps) {
         downloadBlobFile(name, blob);
       } catch (error) {
         notification.error({
-          message:
+          title:
             error instanceof Error && error.message
               ? error.message
               : t("nativeLibrary.archiveFailed"),
@@ -209,7 +209,7 @@ function ActionBar(props: ArtworkCardProps) {
           if (res.data) {
             props.onRefresh();
             notification.success({
-              message: t("nativeLibrary.deletedSuccess"),
+              title: t("nativeLibrary.deletedSuccess"),
             });
           }
         } catch (e) {

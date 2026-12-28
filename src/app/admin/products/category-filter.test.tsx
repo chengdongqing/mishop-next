@@ -46,7 +46,7 @@ it("real AntD Cascader restores selected path, drills into three levels without 
   const open = () =>
     act(async () =>
       host
-        .querySelector(".ant-select-selector")!
+        .querySelector(".ant-select")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     );
   try {
@@ -77,8 +77,10 @@ it("real AntD Cascader restores selected path, drills into three levels without 
     await open();
     await act(async () => item("Root").click());
     expect(onChange).not.toHaveBeenCalled();
-    // Clicking the selector again closes the cascader, committing the parent.
-    await open();
+    // Clicking outside closes the searchable cascader and commits the parent.
+    await act(async () =>
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
+    );
     expect(onChange).toHaveBeenCalledExactlyOnceWith(1);
     expect(formValue()).toBe("1");
   } finally {

@@ -70,7 +70,7 @@ function BindingList({
   query,
   editable,
   publishable = false,
-  checkoutTesting = false,
+  checkoutTesting = null,
   mode = "configured",
   status = "all",
 }: {
@@ -82,7 +82,7 @@ function BindingList({
   query: string;
   editable: boolean;
   publishable?: boolean;
-  checkoutTesting?: boolean;
+  checkoutTesting?: "manual" | "local_development" | "isolated_fixture" | null;
   mode?: "configured" | "available";
   status?: CustomizationListStatus;
 }) {
@@ -113,9 +113,11 @@ function BindingList({
       title: t(publish ? "binding.confirmPublish" : "binding.confirmUnpublish"),
       content: t(
         publish
-          ? checkoutTesting
-            ? "binding.confirmInfoLocal"
-            : "binding.confirmInfo"
+          ? checkoutTesting === "manual"
+            ? "binding.confirmInfoManual"
+            : checkoutTesting
+              ? "binding.confirmInfoLocal"
+              : "binding.confirmInfo"
           : "binding.unpublishInfo",
       ),
       onOk: async () => {
@@ -272,6 +274,7 @@ function BindingList({
     {
       title: t("common.actions"),
       key: "actions",
+      fixed: "end",
       align: "right",
       width: selecting ? 120 : 156,
       render: (_, item) =>
@@ -428,7 +431,7 @@ export function CustomizationSchemaNotice() {
     <Alert
       type="warning"
       showIcon
-      message={t("binding.schema")}
+      title={t("binding.schema")}
       description={t("binding.schemaInfo")}
     />
   );

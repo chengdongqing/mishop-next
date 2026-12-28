@@ -83,7 +83,7 @@ it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修�
     expect(host.textContent).toContain("销售规格 · 1 个组合");
     await act(async () => {
       host
-        .querySelector(".ant-select-selector")!
+        .querySelector(".ant-select")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
     const option = [...document.querySelectorAll<HTMLElement>(".ant-cascader-menu-item")].find(

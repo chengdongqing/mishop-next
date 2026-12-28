@@ -1,6 +1,6 @@
 import { IArtworkLayer } from "@pod/types/artwork";
 import { IResource, IResourceCategory, TooltipType } from "@pod/types/resource";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 
 /**
  * 表单项组模型
@@ -105,7 +105,7 @@ export interface IFormItem {
     // 大小写限制
     transform?: "uppercase" | "lowercase" | "capitalize" | "none";
     // 内容方向
-    direction?: Property.Direction;
+    direction?: NonNullable<CSSProperties["direction"]>;
     // 字符数限制
     limit?: number;
     // 行数限制

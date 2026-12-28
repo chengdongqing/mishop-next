@@ -259,7 +259,7 @@ export default function QrLogin({ children }: { children: ReactNode }) {
           </>
         )}
         {(stage === "expired" || stage === "failed") && (
-          <Alert type="warning" showIcon message={stage === "expired" ? t.expire : t.fail} />
+          <Alert type="warning" showIcon title={stage === "expired" ? t.expire : t.fail} />
         )}
         {stage === "done" && (
           <p role="status" className="text-center">

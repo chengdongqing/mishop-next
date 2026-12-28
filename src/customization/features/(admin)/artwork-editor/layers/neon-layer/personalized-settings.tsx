@@ -260,8 +260,8 @@ function FontControl({ property }: { property: Partial<IArtworkLayerProperty> })
           >
             <Select
               allowClear
-              showSearch
-              optionFilterProp={"name"}
+              showSearch={{ optionFilterProp: "name" }}
+
               value={neon.fontCategory}
               options={fontCategories}
               fieldNames={{ label: "name", value: "id" }}

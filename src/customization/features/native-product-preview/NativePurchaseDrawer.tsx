@@ -33,10 +33,10 @@ export default function NativePurchaseDrawer({
   return (
     <Drawer
       title={title}
-      width="min(1060px, 100vw)"
+      size={"min(1060px, 100vw)"}
       open={open}
       forceRender={forceRender}
-      maskClosable={false}
+      mask={{ closable: false }}
       onClose={onClose}
       styles={{ body: { padding: 0, overflow: "hidden" } }}
     >

@@ -5,6 +5,7 @@ import {
 } from "./product-presentation-digest";
 import {
   hasNativeLocalTest,
+  localTestPrintEligible,
   parseNativeLocalTest,
   type NativeLocalTest,
 } from "./native-local-test";
@@ -158,9 +159,13 @@ export async function materializeNativePrintPlan(
   snapshot: CustomizationSnapshot,
   readAsset: AssetReader = serveRichNativeAsset,
   readUpload: typeof readFrozenBuyerPrint = readFrozenBuyerPrint,
+  operator?: "local-test" | "manual",
 ) {
-  if (hasNativeLocalTest(snapshot))
-    throw Error("local simulated customization is permanently ineligible for print");
+  if (
+    hasNativeLocalTest(snapshot) &&
+    (operator !== "local-test" || !localTestPrintEligible(snapshot.production?.localTest))
+  )
+    throw Error("local simulated customization is permanently ineligible for production print");
   const p = readNativeCheckoutProduction(snapshot);
   if (
     event.hostProductId !== p.hostProductId ||
@@ -231,6 +236,24 @@ export async function materializeNativePrintPlan(
     p.profile,
     assets,
     nativeDigest(p.uploads?.length ? [p.artifact.assets, p.uploads] : p.artifact.assets),
+    { manualQualityReview: !!operator },
   );
 }
 export const prepareNativeOrderPrintPlan = materializeNativePrintPlan;
+
+/** Only the local admin job may select this path after checking its receipt. */
+export function prepareLocalTestOrderPrintPlan(
+  event: OrderPaidEvent,
+  snapshot: CustomizationSnapshot,
+) {
+  if (!localTestPrintEligible(snapshot.production?.localTest))
+    throw Error("Local test print profile is not verified");
+  return materializeNativePrintPlan(event, snapshot, undefined, undefined, "local-test");
+}
+
+export function prepareManualOrderPrintPlan(
+  event: OrderPaidEvent,
+  snapshot: CustomizationSnapshot,
+) {
+  return materializeNativePrintPlan(event, snapshot, undefined, undefined, "manual");
+}

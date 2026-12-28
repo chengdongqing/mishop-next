@@ -39,7 +39,7 @@ const SettingsForm = memo(function SettingsForm({
       onOk={form.submit}
       title={editorT("设置模板")}
       width={"400px"}
-      maskClosable={false}
+      mask={{ closable: false }}
     >
       <Divider />
       <Form form={form} layout={"vertical"} autoComplete={"off"} onFinish={handleSubmit}>

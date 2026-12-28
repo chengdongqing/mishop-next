@@ -35,9 +35,7 @@ export default function Confirm({ id, name }: { id: string; name: string }) {
     }
   }
   if (done)
-    return (
-      <Alert type="success" showIcon message="授权成功，可以关闭浏览器并返回 MiShop 移动端。" />
-    );
+    return <Alert type="success" showIcon title="授权成功，可以关闭浏览器并返回 MiShop 移动端。" />;
   return (
     <div className="space-y-4">
       <p className="font-medium">以 {name} 登录 MiShop 移动端</p>
@@ -65,7 +63,7 @@ export default function Confirm({ id, name }: { id: string; name: string }) {
       >
         允许登录
       </Button>
-      {error && <Alert type="error" showIcon message={error} />}
+      {error && <Alert type="error" showIcon title={error} />}
     </div>
   );
 }

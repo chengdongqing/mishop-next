@@ -175,7 +175,7 @@ const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }
       if (res.data) {
         // 成功提示
         notification.success({
-          message: editorT("设计已保存"),
+          title: editorT("设计已保存"),
         });
 
         markSaved(savedJson);
@@ -186,12 +186,12 @@ const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }
         if (!saveOnly && !changedDuringSave) closeEditor();
         else if (!saveOnly && changedDuringSave)
           notification.warning({
-            message: editorT("保存期间有新的修改，请确认后再次保存"),
+            title: editorT("保存期间有新的修改，请确认后再次保存"),
           });
       }
     } catch (e) {
       notification.error({
-        message: editorT("保存失败"),
+        title: editorT("保存失败"),
         description: e?.toString(),
       });
     } finally {

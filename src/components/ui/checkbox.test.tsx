@@ -115,9 +115,9 @@ it("多行权限说明时复选框与第一行标题对齐，而非整块文字�
     );
     const label = host.querySelector("label")!,
       input = host.querySelector("input")!,
-      box = input.nextElementSibling!;
+      box = input.parentElement!;
     expect(label.className).toContain("firstLine");
-    expect(box.className).toContain("ant-checkbox-inner");
+    expect(box.className).toContain("ant-checkbox");
     await act(async () => input.click());
     expect(input.checked).toBe(true);
   } finally {

@@ -65,3 +65,10 @@ it("exposes refund before receipt and after-sales upon completion in both list a
     expect(markup(status, true)).not.toContain("Request after-sales service");
   }
 });
+
+it("keeps the payment action on the canonical payment document", () => {
+  for (const list of [true, false]) {
+    const html = markup(OrderStatus.PENDING_PAYMENT, false, false, list);
+    expect(html).toContain('href="/orders/pay?id=42"');
+  }
+});

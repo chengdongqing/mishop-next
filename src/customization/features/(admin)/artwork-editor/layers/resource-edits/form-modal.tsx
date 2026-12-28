@@ -38,7 +38,7 @@ export default function FormModal({
         width={id ? 840 : 560}
         title={`${id ? editorT("编辑") : editorT("新增")}${label}`}
         styles={{ body: { padding: 16 } }}
-        maskClosable={false}
+        mask={{ closable: false }}
         destroyOnHidden
         footer={null}
       >

@@ -45,7 +45,7 @@ it("shipment and after-sales use AntD modal and footer; cancel submits no busine
       ),
     );
     await act(async () => host.querySelector("button")!.click());
-    expect(modal().querySelector(".ant-modal-content")).not.toBeNull();
+    expect(modal().querySelector(".ant-modal-container")).not.toBeNull();
     expect(modal().textContent).toContain("确认发货");
     expect(normal("确认发货").classList.contains("ant-btn-primary")).toBe(true);
     expect(normal("取消").classList.contains("ant-btn-default")).toBe(true);

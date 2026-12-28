@@ -3,14 +3,14 @@ import useFormItems from "@pod/hooks/artwork/useFormItems";
 import { IArtwork } from "@pod/types/artwork";
 import filterFormGroups from "@pod/utils/artwork/filterFormGroups";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
-import { Property } from "csstype";
+import type { CSSProperties } from "react";
 import { useMemo } from "react";
 
 export function useComputedStates(
   artworks: IArtwork[],
   currentArtworkId: number | null,
   currentTemplateId: number | null,
-  direction: Property.Direction,
+  direction: NonNullable<CSSProperties["direction"]>,
   emitter: EventEmitter<LayerEmitValues>,
 ) {
   const currentArtwork = useMemo(() => {

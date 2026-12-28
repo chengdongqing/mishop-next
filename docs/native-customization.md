@@ -16,7 +16,7 @@ ZIP 包含设计配置、关联分类和选项、自定义字体，以及可读�
 - 基线中的 素材存储：设计资源及二进制媒体表。
 - 基线中的 商品绑定草稿：以 MiShop `products.id` 的规范有符号 `INT` 外键关联，事务锁定、草稿/已发布修订分离。
 - 基线中的 商品定制展示：版本化规格映射、真实毫米尺寸及 DPI、样机图片和原生设计图层定位、锚点、角度、透明度和矩形裁剪，已批准图片摘要随发布存储，普通商品目录仍为唯一商品与 SKU 来源。
-- 基线中的 印刷证明：独立、追加式的模拟印刷任务与 PNG 证明；执行迁移本身不创建订单、收款或安排真实生产。
+- 基线中的印刷任务与 PNG 证明：隔离印刷验证和正式订单人工出图共用生产图稿核心。
 
 旧 SQLite 设计迁移使用 `docs/native-customization-migration.md`，先私有备份及只读预检，再明确确认摘要。只迁移设计、素材、引用媒体；旧 POD 商品、活动、订单、购物车不导入，不覆盖 MiShop 业务数据。旧 `docs/pod-plugin.md`、SSO、独立项目桥接文档是历史设计记录，不是当前安装指南。
 
@@ -24,7 +24,9 @@ ZIP 包含设计配置、关联分类和选项、自定义字体，以及可读�
 
 购物车和订单统一要求 migration 024 后的定制字段与复合唯一索引；不再需要环境变量手工声明就绪。旧数据库须先完成迁移，字段缺失会拒绝读写。
 
-真实收款与真实履约尚未开放。隔离印刷证明仅能在 `development/test` 且 `MISHOP_NATIVE_CHECKOUT_TEST=1`、独立的 `127.0.0.1` 非 3306 端口 `/mishop_test` 数据库、明确的 `/tmp/mishop-native-*/profile.json` 匹配印刷区域、独立渲染密钥及测试同域地址同时满足时运行；真实本地开发库另有下述模拟结算模式，永远不运行该印刷工人。已有订单的定制快照仍保存，不因旧插件 UI 移除而丢弃。
+正式商城可通过明确配置开放定制结算及真钱支付，配货管理员可为核验到账的订单请求并下载 PNG，随后人工加工与履约。见 [正式商城人工加工](./native-production-parity.md#正式商城人工加工)。
+
+隔离印刷证明仅能在 `development/test` 且 `MISHOP_NATIVE_CHECKOUT_TEST=1`、独立的 `127.0.0.1` 非 3306 端口 `/mishop_test` 数据库、明确的 `/tmp/mishop-native-*/profile.json` 匹配印刷区域、独立渲染密钥及测试同域地址同时满足时运行；真实本地开发库另有下述模拟结算模式，永远不运行该印刷工人。已有订单的定制快照仍保存，不因旧插件 UI 移除而丢弃。
 
 隔离回归文件：`scripts/test-native-customization-fixture.ts`、`scripts/test-native-customization-ui-browser.ts`、`scripts/test-native-product-binding-browser.ts`、`scripts/test-native-rich-fixture.ts`、`scripts/test-native-rich-preview-browser.ts`、`scripts/test-native-print-profile.ts`、`scripts/test-native-checkout-browser.ts`、`src/modules/customization/native-checkout-db.test.ts`。这些脚本要求隔离测试数据库或明确合成会话，禁止对真实商店数据使用。
 
@@ -40,8 +42,8 @@ ZIP 包含设计配置、关联分类和选项、自定义字体，以及可读�
 
 See [native production parity and verified candidate](native-production-parity.md) for the experimental static renderer scope, measured raster/mockup evidence and unresolved design-specific requirements.
 
-## Local development simulated checkout
+## Local checkout testing
 
-`MISHOP_NATIVE_CHECKOUT_LOCAL=1` explicitly enables local checkout only when the development database is loopback `/mishop` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, with all real payment provider enable switches off. This never enables external payment or the real production print worker. Cross-site mutation requests are rejected. The existing disposable `/mishop_test` fixture is unchanged.
+`MISHOP_NATIVE_CHECKOUT_LOCAL=1` explicitly enables local checkout in `next dev` or a local `next start` build only when the database is loopback `/mishop` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, with all real payment provider enable switches off. This never enables external payment or the real production print worker. Cross-site mutation requests are rejected. The existing disposable `/mishop_test` fixture is unchanged.
 
-For a product, select the designs and SKU-specific mappings, configure physical print-region width and height in millimetres and 300–600 DPI for every selected design, save and publish the current revision. The local mode requires verified current publication, complete physical print regions and validated selection/assets; it cannot fall back to a temporary fixture profile. A logged-in buyer can then customize, add to cart, place an order using current trusted prices/stock, and use the explicitly simulated payment action. Every local native checkout line carries an immutable server-generated `localTest` marker. After verified canonical inputs, approved resources and ownership, only explicit known unsupported geometry/print-quality failures may be retained as a blocked print status for local business-flow testing; missing/changed/unapproved assets and unknown failures remain rejected. All marked lines are permanently barred from production printing and fulfillment, even with a future configuration change. A simulated receipt is never a genuine provider payment. If Next does not reload environment changes automatically, restart the development server. Keep this option disabled for deployments.
+For a product, select the designs and SKU-specific mappings, configure physical print-region width and height in millimetres and 300–600 DPI for every selected design, save and publish the current revision. The local mode requires verified current publication, complete physical print regions and validated selection/assets; it cannot fall back to a temporary fixture profile. A logged-in buyer can then customize, add to cart, place an order using current trusted prices/stock, and use the explicitly simulated payment action in either local Next runtime. Every local native checkout line carries an immutable server-generated `localTest` marker. After verified canonical inputs, approved resources and ownership, only explicit known unsupported geometry/print-quality failures may be retained as a blocked print status for local business-flow testing; missing/changed/unapproved assets and unknown failures remain rejected. All marked lines are permanently barred from production printing and fulfillment, even with a future configuration change. A simulated receipt is never a genuine provider payment. An administrator with order read and fulfillment permission may explicitly generate and download verified local-test PNGs (TEST-prefixed filename, `testOnly` proof) only on same-origin loopback with both local flags still enabled and a matching simulated ledger. Only a known source-resolution shortfall may be exported for explicit manual quality review: PNG preserves physical output dimensions/DPI, proof records the warning, filename carries REVIEW. Authenticated native clipart/group placement may be materialized using the same verified relative-position algorithm for explicit operator review; unsupported image modes and invalid geometry remain blocked. Other blocked profiles remain ineligible; test files never authorize real production or fulfillment. Verified real orders can generate files from paid/packing through completed, without modifying order status. If Next does not reload environment changes automatically, restart the development server. Keep this option disabled for deployments.

@@ -18,7 +18,7 @@ export function ImageTooltip({
   return (
     <Tooltip
       styles={{
-        body: {
+        container: {
           width: "330px",
           padding: "12px",
           backgroundColor: dark ? "#000" : "#fff",

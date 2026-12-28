@@ -39,12 +39,12 @@ export const SongSearchModal = (props: SongSearchModalProps) => {
       footer={null}
       centered={!mobile}
       keyboard
-      maskClosable
+      mask={{ closable: true }}
       destroyOnHidden
       width={mobile ? "100vw" : 440}
       style={mobile ? { top: 0, maxWidth: "100vw", margin: 0, paddingBottom: 0 } : undefined}
       styles={{
-        content: {
+        container: {
           display: "flex",
           flexDirection: "column",
           height: mobile ? "100dvh" : "min(680px, calc(100dvh - 20px))",

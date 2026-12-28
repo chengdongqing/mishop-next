@@ -2,6 +2,19 @@ import { DetailReturnLink } from "@/components/ui/list-detail-flow";
 import { Suspense } from "react";
 import { Bar } from "@/components/admin/admin-skeleton";
 import { currentUserId } from "@/modules/auth/session";
+import { listOrderPrintFiles } from "@/modules/customization/order-print-downloads";
+import {
+  isManualNativeOrderLine,
+  isLocalTestNativeOrderLine,
+} from "@/modules/customization/manual-order-line";
+import PrintButton from "./print-button";
+import { printFailureMessage } from "@/modules/customization/order-print-errors";
+import { headers } from "next/headers";
+import { localTestPrintRead, paidPrintStatus } from "@/modules/customization/order-print-policy";
+import {
+  parseNativeLocalTest,
+  localTestPrintEligible,
+} from "@/modules/customization/native-local-test";
 import { effectPreviewUrls } from "@/modules/customization/effect-preview-repository";
 import { readFlashOrderInfo } from "@/modules/flash-sale/read";
 import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
@@ -112,6 +125,30 @@ async function Details({ id }: { id: string }) {
     readerId && order.operations.canPack
       ? await effectPreviewUrls("admin", readerId, order.items, order.id)
       : new Map<number, string>();
+  const request = await headers();
+  const simulationPrint = !!order.simulatedPayment && localTestPrintRead(request);
+  const manualItems = new Set(
+    order.items
+      .filter(
+        (item) =>
+          isManualNativeOrderLine(item.lineKey, item.customization, item.productId, item.skuId) ||
+          (simulationPrint &&
+            isLocalTestNativeOrderLine(
+              item.lineKey,
+              item.customization,
+              item.productId,
+              item.skuId,
+            )),
+      )
+      .map((item) => item.id),
+  );
+  const printResult =
+    readerId && order.operations.canPack && manualItems.size
+      ? await listOrderPrintFiles(readerId, order.id, request)
+          .then((rows) => ({ rows, unavailable: false }))
+          .catch(() => ({ rows: [], unavailable: true }))
+      : { rows: [], unavailable: false };
+  const printRows = printResult.rows;
   const flash = await readFlashOrderInfo(getDatabase(), order.id);
   const sales = await getDatabase()
     .select({ id: afterSaleRequests.id, state: afterSaleRequests.state })
@@ -354,6 +391,124 @@ async function Details({ id }: { id: string }) {
                           locale={locale}
                           t={t}
                         />
+                        {order.operations.canPack && manualItems.has(item.id) && (
+                          <div className="mt-2 space-y-1 text-xs">
+                            {printRows
+                              .filter((file) => file.order_item_id === item.id)
+                              .map((file) =>
+                                file.print_area_id ? (
+                                  <a
+                                    key={file.print_area_id}
+                                    className="block text-primary underline"
+                                    href={`/api/admin/orders/${order.id}/print-files/${item.id}/${file.print_area_id}`}
+                                  >
+                                    {t("order.downloadPrintFile")} · {file.width_px} ×{" "}
+                                    {file.height_px} · {file.dpi} DPI
+                                  </a>
+                                ) : file.status !== "failed" ? (
+                                  <p role="status" key={file.status}>
+                                    {t("order.printFilesRunning")}
+                                  </p>
+                                ) : null,
+                              )}
+                            {printRows.some(
+                              (file) =>
+                                file.order_item_id === item.id &&
+                                file.print_area_id &&
+                                file.test_only,
+                            ) && <p className="text-neutral-500">TEST</p>}
+                            {printRows.some(
+                              (file) =>
+                                file.order_item_id === item.id &&
+                                file.print_area_id &&
+                                (file.quality_source || file.quality_aspect),
+                            ) && (
+                              <p className="text-amber-600">
+                                {(
+                                  [
+                                    [
+                                      printRows.some(
+                                        (file) =>
+                                          file.order_item_id === item.id && file.quality_source,
+                                      ),
+                                      "order.printQualitySource",
+                                    ],
+                                    [
+                                      printRows.some(
+                                        (file) =>
+                                          file.order_item_id === item.id && file.quality_aspect,
+                                      ),
+                                      "order.printQualityAspect",
+                                    ],
+                                  ] as const
+                                )
+                                  .filter(([show]) => show)
+                                  .map(([, key]) => t(key))
+                                  .join(" · ")}
+                              </p>
+                            )}
+                            {printResult.unavailable ? (
+                              <p role="status">{t("order.printError.read")}</p>
+                            ) : simulationPrint &&
+                              parseNativeLocalTest(item.customization?.production?.localTest)
+                                ?.printStatus === "blocked" &&
+                              !localTestPrintEligible(item.customization?.production?.localTest) ? (
+                              <p>
+                                {printFailureMessage(
+                                  String(
+                                    (
+                                      item.customization?.production?.localTest as {
+                                        reason?: string;
+                                      }
+                                    )?.reason ?? "",
+                                  ),
+                                  t,
+                                )}
+                              </p>
+                            ) : item.customization?.production?.profile === null ? (
+                              <p>{t("order.printProfileMissing")}</p>
+                            ) : typeof item.customization?.production?.manualPrintIssue ===
+                                "string" &&
+                              item.customization.production.manualPrintIssue !==
+                                "source_resolution" ? (
+                              <p>
+                                {printFailureMessage(
+                                  item.customization.production.manualPrintIssue,
+                                  t,
+                                )}
+                              </p>
+                            ) : !!order.paymentTime &&
+                              paidPrintStatus(order.status) &&
+                              !printRows.some(
+                                (file) =>
+                                  file.order_item_id === item.id && file.status !== "failed",
+                              ) ? (
+                              <PrintButton
+                                orderId={order.id}
+                                itemId={item.id}
+                                initialFailure={
+                                  printRows.find(
+                                    (file) =>
+                                      file.order_item_id === item.id && file.status === "failed",
+                                  )?.failure_code
+                                }
+                              />
+                            ) : printRows.find(
+                                (file) =>
+                                  file.order_item_id === item.id && file.status === "failed",
+                              ) ? (
+                              <p role="status">
+                                {printFailureMessage(
+                                  printRows.find(
+                                    (file) =>
+                                      file.order_item_id === item.id && file.status === "failed",
+                                  )?.failure_code,
+                                  t,
+                                )}
+                              </p>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </th>

@@ -1,5 +1,6 @@
 "use client";
 
+import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
 import styles from "@pod/features/(front)/styles.module.css";
 
 function Block({ className = "" }: { className?: string }) {
@@ -47,7 +48,7 @@ export function NativeMockupSkeleton({ label }: { label: string }) {
       data-native-mockup-skeleton=""
       className={`${styles.NativeMediaSkeleton} absolute! inset-0`}
     >
-      <Block className="size-full" />
+      <PreviewCanvasSkeleton />
     </div>
   );
 }

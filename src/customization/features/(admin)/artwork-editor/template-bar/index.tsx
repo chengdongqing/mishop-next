@@ -80,7 +80,7 @@ function ActionGroup(props: { onDragEnd: (e: DragEndEvent) => void }) {
         <EditorPopover
           content={<TemplateList onDragEnd={props.onDragEnd} />}
           styles={{
-            body: {
+            container: {
               padding: "8px 0",
             },
           }}

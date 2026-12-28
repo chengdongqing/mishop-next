@@ -59,7 +59,7 @@ export default function ImportModal(props: {
     try {
       const status = await importArtworkZip(file);
       notification.success({
-        message: t(
+        title: t(
           status === "skipped" ? "nativeLibrary.importExists" : "nativeLibrary.archiveImported",
         ),
       });
@@ -90,7 +90,7 @@ export default function ImportModal(props: {
       );
       if (controller.signal.aborted) return;
       notification.success({
-        message:
+        title:
           job.status === "completed"
             ? t("nativeLibrary.importExists")
             : t("nativeLibrary.importStarted"),
@@ -125,7 +125,7 @@ export default function ImportModal(props: {
       onCancel={linkSubmitting ? undefined : props.onCancel}
       closable={!linkSubmitting}
       keyboard={!linkSubmitting}
-      maskClosable={false}
+      mask={{ closable: false }}
       title={t("nativeLibrary.importDesign")}
       width="480px"
       okText={editorT("确定")}

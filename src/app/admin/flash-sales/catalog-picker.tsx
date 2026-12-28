@@ -154,7 +154,7 @@ export default function CatalogPicker({
       title={u("chooseTitle")}
       width="min(1040px, calc(100vw - 24px))"
       onCancel={onCancel}
-      maskClosable={false}
+      mask={{ closable: false }}
       footer={
         <div className={styles.pickerFooter}>
           <div>
@@ -202,7 +202,7 @@ export default function CatalogPicker({
             ) : productSearch.error ? (
               <Alert
                 type="error"
-                message={t("error")}
+                title={t("error")}
                 action={
                   <Button size="small" onClick={() => setRetry((n) => n + 1)}>
                     {u("refresh")}
@@ -294,7 +294,7 @@ export default function CatalogPicker({
             ) : skuSearch.error ? (
               <Alert
                 type="error"
-                message={t("error")}
+                title={t("error")}
                 action={
                   <Button size="small" onClick={() => setRetry((n) => n + 1)}>
                     {u("refresh")}

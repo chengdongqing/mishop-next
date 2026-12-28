@@ -59,7 +59,7 @@ export async function createOrder(addressId: number, expected: unknown) {
       const config = nativeCheckoutConfig();
       if (
         !config ||
-        (config.mode === "local_development" &&
+        (config.mode !== "isolated_fixture" &&
           !nativeCheckoutRequestAllowed(config, await headers()))
       )
         throw new CartError("个性化结算暂未开放");

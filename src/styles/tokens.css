@@ -92,8 +92,7 @@
   filter: brightness(1.04082) invert(1) brightness(1.7);
   mix-blend-mode: screen;
 }
-/* Blend the empty-cart art with its host even if the light surface changes.
-   Pricing artwork already matches its light page surface. */
+/* Blend opted-in neutral illustrations with their host in light mode. */
 :root:not(.dark) .storefront:not([data-admin-layout]) [data-shop-neutral-illustration="both"] {
   filter: brightness(1.04082);
   mix-blend-mode: multiply;

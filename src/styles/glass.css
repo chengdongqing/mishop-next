@@ -277,15 +277,27 @@
 }
 /* Distinct glass control layer. Keep the existing navigation DOM, hit targets
  * and search/locale/account dropdown behavior intact. */
+:root .storefront:not([data-admin-layout]) {
+  --shop-mini-header-height: 100px;
+  --shop-mini-header-padding: 8px;
+  --shop-mini-header-offset: calc(
+    var(--shop-mini-header-height) + 2 * var(--shop-mini-header-padding)
+  );
+}
 :root .storefront:not([data-admin-layout]) > header:has([data-shop-navigation]),
 :root .storefront:not([data-admin-layout]) > [data-shop-mini-header] {
   position: sticky;
   top: 0;
   z-index: 45;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: var(--shop-mini-header-padding, 8px);
+  padding-bottom: var(--shop-mini-header-padding, 8px);
   background: transparent;
   border: 0;
+}
+/* Checkout scrolls its title away; only the address reminder stays fixed. */
+:root .storefront:not([data-admin-layout]) > [data-shop-header-scroll-away] {
+  position: relative;
+  top: auto;
 }
 /* Product routes have one sticky header: the product-specific controls. */
 :root
@@ -439,6 +451,7 @@
 }
 :root [data-shop-navigation] > div:first-child > .w-primary,
 :root [data-shop-mini-header] > .w-primary,
+:root [data-shop-checkout-address-bar],
 :root [data-admin-header-inner] {
   border-radius: 28px;
   border: 1px solid var(--glass-hairline);
@@ -517,6 +530,18 @@
 :root [data-shop-search] input {
   padding-inline: 12px;
   border-radius: 0;
+}
+/* The capsule supplies the focus indicator for the embedded combobox. */
+:root [data-shop-search] :is(.ant-input, .ant-input-affix-wrapper) {
+  border: 0 !important;
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+:root [data-shop-search] :is(input, .ant-input-affix-wrapper):focus-within {
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 :root [data-shop-search] > button[type="submit"] {
   width: 36px;
@@ -716,20 +741,40 @@
 :root [data-shop-floating-tools] > :is(a, button):hover {
   background: var(--glass-soft);
 }
-/* The zoom menu is the reference floating material for every overlay.
- * Full-screen editors and image viewers keep their pixel-accurate surfaces. */
+/* Readable overlays and tooltips use opaque surfaces. Transient notifications
+ * keep their own material, and the editor controls its full-screen workspace. */
 :root {
   --glass-overlay: var(--glass-control);
 }
 :root
   :is(
-    .ant-popover-inner,
+    .ant-popover-container,
     .ant-dropdown-menu,
     .ant-select-dropdown,
     .ant-picker-panel-container,
     .ant-cascader-dropdown,
-    .ant-drawer-content,
-    .ant-tooltip-inner,
+    .ant-modal-container:not(.pod-editor-dialog-surface),
+    .ant-drawer-section,
+    [data-shop-search] [role="listbox"],
+    [data-shop-account-panel],
+    [data-shop-mini-cart-panel],
+    [data-shop-nav-products] > ul,
+    [data-shop-menu-panel]:not([hidden]),
+    [data-shop-region-panel]:not([hidden])
+  ) {
+  background: var(--glass-panel) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root
+  :is(
+    .ant-popover-container,
+    .ant-dropdown-menu,
+    .ant-select-dropdown,
+    .ant-picker-panel-container,
+    .ant-cascader-dropdown,
+    .ant-modal-container:not(.pod-editor-dialog-surface),
+    .ant-drawer-section,
     .ant-message-notice-content,
     .ant-notification-notice,
     [data-shop-search] [role="listbox"],
@@ -739,42 +784,25 @@
   ) {
   border: 1px solid var(--glass-hairline);
   border-radius: 22px;
-  background: var(--glass-overlay);
   color: var(--glass-ink);
   box-shadow: var(--glass-highlight), var(--glass-elevation);
+}
+:root :is(.ant-message-notice-content, .ant-notification-notice) {
+  background: var(--glass-overlay);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
   backdrop-filter: blur(22px) saturate(150%);
 }
-/* Modal content is opaque in both themes. Floating menus retain glass;
- * full-screen editor dialogues keep their own color-accurate workspace. */
-:root .ant-modal-content:not(:has([data-editor-dialog])) {
+/* AntD 6 uses both a normal tooltip container and an optional shared one.
+ * Override its default spotlight palette as a pair; late CSS-in-JS styles
+ * must not restore a dark background beneath light-theme dark text. */
+:root :is(.ant-tooltip-container, .ant-tooltip-unique-container) {
+  background: var(--glass-panel) !important;
+  color: var(--glass-ink) !important;
   border: 1px solid var(--glass-hairline);
-  border-radius: 22px;
-  background: var(--glass-panel);
-  color: var(--glass-ink);
-  box-shadow: var(--glass-highlight), var(--glass-elevation);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-/* Editing drawers are modal surfaces in admin, not floating menus. */
-:root[data-mishop-admin-theme] .ant-drawer-content {
-  background: var(--glass-panel);
-  color: var(--glass-ink);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-/* Storefront header overlays with reading or selection content use an
- * opaque surface. Match the shared overlay selector's specificity. */
-:root
-  .storefront
-  :is([data-shop-mini-cart-panel], [data-shop-account-panel], [data-shop-search] [role="listbox"]),
-:root .mishop-storefront-appearance .mishop-header-settings-popover .ant-popover-inner {
-  background: var(--glass-panel);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-:root .ant-tooltip-inner {
   border-radius: 12px;
+  box-shadow: var(--glass-elevation);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :root [data-shop-account-panel][aria-hidden="true"],
 :root [data-shop-mini-cart-panel][aria-hidden="true"] {
@@ -851,9 +879,12 @@
  * modal headers and footers part of the same uninterrupted glass surface. */
 :root
   .ant-modal
-  .ant-modal-content:not(:has([data-editor-dialog]))
-  :is(.ant-modal-header, .ant-modal-title, .ant-modal-footer),
-:root .ant-drawer .ant-drawer-content :is(.ant-drawer-header, .ant-drawer-footer) {
+  .ant-modal-container:not(.pod-editor-dialog-surface)
+  :is(.ant-modal-header, .ant-modal-title, .ant-modal-body, .ant-modal-footer),
+:root
+  .ant-drawer
+  .ant-drawer-section
+  :is(.ant-drawer-header, .ant-drawer-body, .ant-drawer-footer) {
   background: transparent !important;
 }
 :root .ant-modal .ant-modal-title {
@@ -881,10 +912,10 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
-:root .ant-modal .ant-modal-content:not(:has([data-editor-dialog])) .ant-modal-header {
+:root .ant-modal .ant-modal-container:not(.pod-editor-dialog-surface) .ant-modal-header {
   margin-block-end: 16px;
 }
-:root .ant-modal .ant-modal-content:not(:has([data-editor-dialog])) .ant-modal-footer {
+:root .ant-modal .ant-modal-container:not(.pod-editor-dialog-surface) .ant-modal-footer {
   margin-block-start: 20px;
 }
 :root .ant-modal .ant-modal-footer .ant-btn {
@@ -902,32 +933,30 @@
   background: var(--glass-control-solid);
   border-color: var(--glass-border);
 }
-:root .ant-drawer-right .ant-drawer-content {
+:root .ant-drawer-right .ant-drawer-section {
   border-radius: 22px 0 0 22px;
 }
-:root .ant-drawer-left .ant-drawer-content {
+:root .ant-drawer-left .ant-drawer-section {
   border-radius: 0 22px 22px 0;
 }
-:root .ant-drawer-top .ant-drawer-content {
+:root .ant-drawer-top .ant-drawer-section {
   border-radius: 0 0 22px 22px;
 }
-:root .ant-drawer-bottom .ant-drawer-content {
+:root .ant-drawer-bottom .ant-drawer-section {
   border-radius: 22px 22px 0 0;
 }
-:root :is(.ant-popover, .ant-tooltip) {
-  --antd-arrow-background-color: var(--glass-overlay);
+:root :is(.ant-tooltip, .ant-tooltip-unique-container) {
+  --ant-tooltip-arrow-background-color: var(--glass-panel) !important;
+  --ant-tooltip-overlay-color: var(--glass-ink) !important;
 }
-:root :is(.ant-popover-arrow, .ant-tooltip-arrow)::before {
-  backdrop-filter: blur(22px) saturate(150%);
+:root .ant-tooltip-arrow::before {
+  backdrop-filter: none;
 }
 :root :is(.ant-popover-arrow, .ant-tooltip-arrow)::after {
   box-shadow: none;
 }
-:root .mishop-storefront-appearance .mishop-header-settings-popover {
+:root .ant-popover {
   --antd-arrow-background-color: var(--glass-panel);
-}
-:root .mishop-storefront-appearance .mishop-header-settings-popover .ant-popover-arrow::before {
-  backdrop-filter: none;
 }
 
 :root [data-avatar-upload-action] {
@@ -981,12 +1010,7 @@
 /* Shared outlined fields: round single-line controls, room for multiline
  * and wrapping values, and one material for both Input and Select. */
 :root {
-  :is(
-    .ant-input-outlined,
-    .ant-input-number-outlined,
-    .ant-select-outlined .ant-select-selector,
-    .ant-picker-outlined
-  ) {
+  :is(.ant-input-outlined, .ant-input-number-outlined, .ant-select-outlined, .ant-picker-outlined) {
     border-radius: 999px;
     background: var(--glass-soft);
     border-color: transparent;
@@ -999,10 +1023,10 @@
   }
   /* AntD can inject its own outlined-selector styles after the CSS. Match the
    * search capsule globally while keeping multiple-selection fields spacious. */
-  .ant-select-outlined .ant-select-selector {
+  .ant-select-outlined {
     background: var(--glass-soft) !important;
   }
-  .ant-select-outlined:not(.ant-select-multiple) .ant-select-selector {
+  .ant-select-outlined:not(.ant-select-multiple) {
     border-radius: 999px !important;
   }
   .ant-select-outlined:not(
@@ -1011,8 +1035,7 @@
       .ant-select-open,
       .ant-select-status-error,
       .ant-select-status-warning
-    ):not(:hover)
-    .ant-select-selector {
+    ):not(:hover) {
     border-color: transparent !important;
     box-shadow: none !important;
   }
@@ -1022,15 +1045,10 @@
       .ant-select-open,
       .ant-select-status-error,
       .ant-select-status-warning
-    ):hover
-    .ant-select-selector {
+    ):hover {
     border-color: var(--glass-border) !important;
   }
-  :is(
-    textarea.ant-input,
-    .ant-input-affix-wrapper:has(textarea),
-    .ant-select-multiple .ant-select-selector
-  ) {
+  :is(textarea.ant-input, .ant-input-affix-wrapper:has(textarea), .ant-select-multiple) {
     border-radius: 14px;
   }
   :is(.ant-input-outlined, .ant-input-number-outlined, .ant-picker-outlined):not(
@@ -1040,7 +1058,7 @@
       .ant-input-number-disabled,
       .ant-picker-disabled
     ):hover,
-  .ant-select-outlined:not(.ant-select-disabled):hover .ant-select-selector {
+  .ant-select-outlined:not(.ant-select-disabled):hover {
     border-color: var(--glass-border);
   }
   :is(.ant-input-outlined, .ant-input-number-outlined, .ant-picker-outlined):not(
@@ -1050,8 +1068,7 @@
       .ant-select-disabled,
       .ant-select-status-error,
       .ant-select-status-warning
-    )
-    .ant-select-selector {
+    ) {
     border-color: var(--color-focus) !important;
     box-shadow: 0 0 0 1px var(--color-focus) !important;
   }
@@ -1060,7 +1077,7 @@
     .ant-input-affix-wrapper-status-error,
     .ant-input-number-status-error,
     .ant-picker-status-error,
-    .ant-select-status-error .ant-select-selector
+    .ant-select-status-error
   ) {
     border-color: var(--color-error) !important;
   }
@@ -1069,7 +1086,7 @@
     .ant-input-affix-wrapper-status-warning,
     .ant-input-number-status-warning,
     .ant-picker-status-warning,
-    .ant-select-status-warning .ant-select-selector
+    .ant-select-status-warning
   ) {
     border-color: var(--color-warning, #b97900) !important;
   }
@@ -1078,13 +1095,13 @@
     .ant-input-affix-wrapper-disabled,
     .ant-input-number-disabled,
     .ant-picker-disabled,
-    .ant-select-disabled .ant-select-selector
+    .ant-select-disabled
   ) {
     opacity: 0.65;
     box-shadow: none;
   }
   :is(.ant-input, .ant-input-number-input)::placeholder,
-  :is(.ant-select-arrow, .ant-select-selection-placeholder) {
+  :is(.ant-select-suffix, .ant-select-placeholder) {
     color: var(--glass-muted);
   }
   /* Nested edit areas and compact groups retain their own geometry. */
@@ -1092,7 +1109,7 @@
     .ant-input-affix-wrapper > .ant-input,
     .ant-input-number-input,
     .ant-picker-input > input,
-    .ant-select-selection-search-input
+    .ant-select-input
   ) {
     border: 0;
     border-radius: 0;
@@ -1101,7 +1118,7 @@
   }
   /* The internal select search input must not cover the placeholder or the
    * selector's shared material in dark mode. */
-  .ant-select-selection-search-input {
+  .ant-select-input {
     background: transparent !important;
     color: var(--glass-ink) !important;
   }
@@ -1152,7 +1169,7 @@
     inset 0 1px 0 #fff,
     0 1px 4px rgb(0 0 0 / 22%);
 }
-:root :is(.ant-checkbox-inner, .ant-radio-inner) {
+:root :is(.ant-checkbox, .ant-radio):not(.ant-checkbox-disabled, .ant-radio-disabled) {
   background: var(--glass-control-solid);
   border-color: var(--glass-muted);
   box-shadow: var(--glass-highlight);
@@ -1161,18 +1178,20 @@
     border-color var(--duration-fast),
     box-shadow var(--duration-fast);
 }
-:root .ant-checkbox-inner {
+:root .ant-checkbox {
   border-radius: 5px;
 }
 :root
   :is(.ant-checkbox-checked, .ant-radio-checked):not(.ant-checkbox-disabled):not(
     .ant-radio-disabled
-  )
-  :is(.ant-checkbox-inner, .ant-radio-inner) {
+  ) {
   background: var(--action-bg);
   border-color: var(--action-bg);
 }
-:root .ant-checkbox-indeterminate:not(.ant-checkbox-disabled) .ant-checkbox-inner::after {
+:root .ant-radio-checked:not(.ant-radio-disabled)::after {
+  background: var(--action-on-bg);
+}
+:root .ant-checkbox-indeterminate:not(.ant-checkbox-disabled)::after {
   background: var(--action-bg);
 }
 :root :is(.ant-radio-group, .ant-radio-wrapper, .ant-checkbox-wrapper, .ant-switch) {
@@ -1243,11 +1262,7 @@
   height: 100% !important;
   font-size: 17px;
 }
-:root
-  :is([data-auth-layout], [data-reset-layout])
-  .auth-field-select
-  .ant-select
-  .ant-select-selector {
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select {
   height: 100% !important;
   min-height: var(--control-height-xl);
   padding-inline: 20px 44px !important;
@@ -1256,40 +1271,31 @@
   border-radius: var(--control-radius) !important;
   box-shadow: none !important;
 }
-:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-selection-item {
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-content-value {
   font-size: 17px;
   color: var(--color-text-primary);
   font-weight: 400;
   display: flex;
   align-items: center;
 }
-:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-arrow {
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-suffix {
   inset-inline-end: 20px;
   color: var(--color-text-secondary);
 }
 :root
   :is([data-auth-layout], [data-reset-layout])
   .auth-field-select
-  .ant-select:is(:focus-within, .ant-select-open):not(.ant-select-disabled)
-  .ant-select-selector {
+  .ant-select:is(:focus-within, .ant-select-open):not(.ant-select-disabled) {
   background: var(--color-bg) !important;
   border-color: var(--color-focus) !important;
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 1px;
 }
-:root
-  :is([data-auth-layout], [data-reset-layout])
-  .auth-field-select
-  .ant-select-status-error
-  .ant-select-selector {
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-status-error {
   background: var(--color-field-error) !important;
   border-color: var(--color-error) !important;
 }
-:root
-  :is([data-auth-layout], [data-reset-layout])
-  .auth-field-select
-  .ant-select-disabled
-  .ant-select-selector {
+:root :is([data-auth-layout], [data-reset-layout]) .auth-field-select .ant-select-disabled {
   background: var(--control-disabled-bg) !important;
 }
 :root :is(#auth-main, #reset-main) form button[type="submit"] {
@@ -1847,16 +1853,15 @@
       [data-shop-navigation] > div:first-child > .w-primary,
       [data-shop-nav-products] > ul,
       [data-shop-mini-header] > .w-primary,
+      [data-shop-checkout-address-bar],
       [data-shop-cart-bar],
-      .ant-popover-inner,
+      .ant-popover-container,
       .ant-dropdown-menu,
       .ant-select-dropdown,
       .ant-picker-panel-container,
       .ant-cascader-dropdown,
-      .ant-tooltip-inner,
       .ant-message-notice-content,
       .ant-notification-notice,
-      .ant-drawer-content,
       [data-shop-search] [role="listbox"],
       [data-shop-mini-cart-panel],
       [data-shop-account-panel],

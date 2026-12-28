@@ -74,7 +74,7 @@ export default function AdminModal({
         getContainer={popupContainer}
         closable={closable && !pending}
         keyboard={keyboard && closable && !pending}
-        maskClosable={maskClosable && !pending}
+        mask={{ closable: maskClosable && !pending }}
         confirmLoading={pending}
         okText={confirmLabel}
         cancelText={cancelLabel}

@@ -4,7 +4,7 @@ import { createCache, extractStyle, StyleProvider } from "@ant-design/cssinjs";
 import { useServerInsertedHTML } from "next/navigation";
 import { useState, type PropsWithChildren } from "react";
 
-/** App Router streaming SSR registry for the existing Ant Design v5 engine.
+/** App Router streaming SSR registry for the Ant Design CSS-in-JS engine.
  * A render-local cache collects styles from the actual themed controls. The
  * server flushes new CSS before their HTML instead of waiting for hydration. */
 export default function AdminAntdStyleRegistry({ children }: PropsWithChildren) {

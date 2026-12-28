@@ -72,7 +72,7 @@ async function readPublishedCheckoutContext(
   const record = await readPublishedNativeRecord(productId);
   if (
     !record?.current ||
-    !(await readPublishedNativeSku(record, skuId, config.mode === "local_development"))
+    !(await readPublishedNativeSku(record, skuId, config.mode !== "isolated_fixture"))
   )
     return blocked("publication");
   const fullArtifact = verifyRichNativePreview(record.preview);
@@ -105,16 +105,19 @@ async function readPublishedCheckoutContext(
   // fixture file is only allowed for the unconfigured default/no mapping path.
   const rawProfile = record.presentation.regions.length
     ? { v: 1, productId, designRevision: artifact.digest, regions }
-    : choices || config.mode === "local_development"
+    : choices || config.mode !== "isolated_fixture"
       ? null
       : await readProfile(config.profileFile);
-  if (!rawProfile) return blocked("print_profile");
-  let profile: NativePrintProfile;
+  if (!rawProfile && config.mode !== "manual") return blocked("print_profile");
+  let profile: NativePrintProfile | null = null;
   try {
-    profile = parseNativePrintProfile(rawProfile, artifact);
+    if (rawProfile) profile = parseNativePrintProfile(rawProfile, artifact);
+    if (!profile && config.mode !== "manual") return blocked("print_profile");
   } catch (error) {
-    if (!onBlocked) throw error;
-    return blocked("print_profile");
+    if (config.mode !== "manual") {
+      if (!onBlocked) throw error;
+      return blocked("print_profile");
+    }
   }
   const publication: NativeOrderPublication = {
     revision: record.publishedRevision,
@@ -194,12 +197,13 @@ function displaySnapshot(artifact: RichNativePreviewSnapshot, selection: Runtime
 }
 export function buildNativeCheckoutLine(
   artifact: RichNativePreviewSnapshot,
-  profile: NativePrintProfile,
+  profile: NativePrintProfile | null,
   skuId: number,
   raw: unknown,
   publication?: NativeOrderPublication,
   uploads: BuyerUploadDescriptor[] = [],
   pricing?: NativeFeeSnapshot,
+  manual = false,
 ): CustomizationLine {
   const selection = validateRichNativeSelection(artifact, raw);
   const snapshot: CustomizationSnapshot = {
@@ -216,6 +220,7 @@ export function buildNativeCheckoutLine(
       artifact,
       selection,
       profile,
+      ...(manual ? { fulfillment: "manual" } : {}),
       ...(publication ? { publication } : {}),
       ...(uploads.length ? { uploads } : {}),
       ...(pricing ? { pricing } : {}),
@@ -274,6 +279,13 @@ export const nativeCheckoutErrorMessages: Record<NativeCheckoutFailure, string> 
 /** Static reason vocabulary. Never expose arbitrary errors or input to logs. */
 const printDiagnosticCodes: Record<string, string> = {
   "source image resolution below print DPI": "source_resolution",
+  "shared image chains require a verifier": "shared_image",
+  "only verified hex color choices are supported": "print_color",
+  "print physical aspect ratio differs from artwork": "print_aspect",
+  "job exceeds print raster budget": "raster_budget",
+  "explicit RGB print region and size required": "print_region",
+  "no printable visible layer": "empty_print",
+  "font family maps to multiple files": "font_ambiguous",
   "nested groups need a production transform verifier": "nested_groups",
   "unverified layer geometry or effects": "layer_geometry",
   "unverified image crop/reposition/shared transform": "image_transform",
@@ -339,7 +351,9 @@ export async function resolveNativeCheckoutSnapshotDetailed({
       doc.publication,
       uploads,
       pricing,
+      config.mode === "manual",
     );
+    if (!doc.profile && config.mode === "manual") return { ok: true, line };
     stage = "print_unverified";
     let localTest: NativeLocalTest | undefined;
     try {
@@ -351,15 +365,36 @@ export async function resolveNativeCheckoutSnapshotDetailed({
       // missing or unapproved assets and invalid selection remain hard failures.
       const diagnostic = nativePrintDiagnostic(error).split(" ")[0];
       const reason = localPrintBlockReasons.find((code) => code === diagnostic);
+      const unsupported =
+        error instanceof Error &&
+        error.name === "ProductionError" &&
+        (error as Error & { code?: string }).code === "unsupported_design";
       if (
-        config.mode !== "local_development" ||
-        !(error instanceof Error) ||
-        error.name !== "ProductionError" ||
-        (error as Error & { code?: string }).code !== "unsupported_design" ||
-        !reason
-      )
+        config.mode === "manual" &&
+        ((unsupported &&
+          ((reason && reason !== "clipart_dimensions") ||
+            [
+              "shared_image",
+              "print_color",
+              "print_aspect",
+              "raster_budget",
+              "print_region",
+              "empty_print",
+              "font_ambiguous",
+            ].includes(diagnostic))) ||
+          diagnostic === "asset_format")
+      ) {
+        // The source asset digest has matched already. Missing or mismatched
+        // assets and invalid ownership/selection are still checkout errors.
+        line.snapshot.production = { ...line.snapshot.production, manualPrintIssue: diagnostic };
+        if (!customizationSnapshot.safeParse(line.snapshot).success)
+          throw Error("invalid manual snapshot");
+        line.lineKey = nativeLineKey(line.snapshot);
+      } else if (config.mode === "local_development" && unsupported && reason) {
+        localTest = { v: 1, printStatus: "blocked", reason };
+      } else {
         throw error;
-      localTest = { v: 1, printStatus: "blocked", reason };
+      }
     }
     if (localTest) {
       line.snapshot.production = { ...line.snapshot.production, localTest };

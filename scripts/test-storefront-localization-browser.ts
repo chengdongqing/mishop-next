@@ -59,7 +59,7 @@ try {
   await trigger().click();
   const en = page.getByRole("button", { name: "English", exact: true });
   await en.waitFor();
-  await page.locator(".mishop-header-settings-popover .ant-popover-inner").waitFor();
+  await page.locator(".mishop-header-settings-popover .ant-popover-container").waitFor();
   assert.equal(await en.evaluate((e: Element) => getComputedStyle(e).cursor), "pointer");
   assert.equal(
     await page.locator('[data-locale-option][aria-pressed="true"]').textContent(),

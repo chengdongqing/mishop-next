@@ -4,11 +4,18 @@ This is the single-project MiShop customization implementation, not an external
 plugin or a separate POD database. The actual migrated development design library
 contains all seven legacy designs and their approved referenced media; the old
 standalone checkout/products/campaign records were intentionally excluded.
-Nothing below activates real checkout, payment, shipping, or production.
 
-## Current local development status (2026-12-26)
+## 正式商城人工加工
 
-The dated static proof below remains a historical isolated proof, not a production release. Current native development checkout can exercise a logged-in buyer’s cart, immutable order configuration, stock and explicit simulated payment through the existing loopback-only development gate. All such native lines carry a frozen `localTest` marker and are permanently ineligible for production printing or fulfillment. A known and explicitly classified print-geometry or source-resolution limitation may be marked blocked for this local business-flow test; it is not a print result, and private/unapproved/changed resources, invalid selections and unknown exceptions remain rejected. Real provider payments for native customized lines remain disabled.
+显式设置 `MISHOP_NATIVE_CHECKOUT_ENABLED=true` 并配置规范 HTTPS `AUTH_URL` 后，前台可以对已发布且符合 SKU 版本范围的定制商品加购与结算。正式定制结算要求变更请求来自商城同源，反向代理应保留商城 Host。隔离测试与模拟支付沿用各自的本地限制。真实支付仍按支付模块独立配置、核价和验签。
+
+订单保存发布版本、SKU、买家选择、经过服务端核对的图片引用和报价。同一发布版本的印刷尺寸随订单冻结。缺少已发布尺寸，或经过授权的素材触发已知渲染限制时，允许订单进入人工加工。无效选择、无效资产所有权和完整性错误仍阻止订单进入结算。
+
+配货管理员在已验签到账并待配货的订单详情点击「生成生产 PNG」。配置 `MISHOP_NATIVE_RENDER_ORIGIN` 为同一实例的独立回环 HTTP 地址，例如 `http://127.0.0.1:3000`，并设置独立的 `MISHOP_NATIVE_RENDER_SECRET` 和本机 Chromium 可执行文件 `CHROME_EXECUTABLE`。渲染复用原有印刷计划、画布和 PNG 校验，检查像素尺寸与 DPI。输出使用已有 `native_print_jobs` 和 `native_print_outputs` 表。后台按订单及明细授权下载，原始买家图片沿用既有授权下载入口。预览图仅用于视觉核对。生成 PNG 不会推进配货、发货或调用生产设备。
+
+## Local development status (2026-12-26)
+
+The dated static proof below remains a historical isolated proof, not a production release. Current native development checkout can exercise a logged-in buyer’s cart, immutable order configuration, stock and explicit simulated payment through the existing loopback-only development gate. All such native lines carry a frozen `localTest` marker and are permanently ineligible for production printing or fulfillment. A known and explicitly classified print-geometry or source-resolution limitation may be marked blocked for this local business-flow test; it is not a print result, and private/unapproved/changed resources, invalid selections and unknown exceptions remain rejected.
 
 The subsequently implemented buyer image flow stores exact original raster bytes separately from normalized server-cropped print/preview bytes, verifies ownership, scope and hashes, and provides authorized order-original downloads (migration 042). Published font and color choices and selected template/text/option fees are server-resolved and frozen in order snapshots. These specific components have isolated regression coverage; they do not certify arbitrary imported designs or separate additional-product fulfillment. The remaining work below should be read in that context.
 
@@ -18,8 +25,7 @@ Run `MISHOP_NATIVE_STATIC_PARITY_FIXTURE=1 bash scripts/test-native-static-parit
 only when the machine is available for one disposable MySQL/Next/browser sequence.
 It starts a uniquely named loopback-only synthetic database, copies source without
 local environment files, creates a synthetic render-only job, and removes its
-own server/container/snapshot on exit. It does not place or pay an order. The
-default host checkout and production guard remains unchanged.
+own server/container/snapshot on exit. It does not place or pay an order.
 
 The complete focused run passed:
 
@@ -53,7 +59,7 @@ The candidate constructor rejects production/Vercel and requires either a unit-t
 environment or the explicit static parity test flag; the private render route
 also rejects candidate profiles unless that flag and the existing isolated DB
 guard are both satisfied.
-Existing real payment/print/checkout gates remain closed.
+This isolated candidate stays separate from the manual production workflow above.
 
 The tested candidate may graduate after a rollout review of its exact approved
 source/selection/asset manifests and the native per-SKU checkout proof:

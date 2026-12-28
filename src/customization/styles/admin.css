@@ -82,7 +82,7 @@ input {
 }
 
 /*修改下拉框提示语样式*/
-.ant-select-selection-placeholder {
+.ant-select-placeholder {
   font-weight: normal;
 }
 
