@@ -1,9 +1,8 @@
 /* Scope native browser pseudo-elements and retain the original state precedence:
    focus outline stays visible when the field is invalid, disabled fill wins. */
 .container {
-  &:focus-within {
+  &:has(:where(.input:focus)) {
     background-color: var(--color-bg);
-    border-color: var(--color-focus);
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: 1px;
   }
@@ -25,6 +24,10 @@
     padding-inline: 20px;
     padding-block: 20px;
     color: var(--color-text-primary);
+    /* The container draws the focus outline for the borderless Ant Design input. */
+    &:focus-visible {
+      outline: none;
+    }
     &.floatingInput {
       padding-block: 30px 10px;
     }

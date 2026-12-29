@@ -48,3 +48,4 @@ yarn-error.log*
 /.mishop-media/
 .vitest/
 /.vite-hooks/_/
+next-env.d.ts

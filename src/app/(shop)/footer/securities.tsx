@@ -61,8 +61,8 @@ function SecurityItem(props: { src: string; href: string; width: number; height:
         src={props.src}
         width={props.width}
         height={props.height}
+        style={{ width: props.width, height: props.height }}
         unoptimized
-        style={{ width: "auto", height: "auto" }}
       />
     </a>
   );
