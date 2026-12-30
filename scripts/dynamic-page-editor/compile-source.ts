@@ -3,7 +3,7 @@ import {
   allowedDynamicCss,
   allowedDynamicSnapshotMedia,
 } from "../../src/modules/admin/dynamic-page/media-policy";
-import ts from "typescript";
+import ts from "typescript-compiler-api";
 import { compile } from "tailwindcss";
 export type DynamicCompilerInput = {
   source: string;
@@ -36,7 +36,7 @@ export async function compileDynamicSource(data: DynamicCompilerInput) {
         "HTML fragments cannot contain scripts, event handlers, external embeds or metadata",
       );
     if (!allowedDynamicSnapshotMedia(source))
-      throw Error("Media URL is outside the authorized Xiaomi media directory or inline images.");
+      throw Error("Use HTTPS or inline images and approved video URLs.");
     for (const match of source.matchAll(/\bclass\s*=\s*(["'])([\s\S]*?)\1/g)) collect(match[2]);
     html = source;
   } else {
@@ -104,8 +104,7 @@ export async function compileDynamicSource(data: DynamicCompilerInput) {
   }
   if (classes.size > 1000) throw Error("Too many classes");
   if (/@import\b/i.test(customCss)) throw Error("External CSS imports are not supported");
-  if (!allowedDynamicCss(customCss))
-    throw Error("CSS media URL is outside the authorized Xiaomi image directory or inline images.");
+  if (!allowedDynamicCss(customCss)) throw Error("Use HTTPS or inline images in CSS.");
   const generated = tailwind
     ? (await compile(theme + "\n@tailwind utilities;")).build([...classes])
     : "";

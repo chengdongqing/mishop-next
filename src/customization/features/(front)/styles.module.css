@@ -33,10 +33,11 @@
   }
 }
 
-:global(.ant-drawer .ant-drawer-content-wrapper-hidden) {
+/* Keep only the pre-rendered customization form measurable while closed. */
+.hiddenFormDrawer {
   display: block !important;
   right: -100%;
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 

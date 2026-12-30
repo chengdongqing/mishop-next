@@ -1,11 +1,8 @@
-/** Imported Xiaomi 13 Ultra source uses exactly this remote product-image directory.
- * It is a media-only exception: the document still has no remote script/connect/frame capability. */
+// Videos retain the original product directory restriction.
 export const XIAOMI_MEDIA_ORIGIN = "https://cdn.cnbj1.fds.api.mi-img.com";
 export const XIAOMI_MEDIA_PATH = "/product-images/xiaomi-13-Ulimited-edition1byfh9/";
 export const XIAOMI_MEDIA_PREFIX = XIAOMI_MEDIA_ORIGIN + XIAOMI_MEDIA_PATH;
-export const XIAOMI_SPECS_MEDIA_PATH = "/product-images/xiaomi-13-ultraeyyn4y/specs/";
-export const XIAOMI_SPECS_MEDIA_PREFIX = XIAOMI_MEDIA_ORIGIN + XIAOMI_SPECS_MEDIA_PATH;
-export const DYNAMIC_MEDIA_CSP = `img-src data: ${XIAOMI_MEDIA_PREFIX} ${XIAOMI_SPECS_MEDIA_PREFIX}; media-src ${XIAOMI_MEDIA_PREFIX};`;
+export const DYNAMIC_MEDIA_CSP = `img-src data: https:; media-src ${XIAOMI_MEDIA_PREFIX};`;
 type MediaKind = "image" | "video" | "either";
 export function allowedDynamicMedia(raw: string, kind: MediaKind): boolean {
   const value = raw.trim();
@@ -16,18 +13,12 @@ export function allowedDynamicMedia(raw: string, kind: MediaKind): boolean {
     return true;
   try {
     const url = new URL(value);
-    if (
-      url.origin !== XIAOMI_MEDIA_ORIGIN ||
-      url.username ||
-      url.password ||
-      (!url.pathname.startsWith(XIAOMI_MEDIA_PATH) &&
-        !url.pathname.startsWith(XIAOMI_SPECS_MEDIA_PATH))
-    )
-      return false;
-    const image = /\.(?:jpe?g|png|webp|gif|avif|svg)$/i.test(url.pathname);
-    const video =
-      url.pathname.startsWith(XIAOMI_MEDIA_PATH) && /\.(?:mp4|webm)$/i.test(url.pathname);
-    return kind === "image" ? image : kind === "video" ? video : image || video;
+    if (url.protocol !== "https:" || url.username || url.password) return false;
+    const video = /\.(?:mp4|webm)$/i.test(url.pathname);
+    if (kind === "video" || video)
+      return kind !== "image" && video && url.href.startsWith(XIAOMI_MEDIA_PREFIX);
+    // Image CDNs can serve negotiated formats from extensionless URLs.
+    return true;
   } catch {
     return false;
   }

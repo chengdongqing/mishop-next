@@ -36,6 +36,7 @@ const CustomizationForm = memo(function CustomizationForm({
   return (
     <ConfigProvider theme={previewTheme}>
       <Form
+        data-customization-form=""
         size={"large"}
         layout={"vertical"}
         className={`bg-[var(--editor-surface)] rounded-[6px] mt-[12px] p-[16px] [--color-primary:var(--color-primary1)] ${overrides.form}`}

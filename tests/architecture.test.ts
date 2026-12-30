@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
-import ts from "typescript";
+import ts from "typescript-compiler-api";
 import { beforeAll, expect, it } from "vite-plus/test";
 
 const root = process.cwd();

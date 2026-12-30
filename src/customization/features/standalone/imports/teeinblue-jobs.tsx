@@ -382,6 +382,7 @@ function ImportJobsDrawer() {
   return (
     <Drawer
       open={open}
+      destroyOnHidden
       title={t("nativeLibrary.jobTitle")}
       size={550}
       onClose={hide}

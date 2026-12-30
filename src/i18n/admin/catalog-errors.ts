@@ -1,5 +1,8 @@
 import type { createAdminT, AdminKey } from "./messages";
 const known = {
+  请填写有效的小米商品购买页或接口链接: "catalog.invalidMiLink",
+  "无法读取小米商品，请重试或粘贴接口 JSON": "catalog.miLinkFailed",
+  "商品 JSON 超过 8 MB，请确认只包含一个商品响应": "catalog.importLimit",
   "金额最多八位整数、两位小数": "catalog.errMoney",
   价格必须大于零: "catalog.errPrice",
   "成本价最多八位整数、两位小数": "catalog.errCost",

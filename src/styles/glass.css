@@ -1025,6 +1025,21 @@
       border-color var(--duration-fast),
       box-shadow var(--duration-fast);
   }
+  /* Paint the field once, including when AntD wraps it for a counter or clear button. */
+  [data-customization-form] {
+    :is(
+      .ant-input-outlined,
+      .ant-input-number-outlined,
+      .ant-select-outlined,
+      .ant-picker-outlined
+    ) {
+      background: var(--glass-soft) !important;
+    }
+    :is(.ant-input-affix-wrapper, .ant-input-number, .ant-select, .ant-picker)
+      :is(input, textarea) {
+      background: transparent !important;
+    }
+  }
   /* AntD can inject its own outlined-selector styles after the CSS. Match the
    * search capsule globally while keeping multiple-selection fields spacious. */
   .ant-select-outlined {

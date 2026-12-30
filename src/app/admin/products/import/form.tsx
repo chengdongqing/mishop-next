@@ -32,21 +32,24 @@ export default function ImportForm({
       setError(t("catalog.importLimit"));
       return;
     }
-    let input: unknown;
-    try {
-      input = JSON.parse(text);
-    } catch {
-      setError(t("catalog.invalidJson"));
-      return;
-    }
-    const mapped = parseMiProductResponse(input);
-    if (!mapped.ok) {
-      setError(catalogError(t, mapped.error));
-      return;
+    const value = text.trim();
+    let input: unknown = value;
+    if (!/^https?:\/\//i.test(value)) {
+      try {
+        const mapped = parseMiProductResponse(JSON.parse(value));
+        if (!mapped.ok) {
+          setError(catalogError(t, mapped.error));
+          return;
+        }
+        input = mapped.data;
+      } catch {
+        setError(t("catalog.invalidJson"));
+        return;
+      }
     }
     start(async () => {
       try {
-        const result = await previewCatalogDraft(mapped.data);
+        const result = await previewCatalogDraft(input);
         if (!result.ok) {
           setError(catalogError(t, result.error));
           return;
@@ -128,9 +131,9 @@ export default function ImportForm({
         <label className="block text-sm font-medium">
           {t("catalog.rawJson")}
           <FormTextarea
-            rows={12}
+            rows={raw.trimStart().startsWith("{") ? 12 : 3}
             className="mt-2 block w-full rounded-lg border border-neutral-300 px-3 py-2.5 font-mono text-xs focus:border-primary"
-            placeholder={t("catalog.jsonPlaceholder")}
+            placeholder="https://www.mi.com/shop/buy/detail?product_id=25526"
             value={raw}
             disabled={loading || pending}
             onChange={(event) => {

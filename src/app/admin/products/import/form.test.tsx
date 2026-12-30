@@ -4,17 +4,22 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import { importCatalogDraft, previewCatalogDraft } from "../../actions";
 import ImportForm from "./form";
+import { readMiProductLink } from "@/modules/products/mi-product-link";
 import { parseStaticImport } from "@/modules/products/static-import";
 
 const replace = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  usePathname: () => "/admin/products/import",
+}));
 vi.mock("../../actions", () => ({
   importCatalogDraft: vi.fn(async () => ({ ok: true, data: 45 })),
   previewCatalogDraft: vi.fn(),
 }));
 vi.mock("../thumbnail", () => ({ default: () => null }));
 
-it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修改后保存", async () => {
+it.each(["链接", "JSON"])("粘贴官网%s，自动映射后进入现有编辑器，审核修改后保存", async (mode) => {
+  vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -46,7 +51,13 @@ it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修�
       ignored: "不需要传送的原始响应字段",
     },
   };
-  vi.mocked(previewCatalogDraft).mockImplementation(async (data) => parseStaticImport(data, true));
+  const request = vi.fn(async () => Response.json(raw));
+  vi.stubGlobal("fetch", request);
+  vi.mocked(previewCatalogDraft).mockImplementation(async (data) => {
+    if (typeof data !== "string") return parseStaticImport(data, true);
+    const mapped = await readMiProductLink(data);
+    return mapped.ok ? parseStaticImport(mapped.data, true) : mapped;
+  });
   try {
     await act(async () =>
       root.render(
@@ -64,15 +75,26 @@ it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修�
     await submit();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("不是有效 JSON");
     expect(previewCatalogDraft).not.toHaveBeenCalled();
-    set(textarea, JSON.stringify(raw));
+    const link = "https://www.mi.com/shop/buy/detail?product_id=25526";
+    vi.mocked(previewCatalogDraft).mockResolvedValueOnce({ ok: false, error: "请重新登录" });
+    set(textarea, link);
     await submit();
-    expect(previewCatalogDraft).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "授权测试商品",
-        source,
-        variants: [expect.objectContaining({ name: "黑色", price: "199.00" })],
-      }),
-    );
+    expect(previewCatalogDraft).toHaveBeenCalledWith(link);
+    expect(textarea.value).toBe(link);
+    expect(importCatalogDraft).not.toHaveBeenCalled();
+    set(textarea, mode === "链接" ? "  " + link + "  " : JSON.stringify(raw));
+    await submit();
+    expect(request).toHaveBeenCalledTimes(mode === "链接" ? 1 : 0);
+    if (mode === "链接") {
+      expect(previewCatalogDraft).toHaveBeenLastCalledWith(link);
+    } else
+      expect(previewCatalogDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "授权测试商品",
+          source,
+          variants: [expect.objectContaining({ name: "黑色", price: "199.00" })],
+        }),
+      );
     expect(JSON.stringify(vi.mocked(previewCatalogDraft).mock.calls)).not.toContain("不需要传送");
     expect(importCatalogDraft).not.toHaveBeenCalled();
     const name = host.querySelector<HTMLInputElement>('input[name="name"]')!;
@@ -80,14 +102,14 @@ it("粘贴原始官网 JSON，自动映射后进入现有编辑器，审核修�
     expect(host.querySelector<HTMLInputElement>('input[name="pictureUrl"]')?.value).toBe(
       "https://cdn.cnbj1.fds.api.mi-img.com/test.jpg",
     );
-    expect(host.textContent).toContain("销售规格 · 1 个组合");
+    expect(host.textContent).toContain("1 个组合");
     await act(async () => {
       host
-        .querySelector(".ant-select")!
+        .querySelector(".ant-cascader")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
     const option = [...document.querySelectorAll<HTMLElement>(".ant-cascader-menu-item")].find(
-      (item) => item.textContent === "测试分类",
+      (item) => item.textContent?.trim() === "测试分类",
     );
     expect(option).toBeDefined();
     await act(async () => option!.click());

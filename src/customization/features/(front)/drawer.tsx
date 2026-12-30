@@ -11,6 +11,7 @@ import clsx from "clsx";
 import { memo, useEffect, useRef, useState, useTransition } from "react";
 import PodForm, { handleFormFailed } from "./pod-form";
 import ThumbnailWindow from "./thumbnail-window";
+import styles from "./styles.module.css";
 
 export default function PodDrawer() {
   const { langData, restoreImageIfNeed } = useFrontContext();
@@ -53,7 +54,7 @@ function FormDrawer({ open, onClose }: { open?: boolean; onClose: () => void }) 
     <Drawer
       open={open}
       classNames={{
-        wrapper: open ? undefined : "ant-drawer-content-wrapper-hidden",
+        wrapper: open ? undefined : styles.hiddenFormDrawer,
       }}
       forceRender
       size={"auto"}

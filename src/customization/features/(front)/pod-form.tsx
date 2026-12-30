@@ -88,6 +88,7 @@ export default function PodForm() {
     >
       <Form
         form={form}
+        data-customization-form=""
         data-native-buyer-form={inlinePurchase && !adminCampaign ? "" : undefined}
         data-native-admin-preview-form={adminCampaign ? "" : undefined}
         size={"large"}

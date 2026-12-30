@@ -483,10 +483,22 @@ export const catalogMessages = {
     "تعذر تأكيد الإنشاء؛ عد إلى القائمة للتحقق.",
   ],
   "catalog.importNeedJson": [
-    "请粘贴官网商品 JSON 内容，或选择 JSON 文件",
-    "請貼上官網商品 JSON 內容，或選擇 JSON 檔案",
-    "Paste product JSON or select a JSON file",
-    "ألصق JSON المنتج أو اختر ملف JSON",
+    "请粘贴小米商品链接或 JSON，或选择 JSON 文件",
+    "請貼上小米商品連結或 JSON，或選擇 JSON 檔案",
+    "Paste a Xiaomi product link or JSON, or choose a JSON file.",
+    "ألصق رابط منتج شاومي أو JSON أو اختر ملف JSON.",
+  ],
+  "catalog.invalidMiLink": [
+    "请填写有效的小米商品购买页或接口链接",
+    "請填寫有效的小米商品購買頁或介面連結",
+    "Enter a valid Xiaomi purchase page or product API link.",
+    "أدخل رابطًا صالحًا لصفحة شراء شاومي أو واجهة المنتج.",
+  ],
+  "catalog.miLinkFailed": [
+    "无法读取小米商品，请重试或粘贴接口 JSON",
+    "無法讀取小米商品，請重試或貼上介面 JSON",
+    "Could not load this product. Retry or paste the API JSON.",
+    "تعذر تحميل المنتج. أعد المحاولة أو ألصق استجابة JSON.",
   ],
   "catalog.importLimit": [
     "商品 JSON 超过 8 MB，请确认只包含一个商品响应",
@@ -513,17 +525,16 @@ export const catalogMessages = {
     "لم يوفر الموقع الرسمي وحدات SKU والأسعار كاملة. تبقى الحقول الناقصة فارغة حتى مراجعتها واستكمالها.",
   ],
   "catalog.importExplain": [
-    "粘贴小米官网商品接口返回的原始 JSON，或选择保存的 JSON 文件。自动识别商品名称、简介、SKU 规格、价格和图片，审核后保存为下架草稿。",
-    "貼上小米官網商品介面回傳的原始 JSON，或選擇已儲存的 JSON 檔案。自動辨識商品名稱、簡介、SKU 規格、價格和圖片，審核後儲存為下架草稿。",
-    "Paste the Xiaomi product API response or choose a saved JSON file. Review the detected name, description, variants, prices and images before saving as an unpublished draft.",
-    "ألصق استجابة واجهة منتجات شاومي أو اختر ملف JSON محفوظًا. راجع الاسم والوصف والخيارات والأسعار والصور قبل الحفظ كمسودة غير منشورة.",
+    "粘贴小米官网购买页或商品接口链接，自动读取商品名称、简介、规格、价格和图片。核对后可保存为下架草稿。",
+    "貼上小米官網購買頁或商品介面連結，自動讀取商品名稱、簡介、規格、價格和圖片。核對後可儲存為下架草稿。",
+    "Paste a Xiaomi purchase page or API link to load product details, variants, prices and images. Review before saving an unpublished draft.",
+    "ألصق رابط شراء شاومي أو رابط واجهة المنتج لجلب التفاصيل والخيارات والأسعار والصور. راجعها قبل حفظ مسودة غير منشورة.",
   ],
-  "catalog.rawJson": ["原始商品 JSON", "原始商品 JSON", "Raw product JSON", "JSON المنتج الأصلي"],
-  "catalog.jsonPlaceholder": [
-    '粘贴完整 JSON 响应，例如 {"code":200,"data":{...}}',
-    '貼上完整 JSON 回應，例如 {"code":200,"data":{...}}',
-    'Paste full JSON response, e.g. {"code":200,"data":{...}}',
-    'ألصق استجابة JSON كاملة، مثال {"code":200,"data":{...}}',
+  "catalog.rawJson": [
+    "商品链接或原始 JSON",
+    "商品連結或原始 JSON",
+    "Product link or raw JSON",
+    "رابط المنتج أو JSON الأصلي",
   ],
   "catalog.chooseJson": ["选择 JSON 文件", "選擇 JSON 檔案", "Choose JSON file", "اختر ملف JSON"],
   "catalog.fileLimit": [

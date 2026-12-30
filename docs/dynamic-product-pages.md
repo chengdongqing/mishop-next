@@ -9,14 +9,14 @@
 
 ## 渲染与安全边界
 
-- 编辑器与商品详情动态预览均复用双层 opaque sandbox iframe，内层以 Shadow DOM 隔离样式。CSP 限制可用媒体和拒绝任意网络脚本、连接及表单；允许的媒体来源由 `src/modules/admin/dynamic-page/media-policy.ts` 管理。后台预览不让上传的代码访问管理页面。
+- 编辑器与商品详情动态预览均复用双层 opaque sandbox iframe，内层以 Shadow DOM 隔离样式。CSP 限制可用媒体和拒绝任意网络脚本、连接及表单；图片可使用任意域名的 HTTPS 地址或内嵌图片，视频仍限指定目录。允许的媒体来源由 `src/modules/admin/dynamic-page/media-policy.ts` 管理。后台预览不让上传的代码访问管理页面。
 - 前台已发布页面不使用 iframe：通过服务端严格校验后的 HTML 快照及 open Shadow DOM 渲染，浏览器加载同源已验证的 React 产物（`/api/public/dynamic-story/{id}/{sha256}`）；只有公开商品关联的可用资源才允许访问对应模块。源代码与用户构建产物不在 Node 执行。Shadow DOM 只隔离 CSS，不提供 JavaScript 安全沙箱；动态代码仅限可信管理者维护，不能开放给不可信用户。
 - 商品介绍根页、参数及普通自定义标签均按相关变更事件失效，无定时重建；实时价格、库存及交易查询不依赖静态结果。
 - MySQL `dynamic_product_pages` 内部保存源稿和可用快照，`dynamic_product_page_bindings` 管理商品与标签关联；修订号用于乐观并发，而非版本历史。仅在明确检测到缺少结构且为开发环境时，允许当前浏览器会话的本地草稿 fallback；数据库故障或权限不足不降级到会话草稿。
 
 ## 构建与部署
 
-`pnpm run build` 生成并保留 `scripts/dist/dynamic-page-editor/assets.json`，供受保护预览及服务器构建校验读取。运行时校验还直接调用 `typescript` 与 `tailwindcss`，代码格式化调用 `vite-plus/fmt`。这些工具当前由项目工具链依赖提供；部署应确保其可用，不应假设仅安装生产依赖即可使用编辑器或通过产物校验。裁剪部署需单独核验，不以构建成功替代运行时验证。
+`pnpm run build` 生成并保留 `scripts/dist/dynamic-page-editor/assets.json`，供受保护预览及服务器构建校验读取。运行时校验还直接调用 `typescript-compiler-api`（TypeScript 6 的 JavaScript 编译器 API）与 `tailwindcss`，代码格式化调用 `vite-plus/fmt`。这些工具当前由项目工具链依赖提供；部署应确保其可用，不应假设仅安装生产依赖即可使用编辑器或通过产物校验。裁剪部署需单独核验，不以构建成功替代运行时验证。
 
 ## 数据库结构
 

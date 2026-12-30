@@ -3,6 +3,7 @@ import { currentUserId } from "@/modules/auth/session";
 import { adminReaders, products } from "@/lib/schema";
 import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
+import { readMiProductLink } from "@/modules/products/mi-product-link";
 import { parseStaticImport, type ImportedProduct } from "@/modules/products/static-import";
 
 export async function previewProvidedProduct(raw: unknown): Promise<Result<ImportedProduct>> {
@@ -18,6 +19,11 @@ export async function previewProvidedProduct(raw: unknown): Promise<Result<Impor
     .from(adminReaders)
     .where(eq(adminReaders.userId, actorId));
   if (!grant?.read || !grant.create || !grant.edit) return Result.fail("没有导入商品权限");
+  if (typeof raw === "string") {
+    const mapped = await readMiProductLink(raw);
+    if (!mapped.ok) return mapped;
+    raw = mapped.data;
+  }
   const result = parseStaticImport(raw, true);
   if (!result.ok) return result;
   if (!result.data.variants.length) return Result.fail("原始商品数据没有完整的可导入销售规格");

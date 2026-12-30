@@ -84,7 +84,7 @@ try {
         XIAOMI_MEDIA_PREFIX +
         '3.jpg?allowed-media-test"><video preload="metadata" muted src="' +
         XIAOMI_MEDIA_PREFIX +
-        'video_show.mp4?allowed-media-test"></video><img src="https://unrelated.invalid/no-external-image.png">',
+        'video_show.mp4?allowed-media-test"></video><img src="https://unrelated.invalid/external-image.png">',
       css:
         "h1{height:60px;background-image:url(" +
         XIAOMI_MEDIA_PREFIX +
@@ -109,7 +109,7 @@ try {
   assert(attempted.some((url) => url.includes("3.jpg?allowed-media-test")));
   assert(attempted.some((url) => url.includes("14554.png?allowed-media-test")));
   assert(attempted.some((url) => url.includes("video_show.mp4?allowed-media-test")));
-  assert(!attempted.some((url) => url.includes("no-external-image")));
+  assert(attempted.some((url) => url.includes("external-image")));
   const attackKnown = dynamicPreviewDocument(
     assets.runtime,
     {
@@ -221,7 +221,9 @@ try {
     .frameLocator("iframe[data-story-content]")
     .getByRole("button", { name: "Clicks 1" })
     .waitFor();
-  console.log("Opaque nested preview: Shadow DOM, CSS, network image and navigation blocked PASS");
+  console.log(
+    "Opaque nested preview: Shadow DOM, CSS, HTTPS images allowed, navigation blocked PASS",
+  );
 } finally {
   await browser.close();
   server.close();

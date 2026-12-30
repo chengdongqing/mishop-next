@@ -1,38 +1,41 @@
 <!--VITE PLUS START-->
 
-# 使用 Vite+ 统一 Web 工具链
+# Using Vite+, the Unified Toolchain for the Web
 
-本项目使用 Vite+，由 Vite、Rolldown、Vitest、tsdown、Oxlint、Oxfmt 和 Vite Task 组成。Vite+ 通过统一的全局 CLI `vp` 提供运行时管理、包管理和前端工具。Vite+ 与 Vite 不同，通过 `vp dev` 和 `vp build` 调用 Vite。使用 `vp help` 查看命令列表，使用 `vp <command> --help` 查看特定命令说明。
+This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, and it invokes Vite through `vp dev` and `vp build`. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
 
-文档位于本地 `node_modules/vite-plus/docs` 或 https://viteplus.dev/guide/。
+Docs are local at `node_modules/vite-plus/docs` or online at https://viteplus.dev/guide/.
 
-## 内置命令与项目脚本
+## Built-in Commands vs Scripts
 
-`vp <name>` 执行内置命令；`vp run <name>` 执行 `package.json` 脚本或 `vite.config.ts` 任务。项目脚本不能覆盖内置命令，因此 `vp dev` 与 `vp run dev` 可能执行不同操作。先检查 `package.json` 和 `vite.config.ts`，若项目定义同名脚本或任务，使用 `vp run <name>`。
+`vp <name>` runs a built-in command. `vp run <name>` runs a `package.json` script or a `vite.config.ts` task. Scripts cannot overwrite built-ins, so `vp dev` and `vp run dev` may do different things. Check `package.json` and `vite.config.ts` first, and run `vp run <name>` when the project defines a script or task with that name.
 
-## 导入约定
+## Imports
 
-在 `vite.config.ts` 中从 `vite-plus` 导入 `defineConfig`。测试 API（`describe`、`it`/`test`、`expect`、`vi` 及 hooks）从 `vite-plus/test` 导入，而非 `vitest` 或 `@jest/globals`。只安装 `vite-plus` 即可；即便 `package.json` 中没有 `vitest`，`vp test` 也会解析内置的 Vitest 5，因此运行 `tsc` 和 `vp lint` 检测可能被 npm 依赖提升掩盖的 `vitest` 导入。
+Import `defineConfig` from `vite-plus` in `vite.config.ts`. Import test APIs (`describe`, `it`/`test`, `expect`, `vi`, hooks) from `vite-plus/test`, not from `vitest` or `@jest/globals`. A single `vite-plus` install provides them; `vp test` resolves its bundled Vitest 5 even if `vitest` is not in `package.json`, so run `tsc` and `vp lint` to catch leftover `vitest` imports that npm hoisting masks.
 
-- 测试配置放在 `vite.config.ts` 的 `test` 块中，移除 `vitest.config.*`。Vitest 优先加载 `vitest.config.*`，因此存在该文件时会忽略 `vite.config.ts` 中的 `test` 设置。
-- 自定义匹配器（`expect.extend`）：在含 `import 'vite-plus/test'` 的 `declare module 'vite-plus/test'` 中，直接在 `interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown>` 声明方法。如果保留 `declare module 'vitest'`，必须直接依赖与 Vite+ 内置版本完全一致的 `vitest`。同步匹配器返回 `R`，异步匹配器返回 `Promise<void>`。避免使用返回接收类型、`unknown` 或 `any` 的旧式 `Assertion<T>` 声明。泛型默认值必须一致，否则 `tsc` 报 `TS2428`。
-- 在 `test.setupFiles` 对应的文件或每个使用匹配器的测试文件中，使用 `import '@testing-library/jest-dom/vitest'` 注册 jest-dom 匹配器。根入口针对 Jest。类型检查时将 TypeScript setup 文件纳入 `tsconfig.json` 或将 `@testing-library/jest-dom/vitest` 加入 `compilerOptions.types`；`types` 仅加载类型声明。使用 jest-dom `<8` 或 `node_modules` 中的 `.d.ts` 出现 `TS2428`/`TS2320` 时，设置 `skipLibCheck: true`，并在 `.ts` 文件中用 `@ts-expect-error` 探针核对匹配器类型。不直接依赖 `vitest` 时，通过 `tsconfig.json` 的 `types` 使用 `"vite-plus/test/globals"`，而非 `"vitest/globals"`。
-- 如需从 Jest 转换，遵循 `node_modules/vite-plus/docs/guide/migrate-jest.md`：`vp migrate` 不转换 Jest 测试或配置。将 `jest.config.*` 移入 `vite.config.ts` 的 `test` 块（合并 `setupFiles` 与 `setupFilesAfterEnv` 至 `test.setupFiles`），将 `jest.*` 转为从 `vite-plus/test` 导入的 `vi`，重写 `moduleNameMapper` 别名/扩展名正则（使用 `^.*` 锚定及绝对路径），从 `tsconfig` 的 `types` 删除 `'jest'`，卸载 `jest`、`ts-jest`/`babel-jest`、`@types/jest` 与 `jest-environment-*`。
+- Keep test configuration in the `test` block of `vite.config.ts` and remove `vitest.config.*` — Vitest loads `vitest.config.*` before `vite.config.ts` and ignores `test` settings in `vite.config.ts` while it exists.
+- Custom matchers (`expect.extend`): declare methods directly on `interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown>` inside `declare module 'vite-plus/test'` with `import 'vite-plus/test'`. Keeping `declare module 'vitest'` requires a direct `vitest` dependency pinned to Vite+'s exact bundled version. Return `R` for synchronous matchers and `Promise<void>` for asynchronous matchers. Avoid legacy `Assertion<T>` declarations that return the received type, `unknown` or `any`. Keep generic defaults identical or `tsc` reports `TS2428`.
+- Register jest-dom matchers with `import '@testing-library/jest-dom/vitest'` in a file listed in `test.setupFiles` or in each test file that uses them. The root entry targets Jest. For type checking, include the TypeScript setup file in `tsconfig.json` or add `@testing-library/jest-dom/vitest` to `compilerOptions.types`. The `types` entry loads declarations only. With jest-dom `<8` or `TS2428`/`TS2320` in `node_modules` `.d.ts` files, set `skipLibCheck: true` and verify matcher types in `.ts` files with `@ts-expect-error` probes. For global test types without a direct `vitest` dependency, use `"vite-plus/test/globals"` in `tsconfig.json` `types` instead of `"vitest/globals"`.
+- Migrating from Jest? Follow `node_modules/vite-plus/docs/guide/migrate-jest.md`: `vp migrate` does not convert Jest tests or config. Move `jest.config.*` into `test` in `vite.config.ts` (merge `setupFiles` + `setupFilesAfterEnv` into `test.setupFiles`), convert `jest.*` to `vi` from `vite-plus/test`, rewrite `moduleNameMapper` aliases/extension regexes (anchor with `^.*` and absolute paths), remove `'jest'` from `tsconfig` `types`, and uninstall `jest`, `ts-jest`/`babel-jest`, `@types/jest`, and `jest-environment-*`.
 
-## 执行脚本
+## Running Scripts
 
-使用 `vpx <file>` 运行 TypeScript 和 JavaScript 文件。它支持枚举、装饰器、JSX 和 tsconfig `paths`，因此不要为运行脚本另加 `tsx` 或 `ts-node`。`vpx --watch <file>` 在依赖文件改变时重新执行文件，替代 `tsx watch`。`vp node <file>` 运行普通 Node.js 文件。
+Run TypeScript and JavaScript files with `vpx <file>`, for example `vpx ./scripts/seed.ts --dry-run`. It handles enums, decorators, JSX, and tsconfig `paths`, so do not add `tsx` or `ts-node` to run scripts. `vpx --watch <file>` reruns the file when a file it uses changes, in place of `tsx watch`. `vp node <file>` runs plain Node.js.
 
-## 工具版本
+## Tool Versions
 
-运行 `vp toolchain` 查看活跃 Vite+ 版本中的工具版本和依赖关系；附加工具名可选择部分关系图，例如 `vp toolchain vite`。使用 `--global` 忽略本地 `vite-plus` 包。使用 `vp why <package>` 查看包管理器依赖图。
+Run `vp toolchain` to show versions and relationships in the active Vite+
+release. Add a tool name to select part of the graph. For example, run
+`vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use
+`vp why <package>` to show the package-manager dependency graph.
 
-## 审查清单
+## Review Checklist
 
-- [ ] 拉取远端变更后、开始工作前运行 `vp install`。
-- [ ] 运行 `vp check` 和 `vp test`，执行格式化、Lint、类型检查与测试。
-- [ ] 检查 `vite.config.ts` 中的任务及 `package.json` 中验证所需脚本，通过 `vp run <script>` 执行。
-- [ ] 环境设置、运行时或包管理器行为异常时，运行 `vp env doctor`，求助时附上输出。
+- [ ] Run `vp install` after pulling remote changes and before getting started.
+- [ ] Run `vp check` and `vp test` to format, lint, type check and test changes.
+- [ ] Check if there are `vite.config.ts` tasks or `package.json` scripts necessary for validation, run via `vp run <script>`.
+- [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
 
