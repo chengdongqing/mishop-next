@@ -1,0 +1,34 @@
+/* Destructive but reversible: use the admin's soft danger surface in either theme. */
+.unpublish:not(:disabled) {
+  color: var(--admin-error, var(--color-error));
+  background: var(--admin-error-bg, var(--color-field-error));
+  border-color: transparent;
+}
+.unpublish:not(:disabled):hover {
+  color: var(--admin-error, var(--color-error));
+  background: color-mix(
+    in srgb,
+    var(--admin-error, var(--color-error)) 12%,
+    var(--admin-error-bg, var(--color-field-error))
+  );
+  border-color: transparent;
+}
+
+.publish:not(:disabled) {
+  color: var(--admin-success, var(--color-success));
+  background: color-mix(
+    in srgb,
+    var(--admin-success, var(--color-success)) 12%,
+    var(--admin-surface, var(--color-bg))
+  );
+  border-color: transparent;
+}
+.publish:not(:disabled):hover {
+  color: var(--admin-success, var(--color-success));
+  background: color-mix(
+    in srgb,
+    var(--admin-success, var(--color-success)) 20%,
+    var(--admin-surface, var(--color-bg))
+  );
+  border-color: transparent;
+}

@@ -1,8 +1,9 @@
 "use client";
+import { useLocale } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import type { DetailProduct } from "@/types/product";
 import { ProductProvider } from "@/contexts/product-context";
-import { useUserInfoStatus } from "@/contexts/user-info-context";
+import { useUserInfo, useUserInfoStatus } from "@/contexts/user-info-context";
 import { useShopT } from "@/i18n/shop/client";
 import { readPublicPurchase } from "@/services/products";
 import ProductContent from "./product-content";
@@ -16,7 +17,22 @@ type State = {
 };
 export default function PurchaseIsland({ introduction }: { introduction: DetailProduct }) {
   const t = useShopT();
+  const locale = useLocale();
   const identity = useUserInfoStatus();
+  const user = useUserInfo();
+  const confirmedIdentity =
+    identity === "guest"
+      ? "guest"
+      : identity === "authenticated" && user
+        ? `user:${user.id}`
+        : null;
+  const [lastIdentity, setLastIdentity] = useState<string | null>(confirmedIdentity);
+  if (confirmedIdentity !== null && confirmedIdentity !== lastIdentity)
+    setLastIdentity(confirmedIdentity);
+  // The OS file picker restores focus while an image is being selected. The
+  // auth provider temporarily reports pending; keep existing inputs mounted
+  // across this recheck, but reset their drafts if the actual account changes.
+  const activeIdentity = confirmedIdentity ?? lastIdentity;
   const [state, setState] = useState<State>({ status: "pending" });
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -27,7 +43,7 @@ export default function PurchaseIsland({ introduction }: { introduction: DetailP
     const refresh = () => {
       const generation = ++seq;
       setRefreshing(true);
-      void readPublicPurchase(introduction.id)
+      void readPublicPurchase(introduction.id, locale)
         .then((offer) => {
           if (disposed || generation !== seq) return;
           setState(
@@ -47,8 +63,8 @@ export default function PurchaseIsland({ introduction }: { introduction: DetailP
       disposed = true;
       window.removeEventListener("focus", refresh);
     };
-  }, [introduction.id, attempt]);
-  if (state.status === "ready" && state.offer && identity !== "pending") {
+  }, [introduction.id, attempt, locale]);
+  if (state.status === "ready" && state.offer && activeIdentity !== null) {
     const { product, nativeAvailable, nativeRequired } = state.offer;
     // A price/stock refresh keeps selection; a changed actual attribute revision resets selection.
     const revision = product.skus
@@ -58,7 +74,7 @@ export default function PurchaseIsland({ introduction }: { introduction: DetailP
       <ProductProvider product={product}>
         <div className="contents" inert={refreshing} aria-busy={refreshing}>
           <ProductContent
-            key={revision}
+            key={revision + ":" + activeIdentity}
             nativeAvailable={nativeAvailable}
             launch={state.offer.launch}
             launchReceivedAt={state.receivedAt}

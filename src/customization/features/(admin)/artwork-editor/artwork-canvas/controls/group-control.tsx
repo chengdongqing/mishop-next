@@ -295,7 +295,7 @@ function useResize(
     const newCenterX = rect.left + rect.width / 2;
     const newCenterY = rect.top + rect.height / 2;
 
-    // 旧的中心点 Old center for reference
+    // 缓存矩形的中心点
     const oldCenterX = cachedRect.left + cachedRect.width / 2;
     const oldCenterY = cachedRect.top + cachedRect.height / 2;
 
@@ -307,7 +307,7 @@ function useResize(
         .forEach((layer) => {
           const { tools } = layer;
 
-          // 计算旧的偏移 Calculate old offset from old center
+          // 计算相对于缓存中心点的偏移
           const oldOffsetX =
             layer.type === "text"
               ? tools.left - oldCenterX

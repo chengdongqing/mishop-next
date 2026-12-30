@@ -1,4 +1,4 @@
-import { sql, eq, inArray } from "drizzle-orm";
+import { sql, eq, inArray, and, isNull } from "drizzle-orm";
 import { products, productSkus } from "@/lib/schema";
 import type { Database, Transaction } from "@/infrastructure/database";
 import { CartError } from "@/modules/cart/rules";
@@ -76,7 +76,7 @@ export async function preflightLaunch(
     .select({ id: products.id, ...launchFields })
     .from(productSkus)
     .innerJoin(products, eq(products.id, productSkus.productId))
-    .where(inArray(productSkus.id, ids));
+    .where(and(inArray(productSkus.id, ids), isNull(productSkus.deletedAt)));
   const planned = rows.filter((p) => p.launchStatus !== null);
   if (!planned.length) return new Map();
   const now = await databaseClock(db);

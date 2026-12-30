@@ -4,7 +4,7 @@ import { products, catalogEditEvents, publicationEvents, users } from "@/lib/sch
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 
 /** The caller has already authorized access through getEditor. Do not infer
- * historical actors or status changes from the product's update timestamp. */
+ * audit actors or status changes from the product's update timestamp. */
 export async function readProductAudit(id: number) {
   const db = getDatabase();
   const change = (enabled: boolean) =>

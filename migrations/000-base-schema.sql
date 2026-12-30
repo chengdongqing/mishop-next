@@ -1,4 +1,4 @@
--- Final schema for an empty development database. Historical migrations remain in Git.
+-- Complete schema for initializing an empty development database.
 SET @mishop_previous_fk_checks = @@FOREIGN_KEY_CHECKS;
 SET FOREIGN_KEY_CHECKS = 0;
 
@@ -169,6 +169,7 @@ CREATE TABLE `cart_items` (
   `flash_unit_price` decimal(10,2) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `cart_items_user_id_sku_id_line_key_unique` (`user_id`,`sku_id`,`line_key`),
+  KEY `cart_items_sku_checked_idx` (`sku_id`,`checked`),
   CONSTRAINT `flash_cart_quote_pair` CHECK ((((`flash_item_id` is null) and (`flash_unit_price` is null)) or ((`flash_item_id` is not null) and (`flash_item_id` > 0) and (`flash_unit_price` is not null) and (`flash_unit_price` > 0) and (`line_key` = _utf8mb4''))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='购物车表';
 
@@ -397,6 +398,7 @@ CREATE TABLE `flash_sale_items` (
 CREATE TABLE `flash_sale_sessions` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(120) NOT NULL,
+  `translations` json DEFAULT NULL,
   `starts_at` datetime(3) NOT NULL,
   `ends_at` datetime(3) NOT NULL,
   `enabled` tinyint(1) NOT NULL DEFAULT '0',
@@ -419,6 +421,7 @@ CREATE TABLE `layout_brick_tabs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `parent_id` int NOT NULL,
   `name` varchar(100) NOT NULL DEFAULT (_utf8mb4'热门') COMMENT '名称',
+  `translations` json DEFAULT NULL,
   `keyword` varchar(100) DEFAULT NULL COMMENT '搜索关键词',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()),
@@ -431,6 +434,7 @@ CREATE TABLE `layout_brick_tabs` (
 CREATE TABLE `layout_bricks` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '名称',
+  `translations` json DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
   `sort_no` int NOT NULL DEFAULT '0',
@@ -451,6 +455,7 @@ CREATE TABLE `layout_header_nav_items` (
 CREATE TABLE `layout_header_navs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '名称',
+  `translations` json DEFAULT NULL,
   `href` varchar(255) DEFAULT NULL COMMENT '链接地址',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
@@ -462,6 +467,7 @@ CREATE TABLE `layout_header_navs` (
 CREATE TABLE `layout_hero_categories` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '名称',
+  `translations` json DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
   `sort_no` int NOT NULL DEFAULT '0',
@@ -483,6 +489,7 @@ CREATE TABLE `layout_hero_category_items` (
 CREATE TABLE `layout_quick_links` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(60) NOT NULL,
+  `translations` json DEFAULT NULL,
   `icon` varchar(255) NOT NULL,
   `href` varchar(2000) NOT NULL,
   `target` enum('_blank','_self') NOT NULL DEFAULT '_blank',
@@ -772,6 +779,7 @@ CREATE TABLE `pod_order_outbox` (
 CREATE TABLE `product_categories` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(32) NOT NULL COMMENT '类别名称',
+  `translations` json DEFAULT NULL,
   `parent_id` int NOT NULL DEFAULT '0' COMMENT '父类别id',
   `picture_url` varchar(255) DEFAULT NULL COMMENT '图片地址',
   `sort_no` int NOT NULL DEFAULT '0',
@@ -835,6 +843,7 @@ CREATE TABLE `product_labels` (
   `id` int NOT NULL AUTO_INCREMENT,
   `category_id` int NOT NULL COMMENT '类别id',
   `name` varchar(100) NOT NULL COMMENT '名称',
+  `translations` json DEFAULT NULL,
   `picture_url` varchar(255) DEFAULT NULL COMMENT '图片地址',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
@@ -872,10 +881,12 @@ CREATE TABLE `product_skus` (
   `id` int NOT NULL AUTO_INCREMENT,
   `product_id` int NOT NULL COMMENT '商品id',
   `name` varchar(32) NOT NULL COMMENT '规格名称',
+  `translations` json DEFAULT NULL,
   `price` decimal(10,2) NOT NULL COMMENT '价格',
   `original_price` decimal(10,2) DEFAULT NULL COMMENT '原价',
   `picture_url` varchar(200) NOT NULL COMMENT '图片地址',
   `gallery` json NOT NULL COMMENT '商品图库',
+  `media_override` tinyint(1) NOT NULL DEFAULT '0',
   `attributes` json NOT NULL COMMENT '属性集合',
   `stocks` int NOT NULL DEFAULT '0' COMMENT '库存',
   `limits` int DEFAULT NULL COMMENT '购买限制数量',
@@ -883,14 +894,19 @@ CREATE TABLE `product_skus` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
   `attribute_revision` int unsigned NOT NULL DEFAULT '1',
+  `deleted_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `product_skus_product_stocks_idx` (`product_id`,`stocks`)
+  KEY `product_skus_product_stocks_idx` (`product_id`,`stocks`),
+  KEY `product_skus_product_active_idx` (`product_id`,`deleted_at`,`stocks`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `products` (
   `id` int NOT NULL AUTO_INCREMENT,
   `category_id` int NOT NULL COMMENT '类别id',
   `name` varchar(100) NOT NULL COMMENT '名称',
+  `translations` json DEFAULT NULL,
+  `attribute_translations` json DEFAULT NULL,
+  `variant_media` json DEFAULT NULL,
   `slug` varchar(100) DEFAULT NULL COMMENT '访问标识',
   `picture_url` varchar(200) NOT NULL COMMENT '图片地址',
   `description` text COMMENT '描述',
@@ -917,6 +933,38 @@ CREATE TABLE `products` (
   KEY `products_enabled_sales_idx` (`enabled`,`sales`,`id`),
   KEY `products_launch_status_time_idx` (`launch_status`,`enabled`,`launch_starts_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品表';
+
+CREATE TABLE `dynamic_product_pages` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `draft_name` varchar(80) NOT NULL,
+  `draft_format` enum('tsx','jsx','html') NOT NULL,
+  `draft_data` json NOT NULL,
+  `draft_revision` int unsigned NOT NULL DEFAULT '1',
+  `published_data` json DEFAULT NULL,
+  `published_at` timestamp NULL DEFAULT NULL,
+  `published_by` int DEFAULT NULL,
+  `updated_by` int NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `dynamic_product_pages_updated_idx` (`updated_at`),
+  KEY `dynamic_product_pages_name_idx` (`draft_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `dynamic_product_page_bindings` (
+  `product_id` int NOT NULL,
+  `slot` varchar(64) NOT NULL DEFAULT '__draft',
+  `label` varchar(50) NOT NULL DEFAULT '',
+  `translations` json DEFAULT NULL,
+  `sort_no` int NOT NULL DEFAULT '0',
+  `page_id` int NOT NULL,
+  `updated_by` int NOT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`product_id`,`slot`),
+  KEY `dynamic_product_page_bindings_page_idx` (`page_id`),
+  CONSTRAINT `dynamic_product_page_bindings_product_fk` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `dynamic_product_page_bindings_page_fk` FOREIGN KEY (`page_id`) REFERENCES `dynamic_product_pages` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `review_moderation_events` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -965,6 +1013,7 @@ CREATE TABLE `users` (
 CREATE TABLE `videos` (
   `id` int NOT NULL AUTO_INCREMENT,
   `title` varchar(32) NOT NULL COMMENT '名称',
+  `translations` json DEFAULT NULL,
   `description` varchar(64) DEFAULT NULL COMMENT '描述',
   `cover_url` varchar(200) NOT NULL COMMENT '封面地址',
   `video_url` varchar(200) NOT NULL COMMENT '视频地址',
@@ -984,13 +1033,6 @@ CREATE TABLE `storefront_appearance_settings` (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-INSERT INTO layout_quick_links(title,icon,href,sort_no) VALUES
-('保障服务','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/82abdba456e8caaea5848a0cddce03db.png?w=48&h=48','https://api.jr.mi.com/activity/scene/scenePCsearch.html?from=search',0),
-('企业团购','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/806f2dfb2d27978e33fe3815d3851fa3.png?w=48&h=48','https://business.qiye.mi.com',10),
-('F码通道','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/eded6fa3b897a058163e2485532c4f10.png?w=48&h=48','https://www.mi.com/order/fcode',20),
-('米粉卡','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/43a3195efa6a3cc7662efed8e7abe8bf.png?w=48&h=48','https://10046.mi.com',30),
-('以旧换新','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/f4846bca6010a0deb9f85464409862af.png?w=48&h=48','https://www.mi.com/a/h/16769.html',40),
-('话费充值','https://cdn.cnbj1.fds.api.mi-img.com/mi-mall/9a76d7636b08e0988efb4fc384ae497b.png?w=48&h=48','https://recharge.10046.mi.com/',50);
 INSERT INTO plugin_registry (plugin_id) VALUES ('mipod');
 INSERT INTO customization_meta(id,next_id) VALUES(1,1);
 

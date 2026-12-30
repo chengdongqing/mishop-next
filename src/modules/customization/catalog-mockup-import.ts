@@ -97,7 +97,7 @@ export async function importCatalogMockup(productId: number, source: string) {
   const [[product], [skus]] = await Promise.all([
     db.execute<RowDataPacket[]>("SELECT picture_url FROM products WHERE id=?", [productId]),
     db.execute<RowDataPacket[]>(
-      "SELECT id,name,picture_url,gallery FROM product_skus WHERE product_id=?",
+      "SELECT id,name,picture_url,gallery FROM product_skus WHERE product_id=? AND deleted_at IS NULL",
       [productId],
     ),
   ]);

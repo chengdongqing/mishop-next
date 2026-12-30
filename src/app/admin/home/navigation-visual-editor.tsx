@@ -1,4 +1,5 @@
 "use client";
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
 
 import { useState } from "react";
 import { Button, Radio } from "antd";
@@ -130,6 +131,7 @@ export default function NavigationVisualEditor({
                       blocked={blocked}
                       select={() => setSelected(nav.id)}
                       rename={(name) => edit(nav.id, { name })}
+                      translate={(name, translations) => edit(nav.id, { name, translations })}
                     />
                   ))}
                 </div>
@@ -162,13 +164,23 @@ export default function NavigationVisualEditor({
               </Button>
             )}
             save={async (input) => {
-              const value = input as { name: string; navMode: string };
+              const value = input as {
+                name: string;
+                navMode: string;
+                translations?: LocalizedContentTranslations;
+              };
               const name = value.name.trim();
               if (!name) return Result.fail(t("ops.field.required", { field: t("home.navName") }));
               const id = temporaryId--;
               change((prev) => [
                 ...prev,
-                { id, name, href: value.navMode === "link" ? "" : null, items: [] },
+                {
+                  id,
+                  name,
+                  translations: value.translations,
+                  href: value.navMode === "link" ? "" : null,
+                  items: [],
+                },
               ]);
               setSelected(id);
               return Result.ok<void>();
@@ -302,6 +314,7 @@ function NavigationTab({
   blocked,
   select,
   rename,
+  translate,
 }: {
   nav: DraftNavigation;
   selected: boolean;
@@ -309,6 +322,7 @@ function NavigationTab({
   blocked: boolean;
   select: () => void;
   rename: (name: string) => void;
+  translate: (name: string, translations: LocalizedContentTranslations) => void;
 }) {
   const t = useAdminT();
   const h = useVideoHandle({ id: nav.id, title: nav.name }, sortDisabled, undefined, true);
@@ -326,6 +340,8 @@ function NavigationTab({
       {h.handle}
       <InlineName
         value={nav.name}
+        translations={nav.translations}
+        onTranslations={translate}
         label={t("home.rename") + " " + nav.name}
         selected={selected}
         onSelect={select}

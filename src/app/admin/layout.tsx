@@ -29,6 +29,7 @@ async function AdminLayout({ children }: PropsWithChildren) {
           system: adminReaders.canManageAdministrators,
           overview: adminReaders.canReadOverview,
           catalog: adminReaders.canReadCatalog,
+          catalogEdit: sql<boolean>`(${adminReaders.canReadCatalog} AND ${adminReaders.canEditCatalog})`,
           orders: adminReaders.canReadOrders,
           reviewReturns: adminReaders.canReviewReturns,
           receiveReturns: adminReaders.canReceiveReturns,

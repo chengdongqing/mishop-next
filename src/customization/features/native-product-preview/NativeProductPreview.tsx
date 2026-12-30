@@ -1,6 +1,10 @@
 "use client";
-import { NativeBuyerUploadContext, type NativeBuyerImageRequest } from "./NativeBuyerUploadContext";
-import { uploadNativeBuyerImage } from "@/services/customization-upload";
+import {
+  NativeBuyerUploadContext,
+  buyerUploadLabels,
+  type NativeBuyerImageRequest,
+} from "./NativeBuyerUploadContext";
+
 import { validateNativePreviewAction } from "@/services/customization-preview";
 
 import { createPortal } from "react-dom";
@@ -27,6 +31,8 @@ import { useShopT, useShopFormats } from "@/i18n/shop/client";
 import { localizeBuyerUploadError } from "@/i18n/shop/errors";
 import { useCart } from "@/contexts/cart-context";
 import { addNativeCustomizedToCart } from "@/services/cart";
+import { addGuestNativeCustomizedToCart } from "@/services/guest-customization-cart";
+import { useUserInfoStatus } from "@/contexts/user-info-context";
 import { Alert, App, ConfigProvider, Button, Drawer, Modal, theme } from "antd";
 import { legacyCampaign } from "@pod/services/canonical-adapters";
 import { NotificationBridge } from "@pod/utils/notification";
@@ -66,11 +72,15 @@ export default function NativeProductPreview({
   const { price } = useShopFormats();
   const direction = localeDirection(parseLocale(useLocale()));
   const dark = useResolvedAdminAppearance() === "dark";
-  const { reloadCart } = useCart();
+  const { reloadCart, addGuestCustomization } = useCart();
+  const status = useUserInfoStatus();
   const pendingUploads = useRef(new Set<symbol>());
   const uploadContext = useMemo(
     () => ({
       pending: pendingUploads.current,
+      // The storefront locale, not the designer's language pack, owns
+      // the customer-facing upload controls.
+      labels: buyerUploadLabels(t),
       upload: async (request: NativeBuyerImageRequest) => {
         const form = new FormData();
         for (const [key, value] of Object.entries({
@@ -85,7 +95,23 @@ export default function NativeProductPreview({
           form.set(key, String(value));
         form.set("file", request.file);
         if (request.crop) form.set("crop", JSON.stringify(request.crop));
-        const result = await uploadNativeBuyerImage(form);
+        // A Server Action writing the first guest cookie invalidates the Next
+        // Router Cache and can re-render the active personalization form mid-upload.
+        // A same-origin upload endpoint sets the cookie without a navigation/RSC update.
+        const result = await fetch("/api/customization/buyer-uploads", {
+          method: "POST",
+          body: form,
+          credentials: "same-origin",
+          cache: "no-store",
+        })
+          .then(
+            (response) =>
+              response.json() as Promise<
+                | { ok: true; data: { uploadId: string; previewUrl: string } }
+                | { ok: false; error: string }
+              >,
+          )
+          .catch(() => ({ ok: false as const, error: "upload_storage" }));
         if (!result.ok) throw Error(localizeBuyerUploadError(t, result.error));
         return result.data;
       },
@@ -241,20 +267,25 @@ export default function NativeProductPreview({
         throw Error("个性化设计已变化，请重新预览");
       const form = new FormData();
       form.set("effect", image, "effect-preview.webp");
-      const result = await addNativeCustomizedToCart(
-        {
-          productId: data.product.id,
-          skuId,
-          revision: data.designRevision,
-          attributeRevision,
-          selection,
-          quantity: inline?.quantity ?? 1,
-          ...(expectedUnitPrice === undefined ? {} : { expectedUnitPrice }),
-        },
-        form,
-      );
-      if (!result.ok) throw Error(result.error);
-      await reloadCart().catch(() => {});
+      if (status === "pending") throw Error("购物车身份尚未确认，请稍候");
+      const request = {
+        productId: data.product.id,
+        skuId,
+        revision: data.designRevision,
+        attributeRevision,
+        selection,
+        quantity: inline?.quantity ?? 1,
+        ...(expectedUnitPrice === undefined ? {} : { expectedUnitPrice }),
+      };
+      if (status === "guest") {
+        const result = await addGuestNativeCustomizedToCart(request, form);
+        if (!result.ok) throw Error(result.error);
+        await addGuestCustomization(result.data);
+      } else {
+        const result = await addNativeCustomizedToCart(request, form);
+        if (!result.ok) throw Error(result.error);
+        await reloadCart().catch(() => {});
+      }
       router.push("/cart");
     },
     [
@@ -267,6 +298,8 @@ export default function NativeProductPreview({
       inline?.getPreviewSelection,
       drawerMode,
       reloadCart,
+      addGuestCustomization,
+      status,
       router,
     ],
   );

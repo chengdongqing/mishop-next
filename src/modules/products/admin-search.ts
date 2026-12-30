@@ -1,4 +1,10 @@
-import { ProductSearchIndex, type SearchDocument } from "./search-engine";
+import { ProductSearchIndex } from "./search-engine";
+import {
+  makeSearchDocument,
+  addSearchLabel,
+  addSearchSku,
+  type MutableSearchDocument,
+} from "./search-document";
 import { type Database } from "@/infrastructure/database";
 import {
   products,
@@ -7,7 +13,7 @@ import {
   productLabels,
   productLabelRelations,
 } from "@/lib/schema";
-import { eq, sql, type SQLWrapper } from "drizzle-orm";
+import { eq, isNull, sql, type SQLWrapper } from "drizzle-orm";
 
 /** One search engine, two visibility-scoped indexes. Unpublished catalog data
  * is never included in the storefront's Redis namespace. */
@@ -49,6 +55,8 @@ async function referenceRank(db: Database, keyword: string, publishedOnly: boole
       .select({
         id: products.id,
         name: products.name,
+        translations: products.translations,
+        attributeTranslations: products.attributeTranslations,
         slug: products.slug,
         description: products.description,
         categoryId: products.categoryId,
@@ -59,6 +67,7 @@ async function referenceRank(db: Database, keyword: string, publishedOnly: boole
       .select({
         id: productCategories.id,
         name: productCategories.name,
+        translations: productCategories.translations,
         parentId: productCategories.parentId,
       })
       .from(productCategories),
@@ -67,47 +76,36 @@ async function referenceRank(db: Database, keyword: string, publishedOnly: boole
         id: productSkus.id,
         productId: productSkus.productId,
         name: productSkus.name,
+        translations: productSkus.translations,
         attributes: productSkus.attributes,
       })
-      .from(productSkus),
+      .from(productSkus)
+      .where(isNull(productSkus.deletedAt)),
     db
-      .select({ productId: productLabelRelations.productId, name: productLabels.name })
+      .select({
+        productId: productLabelRelations.productId,
+        name: productLabels.name,
+        translations: productLabels.translations,
+      })
       .from(productLabelRelations)
       .innerJoin(productLabels, eq(productLabels.id, productLabelRelations.labelId)),
   ]);
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
-  const documents = new Map<
-    number,
-    SearchDocument & {
-      skuNames: string[];
-      skuIds: number[];
-      attributes: string[];
-      categories: string[];
-      labels: string[];
-    }
-  >();
+  const documents = new Map<number, MutableSearchDocument>();
+  const bySource = new Map(sources.map((source) => [source.id, source]));
   for (const source of sources) {
     const category = categoryMap.get(source.categoryId);
     const parent = category ? categoryMap.get(category.parentId) : undefined;
-    documents.set(source.id, {
-      ...source,
-      skuNames: [],
-      skuIds: [],
-      attributes: [],
-      categories: [category?.name, parent?.name].filter((v): v is string => !!v),
-      labels: [],
-    });
+    documents.set(source.id, makeSearchDocument(source, category, parent));
   }
   for (const sku of skus) {
-    const doc = documents.get(sku.productId);
-    if (!doc) continue;
-    doc.skuIds.push(sku.id);
-    doc.skuNames.push(sku.name);
-    if (Array.isArray(sku.attributes))
-      for (const attr of sku.attributes)
-        if (typeof attr?.name === "string" && typeof attr?.value === "string")
-          doc.attributes.push(attr.name, attr.value);
+    const doc = documents.get(sku.productId),
+      source = bySource.get(sku.productId);
+    if (doc && source) addSearchSku(doc, source, sku);
   }
-  for (const label of labels) documents.get(label.productId)?.labels.push(label.name);
+  for (const label of labels) {
+    const doc = documents.get(label.productId);
+    if (doc) addSearchLabel(doc, label);
+  }
   return new ProductSearchIndex([...documents.values()]).search(keyword).map((row) => row.id);
 }

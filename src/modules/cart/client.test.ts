@@ -2,7 +2,7 @@ import { expect, it, vi } from "vite-plus/test";
 import type { CartProduct, CartDisplayQuote } from "@/types/product";
 import { Result } from "@/lib/result";
 import { createCartStore } from "./client";
-import { cartKey, readGuest } from "./storage";
+import { cartKey, readGuest, loadCart } from "./storage";
 import { cartSummary, reduceCart } from "./state";
 
 const line: CartProduct = Object.freeze({
@@ -310,4 +310,162 @@ it("a guest price confirmation does not update the cache after identity changes"
   await expect(pending).rejects.toThrow("购物车身份尚未确认");
   expect(quote).toHaveBeenCalledTimes(1);
   expect(f.data.get(cartKey)).toBe(raw);
+});
+
+function guestDesign(key: string, quantity = 2): CartProduct {
+  const lineKey = key.repeat(64);
+  return {
+    ...line,
+    id: undefined,
+    quantity,
+    guestCustomization: true,
+    lineKey,
+    customization: {
+      version: 1,
+      campaignId: 2,
+      podProductId: 2,
+      designRevision: "a".repeat(64),
+      selections: {},
+      display: [{ label: "名称", value: key }],
+    },
+    customizationEffectPreviewUrl: "/api/customization/guest-effect-previews/" + lineKey,
+  };
+}
+
+it("游客定制按设计行保存所选数量，同规格不同设计独立并合计限购", async () => {
+  const f = fixture(false);
+  await f.ready;
+  const a = guestDesign("a"),
+    b = guestDesign("b", 1);
+  await expect(f.addToCart(a)).rejects.toThrow("设计页面");
+  await f.addGuestCustomization(a);
+  await f.addGuestCustomization(b);
+  expect(readGuest(f.storage).products.map((p) => [p.lineKey, p.quantity])).toEqual([
+    [b.lineKey, 1],
+    [a.lineKey, 2],
+  ]);
+  await expect(f.modifyCount(b, 2)).rejects.toThrow("限购");
+  await f.setChecked(a, false);
+  await f.removeSelected();
+  expect(readGuest(f.storage).products.map((p) => [p.lineKey, p.quantity, p.checked])).toEqual([
+    [a.lineKey, 2, false],
+  ]);
+  await f.reloadCart();
+  expect(f.store.getSnapshot().products[0].customization?.display).toEqual(
+    a.customization?.display,
+  );
+  expect(f.api.addToCart).not.toHaveBeenCalled();
+});
+
+it("登录合并保留游客定制的行身份，成功后清理本地缓存", async () => {
+  const a = guestDesign("a");
+  const f = fixture(true, JSON.stringify([a]));
+  await f.ready;
+  expect(f.api.syncCart).toHaveBeenCalledOnce();
+  expect(f.api.syncCart.mock.calls[0][0][0]).toMatchObject({
+    lineKey: a.lineKey,
+    guestCustomization: true,
+    quantity: 2,
+  });
+  expect(f.data.has(cartKey)).toBe(false);
+  await expect(f.addGuestCustomization(a)).rejects.toThrow("身份");
+});
+
+it("本地访客设计缓存拒绝伪造生产快照、未标记定制行和外部效果图", async () => {
+  const a = guestDesign("a");
+  const f = fixture(false);
+  await f.ready;
+  for (const forged of [
+    { ...a, guestCustomization: undefined },
+    { ...a, customization: { ...a.customization, production: { kind: "fake" } } },
+    { ...a, customizationEffectPreviewUrl: "https://untrusted.invalid/picture" },
+  ]) {
+    f.data.set(cartKey, JSON.stringify([forged]));
+    expect(() => readGuest(f.storage)).toThrow();
+  }
+});
+
+it("new guest entries appear first, previous cache ordering and quantity changes remain stable", async () => {
+  const f = fixture(false, JSON.stringify([line, other]));
+  await f.ready;
+  expect(f.store.getSnapshot().products.map((p) => p.skuId)).toEqual([4, 3]);
+  const fresh = { ...line, skuId: 5, id: undefined };
+  await f.addToCart(fresh);
+  await f.modifyCount(line, 2);
+  await f.addToCart(other);
+  expect(f.store.getSnapshot().products.map((p) => [p.skuId, p.quantity])).toEqual([
+    [5, 1],
+    [4, 2],
+    [3, 2],
+  ]);
+  expect(readGuest(f.storage).products.map((p) => p.skuId)).toEqual([5, 4, 3]);
+  expect(JSON.parse(f.data.get(cartKey)!).map((p: CartProduct) => p.skuId)).toEqual([3, 4, 5]);
+  await f.reloadCart();
+  expect(f.store.getSnapshot().products.map((p) => p.skuId)).toEqual([5, 4, 3]);
+});
+it("mixed guest merge transfers oldest-first ordering with the custom line intact", async () => {
+  const a = guestDesign("a");
+  const f = fixture(true, JSON.stringify([other, a, line]));
+  await f.ready;
+  expect(f.api.syncCart.mock.calls[0][0].map((p) => [p.skuId, p.lineKey])).toEqual([
+    [other.skuId, undefined],
+    [a.skuId, a.lineKey],
+    [line.skuId, undefined],
+  ]);
+});
+
+it("archived guest rows remain visible, unchecked and outside purchase totals", async () => {
+  const f = fixture(false, JSON.stringify([line, other]));
+  await f.ready;
+  const products = await loadCart(
+    false,
+    () => f.storage,
+    {
+      findCartItems: async () => [],
+      syncCart: async () => {},
+      refreshGuestCartQuotes: async () => [
+        {
+          skuId: line.skuId,
+          price: line.price,
+          skuDeleted: true,
+          attributeIssue: "规格已失效，请移除",
+        },
+      ],
+    },
+    f.warn,
+    () => true,
+  );
+  expect(products.find((p) => p.skuId === line.skuId)).toMatchObject({
+    skuDeleted: true,
+    checked: false,
+    pictureUrl: line.pictureUrl,
+  });
+  expect(cartSummary(products)).toMatchObject({ totalCount: 1, selectedCount: 0 });
+  expect(readGuest(f.storage).products.find((p) => p.skuId === line.skuId)?.skuDeleted).toBe(true);
+  await expect(f.reloadCart()).resolves.toBeUndefined();
+  await expect(f.setChecked(line, true)).rejects.toThrow("规格已失效");
+  await f.removeFromCart(line);
+  expect(readGuest(f.storage).products).toHaveLength(1);
+});
+
+it("partial sign-in sync retains only the invalid personalized guest row locally", async () => {
+  const customized = guestDesign("a");
+  const f = fixture(false, JSON.stringify([line, customized]));
+  await f.ready;
+  const syncCart = vi.fn(async () => ({
+    retainedLineKeys: [customized.skuId + ":" + customized.lineKey],
+  }));
+  const accountProducts = await loadCart(
+    true,
+    () => f.storage,
+    { syncCart, findCartItems: async () => [line] },
+    f.warn,
+    () => true,
+  );
+  expect(accountProducts).toEqual([line]);
+  expect(syncCart.mock.calls).toHaveLength(1);
+  expect(readGuest(f.storage).products).toEqual([
+    expect.objectContaining({ lineKey: customized.lineKey, skuDeleted: true, checked: false }),
+  ]);
+  expect(f.warn).toHaveBeenCalled();
 });

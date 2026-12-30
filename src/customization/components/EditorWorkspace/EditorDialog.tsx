@@ -83,7 +83,7 @@ export function EditorDialog({
       keyboard={!!onClose}
       onCancel={cancel}
       destroyOnHidden
-      // The editor previously opened immediately; never scale its drag coordinates.
+      // Open the editor immediately; never scale its drag coordinates.
       transitionName=""
       maskTransitionName=""
       getContainer={editorContainer}

@@ -1,3 +1,5 @@
+import { resolveVariantDisplayMedia, resolveVariantMedia } from "./variant-media";
+import { readProductDynamicTabs } from "./dynamic-tabs-read";
 import { hasLabelOrder, labelOrder } from "./label-order";
 import { PUBLIC_TAGS, publicData } from "@/modules/storefront/public-cache";
 import { availability, searchThumbnails } from "./discovery";
@@ -11,13 +13,29 @@ import {
   productSkus,
 } from "@/lib/schema";
 import { createPaginationMeta } from "@/lib/utils";
+import { localizedContent } from "@/i18n/localized-content";
+import type { Locale } from "@/types/common";
 import { Page, PageRequest } from "@/types/common";
 import { DetailProduct, SearchProduct } from "@/types/product";
-import { and, asc, count, countDistinct, desc, eq, gt, inArray, or, SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  or,
+  SQL,
+  sql,
+} from "drizzle-orm";
 
 import { cache } from "react";
 
 export interface SearchRequest extends PageRequest {
+  locale: Locale;
   keyword: string;
   categoryId: number;
   labelId: number;
@@ -36,8 +54,8 @@ const searchRanking = cache(async (keyword: string): Promise<Ranking> => {
     const ids = [...new Set((await rankCatalogSearch(keyword)).map((row) => row.id))];
     return { ids, degraded: false };
   } catch {
-    // Explicit labeled literal fallback; never instantiate old local index or
-    // accept truncated Redis results, never expose connection details.
+    // Use a labeled literal fallback; do not build a process-local index or
+    // accept truncated Redis results, and never expose connection details.
     console.warn("Redis catalog search unavailable; using literal product lookup.");
     return { ids: null, degraded: true };
   }
@@ -67,11 +85,13 @@ export async function searchProducts(request: Partial<SearchRequest> = {}): Prom
     .select({
       id: products.id,
       name: products.name,
+      translations: products.translations,
       slug: products.slug,
       price: products.price,
       originalPrice: products.originalPrice,
       hasMultipleSkus: products.hasMultipleSkus,
       pictureUrl: products.pictureUrl,
+      variantMedia: products.variantMedia,
     })
     .from(products)
     .$dynamic();
@@ -87,6 +107,8 @@ export async function searchProducts(request: Partial<SearchRequest> = {}): Prom
           productId: productSkus.productId,
           stocks: productSkus.stocks,
           pictureUrl: productSkus.pictureUrl,
+          gallery: productSkus.gallery,
+          mediaOverride: productSkus.mediaOverride,
           attributes: productSkus.attributes,
         })
         .from(productSkus)
@@ -96,6 +118,7 @@ export async function searchProducts(request: Partial<SearchRequest> = {}): Prom
               productSkus.productId,
               list.map((product) => product.id),
             ),
+            isNull(productSkus.deletedAt),
             request.onlyAvailable ? gt(productSkus.stocks, 0) : undefined,
           ),
         )
@@ -113,12 +136,19 @@ export async function searchProducts(request: Partial<SearchRequest> = {}): Prom
     size,
     pages,
     searchDegraded: degraded,
-    data: list.map((product) => {
+    data: list.map(({ translations, variantMedia, ...product }) => {
       const skus = byProduct.get(product.id) ?? [];
       return {
         ...product,
+        name: localizedContent(product.name, translations, "name", request.locale ?? "zh-CN"),
         availability: availability(skus.length ? Number(skus.some((sku) => sku.stocks > 0)) : null),
-        pictureUrls: searchThumbnails(skus, product.pictureUrl),
+        pictureUrls: searchThumbnails(
+          skus.map((sku) => ({
+            ...sku,
+            ...resolveVariantMedia(variantMedia, sku, product.pictureUrl),
+          })),
+          product.pictureUrl,
+        ),
       };
     }),
   };
@@ -128,13 +158,31 @@ function getSearchConditions(request: Partial<SearchRequest>, literal?: string) 
   const filters: SQL[] = [];
 
   filters.push(eq(products.enabled, true));
-  if (literal)
+  if (literal) {
+    // The degraded mode is literal only. Escape LIKE metacharacters before JSON_SEARCH;
+    // use JSON string values, never user-built JSON paths or SQL fragments.
+    const contains = "%" + literal.replace(/[!%_]/g, (c) => "!" + c) + "%";
     filters.push(
       or(
         sql`locate(${literal},${products.name}) > 0`,
         sql`locate(${literal},${products.slug}) > 0`,
+        sql`locate(${literal},${products.description}) > 0`,
+        sql`json_search(${products.translations}, 'one', ${contains}, '!') is not null`,
+        sql`json_search(${products.attributeTranslations}, 'one', ${contains}, '!') is not null`,
+        sql`exists (select 1 from ${productSkus} where ${productSkus.productId}=${products.id} and ${productSkus.deletedAt} is null and (
+          locate(${literal},${productSkus.name}) > 0 or
+          json_search(${productSkus.translations}, 'one', ${contains}, '!') is not null or
+          json_search(${productSkus.attributes}, 'one', ${contains}, '!') is not null
+        ))`,
+        sql`exists (select 1 from ${productCategories} c left join ${productCategories} p on p.id=c.parent_id
+          where c.id=${products.categoryId} and (locate(${literal},c.name)>0 or locate(${literal},p.name)>0 or
+          json_search(c.translations,'one',${contains},'!') is not null or json_search(p.translations,'one',${contains},'!') is not null))`,
+        sql`exists (select 1 from ${productLabelRelations} inner join ${productLabels}
+          on ${productLabelRelations.labelId}=${productLabels.id} where ${productLabelRelations.productId}=${products.id} and (
+          locate(${literal},${productLabels.name}) > 0 or json_search(${productLabels.translations},'one',${contains},'!') is not null))`,
       )!,
     );
+  }
   if (request.categoryId) {
     filters.push(sql`
         ${products.categoryId} in (
@@ -154,7 +202,7 @@ function getSearchConditions(request: Partial<SearchRequest>, literal?: string) 
   if (request.onlyAvailable) {
     filters.push(sql`exists (
       select 1 from ${productSkus}
-      where ${productSkus.productId} = ${products.id} and ${productSkus.stocks} > 0
+      where ${productSkus.productId} = ${products.id} and ${productSkus.deletedAt} is null and ${productSkus.stocks} > 0
     )`);
   }
 
@@ -194,6 +242,7 @@ export async function findSearchFacets(
     .select({
       id: productCategories.id,
       name: productCategories.name,
+      translations: productCategories.translations,
       parentId: productCategories.parentId,
     })
     .from(productCategories)
@@ -222,18 +271,26 @@ export async function findSearchFacets(
     .filter((c) => c.parentId === 0)
     .map((c) => ({
       id: c.id,
-      name: c.name,
+      name: localizedContent(c.name, c.translations, "name", request.locale ?? "zh-CN"),
       count: (counts.get(c.id) ?? 0) + (rootCounts.get(c.id) ?? 0),
     }));
   const children = rootId
     ? categories
         .filter((c) => c.parentId === rootId)
-        .map((c) => ({ id: c.id, name: c.name, count: counts.get(c.id) ?? 0 }))
+        .map((c) => ({
+          id: c.id,
+          name: localizedContent(c.name, c.translations, "name", request.locale ?? "zh-CN"),
+          count: counts.get(c.id) ?? 0,
+        }))
     : [];
   let labels: SearchFacet[] = [];
   if (request.categoryId) {
     const all = await db
-      .select({ id: productLabels.id, name: productLabels.name })
+      .select({
+        id: productLabels.id,
+        name: productLabels.name,
+        translations: productLabels.translations,
+      })
       .from(productLabels)
       .where(eq(productLabels.categoryId, request.categoryId))
       .orderBy(labelOrder(await hasLabelOrder()), productLabels.id);
@@ -250,53 +307,55 @@ export async function findSearchFacets(
         .groupBy(productLabelRelations.labelId))
         labelCounts.set(row.labelId, row.total);
     }
-    labels = all.map((label) => ({ ...label, count: labelCounts.get(label.id) ?? 0 }));
+    labels = all.map(({ translations, ...label }) => ({
+      ...label,
+      name: localizedContent(label.name, translations, "name", request.locale ?? "zh-CN"),
+      count: labelCounts.get(label.id) ?? 0,
+    }));
   }
   return [roots, children, labels];
 }
 
-export async function findProductCategories(parentId: number = 0) {
-  return getDatabase()
+export async function findProductCategories(parentId: number = 0, locale: Locale = "zh-CN") {
+  const rows = await getDatabase()
     .select({
       id: productCategories.id,
       name: productCategories.name,
+      translations: productCategories.translations,
     })
     .from(productCategories)
     .where(eq(productCategories.parentId, parentId))
     .orderBy(productCategories.sortNo, productCategories.id);
+  return rows.map(({ translations, ...row }) => ({
+    ...row,
+    name: localizedContent(row.name, translations, "name", locale),
+  }));
 }
 
-export async function findProductLabels(categoryId: number) {
-  return getDatabase()
+export async function findProductLabels(categoryId: number, locale: Locale = "zh-CN") {
+  const rows = await getDatabase()
     .select({
       id: productLabels.id,
       name: productLabels.name,
+      translations: productLabels.translations,
     })
     .from(productLabels)
     .where(eq(productLabels.categoryId, categoryId))
     .orderBy(labelOrder(await hasLabelOrder()), productLabels.id);
+  return rows.map(({ translations, ...row }) => ({
+    ...row,
+    name: localizedContent(row.name, translations, "name", locale),
+  }));
 }
 
-/** Public search suggestions: one bounded candidate cache across all layouts/locales.
- * Stable ordering uses the hot-sales ordering index, not RAND() over the catalog.
- */
-export async function findHotProductNames(limits = 10) {
-  const limit = Number.isSafeInteger(limits) ? Math.min(Math.max(limits, 0), 100) : 10;
-  if (!limit) return [];
-  const names = await publicData(["hot-names"], [PUBLIC_TAGS.hotNames], async () => {
-    const rows = await getDatabase()
-      .select({ name: products.name })
-      .from(products)
-      .where(eq(products.enabled, true))
-      .orderBy(desc(products.sales), desc(products.id))
-      .limit(100);
-    return rows.map((row) => row.name);
-  });
-  return names.slice(0, limit);
-}
+export { findHotProductNames } from "./hot-products";
 
 /** Public introduction only, keyed by a real catalog ID (never an arbitrary search string). */
-export async function findProductIntroduction(id: number, policy: "timed" | "on-demand" = "timed") {
+export async function findProductIntroduction(
+  id: number,
+  policy: "tagged" | "on-demand" = "tagged",
+  locale: Locale = "zh-CN",
+) {
   const read = async () => {
     const [row] = await getDatabase()
       .select({
@@ -304,6 +363,9 @@ export async function findProductIntroduction(id: number, policy: "timed" | "on-
         name: products.name,
         slug: products.slug,
         description: products.description,
+        translations: products.translations,
+        attributeTranslations: products.attributeTranslations,
+        variantMedia: products.variantMedia,
         pictureUrl: products.pictureUrl,
         staticDetails: products.staticDetails,
         detailMode: products.detailMode,
@@ -312,54 +374,90 @@ export async function findProductIntroduction(id: number, policy: "timed" | "on-
       .from(products)
       .where(and(eq(products.id, id), eq(products.enabled, true)))
       .limit(1);
-    return row ?? null;
+    return row
+      ? {
+          ...row,
+          dynamicTabs: await readProductDynamicTabs(getDatabase(), row.id, row.detailTemplate),
+        }
+      : null;
   };
   // Event-only product pages are cached as complete route HTML. Regeneration
-  // must reread committed SQL, even if a timed Data Cache tag expires late.
-  return policy === "on-demand"
+  // must reread committed SQL, even if a Data Cache tag failed to invalidate.
+  const row = await (policy === "on-demand"
     ? read()
-    : publicData(["product-introduction", String(id)], [PUBLIC_TAGS.product(id)], read);
+    : publicData(["product-introduction-media", String(id)], [PUBLIC_TAGS.product(id)], read));
+  if (!row) return null;
+  const { translations, ...product } = row;
+  return {
+    ...product,
+    name: localizedContent(row.name, translations, "name", locale),
+    description: localizedContent(row.description, translations, "description", locale) || null,
+    staticDetails:
+      row.staticDetails?.map((group) => ({
+        ...group,
+        name: localizedContent(group.name, group.translations, "name", locale),
+      })) ?? null,
+    dynamicTabs:
+      row.dynamicTabs?.map((tab) => ({
+        ...tab,
+        label: localizedContent(tab.label, tab.translations, "label", locale),
+      })) ?? [],
+  };
 }
 
-export const findProductDetails = cache(async (idOrSlug: string): Promise<DetailProduct | null> => {
-  const filters: SQL[] = [];
-  if (isNumericId(idOrSlug)) {
-    const id = Number(idOrSlug);
-    if (!Number.isSafeInteger(id) || id < 1) return null;
-    filters.push(eq(products.id, id));
-  } else {
-    filters.push(eq(products.slug, idOrSlug));
-  }
-  filters.push(eq(products.enabled, true));
-  // Live gate on every request prevents stale cached products from being opened.
-  const [current] = await getDatabase()
-    .select({ id: products.id })
-    .from(products)
-    .where(and(...filters))
-    .limit(1);
-  if (!current) return null;
-  const [introduction, skus] = await Promise.all([
-    findProductIntroduction(current.id),
-    getDatabase()
-      .select({
-        id: productSkus.id,
-        productId: productSkus.productId,
-        name: productSkus.name,
-        price: productSkus.price,
-        originalPrice: productSkus.originalPrice,
-        pictureUrl: productSkus.pictureUrl,
-        gallery: productSkus.gallery,
-        attributes: productSkus.attributes,
-        attributeRevision: productSkus.attributeRevision,
-        stocks: productSkus.stocks,
-        limits: productSkus.limits,
-      })
-      .from(productSkus)
-      .where(eq(productSkus.productId, current.id))
-      .orderBy(productSkus.id),
-  ]);
-  return introduction ? { ...introduction, skus } : null;
-});
+export const findProductDetails = cache(
+  async (idOrSlug: string, locale: Locale = "zh-CN"): Promise<DetailProduct | null> => {
+    const filters: SQL[] = [];
+    if (isNumericId(idOrSlug)) {
+      const id = Number(idOrSlug);
+      if (!Number.isSafeInteger(id) || id < 1) return null;
+      filters.push(eq(products.id, id));
+    } else {
+      filters.push(eq(products.slug, idOrSlug));
+    }
+    filters.push(eq(products.enabled, true));
+    // Live gate on every request prevents stale cached products from being opened.
+    const [current] = await getDatabase()
+      .select({ id: products.id, variantMedia: products.variantMedia })
+      .from(products)
+      .where(and(...filters))
+      .limit(1);
+    if (!current) return null;
+    const [introduction, skus] = await Promise.all([
+      findProductIntroduction(current.id, "tagged", locale),
+      getDatabase()
+        .select({
+          id: productSkus.id,
+          productId: productSkus.productId,
+          name: productSkus.name,
+          translations: productSkus.translations,
+          price: productSkus.price,
+          originalPrice: productSkus.originalPrice,
+          pictureUrl: productSkus.pictureUrl,
+          gallery: productSkus.gallery,
+          mediaOverride: productSkus.mediaOverride,
+          attributes: productSkus.attributes,
+          attributeRevision: productSkus.attributeRevision,
+          stocks: productSkus.stocks,
+          limits: productSkus.limits,
+        })
+        .from(productSkus)
+        .where(and(eq(productSkus.productId, current.id), isNull(productSkus.deletedAt)))
+        .orderBy(productSkus.id),
+    ]);
+    return introduction
+      ? {
+          ...introduction,
+          variantMedia: current.variantMedia,
+          skus: skus.map(({ translations, ...sku }) => ({
+            ...sku,
+            ...resolveVariantDisplayMedia(current.variantMedia, sku, introduction.pictureUrl),
+            displayName: localizedContent(sku.name, translations, "name", locale),
+          })),
+        }
+      : null;
+  },
+);
 
 function isNumericId(value: string) {
   return /^\d+$/.test(value);

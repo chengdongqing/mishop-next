@@ -1,3 +1,4 @@
+import { normalizeCurrencyDisplaySymbol } from "@/i18n/currency";
 import {
   ButtonRadio,
   ColorButton,
@@ -446,20 +447,29 @@ export const TemplateFormItem = function ({
   function templateFees(price: number, symbol: string, direction: string) {
     const decimal = new Decimal(price).mul(window.phpData?.currency_curr.exchange_rate || 1);
     const sum = decimal.isInteger() ? decimal.toNumber() : decimal.toFixed(2);
-    const currency_symbol = window.phpData?.currency_curr.currency_symbol || symbol;
+    const currency_symbol = normalizeCurrencyDisplaySymbol(
+      window.phpData?.currency_curr.currency_symbol || symbol,
+    );
     if (direction === "rtl") {
       return `${sum}${currency_symbol}`;
     }
     return `${currency_symbol}${sum}`;
   }
 
-  function handleSelectChange(item: IArtworkTemplate) {
-    onChange(item.id);
+  function handleSelectChange(item: IArtworkTemplate | undefined) {
+    if (item) onChange(item.id);
   }
 
   function renderSelect(type: number = 1, thumbnailUrl?: string, placeholder?: string) {
     if (thumbnailUrl) {
-      return <ImageSelect options={options} value={templateId} onChange={handleSelectChange} />;
+      return (
+        <ImageSelect
+          options={options}
+          value={templateId}
+          allowUnselect={false}
+          onChange={handleSelectChange}
+        />
+      );
     } else if (type === 0) {
       return (
         <ButtonRadio
@@ -561,7 +571,9 @@ export function CustomizationFee({
           direction: "ltr",
         }}
       >
-        {direction === "rtl" ? totalFee + currencySymbol : currencySymbol + totalFee}
+        {direction === "rtl"
+          ? totalFee + normalizeCurrencyDisplaySymbol(currencySymbol)
+          : normalizeCurrencyDisplaySymbol(currencySymbol) + totalFee}
       </span>
     </div>
   );
@@ -699,7 +711,9 @@ export function CustomizationFee1({
           direction: "ltr",
         }}
       >
-        {direction === "rtl" ? totalFee + currencySymbol : currencySymbol + totalFee}
+        {direction === "rtl"
+          ? totalFee + normalizeCurrencyDisplaySymbol(currencySymbol)
+          : normalizeCurrencyDisplaySymbol(currencySymbol) + totalFee}
       </span>
     </div>
   );

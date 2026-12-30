@@ -17,29 +17,51 @@ export default function ProductDetails() {
   );
 }
 
-function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
+export function ProductDetailTabs({
+  labels,
+  current,
+  onChange,
+}: {
+  labels: readonly string[];
+  current: number;
+  onChange: (index: number) => void;
+}) {
+  return (
+    <div className="w-primary my-6 shop-panel flex flex-wrap items-center justify-center gap-2 p-3">
+      {labels.map((label, index) => (
+        <button
+          type="button"
+          aria-pressed={current === index}
+          key={index}
+          className={clsx(
+            "shop-option min-h-11 min-w-28 cursor-pointer px-5 py-2 text-center font-medium text-[var(--color-text-secondary)] hover:bg-[var(--shop-surface-soft)]",
+            { "text-primary": index === current },
+          )}
+          onClick={() => onChange(index)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function DetailsTab({
+  tabs,
+  showPriceExplanation = true,
+}: {
+  tabs: ProductDetailItem[];
+  showPriceExplanation?: boolean;
+}) {
   const [current, setCurrent] = useState(0);
 
   return (
     <>
-      <div
-        className={"w-primary my-6 shop-panel flex flex-wrap items-center justify-center gap-2 p-3"}
-      >
-        {tabs.map((tab, index) => (
-          <button
-            type="button"
-            aria-pressed={current === index}
-            key={tab.name}
-            className={clsx(
-              "shop-option min-h-11 min-w-28 cursor-pointer px-5 py-2 text-center font-medium text-[var(--color-text-secondary)] hover:bg-[var(--shop-surface-soft)]",
-              { "text-primary": index === current },
-            )}
-            onClick={() => setCurrent(index)}
-          >
-            {tab.name}
-          </button>
-        ))}
-      </div>
+      <ProductDetailTabs
+        labels={tabs.map((tab) => tab.name)}
+        current={current}
+        onChange={setCurrent}
+      />
 
       <div className={"bg-primary"}>
         <div
@@ -47,9 +69,9 @@ function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
             "pb-[50]": current !== 0,
           })}
         >
-          {tabs[current].children.map((item) => (
+          {(tabs[current]?.children ?? []).map((item, index) => (
             <Image
-              key={item}
+              key={index + ":" + item}
               src={item}
               alt={""}
               width={1000}
@@ -61,7 +83,7 @@ function DetailsTab({ tabs }: { tabs: ProductDetailItem[] }) {
           ))}
         </div>
 
-        {current === 0 && <PriceExplanation weixin />}
+        {showPriceExplanation && current === 0 && <PriceExplanation weixin />}
       </div>
     </>
   );

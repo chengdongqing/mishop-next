@@ -51,7 +51,7 @@ export default async function normalizeArtwork(artwork: IArtwork) {
   const jobs = artwork.templates.flatMap((template) =>
     reorderLayers(template.layers).map((layer) => normalizeLayer(layer, artwork)),
   );
-  // Complete legacy normalization before consumers create immutable editor
+  // Complete document normalization before consumers create immutable editor
   // snapshots or expose the document to renderers.
   await Promise.all(jobs);
 }
@@ -101,7 +101,7 @@ function normalizeLayer(layer: IArtworkLayer, artwork: IArtwork) {
   }
   const { tools, property } = layer;
 
-  // 处理旧数据
+  // 规范化文档字段
   handleOldValues(layer);
 
   // 字符串类型转数字类型，原本就应该是number类型，有不少脏数据要处理
@@ -116,7 +116,7 @@ function normalizeLayer(layer: IArtworkLayer, artwork: IArtwork) {
   // 去掉scale的概念，直接用宽高就够了
   removeScale(tools);
 
-  // 统一原点类型以及校正位置，兼容老数据
+  // 统一原点类型并校正位置
   normalizePosition(layer);
 
   // 恢复图片地址
@@ -131,12 +131,12 @@ function normalizeLayer(layer: IArtworkLayer, artwork: IArtwork) {
 function handleOldValues(layer: IArtworkLayer) {
   const { tools, property } = layer;
 
-  // 旧数据中，text可能是一个对象
+  // text 为对象时读取段落文本
   if (layer.type === "paragraph" && typeof tools.text === "object") {
     tools.text = property.base_paragraph?.text;
   }
 
-  // 旧数据中，开启了文本自动缩放的文本最大宽度可能只在tools里有
+  // 自动缩放文本的最大宽度可能仅保存在 tools 字段中
   if (
     layer.type === "text" &&
     property.base_text?.scaleOn &&
@@ -146,7 +146,7 @@ function handleOldValues(layer: IArtworkLayer) {
     property.base_text.fixedWidth = tools.fixedWidth * (tools.scaleX ?? 1);
   }
 
-  // 旧数据中，可能没有角度
+  // 缺少角度时使用默认值
   if (tools.angle === undefined) {
     tools.angle = 0;
   }
@@ -186,7 +186,7 @@ async function fitLegacyParagraph(layer: IArtworkLayer) {
   const it = property.individuation_paragraph;
   if (it?.presuffixAuto) text = (it.frontText || "") + text + (it.suffixText || "");
 
-  // A legacy missing/slow font must never block loading the artwork forever.
+  // A missing or slow-loading font must never block loading the artwork forever.
   // Font loading may finish later, but no late document mutation is retained.
   if (tools.fontUrl) {
     let timer: ReturnType<typeof setTimeout> | undefined;

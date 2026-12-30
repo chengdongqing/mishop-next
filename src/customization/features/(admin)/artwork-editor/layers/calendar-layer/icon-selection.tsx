@@ -5,7 +5,7 @@ import { uploadFile } from "@pod/services/common";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { AcceptedImageFormats, blobToFile } from "@pod/utils/file";
 import { CloudUploadOutlined } from "@ant-design/icons";
-import { App, Button, Card, ColorPicker, Input, Space, Typography, Upload } from "antd";
+import { App, Button, Card, ColorPicker, Input, Space, Tooltip, Typography, Upload } from "antd";
 import { useState } from "react";
 
 const { Text } = Typography;
@@ -219,15 +219,7 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
       >
         <div className="mb-[12px]">
           <Text className="block mb-[8px] text-[color:var(--editor-text)] font-bold">
-            {editorT("上传自定义图标")}{" "}
-            <Text
-              type="secondary"
-              className="text-[12px] font-normal"
-              style={{ color: "var(--editor-text)" }}
-            >
-              {editorT("(支持 PNG/JPG/WEBP/SVG)")}
-            </Text>
-            :
+            {editorT("上传自定义图标")}:
           </Text>
           <div className="flex w-full mb-[8px]">
             <Space.Compact style={{ width: "100%" }}>
@@ -265,10 +257,20 @@ export default function IconSelection({ layer }: { layer: IArtworkLayer }) {
                 beforeUpload={handleUpload}
                 showUploadList={false}
               >
-                <Button size="large" loading={uploading}>
-                  <CloudUploadOutlined />
-                  {editorT("上传")}
-                </Button>
+                <Tooltip
+                  title={editorT("(支持 PNG/JPG/WEBP/SVG)")}
+                  trigger={["hover", "focus"]}
+                  mouseEnterDelay={0.1}
+                >
+                  <Button
+                    size="large"
+                    loading={uploading}
+                    aria-description={editorT("(支持 PNG/JPG/WEBP/SVG)")}
+                  >
+                    <CloudUploadOutlined />
+                    {editorT("上传")}
+                  </Button>
+                </Tooltip>
               </Upload>
             </Space.Compact>
           </div>

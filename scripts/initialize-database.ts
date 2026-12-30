@@ -3,7 +3,11 @@ import { loadEnvironment } from "./runtime";
 
 loadEnvironment();
 try {
-  const result = await initializeLocalDatabase();
+  const args = process.argv.slice(2).filter((arg) => arg !== "--");
+  if (args.length > 1 || (args.length === 1 && args[0] !== "--production")) {
+    throw new InitializationError("Usage: pnpm run db:init [--production]");
+  }
+  const result = await initializeLocalDatabase({ production: args[0] === "--production" });
   console.log(`MiShop database: ${result.status}; ${result.migrationCount} schema scripts.`);
   if (result.status === "initialized" && result.demoData) {
     console.log(

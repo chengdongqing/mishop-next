@@ -693,6 +693,18 @@
   .admin-search-select .ant-select-placeholder {
     font-size: 14px !important;
   }
+  /* Keep the 14px filter text on the large Cascader's 24px content line. */
+  .admin-compact-filter
+    .ant-cascader
+    .ant-select-content
+    :is(
+      .ant-select-placeholder,
+      .ant-select-content-value,
+      .ant-select-input,
+      .ant-select-selection-item
+    ) {
+    line-height: 24px !important;
+  }
   .admin-search-control input::placeholder,
   .admin-search-select .ant-select-placeholder,
   .admin-search-select.ant-select .ant-select-placeholder {

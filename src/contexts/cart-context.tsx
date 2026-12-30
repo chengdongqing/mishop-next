@@ -30,6 +30,7 @@ const pendingCart: CartContext = {
   refreshQuotes: unresolved,
   acceptPrice: unresolved,
   addToCart: unresolved,
+  addGuestCustomization: unresolved,
   removeFromCart: unresolved,
   modifyCount: unresolved,
   setChecked: unresolved,

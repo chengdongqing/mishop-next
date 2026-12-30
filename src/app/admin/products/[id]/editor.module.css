@@ -1,15 +1,23 @@
 .editor {
   color: var(--admin-editor-ink, #262626);
   font-size: 14px;
+  --product-editor-field-height: 40px;
 }
-.editor section {
+.editor > :where(fieldset) :is(section:not([data-editor-flat]), [data-variant-card]) {
   border: 1px solid var(--admin-border, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 20px;
   background: var(--admin-surface, #fff);
 }
+/* The language picker and text control are one field. Put the native form's
+   label spacing on their shared container instead of the inner text input. */
+.editor > :where(fieldset) [data-localized-text-input] {
+  --localized-control-height: var(--product-editor-field-height);
+  margin-top: 6px;
+}
 .editor
+  > :where(fieldset)
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(
         [aria-hidden="true"]
@@ -27,12 +35,13 @@
   font: inherit;
 }
 .editor
+  > :where(fieldset)
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([aria-hidden="true"]),
     select,
     textarea
   ):not(:global(.ant-select) *):disabled,
-.editor input:not(:global(.ant-select) *):not([aria-hidden="true"])[readonly] {
+.editor > :where(fieldset) input:not(:global(.ant-select) *):not([aria-hidden="true"])[readonly] {
   background: var(--admin-subtle, #fafafa);
   color: var(--admin-editor-readonly-text, #525252);
 }
@@ -48,6 +57,67 @@
   opacity: 0.5;
 }
 
+/* History controls make exhausted undo/redo stacks visibly and functionally disabled. */
+.editor .historyAction:disabled,
+.editor .historyAction[aria-disabled="true"] {
+  opacity: 0.32;
+  cursor: not-allowed;
+  color: var(--admin-muted, #737373);
+  background: var(--admin-subtle, #f5f5f5);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Icon actions use the same stationary, background-only interaction. */
+.editor .variantAction:not(:disabled) {
+  cursor: pointer;
+  transition: background-color 180ms ease-out;
+  transform: none;
+  box-shadow: none;
+}
+.editor .variantAction:not(:disabled):hover {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  transform: none;
+  box-shadow: none;
+}
+.editor .variantAction:not(:disabled):active {
+  background-color: color-mix(in srgb, currentColor 20%, transparent);
+  transform: none;
+  box-shadow: none;
+}
+/* Attribute controls share the same soft neutral surface; only removing an
+   attribute signals danger on interaction, not in the idle state. */
+.editor .attributeAction {
+  inline-size: var(--product-editor-field-height);
+  block-size: var(--product-editor-field-height);
+  box-sizing: border-box;
+  padding: 0;
+}
+.editor .attributeAction:not(:disabled) {
+  color: var(--glass-ink, var(--admin-text));
+  border-color: transparent;
+  background-color: var(--glass-soft, var(--admin-subtle, #f5f5f5));
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}
+.editor .attributeAction:not(:disabled):is(:hover, :focus-visible, :active) {
+  color: var(--glass-ink, var(--admin-text));
+  border-color: transparent;
+  background-color: var(--segment-track, var(--admin-hover));
+}
+.editor .attributeRemoveAction:not(:disabled):is(:hover, :focus-visible, :active) {
+  color: var(--admin-error, var(--color-error));
+  border-color: transparent;
+  background-color: var(--admin-error-bg, var(--color-field-error));
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor .variantAction:not(:disabled) {
+    transition: none;
+  }
+}
+
 /* The admin main has horizontal overflow, which prevents sticky bottom from
    following the viewport. The fixed bar follows the same shell column tokens. */
 .saveBar {
@@ -60,7 +130,7 @@
   inset-inline-end: calc(var(--save-edge) + var(--admin-ui-pad-inline, 28px));
 }
 @media (max-width: 900px) {
-  .editor section {
+  .editor > :where(fieldset) :is(section:not([data-editor-flat]), [data-variant-card]) {
     padding: 14px;
   }
   .saveBar {

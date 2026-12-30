@@ -34,12 +34,46 @@ it("切换颜色时优先有货并尽量保留其他选项，价格图片来自�
   expect(selectVariant(skus, skus[0], "颜色", "白")).toBe(skus[3]);
   expect(selectVariant(skus, skus[3], "颜色", "黑")).toBe(skus[0]);
 });
-it("不存在的组合不能选，真实缺货可查看，重复点选不会切走", () => {
+it("不存在的组合不展示，真实缺货可查看，重复点选不会切走", () => {
   const sizes = variantOptions(skus, skus[0])[1];
+  expect(sizes.values).toEqual(["128"]);
   expect(sizes.unavailable).toEqual(["256"]);
   expect(selectVariant(skus, skus[0], "容量", "256")).toBe(skus[0]);
   expect(variantOptions(skus, skus[3])[1].soldOut).toEqual(["128"]);
   expect(selectVariant(skus, skus[3], "容量", "128")).toBe(skus[1]);
   expect(selectVariant(skus, skus[1], "颜色", "白")).toBe(skus[1]);
   expect(defaultSku([skus[1]])).toBe(skus[1]);
+});
+it("Xiaomi 18 Pro Max: 普通版本藏掉透明版，特别版仍展示真实缺货的透明版", () => {
+  const make = (id: number, edition: string, color: string, stocks: number): ProductSku => ({
+    id,
+    productId: 104,
+    name: edition + " " + color,
+    price: id === 69 ? "10999.00" : "7999.00",
+    pictureUrl: "/" + color + ".png",
+    gallery: [],
+    stocks,
+    attributes: [
+      { name: "版本", value: edition },
+      { name: "颜色", value: color },
+    ],
+  });
+  const black = make(53, "12GB+512GB", "黑色", 10);
+  const white = make(54, "12GB+512GB", "白色", 0);
+  const transparent = make(69, "16GB+1TB 特别版", "透明版", 0);
+  const catalog = [black, white, transparent];
+  const colors = variantOptions(catalog, black)[1];
+  expect(colors.values).toEqual(["黑色", "白色"]);
+  expect(colors.unavailable).toContain("透明版");
+  expect(colors.soldOut).toEqual(["白色"]);
+  expect(selectVariant(catalog, black, "颜色", "透明版")).toBe(black);
+  expect(variantOptions(catalog, black)[0].values).toContain("16GB+1TB 特别版");
+  expect(selectVariant(catalog, black, "版本", "16GB+1TB 特别版")).toBe(transparent);
+  expect(variantOptions(catalog, transparent)[1].values).toEqual(["透明版"]);
+  expect(variantOptions(catalog, transparent)[1].soldOut).toEqual(["透明版"]);
+  const stockedTransparent = { ...transparent, stocks: 1 };
+  expect(variantOptions([black, white, stockedTransparent], stockedTransparent)[1].soldOut).toEqual(
+    [],
+  );
+  expect(selectVariant(catalog, transparent, "版本", "12GB+512GB")).toBe(black);
 });

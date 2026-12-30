@@ -116,7 +116,7 @@ const CampaignLayer = memo(
           /* 打印区域 */
           <svg width={width} height={height}>
             <use
-              // 1.大多旧数据没有artwork_id字段，默认就用传入的artworkId
+              // 1.缺少 artwork_id 字段时，使用传入的 artworkId
               // 2.一般有后缀的是用于图片重新定位，只需要主artwork加后缀就行了
               href={`#artwork_${layer.artwork_id || defaultArtworkId}${!layer.artwork_id || layer.artwork_id === defaultArtworkId ? idSuffix || "" : ""}`}
             />

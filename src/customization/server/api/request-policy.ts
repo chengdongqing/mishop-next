@@ -66,9 +66,8 @@ export function normalizeError(error: unknown, requestId: string): ApiError {
   if (error instanceof GoogleFontsError)
     return new ApiError(statusCode(error.status), error.message, error.status);
   if (error instanceof DomainError) {
-    // DomainError is still a legacy message-only error. The new boundary
-    // recognizes the existing exact missing-resource cases pending typed
-    // domain errors, without changing their legacy wire behavior.
+    // DomainError carries only a message. The API boundary maps exact
+    // missing-resource messages to their defined wire status.
     if (["记录不存在", "活动未发布或不存在"].includes(error.message))
       return new ApiError("NOT_FOUND", error.message, 404);
     if (

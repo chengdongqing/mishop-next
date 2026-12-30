@@ -1,6 +1,5 @@
-import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { createHash } from "node:crypto";
-import { eq, inArray, and, sql } from "drizzle-orm";
+import { eq, inArray, and, sql, isNull } from "drizzle-orm";
 import { retryDeadlock } from "@/modules/product-launch/transaction";
 import {
   changedLivePrices,
@@ -18,10 +17,22 @@ import {
   productLabelRelations,
   adminReaders,
   catalogEditEvents,
+  cartItems,
 } from "@/lib/schema";
 import { currentUserId } from "@/modules/auth/session";
+import { dynamicTemplateId } from "@/modules/products/presentation";
+import { readProductDynamicTabs } from "@/modules/products/dynamic-tabs-read";
+import { replaceProductDynamicTabs } from "@/modules/products/dynamic-tab-bindings";
+import { configuredDynamicTabs } from "@/modules/products/dynamic-tabs";
 import { Result } from "@/lib/result";
-import { cardPrices, validateCatalog, type CatalogInput } from "@/modules/products/maintenance";
+import { resolveVariantMedia } from "@/modules/products/variant-media";
+import { pruneAttributeTranslations } from "@/modules/products/localization";
+import {
+  cardPrices,
+  validateCatalog,
+  validVariantMediaConfig,
+  type CatalogInput,
+} from "@/modules/products/maintenance";
 
 const fields = {
   id: products.id,
@@ -29,6 +40,9 @@ const fields = {
   slug: products.slug,
   categoryId: products.categoryId,
   description: products.description,
+  translations: products.translations,
+  attributeTranslations: products.attributeTranslations,
+  variantMedia: products.variantMedia,
   enabled: products.enabled,
   pictureUrl: products.pictureUrl,
   staticDetails: products.staticDetails,
@@ -39,6 +53,7 @@ const skuFields = {
   id: productSkus.id,
   name: productSkus.name,
   attributes: productSkus.attributes,
+  translations: productSkus.translations,
   attributeRevision: productSkus.attributeRevision,
   price: productSkus.price,
   originalPrice: productSkus.originalPrice,
@@ -46,6 +61,7 @@ const skuFields = {
   limits: productSkus.limits,
   pictureUrl: productSkus.pictureUrl,
   gallery: productSkus.gallery,
+  mediaOverride: productSkus.mediaOverride,
 };
 export async function lockedCatalog(tx: Transaction, id: number) {
   const [product] = await tx.select(fields).from(products).where(eq(products.id, id)).for("update");
@@ -53,7 +69,7 @@ export async function lockedCatalog(tx: Transaction, id: number) {
   const variants = await tx
     .select(skuFields)
     .from(productSkus)
-    .where(eq(productSkus.productId, id))
+    .where(and(eq(productSkus.productId, id), isNull(productSkus.deletedAt)))
     .orderBy(productSkus.id)
     .for("update");
   const labels = await tx
@@ -76,6 +92,7 @@ export async function lockedCatalog(tx: Transaction, id: number) {
     : [];
   return {
     ...product,
+    dynamicTabs: await readProductDynamicTabs(tx, id, product.detailTemplate, true),
     variants: variants.map((row) => ({
       ...row,
       costPrice: costs.find((cost) => cost.skuId === row.id)?.costPrice ?? null,
@@ -122,6 +139,7 @@ export async function getEditor(id: number) {
   ]);
   return {
     snapshot,
+    adminUserId: actor,
     version: version(snapshot),
     categories,
     labels,
@@ -158,7 +176,7 @@ export async function publicationCheck(tx: Transaction, item: Snapshot) {
   return error ? Result.fail(error) : Result.ok(cardPrices(parsed.data.variants));
 }
 
-function identity(row: CatalogInput["variants"][number]) {
+function identity(row: Pick<CatalogInput["variants"][number], "attributes">) {
   return JSON.stringify(row.attributes.map((a) => [a.name, a.value]));
 }
 export async function saveCatalog(
@@ -186,8 +204,12 @@ export async function saveCatalog(
     pictureUrl,
     slug,
     staticDetails,
+    translations,
+    attributeTranslations,
+    variantMedia,
     detailMode,
     detailTemplate,
+    dynamicTabs,
   } = parsed.data;
   try {
     const committed = await retryDeadlock(() =>
@@ -219,30 +241,104 @@ export async function saveCatalog(
             if ((conflicts as unknown as unknown[]).length) return Result.fail(liveFlashPriceError);
           }
         }
+        // When saves omit media config/overrides, preserve them unless the
+        // edited canonical axes would orphan a configured group (reject safely).
+        if (variantMedia === undefined && !validVariantMediaConfig(before.variantMedia, variants))
+          return Result.fail("请选择有效且不重复的共享图库属性值");
         const mainPicture = pictureUrl ?? before.pictureUrl;
-        const existing = variants.filter((row) => row.id !== undefined);
+        const existingIds = variants.flatMap((row) => (row.id === undefined ? [] : [row.id]));
+        const validIds = new Set(before.variants.map((row) => row.id));
         if (
-          existing.length !== before.variants.length ||
-          before.variants.some((row, i) => existing[i]?.id !== row.id)
+          new Set(existingIds).size !== existingIds.length ||
+          existingIds.some((id) => !validIds.has(id))
         )
-          return Result.fail("已有规格不能删除或更换编号，请新增规格");
+          return Result.fail("规格编号无效或已移除，请刷新后重新核对");
+        const retained = new Set(existingIds);
+        const removedSkuIds = before.variants
+          .filter((row) => !retained.has(row.id))
+          .map((row) => row.id);
         const error = await referenceError(tx, categoryId, labelIds);
         if (error) return Result.fail(error);
+        const selectedPage =
+          detailMode === "dynamic" ? dynamicTemplateId(detailTemplate) : undefined;
+        if (selectedPage) {
+          const tabs =
+            dynamicTabs ??
+            (before.detailTemplate === detailTemplate
+              ? before.dynamicTabs
+              : configuredDynamicTabs(detailTemplate));
+          if (!tabs.length || !(await replaceProductDynamicTabs(tx, id, tabs, actorId)))
+            return Result.fail("请先保存有效的动态商品详情");
+        } else if (detailMode !== undefined && dynamicTemplateId(before.detailTemplate)) {
+          await replaceProductDynamicTabs(tx, id, [], actorId);
+        }
         await tx
           .update(products)
           .set({
             name,
             categoryId,
             description,
+            ...(translations !== undefined ? { translations } : {}),
+            ...(variantMedia !== undefined ? { variantMedia } : {}),
+            ...(attributeTranslations !== undefined
+              ? { attributeTranslations }
+              : before.attributeTranslations
+                ? {
+                    attributeTranslations: pruneAttributeTranslations(
+                      before.attributeTranslations,
+                      variants.flatMap((v) => v.attributes),
+                    ),
+                  }
+                : {}),
             pictureUrl: mainPicture,
             ...(slug !== undefined ? { slug } : {}),
-            ...(staticDetails !== undefined ? { staticDetails } : {}),
+            ...(staticDetails !== undefined
+              ? {
+                  staticDetails:
+                    staticDetails?.map((group) => ({
+                      ...group,
+                      translations:
+                        group.translations ??
+                        before.staticDetails?.find((old) => old.name === group.name)
+                          ?.translations ??
+                        undefined,
+                    })) ?? null,
+                }
+              : {}),
             ...(detailMode !== undefined
               ? { detailMode, detailTemplate: detailMode === "dynamic" ? detailTemplate : null }
               : {}),
             ...cardPrices(variants),
           })
           .where(eq(products.id, id));
+        // Retain the original row for order cancellation/refund stock returns,
+        // flash-sale allocation history and existing cart/favorite references.
+        // Current catalog readers and purchase admission exclude tombstones.
+        for (const removedId of removedSkuIds) {
+          const historical = before.variants.find((row) => row.id === removedId)!;
+          const pictureUrl = resolveVariantMedia(
+            before.variantMedia,
+            historical,
+            before.pictureUrl,
+          ).pictureUrl;
+          await tx
+            .update(productSkus)
+            .set({ deletedAt: sql`UTC_TIMESTAMP(3)`, pictureUrl })
+            .where(
+              and(
+                eq(productSkus.productId, id),
+                eq(productSkus.id, removedId),
+                isNull(productSkus.deletedAt),
+              ),
+            );
+        }
+        // Keep the cart row visible and removable, but deselect retired SKU
+        // lines atomically so unrelated valid checked items can still settle.
+        if (removedSkuIds.length)
+          await tx
+            .update(cartItems)
+            .set({ checked: false })
+            .where(and(inArray(cartItems.skuId, removedSkuIds), eq(cartItems.checked, true)));
         for (const row of variants) {
           const { id: skuId, costPrice, ...values } = row;
           let targetSkuId = skuId;
@@ -253,6 +349,10 @@ export async function saveCatalog(
               .update(productSkus)
               .set({
                 name: values.name,
+                ...(values.translations !== undefined ? { translations: values.translations } : {}),
+                ...(values.mediaOverride !== undefined
+                  ? { mediaOverride: values.mediaOverride }
+                  : {}),
                 ...(changedIdentity
                   ? {
                       attributes: values.attributes,
@@ -268,7 +368,13 @@ export async function saveCatalog(
                   : {}),
                 ...(values.gallery !== undefined ? { gallery: values.gallery } : {}),
               })
-              .where(and(eq(productSkus.id, skuId), eq(productSkus.productId, id)));
+              .where(
+                and(
+                  eq(productSkus.id, skuId),
+                  eq(productSkus.productId, id),
+                  isNull(productSkus.deletedAt),
+                ),
+              );
           } else {
             const [created] = await tx
               .insert(productSkus)
@@ -314,7 +420,6 @@ export async function saveCatalog(
         return Result.ok(version(after));
       }),
     );
-    if (committed.ok) await invalidateCatalogSearch();
     return committed;
   } catch (e) {
     if (

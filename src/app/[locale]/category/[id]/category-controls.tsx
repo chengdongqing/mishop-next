@@ -1,8 +1,6 @@
 "use client";
-import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useShopT } from "@/i18n/shop/client";
-import { localizeDefaultLayoutName } from "@/i18n/shop/default-layout";
 import { ProductOrderBy } from "@/enums/product";
 import type { SearchFacet } from "@/modules/products/read";
 import type { SearchProduct } from "@/types/product";
@@ -28,15 +26,9 @@ export default function CategoryControls({
   size: number;
 }) {
   const t = useShopT(),
-    locale = useLocale(),
     router = useRouter(),
     localize = usePublicHref();
   const [roots, children, labels] = facets;
-  const categories = (items: SearchFacet[]) =>
-    items.map((item) => ({
-      ...item,
-      name: localizeDefaultLayoutName("category", item.id, item.name, locale),
-    }));
   const baseline = () => {
     const params = new URLSearchParams({ categoryId: String(rootId) });
     if (id !== rootId) params.set("subCategoryId", String(id));
@@ -54,7 +46,7 @@ export default function CategoryControls({
       <div className="w-primary shop-panel my-3 px-5 py-3">
         <FilterBar
           label={t("shop.category")}
-          options={categories(roots)}
+          options={roots}
           value={rootId}
           onChange={(id) =>
             id ? router.push(localize("/category/" + id)) : router.push(localize("/search"))
@@ -65,7 +57,7 @@ export default function CategoryControls({
             <div className="w-full border-b-1 border-[var(--color-border)]" />
             <FilterBar
               label={t("shop.subcategory")}
-              options={categories(children)}
+              options={children}
               value={id === rootId ? undefined : id}
               onChange={(next) => router.push(localize("/category/" + (next ?? rootId)))}
             />

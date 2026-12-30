@@ -12,6 +12,7 @@ import PublicationSwitch from "@/components/admin/publication-switch";
 import { SortableVideos, useVideoHandle } from "../videos/video-order";
 import ContentEdit, { type Field } from "./content-edit";
 import { updateContent } from "./actions";
+import { useHomeContentText } from "./content-language";
 
 type Data = Awaited<ReturnType<typeof readHomeContent>>;
 type QuickLink = Data["quickLinks"][number];
@@ -22,7 +23,13 @@ const gridClass = "grid max-w-[560px] grid-cols-2 gap-3 sm:grid-cols-3";
 
 function quickFields(t: Translate, destinations: Destination[], row?: QuickLink): Field[] {
   return [
-    { name: "title", label: t("home.entryName"), value: row?.title, required: true },
+    {
+      name: "title",
+      label: t("home.entryName"),
+      value: row?.title,
+      translations: row?.translations,
+      required: true,
+    },
     {
       name: "icon",
       label: t("home.icon"),
@@ -180,6 +187,7 @@ function QuickLinkSlot({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const name = useHomeContentText()(row.title, row.translations, "title");
   const h = useVideoHandle(row, sortingDisabled, undefined, true);
   return (
     <div ref={h.ref} style={h.style} data-quick-links-cell className="group">
@@ -191,7 +199,7 @@ function QuickLinkSlot({
         className="cursor-pointer aria-pressed:bg-white/10 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-white"
       >
         <QuickLinkIcon key={row.icon} src={row.icon} />
-        <span className="max-w-full truncate">{row.title}</span>
+        <span className="max-w-full truncate">{name}</span>
       </button>
       {!sortingDisabled && (
         <div className="absolute end-0 top-0 z-10 opacity-0 focus-within:opacity-100 group-hover:opacity-100 [&>button]:size-6 [&>button]:text-white [&>button>svg]:size-4">
@@ -256,6 +264,7 @@ function QuickLinkCard({
   compact?: boolean;
 }) {
   const t = useAdminT();
+  const name = useHomeContentText()(row.title, row.translations, "title");
   const [deleting, setDeleting] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -269,7 +278,7 @@ function QuickLinkCard({
     >
       {compact ? (
         <div className="min-w-0 px-3 pt-3">
-          <p className="truncate text-sm font-semibold">{row.title}</p>
+          <p className="truncate text-sm font-semibold">{name}</p>
           <p className="mt-1 truncate text-xs text-neutral-500" title={row.href}>
             {row.href}
           </p>
@@ -287,7 +296,7 @@ function QuickLinkCard({
               className="m-2 flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl bg-[#454852] px-3 py-2 text-center text-white transition-colors hover:bg-[#565b65] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-focus)]"
             >
               <QuickLinkIcon key={row.icon} src={row.icon} />
-              <span className="max-w-full truncate text-sm font-medium">{row.title}</span>
+              <span className="max-w-full truncate text-sm font-medium">{name}</span>
             </button>
           )}
         />
@@ -360,7 +369,7 @@ function QuickLinkCard({
             });
           }}
         >
-          <p className="wrap-anywhere">{row.title}</p>
+          <p className="wrap-anywhere">{name}</p>
           {error && (
             <p role="alert" className="mt-2 text-sm text-red-600">
               {error}

@@ -1,3 +1,4 @@
+import { normalizeCurrencyDisplaySymbol } from "@/i18n/currency";
 import { ResourceCategory } from "@pod/enums/resource";
 import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
 import { IFormGroup, IFormItem, IFormItemType, ILayerForm } from "@pod/types/preview";
@@ -172,7 +173,7 @@ class NeonInputForm {
       const sum = decimal.isInteger() ? decimal.toNumber() : decimal.toFixed(2);
 
       return payablePrice
-        ? ` (+${this.direction === "rtl" ? sum + currencySymbol : currencySymbol + sum})`
+        ? ` (+${this.direction === "rtl" ? sum + normalizeCurrencyDisplaySymbol(currencySymbol) : normalizeCurrencyDisplaySymbol(currencySymbol) + sum})`
         : undefined;
     }
     return undefined;
@@ -323,7 +324,7 @@ class NeonColorForm {
         const decimal = new Decimal(price).mul(window.phpData?.currency_curr.exchange_rate || 1);
         const sum = decimal.isInteger() ? decimal.toNumber() : decimal.toFixed(2);
         suffix = price
-          ? ` +${direction === "rtl" ? sum + currencySymbol : currencySymbol + sum}`
+          ? ` +${direction === "rtl" ? sum + normalizeCurrencyDisplaySymbol(currencySymbol) : normalizeCurrencyDisplaySymbol(currencySymbol) + sum}`
           : "";
       }
 

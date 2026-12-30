@@ -22,7 +22,7 @@ vi.mock("next/cache", () => ({
 }));
 
 it.skipIf(!process.env.TEST_HOME_QUERY_DATABASE_URL)(
-  "真实 MySQL：一百个重叠展示查询共享一次 SQL，热销缓存稳定并在失效后读取新数据",
+  "真实 MySQL：一百个重叠展示查询共享一次 SQL，热门搜索缓存稳定并在失效后读取新数据",
   async () => {
     const uri = new URL(process.env.TEST_HOME_QUERY_DATABASE_URL!);
     // This fixture mutates synthetic rows only in the explicitly named disposable DB.
@@ -75,11 +75,17 @@ it.skipIf(!process.env.TEST_HOME_QUERY_DATABASE_URL)(
       ]);
       expect(calls.length).toBe(2);
       calls.length = 0;
+      await pool.query(
+        "CREATE TEMPORARY TABLE customer_behavior_events (event_type varchar(24), page varchar(160), created_at timestamp)",
+      );
       const first = await findHotProductNames();
       const second = await findHotProductNames();
       expect(second).toEqual(first);
       expect(calls.length).toBe(1);
-      await pool.query("UPDATE products SET sales=999999 WHERE id=?", [a]);
+      await pool.query(
+        "INSERT INTO customer_behavior_events (event_type,page,created_at) VALUES ('product_click',?,now())",
+        ["/products/" + a],
+      );
       expect(await findHotProductNames()).toEqual(first);
       expect(calls.length).toBe(1);
       expirePublicTags([PUBLIC_TAGS.hotNames]);

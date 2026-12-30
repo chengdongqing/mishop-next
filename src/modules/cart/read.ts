@@ -1,3 +1,4 @@
+import { resolveVariantMedia } from "@/modules/products/variant-media";
 import type { Database } from "@/infrastructure/database";
 import { cartItems, products, productSkus } from "@/lib/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -12,6 +13,7 @@ import {
   skuQuantities,
   sameSkuAttributeRevision,
   skuAttributeChanged,
+  skuDeletedIssue,
 } from "./rules";
 import { quoteCartProducts } from "../flash-sale/cart-quote";
 import { calcOrderSummary } from "../orders/summary";
@@ -23,10 +25,11 @@ async function readOwnedCartRows(db: Database, userId: number, selectedOnly: boo
   await assertLineSchema(db, "cart_items");
   // MySQL filesort buffers full JSON projections; a single frozen native
   // customization can exceed the common 256 KiB sort buffer. Fetch only
-  // this owner’s rows and preserve the same deterministic ID order in JS.
+  // this owner’s rows; sort in JS without making MySQL sort large JSON.
   const result = await db
     .select({
       id: cartItems.id,
+      createdAt: cartItems.createdAt,
       originalSkuId: cartItems.skuId,
       quantity: cartItems.quantity,
       checked: cartItems.checked,
@@ -39,14 +42,20 @@ async function readOwnedCartRows(db: Database, userId: number, selectedOnly: boo
         id: products.id,
         name: products.name,
         slug: products.slug,
+        pictureUrl: products.pictureUrl,
+        variantMedia: products.variantMedia,
         enabled: products.enabled,
         launchBlocked: sql<number>`CASE WHEN ${products.launchStatus}='paused' OR (${products.launchStatus}='scheduled' AND (${products.launchStartsAt} IS NULL OR ${products.launchStartsAt}>UTC_TIMESTAMP(3))) THEN 1 ELSE 0 END`,
       },
       sku: {
         id: productSkus.id,
+        deletedAt: productSkus.deletedAt,
         productId: productSkus.productId,
         name: productSkus.name,
         pictureUrl: productSkus.pictureUrl,
+        gallery: productSkus.gallery,
+        attributes: productSkus.attributes,
+        mediaOverride: productSkus.mediaOverride,
         price: productSkus.price,
         limits: productSkus.limits,
         stocks: productSkus.stocks,
@@ -59,13 +68,18 @@ async function readOwnedCartRows(db: Database, userId: number, selectedOnly: boo
     .where(
       and(eq(cartItems.userId, userId), selectedOnly ? eq(cartItems.checked, true) : undefined),
     );
-  return result.sort((a, b) => a.id - b.id);
+  return result.sort((a, b) =>
+    selectedOnly
+      ? a.id - b.id
+      : (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0) || b.id - a.id,
+  );
 }
 function projectCartProduct(
   {
     product,
     sku,
     originalSkuId: _originalSkuId,
+    createdAt: _createdAt,
     ...line
   }: Awaited<ReturnType<typeof readOwnedCartRows>>[number],
   checkout: boolean,
@@ -82,10 +96,12 @@ function projectCartProduct(
     } catch {
       valid = false;
     }
+  const deleted = sku.deletedAt != null;
   const changed = !sameSkuAttributeRevision(line.attributeRevision, sku.attributeRevision);
   if (
     checkout &&
-    (changed ||
+    (deleted ||
+      changed ||
       !valid ||
       !product.enabled ||
       !!product.launchBlocked ||
@@ -95,7 +111,11 @@ function projectCartProduct(
   return {
     ...line,
     attributeRevision: line.attributeRevision ?? 1,
-    ...(changed ? { attributeIssue: skuAttributeChanged } : {}),
+    ...(deleted
+      ? { skuDeleted: true as const, attributeIssue: skuDeletedIssue }
+      : changed
+        ? { attributeIssue: skuAttributeChanged }
+        : {}),
     ...(!valid
       ? { customization: null, customizationIssue: "个性化配置已损坏，请删除后重新设计" }
       : {}),
@@ -105,14 +125,16 @@ function projectCartProduct(
     skuId: sku.id,
     skuName: sku.name,
     fullName: [product.name, sku.name].join(" "),
-    pictureUrl: sku.pictureUrl,
+    pictureUrl: deleted
+      ? sku.pictureUrl || product.pictureUrl
+      : resolveVariantMedia(product.variantMedia, sku, product.pictureUrl).pictureUrl,
     price,
     ...(customizationFee ? { customizationFee, baseUnitPrice: sku.price } : {}),
     ...(checkout
       ? { subtotal: new Decimal(price).mul(line.quantity).toString() }
       : {
           limits: sku.limits,
-          enabled: product.enabled && !product.launchBlocked,
+          enabled: !deleted && product.enabled && !product.launchBlocked,
           stocks: sku.stocks,
           ...(product.launchBlocked ? { launchIssue: "新品尚未开售" } : {}),
         }),

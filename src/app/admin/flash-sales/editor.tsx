@@ -1,4 +1,9 @@
 "use client";
+import LocalizedTextInput from "@/components/admin/localized-text-input";
+import {
+  getLocalizedFieldTranslations,
+  setLocalizedFieldTranslations,
+} from "@/i18n/localized-content";
 import {
   AdminCollectionAction,
   AdminRouteRefreshButton,
@@ -15,7 +20,6 @@ import {
   DatePicker,
   Drawer,
   Empty,
-  Input,
   InputNumber,
   Modal,
   Progress,
@@ -233,6 +237,9 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
       const payload = {
         id: draft.id,
         title: draft.title.trim(),
+        expectedTitle: draft.id ? (JSON.parse(initial) as FlashDraft).title : undefined,
+        translations: draft.translations,
+        expectedTranslations: draft.expectedTranslations,
         startsAt: draft.startsAt,
         endsAt: draft.endsAt,
         enabled: draft.enabled,
@@ -465,14 +472,25 @@ function FlashAdminBody({ sessions, options, ready, serverNow, loading = false }
               <div className={styles.basicGrid}>
                 <div className={styles.field}>
                   <label htmlFor="flash-event-title">{t("name")} *</label>
-                  <Input
+                  <LocalizedTextInput
                     id="flash-event-title"
+                    label={t("name")}
                     value={draft.title}
+                    translations={getLocalizedFieldTranslations(draft.translations, "title")}
+                    onChange={(title, values) =>
+                      update({
+                        title,
+                        translations: setLocalizedFieldTranslations(
+                          draft.translations,
+                          "title",
+                          values,
+                        ),
+                      })
+                    }
                     maxLength={120}
                     placeholder={u("namePlaceholder")}
-                    status={attempted && issues.name ? "error" : undefined}
-                    onChange={(e) => update({ title: e.target.value })}
                     disabled={busy}
+                    required
                   />
                   {attempted && issues.name && (
                     <span className={errorClass}>{u("requiredTitle")}</span>

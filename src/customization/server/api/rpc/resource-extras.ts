@@ -3,7 +3,7 @@ import {
   rankedProductFilter,
   rankedProductOrder,
 } from "@/modules/products/admin-search";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { getDatabase } from "@/infrastructure/database";
 import { products, productSkus } from "@/lib/schema";
 import "server-only";
@@ -130,9 +130,12 @@ export const productSkuOptions = async (filters: ListInput) => {
         })
         .from(productSkus)
         .where(
-          inArray(
-            productSkus.productId,
-            items.map((item) => item.id),
+          and(
+            inArray(
+              productSkus.productId,
+              items.map((item) => item.id),
+            ),
+            isNull(productSkus.deletedAt),
           ),
         )
         .orderBy(asc(productSkus.id))

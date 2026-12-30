@@ -1,7 +1,6 @@
 import "server-only";
 import { getDatabase } from "@/infrastructure/database";
 import { currentUserId } from "@/modules/auth/session";
-import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { lockNativePublicationMeta } from "@/modules/cart/native-publication-guard";
 import {
   adminReaders,
@@ -74,6 +73,5 @@ export async function deleteProductDraft(id: number, expectedName: string): Prom
     });
     return Result.ok<void>();
   });
-  if (deleted.ok) await invalidateCatalogSearch();
   return deleted;
 }

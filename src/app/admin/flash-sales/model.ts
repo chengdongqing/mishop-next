@@ -1,3 +1,4 @@
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
 import Decimal from "decimal.js";
 import type { AdminFlashSession } from "@/modules/flash-sale/admin";
 import type { FlashCatalogSku } from "@/modules/flash-sale/admin-catalog";
@@ -14,6 +15,8 @@ export type DraftItem = {
 export type FlashDraft = {
   id?: number;
   title: string;
+  translations?: LocalizedContentTranslations<"title"> | null;
+  expectedTranslations?: LocalizedContentTranslations<"title"> | null;
   startsAt: string;
   endsAt: string;
   enabled: boolean;
@@ -33,6 +36,7 @@ export const eventStatus = (
 export function toDraft(session: AdminFlashSession): FlashDraft {
   return {
     ...session,
+    expectedTranslations: session.translations ?? {},
     items: session.items.map((i) => ({
       skuId: i.skuId,
       price: i.price,

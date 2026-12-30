@@ -24,15 +24,18 @@ async function Loaded(params: ReturnType<typeof parseVideoView>) {
   return (
     <VideoList
       {...params}
-      videos={rows.map(({ id, title, description, videoUrl, coverUrl, sortNo, enabled }) => ({
-        id,
-        title,
-        description,
-        videoUrl,
-        coverUrl,
-        sortNo,
-        enabled,
-      }))}
+      videos={rows.map(
+        ({ id, title, description, videoUrl, coverUrl, sortNo, enabled, translations }) => ({
+          id,
+          title,
+          translations,
+          description,
+          videoUrl,
+          coverUrl,
+          sortNo,
+          enabled,
+        }),
+      )}
     />
   );
 }

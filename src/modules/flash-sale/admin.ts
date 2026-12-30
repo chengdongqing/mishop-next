@@ -1,3 +1,7 @@
+import {
+  normalizeLocalizedContentTranslations,
+  type LocalizedContentTranslations,
+} from "@/i18n/localized-content";
 import { getDatabase } from "@/infrastructure/database";
 import { canManageCampaign } from "@/modules/admin/admin-permissions";
 import { requireCatalogReader } from "@/modules/admin/catalog";
@@ -9,6 +13,7 @@ import { Result } from "@/lib/result";
 export type AdminFlashSession = {
   id: number;
   title: string;
+  translations?: LocalizedContentTranslations<"title"> | null;
   startsAt: string;
   endsAt: string;
   enabled: boolean;
@@ -33,13 +38,17 @@ export async function readFlashAdmin() {
   const db = getDatabase();
   try {
     const [sessions] = await db.execute(
-      sql`SELECT id,title,DATE_FORMAT(starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') startsAt,DATE_FORMAT(ends_at,'%Y-%m-%dT%H:%i:%s.%fZ') endsAt,enabled FROM flash_sale_sessions ORDER BY starts_at DESC,id DESC LIMIT 100`,
+      sql`SELECT id,title,translations,DATE_FORMAT(starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') startsAt,DATE_FORMAT(ends_at,'%Y-%m-%dT%H:%i:%s.%fZ') endsAt,enabled FROM flash_sale_sessions ORDER BY starts_at DESC,id DESC LIMIT 100`,
     );
     const [items] = await db.execute(
       sql`SELECT id,session_id sessionId,sku_id skuId,price,capacity,reserved,per_user_limit perUserLimit FROM flash_sale_items WHERE session_id IN (SELECT id FROM (SELECT id FROM flash_sale_sessions ORDER BY starts_at DESC,id DESC LIMIT 100) AS recent_sessions) ORDER BY id`,
     );
     const rows = (sessions as unknown as Omit<AdminFlashSession, "items">[]).map((s) => ({
       ...s,
+      translations: normalizeLocalizedContentTranslations(
+        typeof s.translations === "string" ? JSON.parse(s.translations) : s.translations,
+        ["title"],
+      ),
       id: Number(s.id),
       enabled: Boolean(s.enabled),
       items: (items as unknown as (AdminFlashSession["items"][number] & { sessionId: number })[])

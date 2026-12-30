@@ -8,7 +8,7 @@ export function lineSchemaMatches(fields: string[]) {
   return fields.includes("line_key") && fields.includes("customization");
 }
 /** Confirm the required native schema against actual database columns. Never
- * fall back to ordinary-only rows when a migration is missing or incomplete.
+ * fall back to ordinary-only rows when the required schema is incomplete.
  */
 export async function assertLineSchema(database: Database, table: LineTable) {
   let cache = checks.get(database);

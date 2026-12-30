@@ -68,7 +68,7 @@ it.skipIf(process.env.MISHOP_EFFECT_FIXTURE !== "1")(
         "INSERT INTO order_items VALUES(40,5,2,3,?,?),(60,6,2,3,?,?),(70,7,2,3,?,?)",
         [lineKey, cust, lineKey, cust, lineKey, cust],
       );
-      // old matching order 5 must NEVER appear retroactively.
+      // preexisting matching order 5 must NEVER appear retroactively.
       expect(await readEffectPreview("orders", 1, 40)).toBeNull();
       await expect(
         db.transaction(async (tx) => {

@@ -1,6 +1,7 @@
 import { createShopT } from "@/i18n/shop/messages";
 import toast from "@/components/ui/toast";
-import React from "react";
+import React, { useId } from "react";
+import { Tooltip } from "antd";
 
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxSize = 5 * 1024 * 1024;
@@ -12,6 +13,7 @@ export default function UploadPanel({
   onChange: (value: File) => void;
   t?: ReturnType<typeof createShopT>;
 }) {
+  const hintId = useId();
   function handleFile(file: File) {
     // 校验格式
     if (!allowedTypes.includes(file.type)) {
@@ -30,27 +32,36 @@ export default function UploadPanel({
 
   return (
     <div className="min-h-[180px]">
-      <label className="relative block">
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aria-label={t("shopHome.uploadAvatar")}
-          className={"peer absolute inset-0 z-1 h-full w-full cursor-pointer opacity-0"}
-          onChange={(e) => {
-            const { files } = e.target;
-            if (files && files.length) {
-              handleFile(files[0]);
-            }
-          }}
-        />
-        <span
-          data-avatar-upload-action
-          className="flex h-[60px] w-full items-center justify-center rounded-sm bg-[var(--action-bg)] text-lg text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)]"
-        >
-          {t("shopHome.uploadAvatar")}
-        </span>
-      </label>
-      <p className={"mt-5 text-base"}>{t("shopHome.avatarInstructions")}</p>
+      <Tooltip
+        title={t("shopHome.avatarInstructions")}
+        trigger={["hover", "focus"]}
+        mouseEnterDelay={0.1}
+      >
+        <label className="relative block">
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label={t("shopHome.uploadAvatar")}
+            aria-describedby={hintId}
+            className={"peer absolute inset-0 z-1 h-full w-full cursor-pointer opacity-0"}
+            onChange={(e) => {
+              const { files } = e.target;
+              if (files && files.length) {
+                handleFile(files[0]);
+              }
+            }}
+          />
+          <span
+            data-avatar-upload-action
+            className="flex h-[60px] w-full items-center justify-center rounded-sm bg-[var(--action-bg)] text-lg text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus)]"
+          >
+            {t("shopHome.uploadAvatar")}
+          </span>
+        </label>
+      </Tooltip>
+      <span id={hintId} className="sr-only">
+        {t("shopHome.avatarInstructions")}
+      </span>
     </div>
   );
 }

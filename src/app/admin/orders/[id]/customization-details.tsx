@@ -40,7 +40,7 @@ export default function OrderCustomizationDetails({
   try {
     feePerUnit = nativeFeePerUnit(snapshot);
   } catch {
-    // A malformed historical pricing snapshot must not fabricate an amount.
+    // A malformed stored pricing snapshot must not fabricate an amount.
   }
   const uploads = new Set<string>();
   if (

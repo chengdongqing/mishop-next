@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 import { materializePrintPlan } from "./plan";
-import { syntheticStaticParityFixture } from "@/scripts/fixtures/native-static-print";
+import { syntheticStaticParityFixture } from "@/tests/scripts/fixtures/native-static-print";
 
 it("keeps default stable guards; candidate materializes exact Unicode, effects, parent graph, reposition and direct shared image", async () => {
   const f = await syntheticStaticParityFixture();

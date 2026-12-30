@@ -7,18 +7,10 @@ import mysql, { type RowDataPacket } from "mysql2/promise";
 import { databaseUrl } from "@/infrastructure/config";
 import * as schema from "@/lib/schema";
 import { email as emailSchema, password as passwordSchema } from "@/modules/auth/schemas";
-import { seedBanners } from "./banners";
-import { seedLayoutBricks, seedLayoutHeader, seedLayoutHeroCategories } from "./layouts";
-import {
-  seedProductCategories,
-  seedProductLabels,
-  seedProducts,
-  seedProductSkus,
-  seedProductLabelRelations,
-} from "./products";
+import { seedStorefrontContent } from "./storefront";
+import { missingBaselineObjects } from "./schema-readiness";
 import { seedOwner } from "./users";
 import { seedLegalDocuments } from "@/modules/legal/repository";
-import { seedVideos } from "./videos";
 import { seedDemoData } from "./demo";
 
 const marker = "mishop_local_initialization";
@@ -35,15 +27,19 @@ function seedCredentials() {
   return { email: email.data, password: password.data };
 }
 
-async function connectLocalDatabase(url: URL) {
+async function connectDatabase(url: URL, production: boolean) {
   try {
     return await mysql.createConnection({ uri: url.toString(), multipleStatements: true });
   } catch (error) {
     if (!(error instanceof Error) || !("code" in error) || error.code !== "ER_BAD_DB_ERROR")
       throw new InitializationError(
-        "Cannot connect to local MySQL. Start MySQL and check DATABASE_URL and credentials.",
+        "Cannot connect to MySQL. Start MySQL and check DATABASE_URL and credentials.",
       );
   }
+  if (production)
+    throw new InitializationError(
+      "Create the empty production database explicitly before running initialization.",
+    );
   // The absent database name was already restricted to safe local identifiers.
   // Validate operator credentials before creating anything.
   seedCredentials();
@@ -67,23 +63,26 @@ async function connectLocalDatabase(url: URL) {
   return mysql.createConnection({ uri: url.toString(), multipleStatements: true });
 }
 
-export async function initializeLocalDatabase() {
+export async function initializeLocalDatabase(options: { production?: boolean } = {}) {
+  const production = options.production === true;
   let url: URL;
   try {
     url = new URL(databaseUrl());
   } catch {
-    throw new InitializationError("Set a valid local MySQL DATABASE_URL before initialization.");
+    throw new InitializationError("Set a valid MySQL DATABASE_URL before initialization.");
   }
   if (
-    process.env.NODE_ENV === "production" ||
+    (production ? process.env.NODE_ENV !== "production" : process.env.NODE_ENV === "production") ||
     url.protocol !== "mysql:" ||
-    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    (!production && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) ||
     ["mysql", "information_schema", "performance_schema", "sys"].includes(
       decodeURIComponent(url.pathname.slice(1)).toLowerCase(),
     ) ||
     !/^[/][A-Za-z0-9_]+$/.test(url.pathname)
   ) {
-    throw new InitializationError("Initialization is restricted to a local development database.");
+    throw new InitializationError(
+      "Use a local development database, or the explicit production CLI with NODE_ENV=production and a safe database name.",
+    );
   }
   const dir = join(process.cwd(), "migrations");
   const files = (await readdir(dir)).filter((file) => /^\d{3}-.+\.sql$/.test(file)).sort();
@@ -108,7 +107,8 @@ export async function initializeLocalDatabase() {
   )
     throw new InitializationError("MISHOP_SEED_DEMO_DATA must be true or false.");
   const demo = demoSetting === "true";
-  const connection = await connectLocalDatabase(url);
+  if (production && demo) throw new InitializationError("Demo data is forbidden in production.");
+  const connection = await connectDatabase(url, production);
   let acquired = false;
   try {
     const [locks] = await connection.execute<(RowDataPacket & { acquired: number })[]>(
@@ -127,11 +127,16 @@ export async function initializeLocalDatabase() {
         >(`SELECT version, completed FROM ${marker} WHERE id=1`);
         const state = states[0];
         if (state?.completed === 1 && state.version === version) {
+          const missing = await missingBaselineObjects(connection, migrations[0]);
+          if (missing.length)
+            throw new InitializationError(
+              "Database schema is incomplete (no changes made): " + missing.slice(0, 8).join(", "),
+            );
           return { status: "already_initialized" as const, migrationCount: files.length };
         }
       }
       throw new InitializationError(
-        "Database is not empty, or an initialization/migration is incomplete. No changes made. Use a new empty development database or review migrations after backing up.",
+        "Database is not empty, or an initialization/migration is incomplete. No changes made. Use a new empty database or review migrations after backing up.",
       );
     }
     const { email, password } = seedCredentials();
@@ -147,26 +152,22 @@ export async function initializeLocalDatabase() {
         await connection.query(sql);
       } catch {
         throw new InitializationError(
-          `Migration ${files[index]} failed; database left untouched by any automatic cleanup. Use a new empty development database after checking the migration.`,
+          `Migration ${files[index]} failed; database left untouched by any automatic cleanup. Use a new empty database after checking the migration.`,
         );
       }
     }
+    const missing = await missingBaselineObjects(connection, migrations[0]);
+    if (missing.length)
+      throw new InitializationError(
+        "Baseline schema is incomplete: " + missing.slice(0, 8).join(", "),
+      );
     // All fresh content (including optional explicitly synthetic demo data) and
     // the final marker commit together. Never run this on an existing database.
     const db = drizzle({ client: connection, schema, mode: "default" });
     let stage = "catalog and content";
     try {
       await db.transaction(async (tx) => {
-        await seedProductCategories(tx);
-        await seedProductLabels(tx);
-        await seedProducts(tx);
-        await seedProductSkus(tx);
-        await seedProductLabelRelations(tx);
-        await seedBanners(tx);
-        await seedVideos(tx);
-        await seedLayoutHeader(tx);
-        await seedLayoutHeroCategories(tx);
-        await seedLayoutBricks(tx);
+        await seedStorefrontContent(tx, demo);
         await seedLegalDocuments(tx);
         stage = "owner and administrator roles";
         await seedOwner(tx, email, passwordHash);
@@ -186,7 +187,7 @@ export async function initializeLocalDatabase() {
           ? " (" + cause.code + ")"
           : "";
       throw new InitializationError(
-        `Initialization failed while seeding ${stage}${code}. Seed data rolled back; schema marker remains incomplete. Use a new empty development database after diagnosing the failure.`,
+        `Initialization failed while seeding ${stage}${code}. Seed data rolled back; schema marker remains incomplete. Use a new empty database after diagnosing the failure.`,
       );
     }
     return { status: "initialized" as const, migrationCount: files.length, demoData: demo };

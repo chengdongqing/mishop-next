@@ -1,3 +1,4 @@
+import { createProductUrl } from "@/lib/utils";
 import { Suspense } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -9,7 +10,8 @@ import ProductDetails from "./product-details";
 import SigninTips from "./signin-tips";
 import ToolBar from "@/components/ui/tool-bar";
 import PurchaseIsland from "./purchase-island";
-export const revalidate = 300;
+// Invalidate only after a committed relevant content mutation.
+export const revalidate = false;
 // Only popular products are generated at build; valid long-tail paths use on-demand ISR.
 export const dynamicParams = true;
 export async function generateStaticParams() {
@@ -20,16 +22,16 @@ export async function generateMetadata({ params }: Props) {
   const { locale: raw, id } = await params;
   const locale = parseLocale(raw);
   setRequestLocale(locale);
-  const intro = await publicIntroductionByPath(id);
+  const intro = await publicIntroductionByPath(id, "tagged", locale);
   if (!intro) return {};
   const t = createShopT(locale),
-    ref = intro.slug ?? String(intro.id);
+    path = createProductUrl(intro) + "/buy";
   return {
     title: `${intro.name} · ${t("shop.buyNow")} · ${t("shop.store")}`,
     description: intro.description ?? intro.name,
     alternates: {
-      canonical: `/${locale}/products/${ref}/buy`,
-      languages: Object.fromEntries(supportedLocales.map((l) => [l, `/${l}/products/${ref}/buy`])),
+      canonical: `/${locale}${path}`,
+      languages: Object.fromEntries(supportedLocales.map((l) => [l, `/${l}${path}`])),
     },
   };
 }
@@ -37,7 +39,7 @@ export default async function LocalizedBuyPage({ params }: Props) {
   const { locale: raw, id } = await params;
   const locale = parseLocale(raw);
   setRequestLocale(locale);
-  const introduction = await publicIntroductionByPath(id);
+  const introduction = await publicIntroductionByPath(id, "tagged", locale);
   if (!introduction) notFound();
   const presentation = { ...introduction, skus: [] };
   return (

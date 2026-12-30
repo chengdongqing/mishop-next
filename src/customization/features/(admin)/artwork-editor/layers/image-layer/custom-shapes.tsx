@@ -110,7 +110,7 @@ function CustomUploadPanel({
     <>
       <div style={{ marginTop: "20px", marginBottom: "12px", lineHeight: 1.4 }}>
         <b>{editorT("形状图片")}</b>
-        {editorT("（使用纯黑色PNG格式的图片（")}
+        {" · "}
         <a
           href={
             "https://drive.google.com/file/d/1a7B8uedTd7QI5etAJ6MfwD_RcSZKFER8/view?usp=sharing"
@@ -119,9 +119,9 @@ function CustomUploadPanel({
         >
           {editorT("示例")}
         </a>
-        {editorT("）。请尽量选择和原始图层宽高比一致的图片。）")}
       </div>
       <UploadInput
+        hint={editorT("使用纯黑色 PNG 图片，建议与原始图层宽高比一致。")}
         value={imageUpload?.customShape?.uploadShapeUrl}
         onChange={(value) => {
           editLayerDraft((draft) => {

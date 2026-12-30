@@ -141,7 +141,7 @@ it("native URL job creates only reusable artwork draft; idempotent reimport and 
 });
 
 // Imported form rank follows explicit source global positions, then template
-// positions. Neither painter order nor the historical stable layer IDs move.
+// positions. Neither painter order nor the stable layer IDs move.
 it("imports authoritative form positions in ascending order independently of painter order", () => {
   const state: State = {
     nextId: 2,

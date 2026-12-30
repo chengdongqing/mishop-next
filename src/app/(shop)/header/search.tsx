@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import { FormInput } from "@/components/ui/form-fields";
 import { usePublicHref } from "@/contexts/public-route-locale";
 import { suggestStoreProducts, readPublicHotProductNames } from "@/services/products";
@@ -14,6 +15,7 @@ export default function Search({
   hotNamesPromise: Promise<string[]>;
   refreshHotNames?: boolean;
 }) {
+  const locale = useLocale();
   const initial = use(hotNamesPromise);
   const [live, setLive] = useState<string[] | null>(null);
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function Search({
       seq = 0;
     const refresh = () => {
       const run = ++seq;
-      void readPublicHotProductNames()
+      void readPublicHotProductNames(locale)
         .then((items) => {
           if (alive && run === seq) setLive(items);
         })
@@ -34,7 +36,7 @@ export default function Search({
       alive = false;
       window.removeEventListener("focus", refresh);
     };
-  }, [refreshHotNames]);
+  }, [refreshHotNames, locale]);
   const keywords = refreshHotNames ? (live ?? initial) : initial;
   const urlValue = useSearchParams().get("q") ?? "";
   return <SearchControl key={urlValue} keywords={keywords} urlValue={urlValue} />;
@@ -42,6 +44,7 @@ export default function Search({
 
 function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: string }) {
   const t = useShopT();
+  const locale = useLocale();
 
   const router = useRouter();
   const localize = usePublicHref();
@@ -67,7 +70,7 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
     if (!focused || !query || composing) return;
     let alive = true;
     const timer = setTimeout(() => {
-      void suggestStoreProducts(query)
+      void suggestStoreProducts(query, locale)
         .then((items) => {
           if (alive && version === requestVersion.current) {
             setSuggestions({ query, items });
@@ -82,7 +85,7 @@ function SearchControl({ keywords, urlValue }: { keywords: string[]; urlValue: s
       alive = false;
       clearTimeout(timer);
     };
-  }, [focused, query, composing]);
+  }, [focused, query, composing, locale]);
   function submit(q: string, fromSuggestion = false) {
     const params = fromSuggestion ? new URLSearchParams() : new URLSearchParams(searchParams);
     params.delete("page");

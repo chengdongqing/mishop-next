@@ -32,7 +32,11 @@ export function OverviewCalendarPicker({
       <DatePicker.RangePicker
         locale={language.picker}
         className="min-w-0"
-        style={{ boxSizing: "border-box", inlineSize: "100%", blockSize: 32 }}
+        style={{
+          boxSizing: "border-box",
+          inlineSize: "100%",
+          blockSize: "var(--period-control-height)",
+        }}
         aria-label={label}
         allowClear={false}
         value={[value(selection.date), value(selection.endDate ?? selection.date)]}
@@ -56,7 +60,11 @@ export function OverviewCalendarPicker({
       locale={language.picker}
       aria-label={label}
       className="min-w-0"
-      style={{ boxSizing: "border-box", inlineSize: "100%", blockSize: 32 }}
+      style={{
+        boxSizing: "border-box",
+        inlineSize: "100%",
+        blockSize: "var(--period-control-height)",
+      }}
       picker={mode}
       value={value(selection.date)}
       allowClear={false}

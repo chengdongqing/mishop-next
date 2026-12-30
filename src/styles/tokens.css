@@ -85,7 +85,7 @@
 :root.dark .storefront:not([data-admin-layout]) [data-shop-media-surface] {
   background-color: #fff;
 }
-/* Only opt-in neutral legacy illustrations: both existing PNGs have an opaque
+/* Only opt-in neutral illustrations: both PNGs have an opaque
    #f5f5f5 background and contain grayscale artwork/text. Map that background to
    black (neutral with screen blending), and brighten the remaining detail. */
 :root.dark .storefront:not([data-admin-layout]) [data-shop-neutral-illustration] {

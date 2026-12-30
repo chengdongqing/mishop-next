@@ -52,7 +52,7 @@ function keyFor(source: string, digest: string) {
 }
 async function loadBytes(db: Query, key: string) {
   // An explicit admin-upload marker is required. Existing buyer upload and
-  // historical unmarked media must not be laundered into public mockup assets.
+  // unmarked media must not be laundered into public mockup assets.
   const [scope] = await db.execute<(RowDataPacket & { upload_scope: string | null })[]>(
     "SELECT JSON_UNQUOTE(JSON_EXTRACT(payload,'$.upload_scope')) AS upload_scope FROM customization_records WHERE collection='media' AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.key'))=? LIMIT 2",
     [key],

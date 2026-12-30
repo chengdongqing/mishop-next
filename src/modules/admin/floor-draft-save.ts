@@ -1,3 +1,4 @@
+import { equalTranslations, canonicalTranslations } from "./content-translations";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { BannerType } from "@/enums/banner";
 import {
@@ -76,7 +77,7 @@ export async function saveFloorDraft(
     )
   )
     return Result.fail("每个楼层最多配置两张广告");
-  // Preserve unrelated legacy associations, even if their product row no longer exists.
+  // Preserve unrelated stored associations, even if their product row no longer exists.
   // Only newly introduced associations must refer to a current product.
   const productIds = [
     ...new Set(
@@ -150,10 +151,22 @@ export async function saveFloorDraft(
     const existing = original.get(floor.id);
     let floorId = floor.id;
     if (!existing) {
-      const [created] = await tx.insert(layoutBricks).values({ name: floor.name }).$returningId();
+      const [created] = await tx
+        .insert(layoutBricks)
+        .values({
+          name: floor.name,
+          translations: canonicalTranslations(floor.translations) ?? null,
+        })
+        .$returningId();
       floorId = created.id;
-    } else if (existing.name !== floor.name) {
-      await tx.update(layoutBricks).set({ name: floor.name }).where(eq(layoutBricks.id, floorId));
+    } else if (
+      existing.name !== floor.name ||
+      !equalTranslations(existing.translations, floor.translations)
+    ) {
+      await tx
+        .update(layoutBricks)
+        .set({ name: floor.name, translations: canonicalTranslations(floor.translations) ?? null })
+        .where(eq(layoutBricks.id, floorId));
     }
     if (reordered)
       await tx.execute(
@@ -185,13 +198,26 @@ export async function saveFloorDraft(
       if (!old) {
         const [created] = await tx
           .insert(layoutBrickTabs)
-          .values({ parentId: floorId, name: tab.name, keyword: tab.keyword })
+          .values({
+            parentId: floorId,
+            name: tab.name,
+            keyword: tab.keyword,
+            translations: canonicalTranslations(tab.translations) ?? null,
+          })
           .$returningId();
         tabId = created.id;
-      } else if (old.name !== tab.name || old.keyword !== tab.keyword) {
+      } else if (
+        old.name !== tab.name ||
+        old.keyword !== tab.keyword ||
+        !equalTranslations(old.translations, tab.translations)
+      ) {
         await tx
           .update(layoutBrickTabs)
-          .set({ name: tab.name, keyword: tab.keyword })
+          .set({
+            name: tab.name,
+            keyword: tab.keyword,
+            translations: canonicalTranslations(tab.translations) ?? null,
+          })
           .where(eq(layoutBrickTabs.id, tabId));
       }
       if (tabOrderChanged)

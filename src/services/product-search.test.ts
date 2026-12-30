@@ -14,6 +14,7 @@ it("public suggestion action rejects empty/nonstring/oversize, and uses same bou
   expect(await suggestStoreProducts("xiaomii")).toEqual(["小米手机", "小米耳机"]);
   expect(search).toHaveBeenCalledExactlyOnceWith({
     keyword: "xiaomii",
+    locale: "zh-CN",
     orderBy: ProductOrderBy.RELEVANCE,
     size: 8,
     page: 1,

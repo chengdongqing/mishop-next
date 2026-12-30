@@ -2,6 +2,12 @@ import type { AdminPhrase } from "./core";
 export const behaviorMessages = {
   "behavior.pageView": ["浏览页面", "瀏覽頁面", "Page view", "عرض صفحة"],
   "behavior.dwell": ["可见停留", "可見停留", "Visible dwell", "مدة الظهور"],
+  "behavior.searchResultClick": [
+    "点击搜索结果商品",
+    "點擊搜尋結果商品",
+    "Search result product click",
+    "النقر على منتج من نتائج البحث",
+  ],
   "behavior.productClick": ["点击商品", "點擊商品", "Product click", "النقر على المنتج"],
   "behavior.add": ["成功加购", "成功加入購物車", "Added to cart", "تمت الإضافة للسلة"],
   "behavior.home": ["商城首页", "商城首頁", "Store homepage", "الصفحة الرئيسية للمتجر"],

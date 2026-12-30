@@ -8,10 +8,10 @@ import type { Candidate } from "./model";
 export function eligibleRecommendationQuery(ids: number[], userId: number) {
   return sql`
 WITH variants AS (
-  SELECT p.id productId,k.id skuId,k.name skuName,k.picture_url pictureUrl,k.price ordinaryPrice,
+  SELECT p.id productId,k.id skuId,k.name skuName,k.translations skuTranslations,k.picture_url pictureUrl,k.price ordinaryPrice,
     k.original_price originalPrice,k.stocks,k.limits,k.attribute_revision attributeRevision
   FROM products p JOIN product_skus k ON k.product_id=p.id
-  WHERE p.id IN (${sql.join(ids, sql`,`)}) AND p.enabled=1 AND k.stocks>0
+  WHERE p.id IN (${sql.join(ids, sql`,`)}) AND p.enabled=1 AND k.deleted_at IS NULL AND k.stocks>0
     AND (p.launch_status IS NULL OR (p.launch_status='scheduled' AND p.launch_starts_at<=UTC_TIMESTAMP(3)))
     AND NOT EXISTS(SELECT 1 FROM product_customization_configs c WHERE c.product_id=p.id AND c.published_revision IS NOT NULL)
 ), cart_usage AS (
@@ -51,7 +51,7 @@ WITH variants AS (
       ),0)<=o.userLimit)
     ))
 )
-SELECT productId,skuId,skuName,pictureUrl,ordinaryPrice,originalPrice,stocks,limits,attributeRevision,
+SELECT productId,skuId,skuName,skuTranslations,pictureUrl,ordinaryPrice,originalPrice,stocks,limits,attributeRevision,
   price,flashItemId,flashUnitPrice,endsAt,
   TIMESTAMPDIFF(MICROSECOND,'1970-01-01',UTC_TIMESTAMP(3)) DIV 1000 serverNow
 FROM eligible WHERE variantRank=1`;
@@ -61,6 +61,7 @@ type EligibleVariant = {
   productId: number;
   skuId: number;
   skuName: string;
+  skuTranslations?: Candidate["skuTranslations"];
   pictureUrl: string;
   ordinaryPrice: string;
   originalPrice: string | null;
@@ -97,6 +98,7 @@ export async function eligibleRecommendationCandidates(
         ...candidate,
         skuId: Number(row.skuId),
         skuName: row.skuName,
+        skuTranslations: row.skuTranslations,
         fullName: [candidate.productName, row.skuName].filter(Boolean).join(" "),
         pictureUrl: row.pictureUrl,
         stocks: Number(row.stocks),

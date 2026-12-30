@@ -22,6 +22,8 @@ const stock = "闪购活动库存不足";
 const limit = "超出闪购限购数量";
 export function applyCartQuote(product: CartProduct, active?: Promotion): CartProduct {
   if (product.lineKey || product.customization) return product;
+  if (product.skuDeleted)
+    return { ...product, flashIssue: undefined, flashTiming: undefined, flashReprice: undefined };
   const stored = product.flashItemId != null;
   if (!stored && !active) return product;
   const quotedPrice = stored ? product.flashUnitPrice : active?.price;
@@ -42,7 +44,7 @@ export function applyCartQuote(product: CartProduct, active?: Promotion): CartPr
             ? limit
             : undefined;
   const ordinaryPrice = active?.ordinaryPrice ?? product.ordinaryPrice ?? product.price;
-  // Do not discard the old binding. Changed terms can be displayed but the line
+  // Preserve the saved binding. Changed terms can be displayed but the line
   // remains uncheckoutable until a deliberate, server-validated acceptance.
   const termsChanged = stored && (issue === ended || issue === changed);
   const displayPrice = termsChanged
@@ -73,9 +75,11 @@ export function applyCartQuote(product: CartProduct, active?: Promotion): CartPr
 /** Cart reads are live, batched by SKU; a persisted quote is never replaced by another promotion. */
 export async function quoteCartProducts(db: Database, userId: number, products: CartProduct[]) {
   const skus = [
-    ...new Set(products.filter((p) => !p.lineKey && !p.customization).map((p) => p.skuId)),
+    ...new Set(
+      products.filter((p) => !p.skuDeleted && !p.lineKey && !p.customization).map((p) => p.skuId),
+    ),
   ];
-  if (!skus.length) return products;
+  if (!skus.length) return products.map((p) => (p.skuDeleted ? applyCartQuote(p) : p));
   const bySku = new Map<number, Promotion>();
   // Bound statement size, no per-cart-line SQL. Only live canonical offers.
   for (let from = 0; from < skus.length; from += 500) {
@@ -91,7 +95,7 @@ export async function quoteCartProducts(db: Database, userId: number, products: 
       LEFT JOIN product_customization_configs c ON c.product_id=p.id
       WHERE i.sku_id IN (${sql.join(skus.slice(from, from + 500), sql`,`)})
         AND s.enabled=1 AND s.starts_at<=UTC_TIMESTAMP(3) AND s.ends_at>UTC_TIMESTAMP(3) AND i.price<k.price
-        AND p.enabled=1 AND c.published_revision IS NULL
+        AND p.enabled=1 AND k.deleted_at IS NULL AND c.published_revision IS NULL
         AND (p.launch_status IS NULL OR (p.launch_status='scheduled' AND p.launch_starts_at<=s.starts_at))
       ORDER BY s.starts_at,s.id,i.id`);
     for (const row of rows as unknown as Promotion[]) {

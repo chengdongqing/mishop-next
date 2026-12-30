@@ -12,7 +12,7 @@ import { requireUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
 import { productSkus, products } from "@/lib/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   buyerCustomization,
   nativeCustomizationRequest,
@@ -42,7 +42,14 @@ import {
   type CheckoutIssue,
 } from "@/modules/cart/checkout-feedback";
 import { CartProduct } from "@/types/product";
-import { CartError, cartInput, cartPatch, positiveId, cartPrice } from "@/modules/cart/rules";
+import {
+  CartError,
+  skuDeletedIssue,
+  cartInput,
+  cartPatch,
+  positiveId,
+  cartPrice,
+} from "@/modules/cart/rules";
 import {
   writeCart,
   patchCart,
@@ -52,13 +59,18 @@ import {
 } from "@/modules/cart/write";
 import { z } from "zod";
 import { recordCartAddition } from "@/modules/analytics/behavior";
+import { claimGuestOwner, readGuestOwner } from "@/modules/customization/guest-owner";
 
-async function requireOrdinarySku(skuId: number) {
+async function requireOrdinarySku(skuId: number, allowArchivedSync = false) {
   const sku = await getDatabase().query.productSkus.findFirst({
-    columns: { productId: true },
+    columns: { productId: true, deletedAt: true },
     where: eq(productSkus.id, skuId),
   });
   if (!sku) throw new CartError("商品不存在");
+  if (sku.deletedAt != null) {
+    if (allowArchivedSync) return;
+    throw new CartError(skuDeletedIssue);
+  }
   let required: boolean;
   try {
     required = await requiresNativeCustomization(sku.productId, skuId);
@@ -153,6 +165,7 @@ export async function addNativeCustomizedToCart(
         columns: { price: true },
         where: and(
           eq(productSkus.id, selection.skuId),
+          isNull(productSkus.deletedAt),
           eq(productSkus.productId, selection.productId),
         ),
       });
@@ -298,12 +311,16 @@ export async function refreshGuestCartQuotes(input: CartProduct[]) {
   const database = getDatabase();
   const skuRows = lines.length
     ? await database
-        .select({ id: productSkus.id, price: productSkus.price })
+        .select({
+          id: productSkus.id,
+          price: productSkus.price,
+          deletedAt: productSkus.deletedAt,
+          enabled: products.enabled,
+        })
         .from(productSkus)
         .innerJoin(products, eq(products.id, productSkus.productId))
         .where(
           and(
-            eq(products.enabled, true),
             inArray(
               productSkus.id,
               lines.map((line) => line.skuId),
@@ -311,9 +328,15 @@ export async function refreshGuestCartQuotes(input: CartProduct[]) {
           ),
         )
     : [];
-  const currentPrices = new Map(skuRows.map((sku) => [sku.id, sku.price]));
+  const currentPrices = new Map(
+    skuRows.filter((sku) => sku.enabled && sku.deletedAt == null).map((sku) => [sku.id, sku.price]),
+  );
+  const deleted = new Set(skuRows.filter((sku) => sku.deletedAt != null).map((sku) => sku.id));
   const guestLines: CartProduct[] = lines.map((line) => ({
     ...line,
+    ...(deleted.has(line.skuId)
+      ? { skuDeleted: true as const, enabled: false, attributeIssue: skuDeletedIssue }
+      : {}),
     price: currentPrices.get(line.skuId) ?? line.price,
     ordinaryPrice: currentPrices.get(line.skuId) ?? line.ordinaryPrice,
     productId: 0,
@@ -334,8 +357,13 @@ export async function refreshGuestCartQuotes(input: CartProduct[]) {
       flashIssue,
       flashTiming,
       flashReprice,
+      skuDeleted,
+      attributeIssue,
+      enabled,
     }) => ({
       skuId,
+      ...(skuDeleted ? { skuDeleted, attributeIssue } : {}),
+      ...(enabled === false ? { enabled: false } : {}),
       flashItemId,
       flashUnitPrice,
       ordinaryPrice,
@@ -345,6 +373,21 @@ export async function refreshGuestCartQuotes(input: CartProduct[]) {
       flashReprice: currentPrices.has(skuId) ? flashReprice : undefined,
     }),
   );
+}
+
+export async function refreshGuestNativeCartQuotes(raw: unknown) {
+  const rows = z
+    .array(
+      z.object({
+        lineKey: z.string().regex(/^[a-f0-9]{64}$/),
+        skuId: positiveId,
+        productId: positiveId,
+      }),
+    )
+    .max(30)
+    .parse(raw);
+  const { refreshGuestNativeCartRows } = await import("@/modules/cart/guest-native-cart");
+  return refreshGuestNativeCartRows(await readGuestOwner(), rows);
 }
 
 export async function removeFromCart(id: number) {
@@ -360,11 +403,63 @@ export async function removeSelected() {
 export async function syncCart(products: CartProduct[]) {
   const userId = await requireUserId();
 
-  if (products.some((product) => product.lineKey || product.customization))
+  const ordinary = z.array(cartInput).max(100).parse(products);
+  const customs = products.filter(
+    (product) => product.lineKey || product.customization || product.guestCustomization,
+  );
+  if (
+    customs.some(
+      (product) => !product.guestCustomization || !product.lineKey || !product.customization,
+    )
+  )
     throw new CartError("访客购物车不能同步个性化商品");
-  const items = z.array(cartInput).parse(products);
-  for (const item of items) await requireOrdinarySku(item.skuId);
-  if (items.length) await writeCart(getDatabase(), userId, items, "sync");
+  // Ordinary rows still cannot bypass native customization requirements.
+  const items = ordinary.filter((_item, index) => !customs.includes(products[index]));
+  for (const item of items) await requireOrdinarySku(item.skuId, true);
+  const customSkuIds = [...new Set(customs.map((product) => product.skuId))];
+  const archivedCustoms = customSkuIds.length
+    ? await getDatabase()
+        .select({ id: productSkus.id, deletedAt: productSkus.deletedAt })
+        .from(productSkus)
+        .where(inArray(productSkus.id, customSkuIds))
+    : [];
+  const deletedCustomIds = new Set(
+    archivedCustoms.filter((row) => row.deletedAt != null).map((row) => row.id),
+  );
+  const retained = customs.filter((product) => deletedCustomIds.has(product.skuId));
+  const retainedLineKeys = retained.map((product) => product.skuId + ":" + product.lineKey);
+  const transferable = customs.filter((product) => !deletedCustomIds.has(product.skuId));
+  const trusted: Parameters<typeof writeCart>[2] = [];
+  if (transferable.length) {
+    const config = nativeCheckoutConfig();
+    if (!config || !nativeCheckoutRequestAllowed(config, await headers()))
+      throw new CartError("个性化结算暂未开放");
+    const owner = await readGuestOwner(true);
+    if (!owner || !(await claimGuestOwner(owner, userId)))
+      throw new CartError("访客定制已过期，请重新设计");
+    const { guestNativeCartMutation } = await import("@/modules/cart/guest-native-cart");
+    const identities = new Set<string>();
+    for (const product of transferable) {
+      const key = product.skuId + ":" + product.lineKey;
+      if (identities.has(key)) throw new CartError("购物车商品重复");
+      identities.add(key);
+      trusted.push(await guestNativeCartMutation(owner, userId, product));
+    }
+  }
+  if (items.length || trusted.length) {
+    // Preserve the guest's oldest-first sequence across mixed ordinary and
+    // customized rows. Validation stays separate; only insertion order changes.
+    let customIndex = 0;
+    const ordered = products.flatMap((product, index) =>
+      retained.includes(product)
+        ? []
+        : transferable.includes(product)
+          ? [trusted[customIndex++]!]
+          : [ordinary[index]],
+    );
+    await writeCart(getDatabase(), userId, ordered, "sync");
+  }
+  return retainedLineKeys.length ? { retainedLineKeys } : undefined;
 }
 
 /**
@@ -392,8 +487,8 @@ export async function getCheckoutData(): Promise<CheckoutRead> {
         continue;
       }
       if (product.lineKey) continue;
-      // An ordinary row might now require a native design. Preserve the
-      // existing cheap policy for it; it never performs a print preflight.
+      // An ordinary cart row may require a native design. Check its
+      // lightweight policy without running a print preflight.
       try {
         await approveCartCustomization([product], userId);
       } catch (error) {

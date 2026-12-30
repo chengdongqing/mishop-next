@@ -1,4 +1,5 @@
 "use client";
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
 
 import { useState } from "react";
 import { Button } from "antd";
@@ -20,6 +21,7 @@ import { updateContent } from "./actions";
 import { FloorAds } from "./banner-list";
 import ContentEdit, { type Field } from "./content-edit";
 import InlineName from "./inline-name";
+import { useHomeContentText } from "./content-language";
 import { useVisualDraft, VisualDraftActions } from "./visual-draft";
 
 type Data = Awaited<ReturnType<typeof readHomeContent>>;
@@ -149,7 +151,13 @@ export default function FloorVisualEditor({
                 const id = newDraftId();
                 change((prev) => [
                   ...prev,
-                  { id, name: String(input.name).trim(), tabs: [], ads: [] },
+                  {
+                    id,
+                    name: String(input.name).trim(),
+                    translations: input.translations as LocalizedContentTranslations | undefined,
+                    tabs: [],
+                    ads: [],
+                  },
                 ]);
                 setSelected(id);
               })}
@@ -189,6 +197,10 @@ export default function FloorVisualEditor({
                 <h2 className="text-lg font-semibold">
                   <InlineName
                     value={floor.name}
+                    translations={floor.translations}
+                    onTranslations={(name, translations) =>
+                      changeFloor(floor.id, (entry) => ({ ...entry, name, translations }))
+                    }
                     label={t("home.rename") + " " + floor.name}
                     disabled={blocked}
                     onRename={(name) => changeFloor(floor.id, (entry) => ({ ...entry, name }))}
@@ -229,6 +241,14 @@ export default function FloorVisualEditor({
                               ...entry,
                               tabs: entry.tabs.map((old) =>
                                 old.id === tab.id ? { ...old, name } : old,
+                              ),
+                            }))
+                          }
+                          onTranslations={(name, translations) =>
+                            changeFloor(floor.id, (entry) => ({
+                              ...entry,
+                              tabs: entry.tabs.map((old) =>
+                                old.id === tab.id ? { ...old, name, translations } : old,
                               ),
                             }))
                           }
@@ -291,6 +311,9 @@ export default function FloorVisualEditor({
                           {
                             id,
                             name: String(input.name).trim(),
+                            translations: input.translations as
+                              | LocalizedContentTranslations
+                              | undefined,
                             keyword: String(input.keyword).trim(),
                             items: [],
                           },
@@ -433,6 +456,7 @@ function FloorItem({
   disabled: boolean;
   onSelect: () => void;
 }) {
+  const title = useHomeContentText()(floor.name, floor.translations, "name");
   const h = useVideoHandle({ id: floor.id, title: floor.name }, disabled, undefined, true);
   return (
     <div
@@ -453,7 +477,7 @@ function FloorItem({
           onClick={onSelect}
           className="min-w-0 flex-1 cursor-pointer rounded-lg px-1 py-2 text-start focus-visible:outline-2"
         >
-          <span className="block truncate text-sm font-semibold">{floor.name}</span>
+          <span className="block truncate text-sm font-semibold">{title}</span>
         </button>
       </div>
     </div>
@@ -465,6 +489,7 @@ function FloorTab({
   disabled,
   onSelect,
   onRename,
+  onTranslations,
   edit,
   onDelete,
 }: {
@@ -473,6 +498,7 @@ function FloorTab({
   disabled: boolean;
   onSelect: () => void;
   onRename: (name: string) => void;
+  onTranslations: (name: string, translations: LocalizedContentTranslations) => void;
   edit: React.ReactNode;
   onDelete: () => void;
 }) {
@@ -492,6 +518,8 @@ function FloorTab({
       {h.handle}
       <InlineName
         value={tab.name}
+        translations={tab.translations}
+        onTranslations={onTranslations}
         label={t("home.rename") + " " + tab.name}
         selected={selected}
         onSelect={onSelect}

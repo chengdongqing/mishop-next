@@ -1,3 +1,4 @@
+import { normalizeCurrencyDisplaySymbol } from "@/i18n/currency";
 import { ResourceCategory } from "@pod/enums/resource";
 import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
 import { IFormGroup, IFormItem, IFormItemType, ILayerForm } from "@pod/types/preview";
@@ -129,7 +130,9 @@ class AdditionalProductForm {
     const decimal = new Decimal(price).mul(window.phpData?.currency_curr.exchange_rate || 1);
     const sum = decimal.isInteger() ? decimal.toNumber() : decimal.toFixed(2);
 
-    return price ? ` (+${direction === "rtl" ? sum + currencySymbol : currencySymbol + sum})` : "";
+    return price
+      ? ` (+${direction === "rtl" ? sum + normalizeCurrencyDisplaySymbol(currencySymbol) : normalizeCurrencyDisplaySymbol(currencySymbol) + sum})`
+      : "";
   }
 
   private async createOptions() {

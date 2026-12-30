@@ -1,4 +1,3 @@
-import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { lockedCatalog, publicationCheck, version } from "./editor";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -13,7 +12,9 @@ const change = z.object({
   version: z.string().optional(),
 });
 
-export async function changePublication(input: unknown): Promise<Result<void>> {
+export async function changePublication(
+  input: unknown,
+): Promise<Result<{ version: string; enabled: boolean }>> {
   const actorId = await currentUserId();
   if (!actorId) return Result.fail("请重新登录");
   const parsed = change.safeParse(input);
@@ -34,10 +35,16 @@ export async function changePublication(input: unknown): Promise<Result<void>> {
     if (!product || product.enabled !== expected)
       return Result.fail("商品状态已变化，请刷新后重试");
     const enabled = !expected;
+    const snapshot = await lockedCatalog(tx, productId);
+    if (!snapshot) return Result.fail("商品不存在");
+    // When an editor retains a draft, only our own publication transition may
+    // advance the draft version. Never bless somebody else's intervening edit.
+    if (parsed.data.version !== undefined && version(snapshot) !== parsed.data.version)
+      return Result.fail(
+        enabled ? "请刷新并核对最新规格后再上架" : "商品资料或库存已变化，请刷新后重新核对",
+      );
     let prices = {};
     if (enabled) {
-      const snapshot = await lockedCatalog(tx, productId);
-      if (!snapshot) return Result.fail("商品不存在");
       if (version(snapshot) !== parsed.data.version)
         return Result.fail("请刷新并核对最新规格后再上架");
       const check = await publicationCheck(tx, snapshot);
@@ -51,9 +58,10 @@ export async function changePublication(input: unknown): Promise<Result<void>> {
     await tx
       .insert(publicationEvents)
       .values({ productId, actorId, previousEnabled: expected, enabled });
-    return Result.ok<void>();
+    const updated = await lockedCatalog(tx, productId);
+    if (!updated) throw new Error("商品读取失败");
+    return Result.ok({ version: version(updated), enabled });
   });
-  if (committed.ok) await invalidateCatalogSearch();
   return committed;
 }
 

@@ -2,7 +2,7 @@ import { isMissingMysqlTable } from "@/infrastructure/mysql-errors";
 import { getDatabase } from "@/infrastructure/database";
 import type { RowDataPacket } from "mysql2/promise";
 /** Reclaim expired, abandoned cart previews only. An order FK makes the
- * historical bytes non-removable by even a concurrent cleanup. */
+ * order-linked bytes non-removable by even a concurrent cleanup. */
 export async function cleanupEffectPreviews() {
   const pool = getDatabase().$client;
   const abandoned =

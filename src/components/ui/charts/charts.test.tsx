@@ -26,6 +26,15 @@ for (const Chart of [ColumnChart, DonutChart, HorizontalBarChart, LineChart, Sta
       expect(readout.classList.contains(styles.readout)).toBe(true);
       expect(readout.classList.contains("bg-white/95")).toBe(false);
       expect(readout.querySelector(`.${styles.readoutLabel}`)?.textContent).toBe("商品 A");
+      expect(readout.querySelector(`.${styles.readoutLabel}`)?.classList.contains("truncate")).toBe(
+        false,
+      );
+      expect(readout.classList.contains("w-max")).toBe(true);
+      expect(
+        readout
+          .querySelector(`.${styles.readoutContent}`)
+          ?.classList.contains("grid-cols-[minmax(0,max-content)_minmax(0,max-content)]"),
+      ).toBe(true);
       expect(readout.querySelector(`.${styles.readoutDetail}`)?.textContent).toBe("详细信息");
 
       await act(async () => button.click());
@@ -246,8 +255,8 @@ it.skipIf(process.env.MISHOP_CHART_DONUT_BROWSER_TEST !== "1")(
             const index = (y * info.width + x) * 4;
             return Array.from(data.subarray(index, index + 3));
           };
-          // The former final gray dashed arc produced an unwanted triangular
-          // overlap at 3–9 degrees inside the first green sector. These
+          // Prevent triangular overlap from the final gray dashed arc
+          // at 3–9 degrees inside the first green sector. These
           // points lie well inside the intended segment, away from AA edges.
           for (const angle of [3, 5, 8, 10]) expect(readColor(angle)).toEqual([16, 185, 129]);
           for (const angle of [-3, -5, -8, -10]) expect(readColor(angle)).toEqual([212, 212, 212]);

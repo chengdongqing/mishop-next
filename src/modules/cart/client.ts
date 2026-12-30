@@ -6,7 +6,17 @@ import { CartError, cartInput, cartIdentityPending } from "./rules";
 
 interface CartApi {
   findCartItems(): Promise<CartProduct[]>;
-  syncCart(products: CartProduct[]): Promise<void>;
+  syncCart(products: CartProduct[]): Promise<void | { retainedLineKeys: string[] }>;
+  refreshGuestNativeCartQuotes?: (
+    products: { lineKey: string; productId: number; skuId: number }[],
+  ) => Promise<
+    Array<
+      Pick<
+        CartProduct,
+        "skuId" | "lineKey" | "customizationIssue" | "stocks" | "limits" | "enabled" | "skuDeleted"
+      >
+    >
+  >;
   refreshGuestCartQuotes?(
     products: CartProduct[],
   ): Promise<
@@ -20,6 +30,9 @@ interface CartApi {
       | "flashIssue"
       | "flashTiming"
       | "flashReprice"
+      | "skuDeleted"
+      | "attributeIssue"
+      | "enabled"
     >[]
   >;
   addToCart(
@@ -226,9 +239,21 @@ export function createCartStore(
     }
   }
 
-  function changeCart(change: CartChange) {
+  function changeCart(change: CartChange, guestDesign = false) {
     if (!active()) return Promise.reject(new CartError(cartIdentityPending));
-    if (change.type === "add" && (change.product.lineKey || change.product.customization))
+    if (
+      change.type === "add" &&
+      (change.product.lineKey ||
+        change.product.customization ||
+        change.product.guestCustomization) &&
+      !(
+        guestDesign &&
+        !loggedIn &&
+        change.product.guestCustomization &&
+        change.product.lineKey &&
+        change.product.customization
+      )
+    )
       return Promise.reject(new CartError("个性化商品请通过设计页面加入购物车"));
     if (change.type === "quantity" && !cartInput.shape.quantity.safeParse(change.quantity).success)
       return Promise.reject(new CartError("商品数量无效"));
@@ -321,6 +346,11 @@ export function createCartStore(
     refreshQuotes: () => reloadCart(false, true),
     acceptPrice,
     addToCart: (product: CartProduct) => changeCart({ type: "add", product }),
+    addGuestCustomization: (product: CartProduct) => {
+      if (loggedIn || !product.guestCustomization || !product.lineKey || !product.customization)
+        return Promise.reject(new CartError(cartIdentityPending));
+      return changeCart({ type: "add", product }, true);
+    },
     removeFromCart: ({ skuId, lineKey }: CartProduct) =>
       changeCart({ type: "remove", skuId, lineKey }),
     modifyCount: ({ skuId, lineKey }: CartProduct, quantity: number) =>

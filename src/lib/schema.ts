@@ -2,8 +2,15 @@ import { BannerType, TargetType } from "@/enums/banner";
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
 import { OrderStatus, PaymentMethod } from "@/enums/order";
 import { GenderType } from "@/enums/user";
-import { ProductDetailItem, SkuAttribute } from "@/types/product";
+import type {
+  ProductDetailItem,
+  SkuAttribute,
+  ProductAttributeTranslations,
+  VariantMedia,
+} from "@/types/product";
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
 import type { CustomizationSnapshot } from "@/types/customization";
+import type { DynamicPagePayload } from "@/modules/admin/dynamic-page/contracts";
 import { CityItem } from "@/types/user";
 import { relations } from "drizzle-orm";
 import {
@@ -17,6 +24,7 @@ import {
   longtext,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -38,13 +46,21 @@ const customJson = <T>(name: string) =>
     },
   })(name);
 
+/** Nullable operator content translations; missing locale/field falls back to
+ * the canonical Simplified Chinese field. JSON contains display strings only. */
+export type ContentTranslations<Field extends string = string> =
+  LocalizedContentTranslations<Field>;
+
 export const products = mysqlTable(
   "products",
   {
     importSource: varchar("import_source", { length: 256 }).unique(),
-    // Product ID must match all existing signed INT product_id references.
+    // Product IDs use the signed INT type of all product_id references.
     id: int("id").autoincrement().primaryKey(),
     name: varchar("name", { length: 100 }).notNull().unique(),
+    translations: customJson<ContentTranslations<"name" | "description">>("translations"),
+    attributeTranslations: customJson<ProductAttributeTranslations>("attribute_translations"),
+    variantMedia: customJson<VariantMedia>("variant_media"),
     slug: varchar("slug", { length: 100 }).unique(),
     pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
     description: text("description"),
@@ -71,6 +87,50 @@ export const products = mysqlTable(
   ],
 );
 
+/** Shared named pages: one editable draft and one optional published
+ * snapshot. Products select pages via a separate many-to-one binding. */
+export const dynamicProductPages = mysqlTable(
+  "dynamic_product_pages",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    draftName: varchar("draft_name", { length: 80 }).notNull(),
+    draftFormat: mysqlEnum("draft_format", ["tsx", "jsx", "html"]).notNull(),
+    draftData: customJson<DynamicPagePayload>("draft_data").notNull(),
+    draftRevision: int("draft_revision", { unsigned: true }).default(1).notNull(),
+    publishedData: customJson<DynamicPagePayload>("published_data"),
+    publishedAt: timestamp("published_at"),
+    publishedBy: int("published_by"),
+    updatedBy: int("updated_by").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (t) => [
+    index("dynamic_product_pages_updated_idx").on(t.updatedAt),
+    index("dynamic_product_pages_name_idx").on(t.draftName),
+  ],
+);
+export const dynamicProductPageBindings = mysqlTable(
+  "dynamic_product_page_bindings",
+  {
+    productId: int("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    slot: varchar("slot", { length: 64 }).notNull().default("__draft"),
+    label: varchar("label", { length: 50 }).notNull().default(""),
+    translations: customJson<ContentTranslations<"label">>("translations"),
+    sortNo: int("sort_no").notNull().default(0),
+    pageId: int("page_id")
+      .notNull()
+      .references(() => dynamicProductPages.id, { onDelete: "restrict" }),
+    updatedBy: int("updated_by").notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.slot] }),
+    index("dynamic_product_page_bindings_page_idx").on(t.pageId),
+  ],
+);
+
 export const productsRelations = relations(products, ({ many }) => ({
   skus: many(productSkus),
   cartItems: many(cartItems),
@@ -82,10 +142,13 @@ export const productSkus = mysqlTable(
     id: serial("id").primaryKey(),
     productId: int("product_id").notNull(),
     name: varchar("name", { length: 32 }).notNull(),
+    translations: customJson<ContentTranslations<"name">>("translations"),
     price: decimal("price", { precision: 10, scale: 2 }).notNull(),
     originalPrice: decimal("original_price", { precision: 10, scale: 2 }),
     pictureUrl: varchar("picture_url", { length: 200 }).notNull(),
     gallery: customJson<string[]>("gallery").notNull(),
+    mediaOverride: boolean("media_override").default(false).notNull(),
+    deletedAt: datetime("deleted_at", { mode: "string", fsp: 3 }),
     attributes: customJson<SkuAttribute[]>("attributes").notNull(),
     attributeRevision: int("attribute_revision", { unsigned: true }).default(1).notNull(),
     stocks: int("stocks").default(0).notNull(),
@@ -94,7 +157,10 @@ export const productSkus = mysqlTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
-  (t) => [index("product_skus_product_stocks_idx").on(t.productId, t.stocks)],
+  (t) => [
+    index("product_skus_product_stocks_idx").on(t.productId, t.stocks),
+    index("product_skus_product_active_idx").on(t.productId, t.deletedAt, t.stocks),
+  ],
 );
 
 export const productSkusRelations = relations(productSkus, ({ one, many }) => ({
@@ -110,6 +176,7 @@ export const productCategories = mysqlTable(
   {
     id: serial("id").primaryKey(),
     name: varchar("name", { length: 32 }).notNull().unique(),
+    translations: customJson<ContentTranslations<"name">>("translations"),
     parentId: int("parent_id").default(0).notNull(),
     pictureUrl: varchar("picture_url", { length: 200 }),
     sortNo: int("sort_no").default(0).notNull(),
@@ -125,6 +192,7 @@ export const productLabels = mysqlTable(
     id: serial("id").primaryKey(),
     categoryId: int("category_id").notNull(),
     name: varchar("name", { length: 100 }).notNull().unique(),
+    translations: customJson<ContentTranslations<"name">>("translations"),
     pictureUrl: varchar("picture_url", { length: 255 }),
     sortNo: int("sort_no").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -194,7 +262,10 @@ export const cartItems = mysqlTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
-  (t) => [unique().on(t.userId, t.skuId, t.lineKey)],
+  (t) => [
+    unique().on(t.userId, t.skuId, t.lineKey),
+    index("cart_items_sku_checked_idx").on(t.skuId, t.checked),
+  ],
 );
 
 export const cartItemsRelations = relations(cartItems, ({ one }) => ({
@@ -346,6 +417,7 @@ export const banners = mysqlTable(
 export const videos = mysqlTable("videos", {
   id: serial("id").primaryKey(),
   title: varchar("title", { length: 255 }).notNull(),
+  translations: customJson<ContentTranslations<"title" | "description">>("translations"),
   videoUrl: varchar("video_url", { length: 200 }).notNull(),
   coverUrl: varchar("cover_url", { length: 200 }).notNull(),
   description: text("description"),
@@ -448,6 +520,7 @@ export const favoriteProducts = mysqlTable("favorite_products", {
 export const layoutHeaderNavs = mysqlTable("layout_header_navs", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
+  translations: customJson<ContentTranslations<"name">>("translations"),
   href: varchar("href", { length: 255 }),
   sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -469,6 +542,7 @@ export const layoutHeaderNavItems = mysqlTable(
 export const layoutHeroCategories = mysqlTable("layout_hero_categories", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
+  translations: customJson<ContentTranslations<"name">>("translations"),
   sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
@@ -494,6 +568,7 @@ export const layoutHeroCategoryItems = mysqlTable(
 export const layoutBricks = mysqlTable("layout_bricks", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
+  translations: customJson<ContentTranslations<"name">>("translations"),
   sortNo: int("sort_no").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
@@ -505,6 +580,7 @@ export const layoutBrickTabs = mysqlTable(
     id: serial("id").primaryKey(),
     parentId: int("parent_id").notNull(),
     name: varchar("name", { length: 100 }).default("热门").notNull(),
+    translations: customJson<ContentTranslations<"name">>("translations"),
     keyword: varchar("keyword", { length: 100 }),
     sortNo: int("sort_no").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -769,6 +845,7 @@ export const reviewModerationEvents = mysqlTable(
 export const layoutQuickLinks = mysqlTable("layout_quick_links", {
   id: serial("id").primaryKey(),
   title: varchar("title", { length: 60 }).notNull(),
+  translations: customJson<ContentTranslations<"title">>("translations"),
   icon: varchar("icon", { length: 255 }).notNull(),
   href: varchar("href", { length: 2000 }).notNull(),
   target: mysqlEnum("target", [TargetType.BLANK, TargetType.SELF])

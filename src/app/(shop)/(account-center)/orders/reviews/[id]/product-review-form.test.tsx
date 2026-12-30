@@ -25,6 +25,10 @@ it("selects, previews and removes files; submits only the remaining image with i
       ),
     );
     expect(host.textContent).not.toContain("Review photos");
+    expect(host.textContent).not.toContain("Up to 10 photos");
+    expect(
+      host.querySelector('button[aria-label="Add photo"]')?.getAttribute("aria-description"),
+    ).toContain("PNG, JPEG or WebP");
     expect(host.querySelector('[role="group"][aria-label="Review photos"]')).not.toBeNull();
     const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
     const photos = [

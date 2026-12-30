@@ -1,3 +1,4 @@
+import { normalizeCurrencyDisplaySymbol } from "@/i18n/currency";
 import { ResourceCategory } from "@pod/enums/resource";
 import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
 import { IFormGroup, IFormItem, IFormItemType, ILayerForm } from "@pod/types/preview";
@@ -134,7 +135,7 @@ class AdditionalOptionForm {
           const decimal = new Decimal(price).mul(window.phpData?.currency_curr.exchange_rate || 1);
           const sum = decimal.isInteger() ? decimal.toNumber() : decimal.toFixed(2);
           const suffix = price
-            ? ` +${direction === "rtl" ? sum + currencySymbol : currencySymbol + sum}`
+            ? ` +${direction === "rtl" ? sum + normalizeCurrencyDisplaySymbol(currencySymbol) : normalizeCurrencyDisplaySymbol(currencySymbol) + sum}`
             : "";
           return {
             ...item,

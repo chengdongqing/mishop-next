@@ -42,6 +42,13 @@ export default function BehaviorTracker() {
   const searchParams = useSearchParams();
   // Observe the order list filter change without including the filter value in any event.
   const orderView = pathname === "/orders" ? (searchParams.get("status") ?? "all") : "";
+  // Local dependency only: a committed keyword result page is a new search.
+  // The keyword is never included in analytics payloads. Filter/sort/page changes
+  // do not count as new searches.
+  const searchQuery =
+    analyticsShopPath(pathname) === "/search"
+      ? (searchParams.get("q") ?? "").trim().slice(0, 100)
+      : "";
   useEffect(() => {
     const page = analyticsShopPath(pathname);
     if (!userId || !page) return;
@@ -63,6 +70,8 @@ export default function BehaviorTracker() {
         }
         if (!viewSent) {
           send({ eventKey: eventKey(), eventType: "page_view", page: page! });
+          if (page === "/search" && searchQuery)
+            send({ eventKey: eventKey(), eventType: "search", page: "/search" });
           viewSent = true;
         }
         if (document.visibilityState === "visible" && start === null) start = performance.now();
@@ -96,8 +105,18 @@ export default function BehaviorTracker() {
       if (!(target instanceof HTMLAnchorElement)) return;
       const url = new URL(target.href),
         destination = url.origin === location.origin ? analyticsShopPath(url.pathname) : null;
-      if (destination?.startsWith("/products/"))
-        send({ eventKey: eventKey(), eventType: "product_click", page: destination });
+      if (destination?.startsWith("/products/")) {
+        // Search result cards are explicitly marked by the keyword result list.
+        // A header, nav or recommended product on the same page is an ordinary click.
+        // Exactly one event is recorded per actual product-link click.
+        const fromSearch =
+          page === "/search" && !!searchQuery && target.dataset.keywordSearchResult === "true";
+        send({
+          eventKey: eventKey(),
+          eventType: fromSearch ? "search_result_click" : "product_click",
+          page: destination,
+        });
+      }
     }
     void synchronize();
     document.addEventListener("visibilitychange", visibility);
@@ -111,6 +130,6 @@ export default function BehaviorTracker() {
       document.removeEventListener("click", click);
       window.removeEventListener("pagehide", flush);
     };
-  }, [pathname, userId, orderView]);
+  }, [pathname, userId, orderView, searchQuery]);
   return null;
 }

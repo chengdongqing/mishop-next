@@ -1,3 +1,4 @@
+import { useAdminT } from "@/i18n/admin/client";
 import { notification } from "@pod/utils/notification";
 import { LazyContainer } from "@pod/components/LazyContainer/LazyContainer";
 import { useFormContext } from "@pod/contexts/front/FormContext";
@@ -17,7 +18,7 @@ import {
 } from "@pod/utils/file";
 import { CloseCircleFilled, UploadOutlined } from "@ant-design/icons";
 import { useMemoizedFn, useToggle, useUpdate } from "ahooks";
-import { Button, Space, Spin, Upload } from "antd";
+import { Button, Space, Spin, Tooltip, Upload } from "antd";
 import { NativeBuyerUploadContext } from "@pod/features/native-product-preview/NativeBuyerUploadContext";
 import { AdminCampaignPreviewContext } from "@pod/features/native-product-preview/AdminCampaignPreviewContext";
 import HostImageUpload from "./HostImageUpload";
@@ -43,6 +44,7 @@ function ArtworkPreviewImageUpload({
   onChange,
   onFileChange,
 }: ImageUploadProps) {
+  const t = useAdminT();
   const { tools, property } = layer;
   const { layers, langData, direction, productId } = useFormContext();
 
@@ -166,7 +168,7 @@ function ArtworkPreviewImageUpload({
     if (dependentLayers.length) {
       dependentLayers.forEach((item) => handleSharedUploadReposition(item, layer, image));
       const url = layer.__uploaded_url;
-      // Notify the legacy reactive preview only while the same image is selected.
+      // Notify the reactive preview only while the same image is selected.
       setTimeout(() => {
         if (layer.__uploaded_url === url) layer.url = layer.url!;
       }, 1000);
@@ -418,17 +420,24 @@ function ArtworkPreviewImageUpload({
             disabled={uploading}
             style={{ display: "block", width: "100%", height: "100%" }}
           >
-            <button
-              type="button"
-              aria-label="选择照片"
-              disabled={uploading}
-              className={styles.image_wrapper_background}
+            <Tooltip
+              title={t("catalog.detailImageHint")}
+              trigger={["hover", "focus"]}
+              mouseEnterDelay={0.1}
             >
-              {imageContainer}
-              <UploadOutlined
-                className={`${styles.upload_outlined} ${layer.__uploaded_url ? styles.upload_outlined_black : "bg-[#0866ff]"}`}
-              />
-            </button>
+              <button
+                type="button"
+                aria-label="选择照片"
+                aria-description={t("catalog.detailImageHint")}
+                disabled={uploading}
+                className={styles.image_wrapper_background}
+              >
+                {imageContainer}
+                <UploadOutlined
+                  className={`${styles.upload_outlined} ${layer.__uploaded_url ? styles.upload_outlined_black : "bg-[#0866ff]"}`}
+                />
+              </button>
+            </Tooltip>
           </Upload>
           {layer.__uploaded_url && !uploading && (
             <button
@@ -481,11 +490,23 @@ function ArtworkPreviewImageUpload({
             beforeUpload={beforeUpload}
             disabled={uploading}
           >
-            <Button type={"primary"} size={"middle"} loading={uploading} icon={<UploadOutlined />}>
-              {!layer.__uploaded_url
-                ? langData?.translate.choose_an_image || "Choose an image"
-                : langData?.translate.choose_another_image || "Choose another image"}
-            </Button>
+            <Tooltip
+              title={t("catalog.detailImageHint")}
+              trigger={["hover", "focus"]}
+              mouseEnterDelay={0.1}
+            >
+              <Button
+                type={"primary"}
+                size={"middle"}
+                loading={uploading}
+                icon={<UploadOutlined />}
+                aria-description={t("catalog.detailImageHint")}
+              >
+                {!layer.__uploaded_url
+                  ? langData?.translate.choose_an_image || "Choose an image"
+                  : langData?.translate.choose_another_image || "Choose another image"}
+              </Button>
+            </Tooltip>
           </Upload>
         )}
         {/* 重新裁剪 */}
@@ -570,7 +591,7 @@ async function checkMinimumSizeIfEnable(property: Partial<IArtworkLayerProperty>
   return true;
 }
 
-/** Host/storefront and admin draft previews use private uploads, not the legacy public media path. */
+/** Host/storefront and admin draft previews use private uploads, not public media paths. */
 function ImageUpload(props: ImageUploadProps) {
   const buyer = useContext(NativeBuyerUploadContext);
   const admin = useContext(AdminCampaignPreviewContext);

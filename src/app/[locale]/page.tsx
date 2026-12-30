@@ -20,8 +20,8 @@ import {
 } from "@/modules/storefront/content";
 import { BannerType } from "@/enums/banner";
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
-import { findHotProductNames } from "@/modules/products/read";
-export const revalidate = 300;
+// Invalidate only after a committed relevant content mutation.
+export const revalidate = false;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = parseLocale((await params).locale);
   setRequestLocale(locale);
@@ -39,12 +39,11 @@ export default async function LocalizedHome({ params }: { params: Promise<{ loca
   const locale = parseLocale((await params).locale);
   setRequestLocale(locale);
   const t = createShopT(locale);
-  const [navs, bricks, heroCategories, heroBanners, hotNames, topBanners] = await Promise.all([
+  const [navs, bricks, heroCategories, heroBanners, topBanners] = await Promise.all([
     findHeaderNavs(locale),
     findBricks(locale),
     findHeroCategories(locale),
     findBannersByType(BannerType.HOME_HERO),
-    findHotProductNames(),
     findBannersByType(BannerType.HOME_TOP, 1),
   ]);
   const ids = [
@@ -73,7 +72,7 @@ export default async function LocalizedHome({ params }: { params: Promise<{ loca
       children: t.children.map((p) => ({ ...strip(p), availability: "unconfigured" as const })),
     })),
   }));
-  const hotNamesPromise = Promise.resolve(hotNames);
+  const hotNamesPromise = Promise.resolve<string[]>([]);
   return (
     <ClientUserInfoProvider>
       <CartProvider>
@@ -103,7 +102,7 @@ export default async function LocalizedHome({ params }: { params: Promise<{ loca
                 />
               </PublicLink>
             )}
-            <Header navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} />
+            <Header navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} refreshHotNames />
             <main id="shop-main" tabIndex={-1}>
               <HomeContent
                 hero={{ categories: heroCategories, banners: heroBanners }}

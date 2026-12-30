@@ -9,7 +9,7 @@ export default function normalizeProductImages(product: ICampaignProduct) {
         .map((item) => {
           const json = item.json!;
 
-          // 针对旧数据，应用缩放
+          // 将缩放值应用到尺寸
           if (json.scaleX !== 1) {
             json.width *= json.scaleX;
           }

@@ -1,4 +1,5 @@
 "use client";
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
 
 import { useState } from "react";
 import { Button } from "antd";
@@ -119,11 +120,18 @@ export default function HeroVisualEditor({ data }: { data: Data }) {
               )}
               save={async (input) => {
                 if (draft.length >= 10) return Result.fail(t("home.heroLimit"));
-                const name = (input as { name: string }).name.trim();
+                const value = input as {
+                  name: string;
+                  translations?: LocalizedContentTranslations;
+                };
+                const name = value.name.trim();
                 if (!name)
                   return Result.fail(t("ops.field.required", { field: t("home.entryName") }));
                 const id = temporaryId--;
-                change((prev) => [...prev, { id, name, items: [] }]);
+                change((prev) => [
+                  ...prev,
+                  { id, name, translations: value.translations, items: [] },
+                ]);
                 setSelected(id);
                 return Result.ok<void>();
               }}
@@ -149,6 +157,7 @@ export default function HeroVisualEditor({ data }: { data: Data }) {
                     blocked={blocked}
                     select={() => setSelected(category.id)}
                     rename={(name) => edit(category.id, { name })}
+                    translate={(name, translations) => edit(category.id, { name, translations })}
                   />
                 ))}
               </div>
@@ -164,6 +173,8 @@ export default function HeroVisualEditor({ data }: { data: Data }) {
               <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
                 <InlineName
                   value={row.name}
+                  translations={row.translations}
+                  onTranslations={(name, translations) => edit(row.id, { name, translations })}
                   label={t("home.rename") + " " + t("home.entryName") + " " + row.name}
                   disabled={blocked}
                   onRename={(name) => edit(row.id, { name })}
@@ -243,6 +254,7 @@ function CategoryButton({
   blocked,
   select,
   rename,
+  translate,
 }: {
   category: DraftHeroCategory;
   selected: boolean;
@@ -250,6 +262,7 @@ function CategoryButton({
   blocked: boolean;
   select: () => void;
   rename: (name: string) => void;
+  translate: (name: string, translations: LocalizedContentTranslations) => void;
 }) {
   const t = useAdminT();
   const h = useVideoHandle(
@@ -267,6 +280,8 @@ function CategoryButton({
       {h.handle}
       <InlineName
         value={category.name}
+        translations={category.translations}
+        onTranslations={translate}
         label={t("home.rename") + " " + category.name}
         selected={selected}
         disabled={blocked}

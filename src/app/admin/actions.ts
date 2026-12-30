@@ -45,6 +45,8 @@ async function refreshCatalog(id: number) {
   revalidatePath("/(shop)", "layout");
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/category/[id]", "page");
+  // The video page embeds shared navigation product cards.
+  revalidatePath("/[locale]/videos", "page");
   revalidateProductPresentation();
   await Promise.all([
     publishRealtime({ topic: "storefront" }),

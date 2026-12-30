@@ -20,7 +20,7 @@ import {
   orders,
   orderItems,
 } from "@/lib/schema";
-import { and, inArray, asc, count, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, inArray, asc, count, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { notFound, redirect, forbidden } from "next/navigation";
 
 export async function requireCatalogReader(callback = "/admin") {
@@ -97,6 +97,7 @@ export async function readCatalog(
       ),
     })
     .from(productSkus)
+    .where(isNull(productSkus.deletedAt))
     .groupBy(productSkus.productId)
     .as("inventory");
   const paid = db
@@ -127,8 +128,8 @@ export async function readCatalog(
     .orderBy(productCategories.parentId, productCategories.sortNo, productCategories.id);
   // A parent filter includes all its descendants, not only one direct
   // child level. The same category snapshot drives the selector and query.
-  // Current taxonomy writes still enforce two levels; historical/imported
-  // deeper data is handled without changing storefront or schema semantics.
+  // Taxonomy writes enforce two levels; stored or imported deeper
+  // data remains queryable without changing storefront or schema semantics.
   const categoryPredicate = search.category
     ? inArray(products.categoryId, categoryDescendantIds(categories, search.category))
     : undefined;

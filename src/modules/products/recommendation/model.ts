@@ -1,3 +1,4 @@
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
 import type { RecommendedProduct } from "@/types/product";
 
 export type RecommendationContext = {
@@ -8,7 +9,13 @@ export type RecommendationContext = {
 };
 export type ProductSignal = { id: number; categoryId: number; rootId: number; labels: number[] };
 export type Candidate = RecommendedProduct &
-  ProductSignal & { sales: number; ageDays: number; originalPrice?: string | null };
+  ProductSignal & {
+    sales: number;
+    ageDays: number;
+    originalPrice?: string | null;
+    productTranslations?: LocalizedContentTranslations | null;
+    skuTranslations?: LocalizedContentTranslations | null;
+  };
 export type Signals = { popular: Map<number, number>; pairs: Map<number, Map<number, number>> };
 export const emptySignals = (): Signals => ({ popular: new Map(), pairs: new Map() });
 export function normalizeIds(input: unknown, limit: number) {

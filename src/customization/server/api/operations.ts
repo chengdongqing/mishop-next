@@ -7,8 +7,8 @@ import { googleFonts } from "@pod/server/google-fonts-instance";
 import type { Row } from "@pod/server/seed";
 import { saveArtworkPreviews } from "./media-operations";
 
-/** Explicit application operations use this compatibility bridge until the
- * legacy string-dispatched domain is split by resource. No HTTP paths here. */
+/** Explicit application operations dispatch to the string-based domain
+ * interface. No HTTP paths here. */
 export async function runDomain(table: string, action: string, input: Row, admin: boolean) {
   if (table === "custom_template" && (action === "create" || action === "update") && admin)
     await saveArtworkPreviews(input);

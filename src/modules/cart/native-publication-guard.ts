@@ -127,9 +127,9 @@ export async function assertNativePublication(
     if (!config.published_digest || !config.preview_digest)
       throw new CartError("个性化设计已更新，请重新设计");
     const hasPublication = custom.some((line) => !!line.customization?.production?.publication);
-    // Older snapshots without the exact published artifact/presentation binding
-    // still require their original source-version proof. Modern frozen lines
-    // ignore unpublished edits and compare only the locked publication below.
+    // Snapshots without an exact published artifact/presentation binding require
+    // their source-version proof. Lines with a frozen binding ignore unpublished
+    // edits and compare only the locked publication below.
     if (!hasPublication && config.revision !== config.published_revision)
       throw new CartError("个性化设计已更新，请重新设计");
     let expectedPresentation = emptyPresentation();

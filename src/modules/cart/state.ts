@@ -1,7 +1,13 @@
 import Decimal from "decimal.js";
 import type { CartProduct } from "@/types/product";
 import { calcOrderSummary } from "@/modules/orders/summary";
-import { CartError, quantityError, sameSkuAttributeRevision, skuAttributeChanged } from "./rules";
+import {
+  CartError,
+  quantityError,
+  sameSkuAttributeRevision,
+  skuAttributeChanged,
+  skuDeletedIssue,
+} from "./rules";
 
 export type CartChange =
   | { type: "add"; product: CartProduct }
@@ -34,15 +40,16 @@ export function reduceCart(products: CartProduct[], change: CartChange): CartPro
   switch (change.type) {
     case "add": {
       const existing = products.find((p) => sameCartLine(p, change.product));
+      const units = change.product.guestCustomization ? change.product.quantity : 1;
       if (!existing)
-        return [...products, { ...change.product, quantity: guestQuantity(change.product, 1) }];
+        return [{ ...change.product, quantity: guestQuantity(change.product, units) }, ...products];
       return products.map((p) =>
         p === existing
           ? {
               ...p,
               ...change.product,
               checked: p.checked,
-              quantity: guestQuantity(change.product, p.quantity + 1),
+              quantity: guestQuantity(change.product, p.quantity + units),
             }
           : p,
       );
@@ -55,7 +62,11 @@ export function reduceCart(products: CartProduct[], change: CartChange): CartPro
       return products.map((p) => (sameCartLine(p, change) ? { ...p, checked: change.checked } : p));
     case "checkAll":
       return products.map((p) =>
-        p.checked === change.checked ? p : { ...p, checked: change.checked },
+        p.skuDeleted
+          ? { ...p, checked: false }
+          : p.checked === change.checked
+            ? p
+            : { ...p, checked: change.checked },
       );
     case "remove":
       return products.filter((p) => !sameCartLine(p, change));
@@ -66,7 +77,26 @@ export function reduceCart(products: CartProduct[], change: CartChange): CartPro
 
 export function applyGuestChange(products: CartProduct[], change: CartChange) {
   if (change.type === "add") {
+    if (
+      change.product.skuDeleted ||
+      products.some((p) => sameCartLine(p, change.product) && p.skuDeleted)
+    )
+      throw new CartError(skuDeletedIssue);
     const old = products.find((p) => sameCartLine(p, change.product));
+    if (
+      !old &&
+      (products.length >= 100 ||
+        (change.product.guestCustomization &&
+          products.filter((p) => p.guestCustomization).length >= 30))
+    )
+      throw new CartError("购物车商品数量超出限制");
+    const currentUnits = products
+      .filter((p) => p.skuId === change.product.skuId)
+      .reduce((n, p) => n + p.quantity, 0);
+    guestQuantity(
+      change.product,
+      currentUnits + (change.product.guestCustomization ? change.product.quantity : 1),
+    );
     if (old && !sameSkuAttributeRevision(old.attributeRevision, change.product.attributeRevision))
       throw new CartError(skuAttributeChanged);
     if (
@@ -76,14 +106,29 @@ export function applyGuestChange(products: CartProduct[], change: CartChange) {
     )
       throw new CartError("闪购价格已变化，请重新确认");
   }
+  if (
+    change.type === "check" &&
+    change.checked &&
+    products.some((p) => sameCartLine(p, change) && p.skuDeleted)
+  )
+    throw new CartError(skuDeletedIssue);
   if (change.type === "quantity") {
     const item = products.find((p) => sameCartLine(p, change));
-    if (item) guestQuantity(item, change.quantity);
+    if (item?.skuDeleted) throw new CartError(skuDeletedIssue);
+    if (item)
+      guestQuantity(
+        item,
+        change.quantity +
+          products
+            .filter((p) => p.skuId === item.skuId && !sameCartLine(p, item))
+            .reduce((n, p) => n + p.quantity, 0),
+      );
   }
   return reduceCart(products, change);
 }
 
 export function cartIssue(product: CartProduct) {
+  if (product.skuDeleted) return skuDeletedIssue;
   if (product.flashIssue) return product.flashIssue;
   if (product.launchIssue) return product.launchIssue;
   if (product.attributeIssue) return product.attributeIssue;
@@ -97,8 +142,8 @@ export function cartIssue(product: CartProduct) {
 }
 
 export function cartSummary(products: CartProduct[]) {
-  const selectedProducts = products.filter((p) => p.checked);
-  const total = calcOrderSummary(products);
+  const selectedProducts = products.filter((p) => p.checked && !p.skuDeleted);
+  const total = calcOrderSummary(products.filter((p) => !p.skuDeleted));
   const selected = calcOrderSummary(selectedProducts);
   return {
     products,

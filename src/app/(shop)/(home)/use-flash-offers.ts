@@ -1,12 +1,15 @@
 "use client";
+import { useLocale } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listFlashOffers } from "@/app/(shop)/promotion-actions";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
 import type { FlashOffer } from "@/modules/flash-sale/read";
 
 export function useFlashOffers(skuId?: number, enabled = true) {
+  const locale = useLocale();
   const [snapshot, setSnapshot] = useState<{
     skuId?: number;
+    locale?: string;
     offers: FlashOffer[];
     receivedAt: number;
   }>({ offers: [], receivedAt: 0 });
@@ -17,28 +20,31 @@ export function useFlashOffers(skuId?: number, enabled = true) {
     () => () => {
       generation.current++;
     },
-    [skuId, epoch, enabled],
+    [skuId, epoch, enabled, locale],
   );
   const load = useCallback(async () => {
     const current = generation.current;
     try {
-      const offers = await listFlashOffers(skuId);
-      if (current === generation.current) setSnapshot({ skuId, offers, receivedAt: Date.now() });
+      const offers = await listFlashOffers(skuId, locale);
+      if (current === generation.current)
+        setSnapshot({ skuId, locale, offers, receivedAt: Date.now() });
     } catch {
       if (current === generation.current)
-        setSnapshot({ skuId, offers: [], receivedAt: Date.now() });
+        setSnapshot({ skuId, locale, offers: [], receivedAt: Date.now() });
     }
-  }, [skuId]);
+  }, [skuId, locale]);
   useRealtimeInvalidation("storefront", load, {
     enabled,
-    refreshKey: (skuId ?? "all") + ":" + epoch,
+    refreshKey: (skuId ?? "all") + ":" + locale + ":" + epoch,
     debounceMs: 1100,
     fallbackMs: 15000,
     connectedMs: skuId === undefined ? 60000 : 30000,
   });
   return {
-    offers: enabled && snapshot.skuId === skuId ? snapshot.offers : [],
-    ready: enabled && snapshot.skuId === skuId && snapshot.receivedAt > 0,
+    offers:
+      enabled && snapshot.skuId === skuId && snapshot.locale === locale ? snapshot.offers : [],
+    ready:
+      enabled && snapshot.skuId === skuId && snapshot.locale === locale && snapshot.receivedAt > 0,
     receivedAt: snapshot.receivedAt,
     refresh,
   };

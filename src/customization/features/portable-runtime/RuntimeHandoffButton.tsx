@@ -10,7 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button, Alert, Form } from "antd";
-import ShopButton, { ButtonLink } from "@/components/ui/button";
+import ShopButton from "@/components/ui/button";
 import { nativePurchaseCartButtonProps } from "@pod/features/native-product-preview/purchase-action-style";
 import { useShopT } from "@/i18n/shop/client";
 import { localizeNativeCheckoutError, localizeShopError } from "@/i18n/shop/errors";
@@ -267,20 +267,14 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
         : "";
     return createPortal(
       <div className="min-w-0" data-native-purchase-action-ready="">
-        {checkoutNative && inline.canBuy && inline.signinHref ? (
-          <ButtonLink href={inline.signinHref} {...nativePurchaseCartButtonProps}>
-            {t("shop.signinCustomize")}
-          </ButtonLink>
-        ) : (
-          <ShopButton
-            {...nativePurchaseCartButtonProps}
-            loading={busy}
-            disabled={!checkoutNative || !inline.canBuy}
-            onClick={download}
-          >
-            {t("shop.addCart")}
-          </ShopButton>
-        )}
+        <ShopButton
+          {...nativePurchaseCartButtonProps}
+          loading={busy}
+          disabled={!checkoutNative || !inline.canBuy}
+          onClick={download}
+        >
+          {t("shop.addCart")}
+        </ShopButton>
         {unavailable && (
           <p role="status" className="mt-2 text-sm text-[var(--color-error)]">
             {unavailable}

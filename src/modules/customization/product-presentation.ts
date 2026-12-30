@@ -117,7 +117,7 @@ export async function loadPresentationOptions(
   lock = false,
 ) {
   const [skuRows] = await db.execute<RowDataPacket[]>(
-    "SELECT id,name,price,picture_url,stocks,attributes,gallery,attribute_revision FROM product_skus WHERE product_id=? ORDER BY id" +
+    "SELECT id,name,price,picture_url,stocks,attributes,gallery,attribute_revision FROM product_skus WHERE product_id=? AND deleted_at IS NULL ORDER BY id" +
       (lock ? " FOR SHARE" : ""),
     [productId],
   );

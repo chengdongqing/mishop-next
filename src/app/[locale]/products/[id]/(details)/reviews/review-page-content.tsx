@@ -17,7 +17,7 @@ interface Props {
   locale?: Locale;
 }
 
-/** The public locale route and the previous dynamic URL share one review layout. */
+/** The public locale route and dynamic URL share one review layout. */
 export default async function ReviewPageContent({
   productId,
   totalCount,

@@ -6,15 +6,11 @@ import { FitNumeric } from "@/components/ui/fit-numeric";
 import { formatQuantity, formatExactCny } from "@/i18n/admin/quantity";
 import type { createAdminT } from "@/i18n/admin/messages";
 import Link from "next/link";
-import { RouteSegmentedControl } from "@/components/ui/segmented-control";
+import { Button, Radio } from "antd";
+import SegmentedControl, { RouteSegmentedControl } from "@/components/ui/segmented-control";
 import { ChartCard, HorizontalBarChart, LineChart, DonutChart } from "@/components/ui/charts";
 import Decimal from "decimal.js";
-import type {
-  readOverview,
-  readOrderOverview,
-  readOrderQueue,
-  readUserOverview,
-} from "@/modules/admin/overview";
+import type { readOrderOverview, readOrderQueue, readUserOverview } from "@/modules/admin/overview";
 import { OrderStatus } from "@/enums/order";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import {
@@ -28,9 +24,9 @@ import {
 import styles from "./period-toolbar.module.css";
 import { OverviewCalendarPicker } from "./overview-calendar-picker";
 import { useRouter } from "next/navigation";
-import { loadOrderQueue, loadOrderPeriod, loadProducts, loadUsers } from "./overview-actions";
+import { loadAccounts, loadOrderQueue, loadOrderPeriod, loadUsers } from "./overview-actions";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
-type ProductStats = Awaited<ReturnType<typeof readOverview>>;
+
 type OrderStats = Awaited<ReturnType<typeof readOrderOverview>>;
 type AdminT = ReturnType<typeof createAdminT>;
 
@@ -48,7 +44,7 @@ function PendingValue({ wide = false }: { wide?: boolean }) {
   );
 }
 
-function Metric({
+export function Metric({
   title,
   value,
   note,
@@ -137,15 +133,6 @@ export function ChartLoading({
   );
 }
 
-function getPeriodLabels(t: AdminT): Record<SalesPeriod, string> {
-  return {
-    day: t("overview.dateDay"),
-    month: t("overview.dateMonth"),
-    year: t("overview.dateYear"),
-    range: t("overview.dateRange"),
-  };
-}
-
 function comparison(
   t: AdminT,
   value: number | string,
@@ -164,9 +151,11 @@ function average(summary: OrderStats["current"]) {
 }
 
 function OrderQueue({
+  canAfterSales,
   stats,
   canOpen,
 }: {
+  canAfterSales?: boolean;
   stats?: Awaited<ReturnType<typeof readOrderQueue>>;
   canOpen: boolean;
 }) {
@@ -175,13 +164,18 @@ function OrderQueue({
     <section className="space-y-3" data-overview-order-queue aria-busy={!stats}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">{t("overview.operations")}</h2>
-        <p className="text-xs text-neutral-500">{t("overview.queueNote")}</p>
       </div>
       <div className={metricGrid}>
         {overviewQueueStatuses.map((status) => (
           <Metric
             key={status}
-            title={t(`order.status.${status}`)}
+            title={
+              status === OrderStatus.PENDING_PACKING
+                ? t("ops.pack")
+                : status === OrderStatus.PENDING_PAYMENT
+                  ? t("ops.waitPayment")
+                  : t("ops.waitShipping")
+            }
             value={stats ? (stats.find((row) => row.status === status)?.count ?? 0) : undefined}
             href={canOpen ? "/admin/orders?status=" + status : undefined}
             accent={
@@ -189,61 +183,164 @@ function OrderQueue({
             }
           />
         ))}
+        <Metric
+          title={t("ops.afterSales")}
+          note={t("ops.afterNote")}
+          value={stats ? (stats.find((row) => row.status === "afterSales")?.count ?? 0) : undefined}
+          href={canAfterSales ? "/admin/after-sales" : undefined}
+        />
       </div>
     </section>
   );
 }
+const dayOffset = (date: string, days: number) =>
+  new Date(Date.parse(date + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10);
 export function PeriodToolbar({
-  selection,
   today,
+  selection,
   view,
+  onSelect,
 }: {
-  selection: OverviewSelection;
-  today: string;
+  onSelect?: (selection: OverviewSelection) => void;
   view: OverviewView;
+  today: string;
+  selection: OverviewSelection;
 }) {
-  const t = useAdminT(),
-    router = useRouter(),
-    periods = getPeriodLabels(t);
-  const [rangeError, setRangeError] = useState(false);
-  const locale = useLocale();
-  const go = (next: OverviewSelection) => {
-    setRangeError(false);
-    router.push(overviewHref(view, next), { scroll: false });
+  const router = useRouter(),
+    t = useAdminT(),
+    locale = useLocale();
+  const [invalid, setInvalid] = useState(false);
+  const go = (s: OverviewSelection) => {
+    setInvalid(false);
+    if (onSelect) return onSelect(s);
+    router.push(overviewHref(view, s), { scroll: false });
   };
+  const periods: Record<SalesPeriod, string> = {
+    day: t("overview.dateDay"),
+    month: t("overview.dateMonth"),
+    year: t("overview.dateYear"),
+    range: t("overview.dateRange"),
+  };
+  const presets = ([1, 7, 30] as const).map((days) => {
+    const date = dayOffset(today, 1 - days);
+    return {
+      value: String(days),
+      label: t(
+        days === 1 ? "overview.today" : days === 7 ? "productStats.week" : "productStats.month",
+      ),
+      next:
+        days === 1
+          ? ({ period: "day", date } as const)
+          : ({ period: "range", date, endDate: today } as const),
+    };
+  });
+  const active =
+    presets.find((option) => overviewHref(view, option.next) === overviewHref(view, selection))
+      ?.value ?? "custom";
   return (
     <div data-admin-collection-toolbar className={styles.toolbar}>
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold">{t("overview.period")}</h2>
-        <p className="mt-1 text-xs text-neutral-500">{t("overview.calendarNote")}</p>
+        <h2 className="text-lg font-semibold">
+          {t(
+            view === "products"
+              ? "productStats.performance"
+              : view === "orders"
+                ? "overview.period"
+                : "ops.period",
+          )}
+        </h2>
+        {view !== "products" && (
+          <p className="mt-1 text-xs text-neutral-500">
+            {t(view === "orders" ? "overview.calendarNote" : "ops.calendar")}
+          </p>
+        )}
       </div>
       <div className={styles.controls} data-period={selection.period}>
-        <RouteSegmentedControl
-          label={t("overview.period")}
-          value={selection.period}
-          options={(Object.keys(periods) as SalesPeriod[]).map((value) => ({
-            value,
-            label: periods[value],
-            href: overviewHref(view, changeOverviewPeriod(selection, value, today)),
-          }))}
-        />
+        {onSelect ? (
+          <SegmentedControl
+            as={Radio.Group}
+            optionType="button"
+            buttonStyle="solid"
+            aria-label={t("ops.period")}
+            value={selection.period}
+            options={Object.entries(periods).map(([value, label]) => ({ value, label }))}
+            onChange={(e) => go(changeOverviewPeriod(selection, e.target.value, today))}
+          />
+        ) : (
+          <RouteSegmentedControl
+            label={t("ops.period")}
+            value={selection.period}
+            options={(Object.keys(periods) as SalesPeriod[]).map((value) => ({
+              value,
+              label: periods[value],
+              href: overviewHref(view, changeOverviewPeriod(selection, value, today)),
+            }))}
+          />
+        )}
         <div className={styles.calendar}>
           <OverviewCalendarPicker
-            locale={locale}
             selection={selection}
-            today={today}
+            locale={locale}
             label={periods[selection.period]}
+            today={today}
             onChange={go}
-            onInvalid={() => setRangeError(true)}
+            onInvalid={() => setInvalid(true)}
           />
         </div>
-        {rangeError && selection.period === "range" && (
+        <div className="col-span-full flex flex-wrap justify-end gap-1">
+          {presets.map(({ value, label, next }) => (
+            <Button
+              key={value}
+              autoInsertSpace={false}
+              size="small"
+              type={active === value ? "default" : "text"}
+              aria-pressed={active === value}
+              onClick={() => {
+                if (active !== value) go(next);
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+        {invalid && selection.period === "range" && (
           <p role="alert" className="col-span-full text-xs text-red-500">
             {t("overview.invalidRange")}
           </p>
         )}
       </div>
     </div>
+  );
+}
+export function AccountSnapshot() {
+  const stats = useLivePanel(loadAccounts),
+    t = useAdminT(),
+    locale = useLocale();
+  const fmt = (value?: number | null) =>
+    value === null
+      ? "—"
+      : value === undefined
+        ? undefined
+        : formatQuantity(locale, value, "person");
+  return (
+    <section data-account-snapshot aria-busy={!stats} className="space-y-3">
+      <h2 className="text-lg font-semibold">{t("ops.accounts")}</h2>
+      <div className={metricGrid}>
+        <Metric
+          title={t("ops.registered")}
+          value={fmt(stats?.registered)}
+          href="/admin/customers"
+        />
+        <Metric
+          title={t("ops.admins")}
+          value={fmt(stats?.admins)}
+          note={t(stats?.admins === null ? "ops.restricted" : "ops.subset")}
+          href={stats && stats.admins !== null ? "/admin/system/admins" : undefined}
+        />
+        <Metric title={t("ops.enabled")} value={fmt(stats?.enabled)} />
+        <Metric title={t("ops.disabled")} value={fmt(stats?.disabled)} />
+      </div>
+    </section>
   );
 }
 export function UserOverview({ stats }: { stats?: Awaited<ReturnType<typeof readUserOverview>> }) {
@@ -262,6 +359,8 @@ export function UserOverview({ stats }: { stats?: Awaited<ReturnType<typeof read
         emptyMessage={t("overview.noPaid")}
         data={rows.map((row) => ({
           key: row.id,
+          href:
+            Number.isSafeInteger(row.id) && row.id > 0 ? "/admin/customers/" + row.id : undefined,
           label: (row.name || t("overview.unnamedUser")) + " · #" + row.id,
           value: by === "amount" ? Number(row.amount) : row.units,
           valueLabel: by === "amount" ? formatExactCny(locale, row.amount) : undefined,
@@ -275,33 +374,16 @@ export function UserOverview({ stats }: { stats?: Awaited<ReturnType<typeof read
       <ChartLoading title={title} subtitle={t("overview.userPeriodNote")} rows={5} />
     );
   };
+  const [mode, setMode] = useState<"amount" | "units">("amount");
+  const people = (value?: number) =>
+    value === undefined ? undefined : formatQuantity(locale, value, "person");
   return (
-    <section className="space-y-6" data-overview-users aria-busy={!stats}>
-      <p className="text-sm text-neutral-500">{t("overview.userNote")}</p>
+    <section className="space-y-4" data-overview-users aria-busy={!stats}>
+      <p className="text-sm text-neutral-500">{t("ops.customerNote")}</p>
       <div className={metricGrid}>
-        <Metric
-          title={t("overview.registeredUsers")}
-          value={stats?.registered}
-          href="/admin/customers"
-        />
-        <Metric title={t("overview.newPeriodUsers")} value={stats?.newUsers} />
-
-        <Metric title={t("overview.periodPaidUsers")} value={stats?.buyers} accent />
-      </div>
-      <div className={metricGrid}>
-        <Metric
-          title={t("overview.userPeriodSpend")}
-          value={stats ? formatExactCny(locale, stats.amount) : undefined}
-          accent
-        />
-        <Metric
-          title={t("overview.paidOrders")}
-          value={stats ? formatQuantity(locale, stats.orders, "order") : undefined}
-        />
-        <Metric
-          title={t("overview.sold")}
-          value={stats ? formatQuantity(locale, stats.units, "item") : undefined}
-        />
+        <Metric title={t("ops.new")} value={people(stats?.newUsers)} />
+        <Metric title={t("ops.buyers")} value={people(stats?.buyers)} accent />
+        <Metric title={t("ops.repeat")} value={people(stats?.repeat)} note={t("ops.repeatNote")} />
         <Metric
           title={t("overview.userAverageSpend")}
           value={
@@ -314,34 +396,95 @@ export function UserOverview({ stats }: { stats?: Awaited<ReturnType<typeof read
         />
       </div>
       <div className={chartGrid}>
-        {ranking("amount")}
-        {ranking("units")}
+        {stats ? (
+          <LineChart
+            calendarAxis
+            title={t("ops.growth")}
+            comparison={stats.comparison}
+            subtitle={stats.comparison ? undefined : t("overview.noHistory")}
+            unit="person"
+            locale={locale}
+            data={stats.trend.map((row) => ({
+              ...row,
+              label: row.key,
+              axisLabel: row.key.length === 10 ? row.key.slice(5) : row.key,
+            }))}
+          />
+        ) : (
+          <ChartLoading title={t("ops.growth")} />
+        )}
+        <div className="flex min-w-0 flex-col items-start gap-4 [&>section]:w-full">
+          <SegmentedControl
+            as={Radio.Group}
+            optionType="button"
+            buttonStyle="solid"
+            aria-label={t("ops.rank")}
+            value={mode}
+            onChange={(e) => setMode(e.target.value)}
+            options={[
+              { value: "amount", label: t("overview.amount") },
+              { value: "units", label: t("overview.sold") },
+            ]}
+          />
+          {ranking(mode)}
+        </div>
       </div>
-      {stats ? (
-        <DonutChart
-          title={t("overview.genderDistribution")}
-          subtitle={t("overview.genderNote")}
-          locale={locale}
-          unit="person"
-          data={["male", "female", null].map((gender) => ({
-            key: gender ?? "unspecified",
-            label: t(
-              gender === "male"
-                ? "overview.genderMale"
-                : gender === "female"
-                  ? "overview.genderFemale"
-                  : "overview.genderUnspecified",
-            ),
-            value: stats.genders.find((row) => row.gender === gender)?.count ?? 0,
-          }))}
-        />
-      ) : (
-        <ChartLoading
-          title={t("overview.genderDistribution")}
-          subtitle={t("overview.genderNote")}
-        />
-      )}
     </section>
+  );
+}
+function OrderHours({ rows }: { rows: OrderStats["distribution"] }) {
+  const t = useAdminT(),
+    locale = useLocale();
+  const [mode, setMode] = useState<"orders" | "people">("orders");
+  const unit = mode === "orders" ? "order" : "person";
+  const other = mode === "orders" ? "people" : "orders";
+  const peak = Math.max(0, ...rows.map((row) => row[mode] ?? 0));
+  const peaks = rows.filter((row) => row[mode] === peak);
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-4 [&>section]:w-full">
+      <SegmentedControl
+        as={Radio.Group}
+        optionType="button"
+        buttonStyle="solid"
+        aria-label={t("ops.hours")}
+        value={mode}
+        options={[
+          { value: "orders", label: t("ops.placed") },
+          { value: "people", label: t("ops.people") },
+        ]}
+        onChange={(e) => setMode(e.target.value)}
+      />
+      <LineChart
+        calendarAxis
+        observedCount={rows.filter((row) => row.orders !== null).length}
+        title={t("ops.hours")}
+        subtitle={t("ops.hourNote")}
+        unit={unit}
+        locale={locale}
+        totalLabel={
+          peak
+            ? t("ops.peak") +
+              " · " +
+              peaks[0].label +
+              (peaks.length > 1 ? " +" + (peaks.length - 1) : "") +
+              " · " +
+              formatQuantity(locale, peak, unit)
+            : t("chart.empty")
+        }
+        data={rows.map((row) => ({
+          key: row.label,
+          label: row.label,
+          value: row[mode] ?? 0,
+          valueLabel: row[mode] === null ? t("ops.future") : undefined,
+          detail:
+            row[mode] === null
+              ? undefined
+              : t(mode === "orders" ? "ops.people" : "ops.placed") +
+                " " +
+                formatQuantity(locale, row[other] ?? 0, mode === "orders" ? "person" : "order"),
+        }))}
+      />
+    </div>
   );
 }
 export function OrderOverview({
@@ -372,22 +515,22 @@ export function OrderOverview({
       value: stats ? formatAmount(stats.current.amount) : undefined,
     },
     {
-      title: t("overview.paidOrders"),
+      title: t("ops.paidOrders"),
       current: stats?.current.orders,
       previous: stats?.previous.orders,
       value: stats ? formatQuantity(locale, stats.current.orders, "order") : undefined,
+    },
+    {
+      title: t("ops.avg"),
+      current: currentAverage?.toFixed(2),
+      previous: previousAverage?.toFixed(2),
+      value: stats ? (currentAverage ? formatAmount(currentAverage) : "—") : undefined,
     },
     {
       title: t("overview.sold"),
       current: stats?.current.units,
       previous: stats?.previous.units,
       value: stats ? formatQuantity(locale, stats.current.units, "item") : undefined,
-    },
-    {
-      title: t("overview.avg"),
-      current: currentAverage?.toFixed(2),
-      previous: previousAverage?.toFixed(2),
-      value: stats ? (currentAverage ? formatAmount(currentAverage) : "—") : undefined,
     },
   ];
   const trendTitle = label + " · " + t("overview.trend");
@@ -400,10 +543,11 @@ export function OrderOverview({
           ? "overview.monthly"
           : "overview.rangeBuckets",
   );
-  const productTitle = label + " · " + t("overview.topProducts");
+
   return (
     <section aria-busy={!stats} className="space-y-6" data-overview-period-content>
       <section className="space-y-3">
+        <p className="text-sm text-neutral-500">{t("ops.paymentNote")}</p>
         <div className={metricGrid}>
           {fields.map((field, index) => (
             <Metric
@@ -426,28 +570,10 @@ export function OrderOverview({
           ))}
         </div>
       </section>
-      {showStatus &&
-        (stats ? (
-          <DonutChart
-            title={t("overview.orderStatusDistribution")}
-            subtitle={t("overview.orderStatusNote")}
-            unit="order"
-            locale={locale}
-            data={stats.periodStatuses.map((row) => ({
-              key: row.status,
-              label: t(`order.status.${row.status}`),
-              value: row.count,
-            }))}
-          />
-        ) : (
-          <ChartLoading
-            title={t("overview.orderStatusDistribution")}
-            subtitle={t("overview.orderStatusNote")}
-          />
-        ))}
       <div className={chartGrid}>
         {stats ? (
           <LineChart
+            calendarAxis
             title={trendTitle}
             subtitle={trendNote}
             unit="cny"
@@ -456,6 +582,7 @@ export function OrderOverview({
             data={stats.salesTrend.map((item) => ({
               key: item.key,
               label: item.label,
+              axisLabel: item.label.length === 10 ? item.label.slice(5) : item.label,
               value: Number(item.amount),
               valueLabel: formatExactCny(locale, item.amount),
               detail: t("chart.salesDetail", {
@@ -465,171 +592,45 @@ export function OrderOverview({
             }))}
             comparison={
               stats.previous.orders > 0
-                ? stats.salesTrend.map((item) => Number(item.previousAmount))
+                ? stats.salesTrend.map((item) =>
+                    item.label.endsWith("-02-29") ? null : Number(item.previousAmount),
+                  )
                 : undefined
             }
           />
         ) : (
           <ChartLoading title={trendTitle} subtitle={trendNote} />
         )}
-        {stats ? (
-          <HorizontalBarChart
-            title={productTitle}
-            subtitle={t("overview.paidRanking")}
-            locale={locale}
-            ranked
-            emptyMessage={t("overview.noPaid")}
-            data={stats.bestSellers.map((item) => ({
-              key: item.id,
-              label: item.name,
-              value: item.quantity,
-              detail: formatExactCny(locale, item.amount),
-            }))}
-          />
-        ) : (
-          <ChartLoading title={productTitle} subtitle={t("overview.paidRanking")} rows={5} />
-        )}
+        {showStatus &&
+          (stats ? (
+            <DonutChart
+              title={t("overview.orderStatusDistribution")}
+              subtitle={t("overview.orderStatusNote")}
+              unit="order"
+              locale={locale}
+              data={stats.periodStatuses.map((row) => ({
+                key: row.status,
+                label: t(`order.status.${row.status}`),
+                value: row.count,
+              }))}
+            />
+          ) : (
+            <ChartLoading
+              title={t("overview.orderStatusDistribution")}
+              subtitle={t("overview.orderStatusNote")}
+            />
+          ))}
       </div>
-    </section>
-  );
-}
-
-export function ProductOverview({ stats, canOpen }: { stats?: ProductStats; canOpen: boolean }) {
-  const t = useAdminT();
-  const locale = useLocale();
-  const fields = [
-    {
-      title: t("overview.sellable"),
-      value: stats ? stats.published - stats.missing - stats.outOfStock : undefined,
-      filter: "available",
-      note: t("overview.sellableNote"),
-    },
-    {
-      title: t("overview.missingVariants"),
-      value: stats?.missing,
-      filter: "missing",
-      note: t("overview.missingAction"),
-    },
-    {
-      title: t("overview.stockOut"),
-      value: stats?.outOfStock,
-      filter: "out-of-stock",
-      note: t("overview.stockNote"),
-    },
-    {
-      title: t("overview.unpublished"),
-      value: stats ? stats.total - stats.published : undefined,
-      filter: "unpublished",
-      note: t("overview.unpublishedAction"),
-    },
-  ];
-  return (
-    <section aria-label={t("overview.products")} aria-busy={!stats} className="space-y-6">
       {stats ? (
-        <DonutChart
-          title={t("overview.availability")}
-          centerLabel={t("overview.availabilityRatio")}
-          centerValue={
-            (stats.total
-              ? Math.round(
-                  ((stats.published - stats.missing - stats.outOfStock) / stats.total) * 100,
-                )
-              : 0) + "%"
-          }
-          locale={locale}
-          data={fields.map((field) => ({
-            key: field.filter,
-            label: field.title,
-            value: Math.max(0, field.value ?? 0),
-            href: canOpen ? "/admin/products?filter=" + field.filter : undefined,
-          }))}
-        />
+        <OrderHours rows={stats.distribution} />
       ) : (
-        <ChartLoading title={t("overview.availability")} />
+        <ChartLoading title={t("ops.hours")} subtitle={t("ops.hourNote")} />
       )}
-      <div className={chartGrid}>
-        <section data-admin-overview-card className={cardClass}>
-          <h2 className="text-lg font-semibold">{t("overview.actionProducts")}</h2>
-          <p className="mt-1 text-xs text-neutral-500">{t("overview.actionProductsNote")}</p>
-          <div className="mt-4 space-y-2">
-            {!stats ? (
-              Array.from({ length: 6 }, (_, index) => (
-                <div
-                  key={index}
-                  className="flex h-12 items-center justify-between rounded-xl bg-[var(--admin-hover)] px-3"
-                >
-                  <PendingValue wide />
-                  <PendingValue />
-                </div>
-              ))
-            ) : !stats.issues.length ? (
-              <p className="py-8 text-center text-sm text-neutral-500">
-                {t("overview.noStockIssues")}
-              </p>
-            ) : (
-              stats.issues.map((issue) => {
-                const content = (
-                  <>
-                    <span
-                      className="min-w-0 flex-1 truncate text-sm font-medium"
-                      title={issue.name}
-                    >
-                      {issue.name}
-                    </span>
-                    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-1 text-xs text-orange-800">
-                      {t(issue.missing ? "overview.missingVariants" : "overview.zeroStock")}
-                    </span>
-                  </>
-                );
-                const rowClass =
-                  "flex min-h-12 items-center gap-3 rounded-xl bg-[var(--admin-hover)] px-3 py-2";
-                return canOpen ? (
-                  <Link key={issue.id} href={`/admin/products/${issue.id}`} className={rowClass}>
-                    {content}
-                    <ArrowRightIcon
-                      className="size-4 shrink-0 text-neutral-500 rtl:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                ) : (
-                  <div key={issue.id} className={rowClass}>
-                    {content}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-        {stats ? (
-          <HorizontalBarChart
-            locale={locale}
-            title={t("overview.categoryDistribution")}
-            subtitle={t("overview.categoryNote")}
-            portionLabel={t("overview.categoryPortion")}
-            data={stats.categories.map((category) => ({
-              key: category.id ?? "unknown",
-              label: category.name ?? t("catalog.uncategorized"),
-              value: category.total,
-              portion: category.published,
-              color: "#be4900",
-              detail: t("overview.publishedCount", {
-                n: formatQuantity(locale, category.published, "item"),
-              }),
-            }))}
-          />
-        ) : (
-          <ChartLoading
-            title={t("overview.categoryDistribution")}
-            subtitle={t("overview.categoryNote")}
-            rows={8}
-          />
-        )}
-      </div>
     </section>
   );
 }
 
-function useLivePanel<T>(load: () => Promise<T>, initial?: T) {
+export function useLivePanel<T>(load: () => Promise<T>, initial?: T) {
   const [data, setData] = useState<T | undefined>(initial);
   const alive = useRef(false),
     busy = useRef(false);
@@ -661,9 +662,15 @@ function useLivePanel<T>(load: () => Promise<T>, initial?: T) {
   });
   return data;
 }
-export function LiveOrderQueue({ canOpen }: { canOpen: boolean }) {
+export function LiveOrderQueue({
+  canOpen,
+  canAfterSales,
+}: {
+  canOpen: boolean;
+  canAfterSales?: boolean;
+}) {
   const stats = useLivePanel(loadOrderQueue);
-  return <OrderQueue stats={stats} canOpen={canOpen} />;
+  return <OrderQueue stats={stats} canOpen={canOpen} canAfterSales={canAfterSales} />;
 }
 export function LiveOrderPeriod({
   selection,
@@ -677,10 +684,6 @@ export function LiveOrderPeriod({
   const loader = useCallback(() => loadOrderPeriod(selection), [selection]);
   const stats = useLivePanel(loader, initial);
   return <OrderOverview stats={stats} selection={selection} showStatus={showStatus} />;
-}
-export function LiveProducts({ canOpen, initial }: { canOpen: boolean; initial?: ProductStats }) {
-  const stats = useLivePanel(loadProducts, initial);
-  return <ProductOverview stats={stats} canOpen={canOpen} />;
 }
 export function LiveUsers({
   initial,

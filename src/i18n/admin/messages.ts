@@ -12,9 +12,11 @@ import { nativeLibraryMessages } from "./native-library";
 import { behaviorMessages } from "./behavior";
 import { bindingMessages } from "./binding";
 import { bindingDetailMessages } from "./binding-detail";
+import { localizedContentMessages } from "./localized-content";
 import { parseLocale } from "../locales";
 export const adminMessages = {
   ...coreMessages,
+  ...localizedContentMessages,
   ...diagnosticsMessages,
   ...orderMessages,
   ...operationsMessages,

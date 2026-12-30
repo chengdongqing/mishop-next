@@ -7,7 +7,7 @@ export interface MusicCatalogInfo {
 }
 
 // Only a deliberately supplied, same-origin file can be a cover or playable
-// preview. Metadata provider URLs and legacy third-party preview URLs are not.
+// preview. Metadata provider URLs and third-party preview URLs are not.
 export const isLocalSongPreview = (value: unknown): value is string =>
   typeof value === "string" &&
   /^\/pod-music\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,150}\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(value);

@@ -1,6 +1,7 @@
-"use server";
+import "server-only";
 import { headers } from "next/headers";
 import { currentUserId } from "@/modules/auth/session";
+import { guestOwnerForMutation } from "@/modules/customization/guest-owner";
 import { Result } from "@/lib/result";
 import {
   nativeCheckoutConfig,
@@ -20,7 +21,7 @@ export async function uploadNativeBuyerImage(form: FormData) {
   try {
     const config = nativeCheckoutConfig(),
       user = await currentUserId();
-    if (!user || !config || !nativeCheckoutRequestAllowed(config, await headers()))
+    if (!config || !nativeCheckoutRequestAllowed(config, await headers()))
       return Result.fail("upload_auth");
     const expected = new Set([
       "productId",
@@ -75,12 +76,18 @@ export async function uploadNativeBuyerImage(form: FormData) {
       tools = layer.tools as { width?: number; height?: number };
     phase = "store";
     return Result.ok(
-      await createBuyerUpload(user, scope, Buffer.from(await file.arrayBuffer()), crop, {
-        ...(minimum?.enabled ? { minWidth: minimum.minWidth, minHeight: minimum.minHeight } : {}),
-        ...(mode === 2
-          ? { aspectWidth: Number(tools?.width), aspectHeight: Number(tools?.height) }
-          : {}),
-      }),
+      await createBuyerUpload(
+        user ?? (await guestOwnerForMutation(config.mode === "manual")),
+        scope,
+        Buffer.from(await file.arrayBuffer()),
+        crop,
+        {
+          ...(minimum?.enabled ? { minWidth: minimum.minWidth, minHeight: minimum.minHeight } : {}),
+          ...(mode === 2
+            ? { aspectWidth: Number(tools?.width), aspectHeight: Number(tools?.height) }
+            : {}),
+        },
+      ),
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

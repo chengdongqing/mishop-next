@@ -1,3 +1,4 @@
+import { equalTranslations, canonicalTranslations } from "./content-translations";
 import { eq, inArray, sql } from "drizzle-orm";
 import {
   layoutHeroCategories,
@@ -46,7 +47,7 @@ export async function saveHeroDraft(
     return Result.fail("首屏分类关联已变更，请刷新");
   if (new Set(draft.map((row) => row.name)).size !== draft.length)
     return Result.fail("分类入口名称不能重复");
-  // The existing storefront shows up to ten category entries. Preserve legacy
+  // The storefront shows up to ten category entries. Preserve stored
   // configurations above that limit unless the operator explicitly reduces them.
   if (draft.length > 10 && draft.some((row) => !original.has(row.id)))
     return Result.fail("首屏最多配置十个分类入口");
@@ -95,13 +96,13 @@ export async function saveHeroDraft(
     if (!old) {
       const [created] = await tx
         .insert(layoutHeroCategories)
-        .values({ name: row.name })
+        .values({ name: row.name, translations: canonicalTranslations(row.translations) ?? null })
         .$returningId();
       id = created.id;
-    } else if (old.name !== row.name)
+    } else if (old.name !== row.name || !equalTranslations(old.translations, row.translations))
       await tx
         .update(layoutHeroCategories)
-        .set({ name: row.name })
+        .set({ name: row.name, translations: canonicalTranslations(row.translations) ?? null })
         .where(eq(layoutHeroCategories.id, id));
     if (reordered)
       await tx.execute(

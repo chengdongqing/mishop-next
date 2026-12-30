@@ -396,7 +396,7 @@ async function run(job: Claim) {
             warnings: warnings.slice(0, 1000),
           };
         }
-        // Persist provenance in the import job, not a legacy commerce record.
+        // Persist provenance in the import job, not a commerce record.
         stored.sourceFingerprint = hash;
         stored.status = "completed";
         stored.phase = "completed";

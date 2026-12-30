@@ -34,15 +34,48 @@ it("new product validates required category, supports 3 levels in RTL, and submi
     mocks.create.mockResolvedValue({ ok: true, data: 55 });
     await act(async () => root.render(<NewProductForm categories={categories} />));
     const form = host.querySelector("form")!;
+    expect(form.querySelectorAll("[data-required-mark]")).toHaveLength(2);
+    expect(
+      form
+        .querySelector('input[name="name"]')
+        ?.closest("label")
+        ?.querySelector("[data-required-mark]"),
+    ).not.toBeNull();
+    expect(
+      form
+        .querySelector('input[name="slug"]')
+        ?.closest("label")
+        ?.querySelector("[data-required-mark]"),
+    ).toBeNull();
+    expect(
+      form
+        .querySelector('input[name="pictureUrl"]')
+        ?.closest("label")
+        ?.querySelector("[data-required-mark]"),
+    ).toBeNull();
+    expect(form.textContent).not.toContain("(اختياري)");
+    expect(form.querySelectorAll("[data-localized-text-input] .ant-select")).toHaveLength(1);
+    expect(
+      form
+        .querySelector("[data-localized-page-language]")
+        ?.closest("[data-localized-text-input]")
+        ?.querySelector("input[name=name]"),
+    ).not.toBeNull();
     const name = form.querySelector<HTMLInputElement>('input[name="name"]')!;
-    name.value = "sample";
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        name,
+        "sample",
+      );
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await act(async () => form.requestSubmit());
     expect(mocks.create).not.toHaveBeenCalled();
     expect(host.querySelector('[aria-invalid="true"]')).not.toBeNull();
     expect(host.querySelector(".ant-select-rtl")).not.toBeNull();
     await act(async () =>
       host
-        .querySelector(".ant-select")!
+        .querySelector(".ant-cascader")!
         .dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     );
     await act(async () => item("Root").click());

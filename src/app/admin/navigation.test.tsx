@@ -12,6 +12,7 @@ const permissions = {
   system: true,
   overview: true,
   catalog: true,
+  catalogEdit: true,
   orders: true,
   fulfillment: true,
   reviews: true,
@@ -26,6 +27,7 @@ const permissions = {
 };
 it("keeps the host menu order, group disclosure, active descendants and permissions", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubEnv("NODE_ENV", "development");
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   const button = (text: string) =>
@@ -38,7 +40,7 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
       Array.from(host.querySelector("nav")!.children).map(
         (e) => e.querySelector("button")?.textContent ?? e.textContent,
       ),
-    ).toEqual(["运营总览", "商品管理", "订单管理", "客户管理", "商品定制", "运营配置", "系统管理"]);
+    ).toEqual(["运营总览", "商品列表", "订单管理", "客户管理", "商品定制", "运营配置", "系统管理"]);
     expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("运营总览");
     const orders = button("订单管理");
     expect(orders.getAttribute("aria-expanded")).toBe("false");
@@ -60,14 +62,56 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
         .slice(0, 2)
         .map((a) => a.textContent),
     ).toEqual(["设计库", "定制商品"]);
-    expect(button("资源管理").getAttribute("aria-expanded")).toBe("false");
-    await act(async () => button("资源管理").click());
-    expect(section(button("资源管理")).hidden).toBe(false);
+    expect(
+      [...section(button("商品定制")).querySelectorAll("button")]
+        .find((el) => el.textContent === "资源管理")!
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    await act(async () =>
+      [...section(button("商品定制")).querySelectorAll("button")]
+        .find((el) => el.textContent === "资源管理")!
+        .click(),
+    );
+    expect(
+      section(
+        [...section(button("商品定制")).querySelectorAll("button")].find(
+          (el) => el.textContent === "资源管理",
+        )!,
+      ).hidden,
+    ).toBe(false);
     route.pathname = "/admin/customization/clipart-categories/1";
     await act(async () => root.render(<AdminNavigation permissions={permissions} />));
     expect(button("商品定制").getAttribute("aria-expanded")).toBe("true");
-    expect(button("资源管理").getAttribute("aria-expanded")).toBe("true");
-    expect(button("资源管理").getAttribute("data-current")).toBe("true");
+    expect(
+      [...section(button("商品定制")).querySelectorAll("button")]
+        .find((el) => el.textContent === "资源管理")!
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(
+      [...section(button("商品定制")).querySelectorAll("button")]
+        .find((el) => el.textContent === "资源管理")!
+        .getAttribute("data-current"),
+    ).toBe("true");
+    route.pathname = "/admin/products/42";
+    await act(async () => root.render(<AdminNavigation permissions={permissions} />));
+    expect(button("商品管理")).toBeUndefined();
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("商品列表");
+    route.pathname = "/admin/products/dynamic-details";
+    await act(async () => root.render(<AdminNavigation permissions={permissions} />));
+    expect(
+      host.querySelector('a[href="/admin/products"]')?.getAttribute("aria-current"),
+    ).toBeNull();
+    expect(button("运营配置").getAttribute("data-current")).toBe("true");
+    expect(button("运营配置").getAttribute("aria-expanded")).toBe("true");
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("商品介绍");
+    expect(
+      section(button("运营配置")).querySelector('a[href="/admin/products/dynamic-details"]'),
+    ).not.toBeNull();
+
+    route.pathname = "/admin/products/dynamic-details/42";
+    await act(async () => root.render(<AdminNavigation permissions={permissions} />));
+    expect(button("运营配置").getAttribute("data-current")).toBe("true");
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("商品介绍");
     route.pathname = "/admin/products";
     await act(async () =>
       root.render(
@@ -80,6 +124,7 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
             appearance: false,
             diagnostics: false,
             catalog: false,
+            catalogEdit: false,
           }}
         />,
       ),
@@ -99,5 +144,6 @@ it("keeps the host menu order, group disclosure, active descendants and permissi
     await act(async () => root.unmount());
     host.remove();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });

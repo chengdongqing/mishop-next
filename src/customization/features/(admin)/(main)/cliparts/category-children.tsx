@@ -82,21 +82,29 @@ function UploadCard({ categoryId, onChange }: { categoryId: number; onChange: ()
 
   return (
     <Spin spinning={isPending}>
-      <Upload.Dragger
-        multiple
-        showUploadList={false}
-        accept={AcceptedImageFormats}
-        beforeUpload={handleUpload}
-        className={styles.uploadCard}
+      <Tooltip
+        title={t("catalog.detailImageHint")}
+        trigger={["hover", "focus"]}
+        mouseEnterDelay={0.1}
       >
-        <p style={{ fontSize: "60px", color: "gray" }}>
-          <CloudUploadOutlined />
-        </p>
-        <p>
-          {t("nativeLibrary.uploadDrop")}{" "}
-          <Typography.Link>{t("nativeLibrary.clickUpload")}</Typography.Link>
-        </p>
-      </Upload.Dragger>
+        <div aria-description={t("catalog.detailImageHint")}>
+          <Upload.Dragger
+            multiple
+            showUploadList={false}
+            accept={AcceptedImageFormats}
+            beforeUpload={handleUpload}
+            className={styles.uploadCard}
+          >
+            <p style={{ fontSize: "60px", color: "gray" }}>
+              <CloudUploadOutlined />
+            </p>
+            <p>
+              {t("nativeLibrary.uploadDrop")}{" "}
+              <Typography.Link>{t("nativeLibrary.clickUpload")}</Typography.Link>
+            </p>
+          </Upload.Dragger>
+        </div>
+      </Tooltip>
     </Spin>
   );
 }

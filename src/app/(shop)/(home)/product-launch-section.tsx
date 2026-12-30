@@ -114,12 +114,12 @@ export default function ProductLaunchSection() {
   const refresh = useCallback(async () => {
     const current = generation.current;
     try {
-      const rows = await listProductLaunches();
+      const rows = await listProductLaunches(locale);
       if (current === generation.current) setState({ rows, receivedAt: Date.now() });
     } catch {
       if (current === generation.current) setState({ rows: [], receivedAt: 0 });
     }
-  }, []);
+  }, [locale]);
   // Launches also cross a scheduled time boundary without an admin change.
   // Keep the existing one-minute reconciliation as a safety check even while connected.
   useRealtimeInvalidation("storefront", refresh, { fallbackMs: 60000, connectedMs: 60000 });

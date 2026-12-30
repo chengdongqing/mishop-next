@@ -1,3 +1,4 @@
+import { normalizeCurrencyDisplaySymbol } from "@/i18n/currency";
 import { useAdminT } from "@/i18n/admin/client";
 import { LazyContainer, ResourceChildrenPanel } from "@pod/components";
 import { ResourceType } from "@pod/enums/resource";
@@ -250,7 +251,7 @@ function OptionProduct({
         {option.product_sku || option.product_name + " " + option.product_sku_text}
       </a>
       <span className={"text-gray-400"}>
-        {option.currency_symbol}
+        {normalizeCurrencyDisplaySymbol(option.currency_symbol)}
         {option.sku_price}
       </span>
       <Popconfirm

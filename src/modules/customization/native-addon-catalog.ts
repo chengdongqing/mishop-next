@@ -7,7 +7,7 @@ import type { HostPricingSku, ReadPricingSku } from "./native-addon-pricing";
  * with host publication/stock/price locks; do not mistake this for reservation. */
 export const readNativeAddonHostSku: ReadPricingSku = async (productId, skuId) => {
   const [rows] = await getDatabase().$client.execute<RowDataPacket[]>(
-    `SELECT p.id AS product_id,s.id AS sku_id,p.name AS product_name,s.name AS sku_name,p.enabled,s.price,s.stocks,s.limits FROM products p INNER JOIN product_skus s ON s.product_id=p.id WHERE p.id=? AND s.id=?`,
+    `SELECT p.id AS product_id,s.id AS sku_id,p.name AS product_name,s.name AS sku_name,p.enabled,s.price,s.stocks,s.limits FROM products p INNER JOIN product_skus s ON s.product_id=p.id WHERE p.id=? AND s.id=? AND s.deleted_at IS NULL`,
     [productId, skuId],
   );
   if (rows.length !== 1) return null;

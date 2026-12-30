@@ -101,12 +101,15 @@ export function AdminRouteRefreshButton() {
 
 type CollectionActionProps = {
   href?: string;
+  // For static actions that do not retain the list, use the canonical page
+  // directly instead of the parallel detail slot's client interception.
+  documentNavigation?: boolean;
   onClick?: () => void;
   disabled?: boolean;
 } & ({ kind: "create"; children?: never } | { kind: "import"; children: ReactNode });
 
 export function AdminCollectionAction(props: CollectionActionProps) {
-  return props.href ? (
+  return props.href && !props.documentNavigation ? (
     <RouteCollectionAction {...props} href={props.href} />
   ) : (
     <CollectionActionButton {...props} />

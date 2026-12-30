@@ -25,7 +25,7 @@ function stable(value: unknown): string {
 export function nativeSourceDigest(product: { id: number; name: string }, designs: RawDesign[]) {
   return createHash("sha256").update(stable({ product, designs })).digest("hex");
 }
-/** In-memory adapter only; no legacy campaign/product records are produced or fetched.
+/** In-memory adapter only; no persisted campaign/product records are produced or fetched.
  * Expose sanitized supported preview data, NEVER the raw editor document, private
  * media URLs, unapproved fonts, or a checkout-ready snapshot. */
 export function projectNativePreview(
@@ -81,8 +81,8 @@ export function projectNativePreview(
   };
 }
 
-// New simple-only previews receive an immutable snapshot too. Historical null
-// snapshots cannot be reconstructed after edits and therefore remain fail closed.
+// Simple-only previews require an immutable snapshot. Null snapshots cannot
+// be reconstructed after edits and therefore fail closed.
 const positiveId = z.number().int().positive().safe();
 const finite = z.number().finite().min(-1_000_000).max(1_000_000);
 const hex64 = z.string().regex(/^[a-f0-9]{64}$/);

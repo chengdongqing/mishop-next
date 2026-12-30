@@ -101,8 +101,8 @@ export function page(list: Row[], p: Row) {
     if (p[key] !== undefined && p[key] !== null && p[key] !== "" && p[key] !== "all")
       filtered = filtered.filter((r) => String(r[key] ?? 0) === String(p[key]));
   }
-  // Campaign publication sync is scoped to the selected design. The old
-  // template_id filter was sent by the modal but ignored by pagination.
+  // Campaign publication sync and pagination are scoped to the selected
+  // design using the template_id filter.
   if (p.template_id !== undefined && p.template_id !== null && p.template_id !== "") {
     const templateId = Number(p.template_id);
     filtered = filtered.filter((r) =>

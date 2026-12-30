@@ -14,7 +14,7 @@ Next.js Node 运行时通过 `src/instrumentation.ts` 注册 HTTP 服务端请�
 
 `vp test src/modules/diagnostics --maxWorkers=1`：隔离 Node HTTP 真实响应生命周期、脱敏、过滤/分页、存储上限及授权守卫；不需真实数据库或用户。
 
-已通过隔离真实 Next.js 16.5.2 HTTP 测试（200/503/500、onRequestError、无私密路径或查询），模拟存储；开发模式冷启动的首个编译请求可能尚未安装采集。新增 instrumentation 需重新启动 Next 服务后生效。
+隔离 HTTP 验证应覆盖 200/503/500、onRequestError、隐私路径及查询脱敏；开发模式冷启动的首个编译请求可能尚未安装采集。调整 instrumentation 后需重新启动 Next 服务。
 
 ### 异常扩展
 

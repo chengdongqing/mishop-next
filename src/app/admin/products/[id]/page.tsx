@@ -7,7 +7,8 @@ import { getEditor } from "@/modules/admin/editor";
 import { readProductAudit } from "@/modules/admin/product-audit";
 import { getLocale } from "next-intl/server";
 import { dateLabel } from "../../orders/presentation";
-import Editor from "./editor";
+import EditorSession from "./editor-session";
+import { ProductThumbnailLoading } from "../thumbnail";
 import { catalogReturnUrl } from "../query";
 
 export async function generateMetadata() {
@@ -40,7 +41,9 @@ export default async function ProductAdmin({
         key={id}
         fallback={
           <div aria-busy="true">
-            <h1 className="text-2xl font-semibold">{t("catalog.productDetails")}</h1>
+            <div className="flex min-h-[36px] items-center">
+              <h1 className="text-2xl font-semibold">{t("catalog.productDetails")}</h1>
+            </div>
             <div className="mt-1.5 h-[21px]">
               <Bar width="45%" />
             </div>
@@ -61,8 +64,11 @@ export default async function ProductAdmin({
                 " mt-6 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6"
               }
             >
-              <Bar width="56px" height={56} />
-              <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
+              <ProductThumbnailLoading
+                productId={Number(id)}
+                fallback={<Bar width="56px" height={56} />}
+              />
+              <div className="grid w-full min-w-0 flex-1 gap-4 sm:grid-cols-2">
                 {(
                   ["catalog.productName", "catalog.category", "catalog.mainImageAddress"] as const
                 ).map((k) => (
@@ -83,7 +89,7 @@ export default async function ProductAdmin({
 }
 const auditClass =
   "mt-4 grid gap-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 sm:grid-cols-3";
-const fieldsClass = "flex items-start gap-4 sm:gap-8";
+const fieldsClass = "flex flex-col items-start gap-4 sm:flex-row sm:gap-8";
 async function Details({ id }: { id: string }) {
   const [t, locale] = await Promise.all([getAdminT(), getLocale()]);
   const model = await getEditor(Number(id));
@@ -101,8 +107,8 @@ async function Details({ id }: { id: string }) {
   ];
   return (
     <>
-      <Editor
-        key={model.version}
+      <EditorSession
+        key={model.snapshot.id}
         model={model}
         audit={
           <dl className={auditClass}>

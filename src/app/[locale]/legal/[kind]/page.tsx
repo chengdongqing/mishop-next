@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { parseLocale } from "@/i18n/locales";
 import { legalKinds, type LegalKind } from "@/modules/legal/defaults";
 import LegalDocument, { legalMetadata } from "@/app/legal/document";
-export const revalidate = 300;
+// Invalidate only after a committed relevant content mutation.
+export const revalidate = false;
 export const dynamicParams = false;
 export function generateStaticParams() {
   return legalKinds.map((kind) => ({ kind }));

@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { it, expect, vi } from "vite-plus/test";
 import { updateContent } from "../home/actions";
 import { VideoStatus } from "./video-list";
-import type { Result } from "@/lib/result";
 import { ProductPublicationStatus } from "../products/product-list-actions";
 import { publishProduct } from "../actions";
 import { reviewProduct } from "../products/publication-review";
@@ -64,13 +63,32 @@ it.each(["video", "product"])(
       );
       expect(mutation).not.toHaveBeenCalled();
       for (const ok of [false, true]) {
-        let finish!: (result: Result<void>) => void;
-        mutation.mockImplementationOnce(
-          () =>
-            new Promise((resolve) => {
-              finish = resolve;
-            }),
-        );
+        let finish!: (success: boolean) => void;
+        if (kind === "video") {
+          vi.mocked(updateContent).mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                finish = (success) =>
+                  resolve(
+                    success
+                      ? { ok: true, data: undefined }
+                      : { ok: false, error: "没有内容管理权限" },
+                  );
+              }),
+          );
+        } else {
+          vi.mocked(publishProduct).mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                finish = (success) =>
+                  resolve(
+                    success
+                      ? { ok: true, data: { version: "v2", enabled: true } }
+                      : { ok: false, error: "商品状态已变化" },
+                  );
+              }),
+          );
+        }
         await act(async () => toggle.click());
         if (kind === "product")
           expect(document.querySelector("[role=dialog]")?.textContent).toContain("红色");
@@ -86,11 +104,8 @@ it.each(["video", "product"])(
         expect(toggle.disabled).toBe(false);
         expect(mutation).toHaveBeenCalledTimes(ok ? 2 : 1);
         await act(async () => {
-          if (ok) {
-            render(true);
-            finish({ ok: true, data: undefined });
-          } else
-            finish({ ok: false, error: kind === "video" ? "没有内容管理权限" : "商品状态已变化" });
+          if (ok) render(true);
+          finish(ok);
         });
         expect(toggle.disabled).toBe(false);
         expect(toggle.getAttribute("aria-checked")).toBe(String(ok));

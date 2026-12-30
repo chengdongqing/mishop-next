@@ -30,7 +30,7 @@ const safeIds = (ids: readonly number[]) => [
 // Bounded admitted raster operations even if a browser retries/replays requests.
 // The image is display-only, so missing Redis fails this new preview add closed.
 const admission = `local a=redis.call('INCR',KEYS[1]); if a==1 then redis.call('PEXPIRE',KEYS[1],10000) end; local b=redis.call('INCR',KEYS[2]); if b==1 then redis.call('PEXPIRE',KEYS[2],10000) end; if a>60 or b>4 then return 0 end; return 1`;
-export async function admitEffectPreview(userId: number) {
+export async function admitEffectPreview(userId: number | string) {
   try {
     return (
       Number(
@@ -92,7 +92,7 @@ export async function freezeEffectPreview(
 }
 
 /** Called within the order/cart-lock transaction before selected cart rows are
- * deleted. Historical orders without an explicit new link never gain a preview. */
+ * deleted. Orders without an explicit link never gain a preview. */
 export async function linkOrderEffectPreviews(tx: Transaction, userId: number, orderId: number) {
   try {
     await tx.execute(sql`INSERT INTO customization_effect_preview_orders(preview_id,order_id,order_item_id)
@@ -106,8 +106,8 @@ export async function linkOrderEffectPreviews(tx: Transaction, userId: number, o
       AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.kind'))='mishop.native-checkout'
       AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.designRevision'))=e.design_revision`);
   } catch (error) {
-    // Old schema has no registered preview and remains historically readable.
-    // After migration, actual linkage failure must roll back the order.
+    // Absent preview storage permits reading orders without a registered preview.
+    // If storage exists, an actual linkage failure must roll back the order.
     if (!isMissingMysqlTable(error)) throw error;
     const [tables] = await tx.execute(
       sql`SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('customization_effect_previews','customization_effect_preview_orders')`,

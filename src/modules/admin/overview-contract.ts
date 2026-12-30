@@ -3,7 +3,6 @@ export const overviewQueueStatuses = [
   OrderStatus.PENDING_PAYMENT,
   OrderStatus.PENDING_PACKING,
   OrderStatus.PENDING_SHIPPING,
-  OrderStatus.PENDING_DELIVERY,
 ] as const;
 
 export type SalesPeriod = "day" | "month" | "year" | "range";
@@ -57,6 +56,13 @@ export function resolveOverviewSelection(
           : anchor,
   };
 }
+// Preserve the custom range in the URL, but show hours for any single date.
+export function reportSelection(selection: OverviewSelection): OverviewSelection {
+  return selection.period === "range" && selection.date === selection.endDate
+    ? { period: "day", date: selection.date }
+    : selection;
+}
+
 export function overviewWindow(selection: OverviewSelection) {
   const start = selection.date;
   const d = new Date(
@@ -99,4 +105,37 @@ export function rangeBuckets(selection: OverviewSelection, today: string) {
     else d.setUTCDate(d.getUTCDate() + 1);
   }
   return { pattern: monthly ? "%Y-%m" : "%Y-%m-%d", keys };
+}
+
+/** Database calendar labels for registration and traffic series. Exclude
+ * future buckets and dates outside a rolling retention window. */
+export function overviewSeries(
+  window: ReturnType<typeof overviewWindow> & {
+    selection: OverviewSelection;
+    today: string;
+    hour: number;
+  },
+  retentionDays?: number,
+) {
+  const { start, end, today, hour, selection } = window;
+  const offset = (date: string, n: number) =>
+    new Date(Date.parse(date + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+  const earliest = retentionDays ? offset(today, -retentionDays) : start;
+  if (selection.period === "day") {
+    const first = start === earliest && retentionDays ? hour : 0;
+    const last = start === today ? hour : 23;
+    return {
+      pattern: "%H:00",
+      keys:
+        start < earliest
+          ? []
+          : Array.from(
+              { length: last - first + 1 },
+              (_, i) => String(i + first).padStart(2, "0") + ":00",
+            ),
+    };
+  }
+  const date = start < earliest ? earliest : start;
+  if (date >= end) return { pattern: "%Y-%m-%d", keys: [] };
+  return rangeBuckets({ period: "range", date, endDate: offset(end, -1) }, today);
 }

@@ -12,3 +12,14 @@ export function baselineStatements(...tables: string[]): string[] {
       : [ddl.trim()];
   });
 }
+
+/** Derive fixture-only additive column definitions from the canonical schema. */
+export function baselineColumnDefinition(table: string, column: string): string {
+  const prefix = "`" + column + "` ";
+  const definition = baselineStatements(table)[0]
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.startsWith(prefix));
+  if (!definition) throw new Error("Baseline is missing fixture column " + table + "." + column);
+  return definition.replace(/,$/, "");
+}

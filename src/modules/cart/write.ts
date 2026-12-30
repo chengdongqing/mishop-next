@@ -14,7 +14,13 @@ import {
 } from "@/modules/product-launch/policy";
 import { retryDeadlock } from "@/modules/product-launch/transaction";
 import { lockFlashQuote } from "../flash-sale/reservation";
-import { CartError, quantityError, sameSkuAttributeRevision, skuAttributeChanged } from "./rules";
+import {
+  CartError,
+  quantityError,
+  sameSkuAttributeRevision,
+  skuAttributeChanged,
+  skuDeletedIssue,
+} from "./rules";
 import { assertNativePublication, lockNativePublicationMeta } from "./native-publication-guard";
 import { freezeEffectPreview } from "@/modules/customization/effect-preview-repository";
 import type { FrozenEffectPreview } from "@/modules/customization/effect-preview-image";
@@ -40,6 +46,8 @@ type CartMutationItem = {
   trustedProductId?: number;
   trustedExpectedUnitPrice?: string;
   trustedEffectPreview?: FrozenEffectPreview;
+  /** Internal guest resolver only: owner proof checked against the claimed cookie. */
+  trustedGuestTransfer?: readonly string[];
 };
 export async function writeCart(
   database: Database,
@@ -62,10 +70,19 @@ export async function writeCart(
           : false;
         // 新商品还没有购物车行，用用户行串行化同一用户的首次加购和结算。
         await lockCart(tx, userId);
-        for (const item of [...items].sort((a, b) => a.skuId - b.skuId)) {
+        // A guest merge sends its original oldest-first order. New IDs must
+        // follow that order; existing rows retain their original ID/createdAt.
+        // The same-account mutex above serializes cart changes and the outer
+        // retry handles any cross-account lock deadlock.
+        const ordered = mode === "sync" ? items : [...items].sort((a, b) => a.skuId - b.skuId);
+        for (const item of ordered) {
           const custom = item.trustedCustomization;
           const key = custom?.lineKey ?? "";
-          if (!validCustomization(key, custom?.snapshot) || (custom && (!key || mode !== "add")))
+          if (
+            !validCustomization(key, custom?.snapshot) ||
+            (custom && (!key || (mode !== "add" && !item.trustedGuestTransfer))) ||
+            (item.trustedGuestTransfer && (!custom || mode !== "sync"))
+          )
             throw new CartError("个性化配置无效");
           const existingRows = await tx
             .select()
@@ -86,11 +103,38 @@ export async function writeCart(
               stocks: productSkus.stocks,
               limits: productSkus.limits,
               attributeRevision: productSkus.attributeRevision,
+              deletedAt: productSkus.deletedAt,
             })
             .from(productSkus)
             .where(eq(productSkus.id, item.skuId))
             .for("share");
           if (!sku) throw new CartError("商品不存在");
+          if (sku.deletedAt != null) {
+            // Sign-in merge is an import of a historical display-only ordinary
+            // row, not an add-to-cart or purchase. Never reserve stock or pass
+            // a client price/customization through this path.
+            if (mode !== "sync" || custom || item.trustedGuestTransfer)
+              throw new CartError(skuDeletedIssue);
+            const archive = {
+              quantity: Math.max(existing?.quantity ?? 0, item.quantity),
+              checked: false,
+            };
+            if (existing)
+              await tx.update(cartItems).set(archive).where(eq(cartItems.id, existing.id));
+            else
+              await tx.insert(cartItems).values({
+                ...archive,
+                userId,
+                productId: sku.productId,
+                skuId: sku.id,
+                attributeRevision: sku.attributeRevision ?? 1,
+                lineKey: "",
+                customization: null,
+                flashItemId: null,
+                flashUnitPrice: null,
+              });
+            continue;
+          }
           if (
             !sameSkuAttributeRevision(item.attributeRevision, sku.attributeRevision) ||
             existingRows.some(
@@ -135,7 +179,11 @@ export async function writeCart(
             )
               throw new CartError("定制价格已变化，请重新确认报价");
           }
-          const quantity = item.quantity + (mode === "add" ? (existing?.quantity ?? 0) : 0);
+          // Guest retries are idempotent and cannot discard an identical line
+          // that already existed in the signed-in user's cart.
+          const quantity = item.trustedGuestTransfer
+            ? Math.max(existing?.quantity ?? 0, item.quantity)
+            : item.quantity + (mode === "add" ? (existing?.quantity ?? 0) : 0);
           const total =
             quantity +
             existingRows
@@ -163,6 +211,30 @@ export async function writeCart(
           const quote = custom
             ? null
             : await lockFlashQuote(tx, userId, sku, quantity, previous ?? requested, true);
+          if (item.trustedGuestTransfer?.length) {
+            const ids = item.trustedGuestTransfer;
+            if (
+              ids.length > 10 ||
+              new Set(ids).size !== ids.length ||
+              ids.some((id) => !/^[a-f0-9]{32}$/.test(id))
+            )
+              throw new CartError("上传图片未通过校验，请重新上传");
+            const values = sql.join(
+              ids.map((id) => sql`${id}`),
+              sql`,`,
+            );
+            // Retain the existing print IDs/digests. Transfer only the exact
+            // validated guest media under this account cart's transaction.
+            // A concurrent claimant must never move media away from another user.
+            const [rows] = await tx.execute(sql`SELECT upload_id FROM customization_buyer_uploads
+              WHERE upload_id IN (${values}) AND product_id=${sku.productId}
+              AND sku_id=${sku.id} AND design_revision=${custom!.snapshot.designRevision}
+              AND (user_id=${userId} OR (user_id=0 AND expires_at>UTC_TIMESTAMP(3))) FOR UPDATE`);
+            if (!Array.isArray(rows) || rows.length !== ids.length)
+              throw new CartError("上传图片未通过校验，请重新上传");
+            await tx.execute(sql`UPDATE customization_buyer_uploads SET user_id=${userId},
+              expires_at=UTC_TIMESTAMP(3)+INTERVAL 1 DAY WHERE user_id=0 AND upload_id IN (${values})`);
+          }
           if (item.trustedEffectPreview) {
             if (!custom) throw new CartError("个性化配置无效");
             await freezeEffectPreview(
@@ -237,6 +309,14 @@ export async function patchCart(
       .where(condition)
       .for("update");
     if (!item) return Result.fail("该购物车商品不存在");
+    if (checked === true && quantity === undefined) {
+      const [sku] = await tx
+        .select({ deletedAt: productSkus.deletedAt })
+        .from(productSkus)
+        .where(eq(productSkus.id, item.skuId))
+        .for("share");
+      if (sku?.deletedAt != null) return Result.fail(skuDeletedIssue);
+    }
     let displayQuote: CartDisplayQuote | undefined;
     let quoteFields: { flashItemId?: number | null; flashUnitPrice?: string | null } = {};
     if (quantity !== undefined) {
@@ -246,6 +326,7 @@ export async function patchCart(
           stocks: productSkus.stocks,
           limits: productSkus.limits,
           attributeRevision: productSkus.attributeRevision,
+          deletedAt: productSkus.deletedAt,
           id: productSkus.id,
           price: productSkus.price,
         })
@@ -253,6 +334,7 @@ export async function patchCart(
         .where(eq(productSkus.id, item.skuId))
         .for("share");
       if (!sku) return Result.fail("商品不存在");
+      if (sku.deletedAt != null) return Result.fail(skuDeletedIssue);
       const [product] = await tx
         .select({ id: products.id, enabled: products.enabled, ...launchFields })
         .from(products)
@@ -317,7 +399,17 @@ export async function patchCart(
 
 export async function checkCart(db: Database, userId: number, checked: boolean) {
   await assertLineSchema(db, "cart_items");
-  await db.update(cartItems).set({ checked }).where(eq(cartItems.userId, userId));
+  await db
+    .update(cartItems)
+    .set({ checked })
+    .where(
+      and(
+        eq(cartItems.userId, userId),
+        checked
+          ? sql`EXISTS (SELECT 1 FROM product_skus s WHERE s.id=${cartItems.skuId} AND s.deleted_at IS NULL)`
+          : undefined,
+      ),
+    );
 }
 
 export async function deleteCartItems(db: Database, userId: number, target: number | "selected") {
@@ -372,10 +464,12 @@ export async function acceptCartReprice(
           stocks: productSkus.stocks,
           limits: productSkus.limits,
           attributeRevision: productSkus.attributeRevision,
+          deletedAt: productSkus.deletedAt,
         })
         .from(productSkus)
         .where(eq(productSkus.id, item.skuId))
         .for("share");
+      if (sku?.deletedAt != null) throw new CartError(skuDeletedIssue);
       if (!sku || !sameSkuAttributeRevision(item.attributeRevision, sku.attributeRevision))
         throw new CartError(skuAttributeChanged);
       const [product] = await tx

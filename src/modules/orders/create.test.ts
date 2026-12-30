@@ -102,6 +102,9 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
         "UPDATE orders SET status='pending_payment',created_at='2000-01-01 00:00:00' WHERE id=?",
         [order.id],
       );
+      const savedOrderItems = await db.select().from(schema.orderItems);
+      await pool.query("UPDATE product_skus SET deleted_at=UTC_TIMESTAMP(3) WHERE id=1");
+      await expect(add()).rejects.toThrow("规格已失效");
       const [paid, canceled] = await Promise.all([
         confirmPaidTransaction(db, order.id, PaymentMethod.ALIPAY),
         finalizeOrderCancellation(db, order.id, { timeout: true }),
@@ -113,6 +116,20 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
       expect((await pool.query("SELECT stocks FROM product_skus WHERE id=1"))[0]).toEqual([
         { stocks: canceled ? 2 : 0 },
       ]);
+      expect(await db.select().from(schema.orderItems)).toEqual(savedOrderItems);
+      // A second pending order must cancel deterministically even with the SKU
+      // archived. This checks stock restoration independently of the race above.
+      const [, secondOrder] = await db.select().from(schema.orders).orderBy(schema.orders.id);
+      await pool.query(
+        "UPDATE orders SET status='pending_payment',created_at='2000-01-01 00:00:00' WHERE id=?",
+        [secondOrder.id],
+      );
+      expect(await finalizeOrderCancellation(db, secondOrder.id, { timeout: true })).toBe(true);
+      expect((await pool.query("SELECT stocks FROM product_skus WHERE id=1"))[0]).toEqual([
+        { stocks: canceled ? 3 : 1 },
+      ]);
+      expect(await db.select().from(schema.orderItems)).toEqual(savedOrderItems);
+      await pool.query("UPDATE product_skus SET deleted_at=NULL WHERE id=1");
       {
         // Mixed ordinary + two distinct personalized rows at the same SKU;
         // each host price/quantity checked, snapshot survives cancellation.
@@ -219,6 +236,12 @@ it.skipIf(!process.env.EMPTY_CHECKOUT_DATABASE_URL)(
         expect(
           (await db.select().from(schema.orderItems)).filter((row) => row.orderId === mixed),
         ).toEqual(saved);
+        await pool.query("UPDATE product_skus SET deleted_at=UTC_TIMESTAMP(3) WHERE id=1");
+        await expect(
+          placeOrder(db, 3, 3, [
+            { id: pending.id, skuId: 1, quantity: 1, price: "10.00", attributeRevision: 1 },
+          ]),
+        ).rejects.toThrow("规格已失效");
       }
     } finally {
       await pool.end();

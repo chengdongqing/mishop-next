@@ -1,8 +1,10 @@
+import { supportedLocales } from "@/i18n/locales";
 import { ProductOrderBy } from "@/enums/product";
 import { searchProducts } from "@/modules/products/read";
 import { z } from "zod";
 
 const query = z.strictObject({
+  locale: z.enum(supportedLocales).optional(),
   q: z.string().trim().max(100).optional(),
   categoryId: z
     .string()
@@ -31,10 +33,11 @@ export async function GET(request: Request) {
   if (!input.success || params.size !== new Set(params.keys()).size)
     return Response.json({ error: "invalid_query" }, { status: 400, headers });
 
-  const { q, categoryId, onlyAvailable, orderBy, page } = input.data;
+  const { q, categoryId, onlyAvailable, orderBy, page, locale } = input.data;
   try {
     const result = await searchProducts({
       keyword: q,
+      locale,
       categoryId,
       onlyAvailable: onlyAvailable === "1",
       orderBy,

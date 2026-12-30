@@ -331,9 +331,8 @@ export const orderReviewPost = privateApi(async (request, params) => {
   return { ok: true };
 });
 export const productReviewPost = privateApi(async (request, params, principal) => {
-  // JSON remains backwards-compatible; a multipart review delegates the
-  // exact same ownership, file decoding/storage and review transaction to
-  // the existing service.
+  // JSON and multipart reviews share ownership checks, file decoding/storage
+  // and the review transaction through the review service.
   let body: z.infer<typeof productReviewInput>;
   let photos: FormData | undefined;
   if (/^multipart\/form-data\s*;/i.test(request.headers.get("content-type") ?? "")) {
@@ -375,8 +374,8 @@ export const orderPaymentGet = privateApi(async (_request, params, principal) =>
   const order =
     principal && (await readOwnedPaymentStatus(getDatabase(), principal.userId, orderId));
   if (!order) throw new ApiError(404, "order_not_found");
-  // Read-only status. Payment initiation remains in the existing browser
-  // checkout; never create a financial transaction from this API.
+  // Return payment status only. Browser checkout initiates payment;
+  // never create a financial transaction from this API.
   return {
     providers: availablePaymentProviders(),
     payment: {

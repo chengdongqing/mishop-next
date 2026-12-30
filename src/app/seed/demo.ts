@@ -1,3 +1,4 @@
+import { seedTranslations, seedAttributeTranslations } from "./translations";
 import { sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -76,7 +77,12 @@ const dateTime = (date: Date) => date.toISOString().slice(0, 23).replace("T", " 
 export async function seedDemoData(db: Transaction, now: Date = new Date()) {
   const current = now.getTime();
   const day = 86_400_000;
-  await db.insert(productCategories).values({ id: 910001, name: "本地功能演示", sortNo: 999 });
+  await db.insert(productCategories).values({
+    id: 910001,
+    name: "本地功能演示",
+    translations: seedTranslations("demo", { name: "本地功能演示" }),
+    sortNo: 999,
+  });
   await db.insert(products).values(
     units.map((item, index) => ({
       id: item.id,
@@ -85,6 +91,11 @@ export async function seedDemoData(db: Transaction, now: Date = new Date()) {
       categoryId: 910001,
       pictureUrl: item.image,
       description: "本地开发合成示例，非真实商品或交易。",
+      translations: seedTranslations("demo", {
+        name: item.name,
+        description: "本地开发合成示例，非真实商品或交易。",
+      }),
+      attributeTranslations: seedAttributeTranslations(item.id),
       price: item.price,
       enabled: item.enabled,
       sortNo: 1000 + index,
@@ -101,6 +112,7 @@ export async function seedDemoData(db: Transaction, now: Date = new Date()) {
       id: item.id,
       productId: item.id,
       name: "演示规格",
+      translations: seedTranslations("demo", { name: "演示规格" }),
       price: item.price,
       pictureUrl: item.image,
       gallery: [item.image],
@@ -277,8 +289,8 @@ export async function seedDemoData(db: Transaction, now: Date = new Date()) {
     }
   }
   // An active flash sale uses real schema constraints and no fake allocations.
-  await db.execute(sql`INSERT INTO flash_sale_sessions(id,title,starts_at,ends_at,enabled)
-    VALUES(910001,'本地演示 · 限时抢购',${dateTime(new Date(current - 60_000))},${dateTime(new Date(current + 7 * day))},TRUE)`);
+  await db.execute(sql`INSERT INTO flash_sale_sessions(id,title,translations,starts_at,ends_at,enabled)
+    VALUES(910001,'本地演示 · 限时抢购',${JSON.stringify(seedTranslations("demo", { title: "本地演示 · 限时抢购" }))},${dateTime(new Date(current - 60_000))},${dateTime(new Date(current + 7 * day))},TRUE)`);
   await db.execute(sql`INSERT INTO flash_sale_items(id,session_id,sku_id,price,capacity,reserved,per_user_limit)
     VALUES(910001,910001,${demoIds.flash},29.90,20,0,2)`);
 

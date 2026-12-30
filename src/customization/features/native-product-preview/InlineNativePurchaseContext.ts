@@ -22,7 +22,6 @@ export type InlineNativePurchase = {
   canBuy: boolean;
   checkoutReason?: NativeCheckoutBlockReason;
   estimate: number;
-  signinHref?: string;
   onEstimate: (fee: number) => void;
   onQuote: (quote: InlineNativeQuote | null) => void;
   getPreviewSelection?: () => string | null;

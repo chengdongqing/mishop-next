@@ -1,5 +1,15 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
+function CanonicalAdminLink(props: {
+  href: string;
+  className: string;
+  "aria-current"?: "page";
+  children: ReactNode;
+}) {
+  if (props.href === "/admin/products/dynamic-details") return <a {...props}>{props.children}</a>;
+  return <Link {...props} />;
+}
 import { usePathname } from "next/navigation";
 import {
   AdminNavigation as WorkspaceNavigation,
@@ -10,7 +20,7 @@ import type { AdminKey } from "@/i18n/admin/messages";
 
 const items = [
   { href: "/admin", exact: true, label: "nav.overview", icon: "overview", permission: "overview" },
-  { href: "/admin/products", label: "nav.products", icon: "product", permission: "catalog" },
+  { href: "/admin/products", label: "nav.productList", icon: "product", permission: "catalog" },
   { href: "/admin/customers", label: "nav.customers", icon: "customer", permission: "customers" },
 ] as const;
 const groups = [
@@ -85,6 +95,11 @@ const groups = [
     icon: "resources",
     children: [
       { href: "/admin/categories", label: "nav.categories", permission: "catalog" },
+      {
+        href: "/admin/products/dynamic-details",
+        label: "nav.dynamicDetails",
+        permission: "catalogEdit",
+      },
       { href: "/admin/reviews", label: "nav.reviews", permission: "reviews" },
       { href: "/admin/product-launches", label: "nav.productLaunches", permission: "launch" },
       { href: "/admin/flash-sales", label: "nav.flashSales", permission: "flash" },
@@ -113,6 +128,7 @@ export default function AdminNavigation({
     system: boolean;
     overview: boolean;
     catalog: boolean;
+    catalogEdit?: boolean;
     orders: boolean;
     fulfillment: boolean;
     reviews: boolean;
@@ -131,10 +147,16 @@ export default function AdminNavigation({
 
   const direct = items
     .filter((item) => permissions?.[item.permission])
-    .map((item) => ({ ...item, label: t(item.label) }));
+    .map((item) => ({
+      ...item,
+      label: t(item.label),
+      ...(item.href === "/admin/products"
+        ? { exact: pathname.startsWith("/admin/products/dynamic-details") }
+        : {}),
+    }));
   type Permission = keyof NonNullable<typeof permissions>;
   type LocalEntry =
-    | { href: string; label: AdminKey; permission: Permission }
+    | { href: string; label: AdminKey; permission: Permission; developmentOnly?: boolean }
     | {
         id: string;
         label: AdminKey;
@@ -148,7 +170,18 @@ export default function AdminNavigation({
         ? [{ id: item.id, label: t(item.label), icon: item.icon, children }]
         : [];
     }
-    return permissions?.[item.permission] ? [{ href: item.href, label: t(item.label) }] : [];
+    return permissions?.[item.permission] &&
+      (!item.developmentOnly || process.env.NODE_ENV === "development")
+      ? [
+          {
+            href: item.href,
+            label: t(item.label),
+            exact:
+              item.href === "/admin/products" &&
+              pathname.startsWith("/admin/products/dynamic-details"),
+          },
+        ]
+      : [];
   };
   const sections = groups
     .flatMap((group) => translate(group))
@@ -164,7 +197,7 @@ export default function AdminNavigation({
     <WorkspaceNavigation
       pathname={pathname}
       entries={entries}
-      Link={Link}
+      Link={CanonicalAdminLink}
       label={t("nav.heading")}
       heading={t("nav.workspace")}
     />

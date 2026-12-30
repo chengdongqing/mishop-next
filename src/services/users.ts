@@ -133,8 +133,8 @@ export async function modifyProfile(
     .where(and(eq(users.id, userId), eq(users.enabled, true)));
   if (!changed.affectedRows) return { success: false, message: "登录状态已变化，请重新登录" };
 
-  // Existing files may still be referenced by accounts or historical commerce
-  // data. Deletion needs a separate owner-aware retention/cleanup policy.
+  // Accounts and historical transaction snapshots may reference these files.
+  // Deletion needs a separate owner-aware retention/cleanup policy.
 
   revalidatePath("/account");
   await publishRealtime({ topic: "overview" });

@@ -11,7 +11,7 @@ function positiveQuery(value: string | null) {
 type Query = Pick<URLSearchParams, "getAll">;
 export function parseFlashBuyQuery(query: Query) {
   const sku = query.getAll("sku");
-  // Legacy activity query parameters never influence current offer choice.
+  // Activity query parameters never influence current offer choice.
   return { skuId: sku.length === 1 ? positiveQuery(sku[0]) : undefined };
 }
 export function selectProductFlashOffer(

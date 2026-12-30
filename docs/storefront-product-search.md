@@ -1,32 +1,31 @@
 # 商城商品搜索：Redis Search
 
-MiShop now uses its existing shared Redis connection and Redis Search (`FT.CREATE`, `FT.SEARCH`) for product text retrieval. MySQL remains the authoritative catalog, inventory, price, sales, rating, publication and order store. No MySQL migration, external paid search service, new runtime provider, or complete per-Next.js-process in-memory index is required. The old pure inverted-index class is only a test/benchmark comparison reference; it is not a runtime fallback.
+MiShop 使用现有共享 Redis 连接及 Redis Search（`FT.CREATE`、`FT.SEARCH`）检索商品文字。MySQL 仍是商品、库存、价格、销量、评价、发布和订单的权威数据源。不需要 MySQL 迁移、第三方付费搜索、新运行时服务或每个 Next.js 进程保留一份完整内存索引。运行时仅使用 Redis Search 或受限的 MySQL 字面匹配。
 
-## Matching and relevance
+## 匹配与相关性
 
-- Offline pinned normalization dictionaries: `opencc-js@1.4.2` (Traditional/Simplified) and `pinyin-pro@3.29.5` (pinyin). Intl.Segmenter supplies words. Unicode width/case/accents, Arabic marks and common letter variants are normalized.
-- Exact full name/identifier/model/SKU rank above native word matches, then phonetic full/segmented pinyin and initials, curated shopping-domain English/Arabic/Chinese aliases and weak description matches. Weighted token scores use stable discrete tiers. All meaningful query words must match a product. Unspaced compound Latin pinyin can intersect up to three exact terms.
-- The index projects enabled product name/slug, category/parent, labels, SKU name/id/attributes, and first 4096 description characters; displayed/catalog values are not modified. Redis Search HASH/TAG fields contain hex-encoded tags and numeric product IDs; raw query punctuation cannot change the FT query syntax.
-- Exact/short prefix matching uses deduplicated materialized prefix tags of at most 12 characters (skip exact-equivalent postings). Longer specific prefix queries enumerate the matching shared Redis lexicographic range in bounded chunks, not wildcard expansion with Redis's potentially truncating prefix cap. One-edit Latin spelling variants (insert/delete/replace/adjacent swap) use a separate indexed deletion-signature vocabulary and exact edit verification, only for 4–32 character terms without exact/prefix results. No fuzzy guessing for arbitrary Chinese characters.
-- The engine reads only candidate IDs sorted deterministically, in pages of at most 5,000 IDs (at most four paged FT requests per pipeline). Explicit query limits: 100 normalized input characters, 100,000 candidate IDs, 20,000 long-prefix vocabulary terms, 2,000 fuzzy candidate terms and a 4s query budget. Exceeding a limit, incomplete pages, Redis Search outage or unrecognized index is never silently treated as complete results.
-- A single bound MySQL JSON_TABLE candidate list supplies relevance rank. Existing explicit New/Sales/Rating/Price, enabled-only, real stock/category/label conditions, distinct totals and pagination remain authoritative. Category/subcategory/label counts correspond to switching to that facet with current text and stock filter. With keyword, 综合 / Relevance is default; otherwise newest remains default.
-- Header suggestions use the same server search with 250ms debounce, eight results, IME support, stale-response suppression and accessible keyboard options. Degraded results do not masquerade as smart suggestions.
+- 离线固定版本归一化词典：`opencc-js@1.4.2`（简繁转换）、`pinyin-pro@3.29.5`（拼音）；Intl.Segmenter 分词。归一化 Unicode 全半角、大小写、重音、阿拉伯语附加符号及常见字母变体。
+- 完整名称/标识/型号/SKU 精确匹配优先于原语言词匹配，其后是全拼、切分拼音、首字母、经整理的购物领域中英阿别名及弱描述匹配。加权词元采用稳定离散评分等级。所有有意义的查询词必须匹配同一商品。无空格的拉丁拼音复合词可与最多三个精确词求交集。
+- 索引投影已启用商品的名称/slug、分类/上级分类、标签、SKU 名称/ID/属性及描述前 4096 字符，包括运营维护的名称、描述、分类、标签、当前 SKU 名称/属性翻译。不改展示原文，翻译不改变规范 SKU 标识。Redis Search HASH/TAG 字段使用十六进制编码标签及数字商品 ID，原始查询标点不能改变 FT 查询语法。
+- 精确或短前缀匹配采用去重并预生成的最多 12 字符前缀标签，跳过与精确匹配等价的倒排项。较长前缀以有界分块遍历共享 Redis 字典序范围，不使用可能受到 Redis 截断前缀上限的通配展开。拉丁词单次编辑变体（插入、删除、替换、相邻交换）使用独立索引的删除签名词汇表及精确编辑验证，仅用于无精确/前缀结果的 4–32 字符词。不对任意汉字模糊猜测。
+- 引擎只读取确定性排序的候选 ID，每页最多 5000 个（每 pipeline 最多四个分页 FT 请求）。查询上限：归一化输入 100 字符、候选 ID 100000 个、长前缀词 20000 个、模糊候选词 2000 个，总查询预算 4 秒。超限、分页不全、Redis Search 不可用或未知索引不会被悄悄视为完整结果。
+- 单一绑定参数的 MySQL JSON_TABLE 候选列表提供相关性排名。已有新品/销量/评价/价格排序、启用状态、真实库存/分类/标签条件、去重总数及分页仍为权威。分类/子分类/标签数量对应在当前文字和库存条件下切换该筛选项。存在关键词时默认综合排序，否则默认最新。
+- 头部搜索建议复用服务端搜索，250ms 防抖、八个结果、支持 IME、丢弃过时响应及可访问的键盘选项。降级结果不伪装成智能建议。
 
-## Shared ownership and freshness
+## 共享索引与更新机制
 
-- Keys are scoped to `mishop:catalog-search:v2:<database-identity-hash>:` and unique generation IDs. Database identity hash excludes connection credentials. Redis Search projection format is versioned. Existing queue/session/verification keys are never flushed or evicted intentionally.
-- Successful product create/import/edit/publication and taxonomy commits increment a shared Redis revision. Failed invalidation does not falsely report a committed merchant write as failed. The next keyword search checks revision; direct external SQL changes/missed invalidation converge on a 60s lazy refresh. Stock and disablement remain authoritative SQL immediately, even if the candidate index is stale.
-- Rebuild uses 100-product MySQL keyset batches in a consistent read transaction, no per-process catalog-sized text index retained. One leased Redis lock (60s renewed per batch) permits one generation writer. Publication is atomic CAS on lock owner + shared revision. Existing active generation stays available until a complete new one is verified; lost/failed generation never publishes. Old generation has 15s read grace (longer than query budget); scoped GC is throttled across callers. A damaged/missing Search index or sidecar invalidates only its exact active generation and permits a rebuild. Orphans are tracked with 10-minute cleanup grace.
-- Redis with finite maxmemory must use a non-evicting `noeviction` policy to protect the application's other keys. The app checks CONFIG GET read-only and never changes Redis policy. Deployment should leave room for two search generations, existing app caches/queues and Redis buffers; insufficient capacity/index failure gives explicit fallback, not eviction or partial-ranked results. Future high-frequency large-catalog updates may justify incremental indexing instead of rebuild-on-revision.
-- If Redis Search is unavailable or query exceeds resource bounds, the storefront displays its localized degraded notice and executes only a bound literal product name/slug query with the same enabled/stock/filter/sort constraints. No process-local full index is instantiated. Suggestions are suppressed while degraded.
+- 键作用域为 `mishop:catalog-search:v2:<database-identity-hash>:` 及唯一代际 ID。数据库标识哈希不含连接凭据。Redis Search 投影格式有版本，不主动清空或驱逐已有队列、会话、验证码键。
+- 商品创建、导入、编辑、删除、发布状态与分类提交追加至现有事务 SQL 审计日志。下一次关键词搜索，各作用域代际比对持久化审计游标，仅替换受影响商品 HASH（含从公开索引删除停用商品）。Redis 代际不变，没有定时全量重建。商品排序及无关运营编辑只推进日志游标。外部直接 SQL 写入也必须记录对应审计事件或明确请求完整索引恢复；库存与启用状态立即以 SQL 为权威。
+- 初次或恢复重建在一致性读事务中按 MySQL 主键游标每批 100 个商品读取，不保留每进程完整商品文本索引。单个 Redis 租约锁（60 秒，每批续期）允许一个代际写入者；发布按锁所有者和共享修订号进行原子 CAS。现有活跃代际保留至完整新代际验证完毕，丢失或失败的代际从不发布。增量写入采用相同租约、持久化 dirty 标记及原子文档替换，并维护精确倒排项、模糊词和长前缀引用计数。搜索期间元数据变动则读者重试；中断的原地更新保留 dirty 标记，触发恢复而不提供部分倒排数据。旧代际保留 15 秒读取宽限（超过查询预算），按作用域限频清理；损坏或缺失的 Search 索引或辅助数据只使对应活跃代际失效并允许重建。孤儿资源保留 10 分钟清理宽限。
+- 有限 maxmemory 的 Redis 必须使用 `noeviction` 策略保护应用其他键。应用只读检查 CONFIG GET，不修改 Redis 策略。部署应预留两个索引代际、已有应用缓存/队列及 Redis 缓冲区容量。容量不足或索引失败明确降级，不驱逐或提供不完整排名。格式升级触发一次新代际；恢复仅用于缺失/损坏索引或明确维护。
+- Redis Search 不可用或查询超资源上限时，前台显示本地化降级提示，只执行绑定参数的商品名称/slug 字面查询，保留相同启用状态、库存、筛选和排序条件。不实例化进程内完整索引。降级时停用搜索建议。
 
-## Measurements and verification
+## 运维验证
 
-On disposable Redis 8.12 Search with 10,000 synthetic products and resource-capped container:
+- 核对搜索归一化/相关性、筛选项数量、真实库存/发布排除、长前缀上限、模糊验证及本地化字面回退。商品变动应增量更新受影响文档，缺失/损坏索引可能需要对应作用域恢复代际。
+- 分别跟踪当前投影和部署的实际 Redis 索引内存、双代际峰值、查询延迟及 SQL/网络/浏览器延迟。容量按部署环境实测评估。
+- `vp test src/modules/products/search-engine.test.ts src/modules/products/query.test.ts src/services/product-search.test.ts --run`。
+- `MISHOP_PRODUCT_SEARCH_FIXTURE=1 MISHOP_REDIS_SEARCH_BENCH=1 bash tests/scripts/test-product-search-fixture.sh` 使用独立一次性回环 Redis、MySQL 和合成 Next 应用。
+- `MISHOP_REDIS_SEARCH_BENCH=1 bash tests/scripts/test-redis-search-benchmark-fixture.sh` 验证 Redis 检索与基准；`MISHOP_PRODUCT_SEARCH_FIXTURE=1 bash tests/scripts/test-product-search-incremental-fixture.sh` 验证增量索引生命周期、审计顺序、词汇回收与恢复。
 
-- Cold shared generation creation: **10.038s**.
-- Shared Redis additional index memory: **181MB**, down from 260MB from first direct-prefix layout (~30% reduction). Estimated two-generation total ~364MB in the synthetic instance; simultaneous full dual-generation memory was not directly measured. User cache size and Redis allocator/platform change this.
-- 48 representative warm queries: median **16.38ms**, P95 **137.75ms** (previous P95 676.08ms). Actual broad query returned all 10,000 IDs in **147.81ms**. These numbers describe Redis retrieval and Node rank orchestration, not end-to-end MySQL/network/browser latency.
-- Node benchmark initial heap 15MB, transient peak 116MB while projecting/writing batches and testing huge candidate lists; no persistent full-catalog in-process index. A read-only Next worker does not build/retain that full catalog projection.
-- Actual Redis parity/lifecycle: previous multilingual/phonetic/alias/typo results plus long-specific prefixes, lease expiration/reacquire, stale revision CAS, old generation grace and scoped retirement, unrelated synthetic key preserved. Actual isolated Redis/MySQL integration earlier verified recovery after dropped index, disconnected Redis literal fallback, 27 products →20+7 exact pages, 14 in-stock, price/sales, duplicate multi-SKU/label counts, facets, and revision invalidation. Actual browser passed search, both pages, price DESC/ASC, suggestion Action, stale suppression, Arrow/Escape, Traditional+stock and empty irrelevant result. The final memory optimization changed only Redis prefix storage and ID page length; isolated Redis-only parity/benchmark rerun passed, no repeat MySQL/browser was necessary.
-- Run `vp test src/modules/products/search-engine.test.ts src/modules/products/query.test.ts src/services/product-search.test.ts --run`. `MISHOP_PRODUCT_SEARCH_FIXTURE=1 MISHOP_REDIS_SEARCH_BENCH=1 bash scripts/test-product-search-fixture.sh` creates only temporary loopback Redis + MySQL and a stripped synthetic Next browser app. `MISHOP_REDIS_SEARCH_BENCH=1 bash scripts/test-redis-search-benchmark-fixture.sh` verifies final Redis parity/benchmark without MySQL or a Next server. Neither script touches actual user Redis or catalog data.
+测试脚本仅供隔离数据和专用 Redis 资源使用，禁止连接真实业务实例。

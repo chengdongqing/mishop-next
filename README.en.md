@@ -4,13 +4,13 @@
 
 # 小米商城 · Xiaomi Storefront
 
-An independent open-source storefront learning project with an integrated POD design editor and operations dashboard. Not an official Xiaomi store.
+An independent open-source storefront learning project with an integrated product design editor and operations dashboard. Not an official Xiaomi store.
 
 **Next.js 16 · React 19 · Ant Design 6 · TypeScript 6 · Vite+**
 
 [简体中文](./README.md) · [Quick start](#-quick-start) · [Features](#-features) · [Developer docs](#-developer-docs)
 
-<img src="readme/home.png" alt="Storefront home" width="430" /> <img src="readme/buy.png" alt="Product purchase page" width="430" />
+<img src="docs/readme/home.png" alt="Storefront home" width="430" /> <img src="docs/readme/buy.png" alt="Product purchase page" width="430" />
 
 </div>
 
@@ -19,10 +19,11 @@ An independent open-source storefront learning project with an integrated POD de
 ### Commerce and operations
 
 - Storefront, categories, SPU/SKU variants, inventory, flash sales, product launches, cart, checkout, orders, after-sales, reviews, favorites and videos.
+- Shared dynamic product introduction library with TSX, JSX, HTML and CSS editing, build and preview. Reusable resources can be selected for custom product tabs; the storefront uses Shadow DOM, and administration previews are isolated.
 - Visual merchandising of navigation, shortcuts, home-page categories and product floors; editable drafts, save/cancel, inline renaming and hierarchical drag-and-drop product image sorting.
 - Operational charts, sales/order trends and user behavior analytics with real-time updates; administrators, granular role permissions, audit records, masked diagnostics, request latency and error tracking.
 
-### Native POD design editor
+### Product customization and design editor
 
 - Integrated SVG/Canvas design workspace: editable text, fonts, photos, clipart, templates, layer ordering, conditional visibility, grouping, rotation, scaling, positioning and crop controls.
 - WebGL/glfx perspective warping and composited mockups, live personalization forms, buyer image upload/crop, Sharp and browser-based rendering with PNG/WebP output.
@@ -32,12 +33,12 @@ An independent open-source storefront learning project with an integrated POD de
 ### Full-stack highlights
 
 - Next.js App Router, React Server Components, Server Actions, SSR/SSG/ISR, event-driven revalidation and independent real-time validation of price, inventory and account data.
-- React 19 Activity with intercepted routes preserves lists, filters, pagination and scroll positions on detail navigation; React Compiler and localized Suspense skeletons reduce unnecessary rendering and flashing.
+- React 19 Activity with intercepted routes preserves lists, filters, pagination and scroll positions on detail navigation; Shared-element thumbnail ViewTransition, React Compiler and localized Suspense skeletons reduce unnecessary rendering and flashing.
 - Redis Search: Pinyin, synonyms, simplified/traditional Chinese, prefix/fuzzy matching, typo correction, relevance, category/tag/stock facets, price/sales/rating sorting and bounded pagination; explicit degraded mode with authoritative MySQL data.
 - Liquid Glass-inspired navigational surfaces, light/dark themes, solid overlays, responsive layouts, accessible keyboard controls, compact pill controls and Motion animations.
-- Simplified and traditional Chinese, English and Arabic with RTL; React Markdown document editing, preview, publishing and audit for agreements, privacy policies and help content.
+- Simplified and traditional Chinese, English and Arabic with RTL; localized catalog content with source-language fallback; authors maintain custom dynamic-introduction text in source code; React Markdown document editing, preview, publishing and audit for agreements, privacy policies and help content.
 - Auth.js email/password and verification-code flow, account linking and devices, GitHub/Google OAuth, SMTP mail; WeChat/Alipay authorization requires eligible credentials. Socket.IO with Redis Pub/Sub, BullMQ order expiry and background jobs.
-- WeChat Native and Alipay web payment adapters, signed callbacks, amount checks, idempotent ledger and refunds; isolated local simulation is not a real payment. Shared `/api/v1` REST API for mobile clients.
+- WeChat Native and Alipay web payment adapters, signed callbacks, amount checks, idempotent ledger and refunds; Live merchant channels are disabled by default and require separate integration acceptance; local simulation is not a real payment. Shared `/api/v1` REST API for mobile clients.
 
 ## 🧱 Technology stack
 
@@ -52,11 +53,11 @@ An independent open-source storefront learning project with an integrated POD de
 | Real-time and jobs               | Socket.IO 4, Redis Pub/Sub, BullMQ 5                                                                |
 | Toolchain and testing            | Node.js 24, pnpm 11, Vite+ 1 (Oxc / Vitest), Playwright, single database baseline                   |
 
-Explore [rendering](./docs/storefront-rendering.md), [search](./docs/storefront-product-search.md), [customization](./docs/native-customization.md), [mobile API](./docs/mobile-api.md) and [diagnostics](./docs/diagnostics.md).
+Explore [rendering](./docs/storefront-rendering.md), [search](./docs/storefront-product-search.md), [customization](./docs/customization.md), [mobile API](./docs/mobile-api.md) and [diagnostics](./docs/diagnostics.md).
 
 ## 🚀 Quick start
 
-This workflow is for a **new, empty local development database** on a fresh computer. There is no separate POD or UI project to install. A locally provisioned email/password account and the dashboard work without third-party keys.
+This workflow is for a **new, empty local development database** on a fresh computer. A locally provisioned email/password account and the dashboard work without third-party keys.
 
 ### 1. Install tools and dependencies
 
@@ -114,23 +115,12 @@ vp run db:init
 # or, after dependencies are installed: pnpm run db:init
 ```
 
-Wait until MySQL is ready. The initializer applies the single complete baseline `migrations/000-base-schema.sql`. It prepares products and SKUs, menus and content, administrator roles, legal documents, customization design/media/print schema, orders, payment ledger, OAuth, flash sales, product launches and reviews. Redis indexes, caches and queues are created on demand by the normal services; there is no need to copy or clear Redis data.
+Wait until MySQL is ready. The initializer applies the single complete baseline `migrations/000-base-schema.sql`. It prepares products and SKUs, menus and content, administrator roles, legal documents, customization design/media/print schema, orders, payment ledger, OAuth, flash sales, product launches and reviews. Redis indexes, caches and queues are created on demand by the normal services; no manual Redis initialization is required.
 
-By default only the baseline catalog, homepage content, system settings and administrator are initialized; no synthetic orders or designs. Explicitly set `MISHOP_SEED_DEMO_DATA=true` before first initialization to opt into the following test records.
+The initializer creates base catalog data, home-page content, system configuration and the administrator. Set `MISHOP_SEED_DEMO_DATA=true` to opt into local synthetic shopping-cart, order, promotion and customization examples. Demo data is disabled by default and must never be used for real sales, payments or fulfillment.
 
-| Feature                         | Ready-to-use examples                                                                                                                                                                                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cart, favorites and checkout    | Sign into the storefront as the initialized administrator; an ordinary product, favorite and fictitious shipping address are ready (do not ship)                                                                                                          |
-| Orders, after-sales and reviews | Six historical `DEMO-` orders, plus one unpaid example when all real payment channels are disabled (expires under the normal payment timeout)                                                                                                             |
-| Flash sale and product launch   | `demo-flash-sale` (active for approximately seven days), `demo-product-launch` (launches approximately seven days later); edit them in the dashboard                                                                                                      |
-| Personalization                 | `demo-personalized-mug`, with an associated name design, SKU, print region and real local PNG mockup draft; initially disabled, unpublished and out of stock. Use the regular dashboard workflow to configure, enable and publish it before buyer testing |
-
-Synthetic paid orders use separate `SIMULATED-DEMO-` references, without real provider transaction IDs, verified receipts, notifications or print jobs. Initialization sends no email, accesses no OAuth provider, makes no payment calls and downloads no external assets. Continuing simulated payments or fulfillment still requires the existing local simulation and permission gates. Cancel any synthetic unpaid order before enabling real payment. These samples are for development, never a live trading database.
-
-- A successful run prints `initialized`; a repeat prints `already_initialized` and preserves all data. It does not renew expired flash sales, recreate deleted samples or change the demo setting.
-- Existing, old, partially initialized or version-mismatched databases are rejected. No tables are automatically deleted or overwritten and unknown migrations are not replayed. MySQL DDL is not atomic; preserve a failed database for diagnosis, then use a new empty development database.
-- This initial admin is for local development only. Its email is explicitly provisioned by the operator, not independently verified by an external mail provider. Remove `MISHOP_SEED_ADMIN_PASSWORD` from `.env.local` after initialization and keep the password securely yourself.
-- The legacy GET `/seed` no longer writes data. Prefer the CLI. If you need HTTP initialization, set a random `MISHOP_SEED_TOKEN` of at least 32 characters in development only, start the Web service and call `POST /seed` with `Authorization: Bearer <token>`. It is disabled without the token. Never store the token in URLs, logs or Git.
+- Repeating an initialized baseline preserves existing data; nonempty or incompatible databases are rejected.
+- Supply the initial administrator email and password yourself. Remove `MISHOP_SEED_ADMIN_PASSWORD` from `.env.local` after initialization.
 
 ### 5. Start the services
 
@@ -163,7 +153,7 @@ See [`.env.local.example`](./.env.local.example) for the complete configuration.
 
 GitHub and Google generally accept `http://localhost:3000` as a local callback prefix; production must use the actual HTTPS origin. WeChat/Alipay website login and payment require separate qualifications and credentials. OAuth does not auto-merge email identities or grant administrators privileges. See [authentication configuration](./docs/email-auth.md) and [payment configuration and callbacks](./docs/payments.md).
 
-For local personalization checkout and simulated payments, enable `MISHOP_NATIVE_CHECKOUT_LOCAL=1` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, keeping all actual payment channels off. The mode accepts `dev` and `start` only for a loopback database and same-origin local requests; simulated ledger records are never genuine payments. For deployed customization, enable `MISHOP_NATIVE_CHECKOUT_ENABLED=true` and configure the storefront HTTPS `AUTH_URL`; payment and manual print rendering remain independently configured. See [customization and print boundaries](./docs/native-production-parity.md).
+For local personalization checkout and simulated payments, enable `MISHOP_NATIVE_CHECKOUT_LOCAL=1` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, keeping all actual payment channels off. The mode accepts `dev` and `start` only for a loopback database and same-origin local requests; simulated ledger records are never genuine payments. For deployed customization, enable `MISHOP_NATIVE_CHECKOUT_ENABLED=true` and configure the storefront HTTPS `AUTH_URL`; payment and manual print rendering remain independently configured. See [customization and print boundaries](./docs/customization.md#正式商城人工加工).
 
 ## 🛠️ Development and verification
 
@@ -175,29 +165,31 @@ vp run build         # production build
 vp run start:all     # start built Web, queue and Socket.IO services
 ```
 
-VP checks staged files before Git commits; do not bypass the hook. Database/Redis integration tests use independent disposable services and `TEST_DATABASE_URL`, `TEST_REDIS_URL`, never an existing business database. See [architecture](./ARCHITECTURE.md) for tested behaviors and boundaries.
+VP checks staged files before Git commits; do not bypass the hook. Database/Redis integration tests use independent disposable services and `TEST_DATABASE_URL`, `TEST_REDIS_URL`, never an existing business database. See [architecture](./docs/architecture.md) for architecture and business boundaries.
 
-## 📦 Upgrades and production boundaries
+## 📦 Deployment and security
 
-- **Do not initialize an existing database.** Back up the database and uploaded resources, stop Web/worker services, compare applied versions and actual schema, then review and apply missing [historical migrations](./ARCHITECTURE.md#数据库基线) individually. `000-base-schema.sql` is only a fresh-install baseline, not an incremental upgrade.
+- Keep the complete locked dependencies for `pnpm run build` and retain the build artifacts. Runtime product-introduction validation and formatting use `typescript`, `tailwindcss` and `vite-plus/fmt`; the deployment must make these tools and `scripts/dist/dynamic-page-editor/assets.json` available. A production-dependencies-only deployment needs separate verification and is not guaranteed to work. The Web, Worker and Socket.IO startup scripts also use the project toolchain.
+
+- **Do not initialize an existing database.** Back up the database and uploaded resources, stop Web/worker services, review the actual database schema and required targeted changes against the [database baseline](./docs/architecture.md#数据库基线). `000-base-schema.sql` is only a fresh-install baseline, not an incremental upgrade.
 - The application updates the Redis Search index from authoritative data. Redis without the Search module only provides limited fallback matching, not full search.
-- Real mail, third-party authorization, and merchant payment credentials require operator configuration and acceptance. Local simulations do not represent real monetary transactions or production fulfillment. See [customization acceptance](./docs/native-production-parity.md) for advanced capabilities and launch boundaries.
+- Real mail, third-party authorization, and merchant payment credentials require operator configuration and acceptance. Local simulations do not represent real monetary transactions or production fulfillment. See [customization and production boundaries](./docs/customization.md#正式商城人工加工) for advanced capabilities and launch boundaries.
 
 ## 📚 Developer docs
 
-| Document                                                                                           | Contents                                                  |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [Architecture](./ARCHITECTURE.md) / [Storefront map](./docs/storefront-map.md)                     | Project structure, data and business boundaries           |
-| [Native customization](./docs/native-customization.md) / [RPC](./docs/native-customization-rpc.md) | Integrated POD module and internal interfaces             |
-| [Customization migration](./docs/native-customization-migration.md)                                | Legacy designs and assets                                 |
-| [Authentication](./docs/email-auth.md) / [Payments](./docs/payments.md)                            | SMTP, OAuth, signatures, callbacks and simulated payments |
-| [Product search](./docs/storefront-product-search.md)                                              | Redis Search, indexing and performance                    |
+| Document                                                                                              | Contents                                                  |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [Architecture](./docs/architecture.md) / [Storefront map](./docs/storefront-map.md)                   | Project structure, data and business boundaries           |
+| [Product customization](./docs/customization.md) / [Service actions](./docs/customization-actions.md) | Product customization and internal interfaces             |
+| [Authentication](./docs/email-auth.md) / [Payments](./docs/payments.md)                               | SMTP, OAuth, signatures, callbacks and simulated payments |
+| [Product search](./docs/storefront-product-search.md)                                                 | Redis Search, indexing and cache                          |
+| [Product introduction](./docs/dynamic-product-pages.md)                                               | Reusable dynamic resources, build and preview             |
+| [Storefront rendering](./docs/storefront-rendering.md) / [Realtime](./docs/realtime.md)               | ISR, SSR and state refresh                                |
+| [Mobile API](./docs/mobile-api.md) / [Mobile sessions](./docs/mobile-session.md)                      | Interface and authentication contracts                    |
 
 ## 🖼️ Screenshots
 
-<img src="readme/search.png" alt="Search" width="190" /> <img src="readme/cart.png" alt="Cart" width="190" /> <img src="readme/orders.png" alt="Orders" width="190" /> <img src="readme/auth.png" alt="Authentication" width="190" />
-
-> Historical screenshots are visual references. The running application is the source of truth for current functionality and appearance.
+<img src="docs/readme/search.png" alt="Search" width="190" /> <img src="docs/readme/cart.png" alt="Cart" width="190" /> <img src="docs/readme/orders.png" alt="Orders" width="190" /> <img src="docs/readme/auth.png" alt="Authentication" width="190" />
 
 ## 📄 License and disclaimer
 

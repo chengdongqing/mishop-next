@@ -1,3 +1,4 @@
+import { getLocale } from "next-intl/server";
 import { PublicAnchor } from "@/contexts/public-route-locale";
 import { BannerType } from "@/enums/banner";
 import { findBannersByType, findQuickLinks } from "@/modules/storefront/content";
@@ -21,7 +22,7 @@ export default function HeroSub() {
 }
 
 async function Channels() {
-  const channels = await findQuickLinks();
+  const channels = await findQuickLinks(await getLocale());
   return (
     <ul data-quick-links-panel data-columns={channels.length > 4 ? 3 : channels.length > 1 ? 2 : 1}>
       {channels.map((channel) => (

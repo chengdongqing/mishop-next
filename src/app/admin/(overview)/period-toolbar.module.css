@@ -11,6 +11,9 @@
 }
 
 .controls {
+  --segment-padding: 3px;
+  --segment-item-height: 34px;
+  --period-control-height: calc(var(--segment-item-height) + 2 * var(--segment-padding));
   --range-width: 300px;
   --period-width: 176px;
   display: grid;
@@ -75,4 +78,8 @@
   .controls :global(.ant-picker-suffix) {
     display: none;
   }
+}
+
+:root .calendar :global(.ant-picker-input) > input {
+  line-height: 20px;
 }

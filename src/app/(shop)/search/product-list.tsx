@@ -10,7 +10,13 @@ import ProductImage from "@/components/ui/product-image";
 import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { useState } from "react";
 
-export default function ProductList({ products }: { products: SearchProduct[] }) {
+export default function ProductList({
+  products,
+  fromKeywordSearch = false,
+}: {
+  products: SearchProduct[];
+  fromKeywordSearch?: boolean;
+}) {
   const commerce = useHomeCommerce();
   const awaiting = commerce !== null && commerce.status !== "ready";
   const visible = products.flatMap((p) => {
@@ -21,20 +27,37 @@ export default function ProductList({ products }: { products: SearchProduct[] })
   return (
     <ul data-search-results className={cardStyles.searchGrid}>
       {visible.map((product) => (
-        <ProductItem key={product.id} product={product} awaiting={awaiting} />
+        <ProductItem
+          key={product.id}
+          product={product}
+          awaiting={awaiting}
+          fromKeywordSearch={fromKeywordSearch}
+        />
       ))}
     </ul>
   );
 }
 
-function ProductItem({ product, awaiting }: { product: SearchProduct; awaiting: boolean }) {
+function ProductItem({
+  product,
+  awaiting,
+  fromKeywordSearch,
+}: {
+  product: SearchProduct;
+  awaiting: boolean;
+  fromKeywordSearch: boolean;
+}) {
   const t = useShopT(),
     { price } = useShopFormats();
   const [currentImage, setCurrentImage] = useState(0);
 
   return (
     <li className={clsx("shop-card", cardStyles.card)}>
-      <Link className={cardStyles.cardLink} href={createProductUrl(product)}>
+      <Link
+        className={cardStyles.cardLink}
+        href={createProductUrl(product)}
+        data-keyword-search-result={fromKeywordSearch || undefined}
+      >
         <div className={cardStyles.imageFrame}>
           <div className={cardStyles.imageSlot}>
             <ProductImage

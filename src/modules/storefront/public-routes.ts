@@ -1,7 +1,9 @@
 import "server-only";
 import { getDatabase } from "@/infrastructure/database";
 import { products, productCategories } from "@/lib/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, like } from "drizzle-orm";
+import type { Locale } from "@/types/common";
+import { localizedContent } from "@/i18n/localized-content";
 import { findProductIntroduction } from "@/modules/products/read";
 
 export async function hotProductParams() {
@@ -21,7 +23,7 @@ export async function registeredProductParams() {
       and(
         eq(products.enabled, true),
         eq(products.detailMode, "dynamic"),
-        eq(products.detailTemplate, "legacy-ultra"),
+        like(products.detailTemplate, "dynamic:%"),
       ),
     )
     .orderBy(desc(products.sales), products.id)
@@ -39,7 +41,8 @@ export async function rootCategoryParams() {
 }
 export async function publicIntroductionByPath(
   path: string,
-  policy: "timed" | "on-demand" = "timed",
+  policy: "tagged" | "on-demand" = "tagged",
+  locale: Locale = "zh-CN",
 ) {
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(path)) return null;
   const numeric = /^\d+$/.test(path);
@@ -54,15 +57,16 @@ export async function publicIntroductionByPath(
       ),
     )
     .limit(1);
-  return row ? findProductIntroduction(row.id, policy) : null;
+  return row ? findProductIntroduction(row.id, policy, locale) : null;
 }
-export async function categoryRoute(id: number) {
+export async function categoryRoute(id: number, locale: Locale = "zh-CN") {
   if (!Number.isSafeInteger(id) || id <= 0) return null;
   const rows = await getDatabase()
     .select({
       id: productCategories.id,
       parentId: productCategories.parentId,
       name: productCategories.name,
+      translations: productCategories.translations,
     })
     .from(productCategories);
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -77,5 +81,12 @@ export async function categoryRoute(id: number) {
     if (!parent) return null;
     root = parent;
   }
-  return { selected, rootId: root.id };
+  return {
+    selected: {
+      id: selected.id,
+      parentId: selected.parentId,
+      name: localizedContent(selected.name, selected.translations, "name", locale),
+    },
+    rootId: root.id,
+  };
 }

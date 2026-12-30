@@ -1,14 +1,14 @@
 "use client";
 import { FormInput } from "@/components/ui/form-fields";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import MediaUpload from "./media-upload";
 import ProductThumbnail from "@/app/admin/products/thumbnail";
-import Button from "@/components/ui/button";
-import { Button as AdminButton } from "antd";
+import { Button as AdminButton, Tooltip } from "antd";
 import { ArrowUpIcon, ArrowDownIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import AdminAntdProvider from "./antd-provider";
 import { AdminSortableList, AdminSortableItem } from "./sortable-list";
 import { useAdminT } from "@/i18n/admin/client";
+import styles from "./image-list-editor.module.css";
 export default function ImageListEditor({
   images,
   onChange,
@@ -24,6 +24,10 @@ export default function ImageListEditor({
 }) {
   const t = useAdminT();
   const [url, setUrl] = useState("");
+  const latest = useRef({ images, onChange, disabled });
+  useLayoutEffect(() => {
+    latest.current = { images, onChange, disabled };
+  });
   function update(next: string[]) {
     if (!disabled) onChange(next);
   }
@@ -42,17 +46,18 @@ export default function ImageListEditor({
   }
   return (
     <div className={detailActions ? "space-y-3 @container" : "space-y-3"}>
-      <AdminSortableList items={images} disabled={disabled} onChange={update}>
+      <AdminSortableList verticalOnly items={images} disabled={disabled} onChange={update}>
         {(ids) =>
           images.map((image, i) => (
             <AdminSortableItem
+              translateOnly
               key={ids[i]}
               id={ids[i]}
               disabled={disabled}
               label={t("catalog.dragImage", { n: i + 1 })}
               className={
                 detailActions
-                  ? "flex flex-wrap items-center gap-3 rounded-md bg-[var(--admin-subtle)] px-3 py-2"
+                  ? "flex flex-wrap items-center gap-3 rounded-md bg-[var(--admin-surface)] px-3 py-2"
                   : "flex items-center gap-3 rounded-md bg-neutral-50 px-3 py-2"
               }
             >
@@ -61,6 +66,7 @@ export default function ImageListEditor({
                   {handle}
                   <ProductThumbnail src={image} />
                   <FormInput
+                    data-variant-history-field=""
                     aria-label={
                       detailActions
                         ? t("catalog.detailImageAddress", { n: i + 1 })
@@ -138,14 +144,25 @@ export default function ImageListEditor({
                       >
                         ↓
                       </button>
-                      <button
-                        type="button"
-                        className="text-red-600"
-                        disabled={disabled}
-                        onClick={() => remove(i)}
-                      >
-                        移除
-                      </button>
+                      <AdminAntdProvider>
+                        <Tooltip title={t("catalog.detailRemoveImage")} mouseEnterDelay={0.1}>
+                          <AdminButton
+                            htmlType="button"
+                            type="text"
+                            danger
+                            aria-label={t("catalog.detailRemoveImage")}
+                            disabled={disabled}
+                            icon={
+                              <TrashIcon
+                                className="size-4 pointer-events-none"
+                                aria-hidden="true"
+                              />
+                            }
+                            className="shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                            onClick={() => remove(i)}
+                          />
+                        </Tooltip>
+                      </AdminAntdProvider>
                     </>
                   )}
                 </>
@@ -156,74 +173,49 @@ export default function ImageListEditor({
       </AdminSortableList>
       {images.length < max && (
         <div
-          className={
-            detailActions
-              ? "grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-3 [@container_(max-width:480px)]:grid-cols-1"
-              : "flex flex-wrap items-start gap-3"
-          }
+          className="flex items-center gap-2"
           data-detail-image-actions={detailActions || undefined}
         >
-          <div
-            className={
-              detailActions
-                ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
-                : "flex min-w-60 flex-1 items-center gap-2"
-            }
-          >
-            <FormInput
-              aria-label={detailActions ? t("catalog.detailNewImage") : "新图片地址"}
-              value={url}
-              disabled={disabled}
-              className={detailActions ? "min-w-0 flex-1" : undefined}
-              style={detailActions ? { marginTop: 0 } : undefined}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder={detailActions ? t("catalog.detailPasteImage") : "粘贴图片链接"}
-            />
-            {detailActions ? (
-              <AdminAntdProvider>
-                <AdminButton
-                  htmlType="button"
-                  size="large"
-                  color="primary"
-                  variant="outlined"
-                  icon={<PlusIcon className="size-4 pointer-events-none" aria-hidden="true" />}
-                  disabled={disabled || !url.trim()}
-                  className="shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                  onClick={addUrl}
-                >
-                  {t("catalog.detailAddImage")}
-                </AdminButton>
-              </AdminAntdProvider>
-            ) : (
-              <Button
-                type="button"
-                size="small"
-                outlined
-                disabled={disabled || !url.trim()}
-                className="w-auto shrink-0"
-                onClick={addUrl}
-              >
-                添加
-              </Button>
-            )}
-          </div>
+          <FormInput
+            aria-label={t("catalog.detailNewImage")}
+            value={url}
+            disabled={disabled}
+            className="min-w-0 flex-1"
+            style={{ marginTop: 0, height: "var(--control-height-sm)", paddingBlock: 0 }}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder={t("catalog.detailPasteImage")}
+          />
           <MediaUpload
             scope="product"
             multiple
             disabled={disabled}
-            adminAction={
-              detailActions
-                ? {
-                    upload: t("catalog.detailUploadImage"),
-                    uploading: t("catalog.detailUploading"),
-                    hint: t("catalog.detailImageHint"),
-                    tooLarge: t("catalog.detailImageTooLarge"),
-                    failed: t("catalog.detailImageUploadFailed"),
-                  }
-                : undefined
-            }
-            onUploadedMany={(urls) => update([...images, ...urls].slice(0, max))}
+            adminAction={{
+              upload: t("catalog.detailUploadImage"),
+              uploading: t("catalog.detailUploading"),
+              hint: t("catalog.detailImageHint"),
+              tooLarge: t("catalog.detailImageTooLarge"),
+              failed: t("catalog.detailImageUploadFailed"),
+            }}
+            onUploadedMany={(urls) => {
+              const current = latest.current;
+              if (!current.disabled) current.onChange([...current.images, ...urls].slice(0, max));
+            }}
           />
+          <AdminAntdProvider>
+            <Tooltip title={t("catalog.detailAddImage")} mouseEnterDelay={0.1}>
+              <AdminButton
+                htmlType="button"
+                size="small"
+                color="primary"
+                variant="outlined"
+                aria-label={t("catalog.detailAddImage")}
+                icon={<PlusIcon className="size-4 pointer-events-none" aria-hidden="true" />}
+                disabled={disabled || !url.trim()}
+                className={`${styles.addAction} shrink-0 cursor-pointer disabled:cursor-not-allowed`}
+                onClick={addUrl}
+              />
+            </Tooltip>
+          </AdminAntdProvider>
         </div>
       )}
     </div>

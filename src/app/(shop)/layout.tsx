@@ -21,7 +21,7 @@ async function ShopLayout({ children }: PropsWithChildren) {
   const locale = parseLocale(await getLocale()),
     t = createShopT(locale);
   const navsPromise = findHeaderNavs(locale);
-  const hotNamesPromise = findHotProductNames();
+  const hotNamesPromise = findHotProductNames(undefined, locale);
 
   return (
     <UserInfoProvider userInfo={await getUserInfo()}>
@@ -31,7 +31,7 @@ async function ShopLayout({ children }: PropsWithChildren) {
           <a href="#shop-main" className="skip-link">
             {t("shop.skip")}
           </a>
-          <Header navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} />
+          <Header navsPromise={navsPromise} hotNamesPromise={hotNamesPromise} refreshHotNames />
           <main id="shop-main" tabIndex={-1}>
             {children}
           </main>

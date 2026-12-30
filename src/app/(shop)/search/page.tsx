@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { parseLocale } from "@/i18n/locales";
 import { getShopT } from "@/i18n/shop/server";
 import Breadcrumb from "@/components/ui/breadcrumb";
 import ShopSkeleton from "@/components/ui/shop-skeleton";
@@ -18,7 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const { categoryId, request } = productQuery(await searchParams);
+  const { categoryId, request: parsed } = productQuery(await searchParams);
+  const request = { ...parsed, locale: parseLocale(await getLocale()) };
   const filtersPromise = findSearchFacets(request, categoryId);
   const searchPromise = searchProducts(request);
   const searchKey = JSON.stringify(request);

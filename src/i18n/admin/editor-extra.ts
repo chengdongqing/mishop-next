@@ -34,6 +34,12 @@ export const editorExtraMessages = {
   从资源库选择: ["从资源库选择", "從資源庫選擇", "Choose from library", "اختيار من المكتبة"],
   自定义上传: ["自定义上传", "自訂上傳", "Custom upload", "رفع مخصص"],
   形状图片: ["形状图片", "形狀圖片", "Shape image", "صورة الشكل"],
+  "使用纯黑色 PNG 图片，建议与原始图层宽高比一致。": [
+    "使用纯黑色 PNG 图片，建议与原始图层宽高比一致。",
+    "使用純黑色 PNG 圖片，建議與原始圖層寬高比一致。",
+    "Use a solid black PNG, preferably with the original layer aspect ratio.",
+    "استخدم صورة PNG سوداء تمامًا، ويفضّل أن تطابق نسبة أبعاد الطبقة الأصلية.",
+  ],
   "（使用纯黑色PNG格式的图片（": [
     "（使用纯黑色PNG格式的图片（",
     "（使用純黑 PNG 格式圖片（",

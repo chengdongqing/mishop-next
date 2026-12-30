@@ -134,7 +134,7 @@ export function buyerCustomization<T extends { customization?: CustomizationSnap
         );
         if (selected?.uploadId === photo.uploadId) photoIds.add(photo.uploadId);
       } catch {
-        // Invalid legacy selections remain text-only.
+        // Invalid selection references remain text-only.
       }
     }
   }

@@ -22,7 +22,18 @@ import {
   SaveOutlined,
 } from "@ant-design/icons";
 import { useRequest } from "ahooks";
-import { App, Button, Form, Input, Radio, Space, TreeSelect, Typography, Upload } from "antd";
+import {
+  App,
+  Button,
+  Form,
+  Input,
+  Radio,
+  Space,
+  TreeSelect,
+  Tooltip,
+  Typography,
+  Upload,
+} from "antd";
 import { useEffect, useState } from "react";
 import styles from "./styles.module.css";
 
@@ -94,7 +105,7 @@ export default function BasicInformation({
             res.json = { showThumbnails: "1", placeholder: "", switch: false };
           }
 
-          // 兼容老数据
+          // 处理缺失字段
           if (res.json.switch === "true") {
             res.json.switch = "1";
           } else if (res.json?.switch === "false") {
@@ -332,9 +343,19 @@ function ThumbnailEditor({
     <div className="group/clipart-thumb relative flex size-[60px] items-center justify-center overflow-hidden rounded-[3px] bg-[#c7c7c7]">
       {!value && !loading && (
         <Upload showUploadList={false} accept={AcceptedImageFormats} beforeUpload={handleUpload}>
-          <div className="flex size-[60px] cursor-pointer items-center justify-center text-[20px]">
-            <CloudUploadOutlined />
-          </div>
+          <Tooltip
+            title={t("catalog.detailImageHint")}
+            trigger={["hover", "focus"]}
+            mouseEnterDelay={0.1}
+          >
+            <div
+              className="flex size-[60px] cursor-pointer items-center justify-center text-[20px]"
+              aria-label={t("nativeLibrary.upload")}
+              aria-description={t("catalog.detailImageHint")}
+            >
+              <CloudUploadOutlined />
+            </div>
+          </Tooltip>
         </Upload>
       )}
 
@@ -361,12 +382,19 @@ function ThumbnailEditor({
               accept={AcceptedImageFormats}
               beforeUpload={handleUpload}
             >
-              <div
-                className="flex h-[60px] w-[30px] cursor-pointer items-center justify-center text-[#e0e0e0]"
-                title={t("nativeLibrary.change")}
+              <Tooltip
+                title={t("nativeLibrary.change") + " · " + t("catalog.detailImageHint")}
+                trigger={["hover", "focus"]}
+                mouseEnterDelay={0.1}
               >
-                <EditOutlined />
-              </div>
+                <div
+                  className="flex h-[60px] w-[30px] cursor-pointer items-center justify-center text-[#e0e0e0]"
+                  aria-label={t("nativeLibrary.change")}
+                  aria-description={t("catalog.detailImageHint")}
+                >
+                  <EditOutlined />
+                </div>
+              </Tooltip>
             </Upload>
             <div className="h-full w-px bg-[#999]" />
             <div

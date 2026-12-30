@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { changedLivePrices, liveCatalogError, liveStructureError } from "./live-maintenance";
+import { changedLivePrices, liveCatalogError } from "./live-maintenance";
 import type { CatalogInput } from "./maintenance";
 
 const sku = {
@@ -19,7 +19,7 @@ const baseline = {
   variants: [sku],
 };
 const input: CatalogInput = { ...baseline, name: "Phone", description: null };
-it("allows live daily maintenance including sellout, but keeps a stable variant identity", () => {
+it("allows live structural and daily maintenance including sellout", () => {
   const changed = {
     ...input,
     name: "New name",
@@ -33,13 +33,18 @@ it("allows live daily maintenance including sellout, but keeps a stable variant 
   for (const modified of [
     { ...input, categoryId: 2 },
     { ...input, slug: "other" },
-    { ...input, variants: [] },
     { ...input, variants: [sku, { ...sku, id: undefined }] },
-    { ...input, variants: [{ ...sku, id: 9 }] },
     { ...input, variants: [{ ...sku, name: "Other identity" }] },
     { ...input, variants: [{ ...sku, attributes: [{ name: "Color", value: "Red" }] }] },
   ])
-    expect(liveCatalogError(baseline, modified)).toBe(liveStructureError);
+    expect(liveCatalogError(baseline, modified)).toBeUndefined();
+  expect(liveCatalogError(baseline, { ...input, variants: [] })).toBe("请先添加可购买的规格");
+  expect(
+    changedLivePrices(baseline, {
+      ...input,
+      variants: [{ ...sku, id: undefined, price: "20.00" }, sku],
+    }),
+  ).toEqual([]);
 });
 it("does not let live edits remove the required product and actual SKU images", () => {
   expect(liveCatalogError(baseline, { ...input, pictureUrl: "" })).toBe("请先补齐商品主图");

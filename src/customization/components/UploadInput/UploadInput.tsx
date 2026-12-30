@@ -2,7 +2,7 @@ import { useAdminT } from "@/i18n/admin/client";
 import { uploadFile } from "@pod/services/common";
 import { AcceptedImageFormats } from "@pod/utils/file";
 import { CloseOutlined, CloudUploadOutlined } from "@ant-design/icons";
-import { Button, Input, Space, Upload } from "antd";
+import { Button, Input, Space, Tooltip, Upload } from "antd";
 import { SizeType } from "antd/lib/config-provider/SizeContext";
 import { useState } from "react";
 
@@ -10,11 +10,13 @@ export function UploadInput({
   value,
   placeholder,
   size,
+  hint,
   onChange,
 }: {
   value?: string;
   placeholder?: string;
   size?: SizeType;
+  hint?: string;
   onChange?(fullUrl?: string, url?: string): void;
 }) {
   const t = useAdminT();
@@ -48,10 +50,20 @@ export function UploadInput({
             return false;
           }}
         >
-          <Button size={size} loading={uploading}>
-            <CloudUploadOutlined />
-            {t("nativeLibrary.upload")}
-          </Button>
+          <Tooltip
+            title={hint ?? t("catalog.detailImageHint")}
+            trigger={["hover", "focus"]}
+            mouseEnterDelay={0.1}
+          >
+            <Button
+              size={size}
+              loading={uploading}
+              aria-description={hint ?? t("catalog.detailImageHint")}
+            >
+              <CloudUploadOutlined />
+              {t("nativeLibrary.upload")}
+            </Button>
+          </Tooltip>
         </Upload>
       </Space.Compact>
       {value && (

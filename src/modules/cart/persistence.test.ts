@@ -12,10 +12,10 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("购物车读写隔离、访客同步�
     const db = drizzle({ client: pool, schema, mode: "default" });
     await pool.query("CREATE TEMPORARY TABLE users(id INT PRIMARY KEY)");
     await pool.query(
-      "CREATE TEMPORARY TABLE products(id INT PRIMARY KEY, name VARCHAR(50), slug VARCHAR(50), enabled BOOLEAN, launch_status VARCHAR(20) NULL, launch_starts_at DATETIME(3) NULL)",
+      "CREATE TEMPORARY TABLE products(id INT PRIMARY KEY, name VARCHAR(50), slug VARCHAR(50), enabled BOOLEAN, launch_status VARCHAR(20) NULL, launch_starts_at DATETIME(3) NULL,picture_url VARCHAR(200) DEFAULT '/product.png',variant_media JSON NULL)",
     );
     await pool.query(
-      "CREATE TEMPORARY TABLE product_skus(id INT PRIMARY KEY, product_id INT, name VARCHAR(50), picture_url VARCHAR(50), price DECIMAL(10,2), stocks INT, limits INT, attribute_revision INT NOT NULL DEFAULT 1)",
+      "CREATE TEMPORARY TABLE product_skus(id INT PRIMARY KEY, product_id INT, name VARCHAR(50), picture_url VARCHAR(50), price DECIMAL(10,2), stocks INT, limits INT, attribute_revision INT NOT NULL DEFAULT 1,deleted_at DATETIME(3) NULL,gallery JSON NULL,attributes JSON NULL,media_override BOOLEAN DEFAULT FALSE)",
     );
     await pool.query(
       "CREATE TEMPORARY TABLE cart_items(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, product_id INT, sku_id INT, " +
@@ -36,7 +36,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("购物车读写隔离、访客同步�
     await pool.query(
       "CREATE TEMPORARY TABLE flash_sale_allocations(item_id BIGINT,user_id INT,quantity INT,released_at DATETIME(3) NULL)",
     );
-    await pool.query("INSERT INTO users VALUES (1),(2)");
+    await pool.query("INSERT INTO users VALUES (1),(2),(3)");
     await pool.query(
       "INSERT INTO products(id,name,slug,enabled) VALUES (1,'手机','phone',1),(2,'耳机',NULL,1)",
     );
@@ -53,7 +53,27 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("购物车读写隔离、访客同步�
       "add",
     );
     await writeCart(db, 2, [{ skuId: 3, quantity: 1 }], "add");
-    const [first, second] = await readCart(db, 1);
+    const [second, first] = await readCart(db, 1);
+    expect([second.skuId, first.skuId]).toEqual([4, 3]);
+    await writeCart(
+      db,
+      3,
+      [
+        { skuId: 4, quantity: 1 },
+        { skuId: 3, quantity: 1 },
+      ],
+      "sync",
+    );
+    const initialMerged = await readCart(db, 3);
+    expect(initialMerged.map((p) => p.skuId)).toEqual([3, 4]);
+    await writeCart(db, 3, [{ skuId: 4, quantity: 1 }], "add");
+    await patchCart(db, 3, { id: initialMerged[1].id!, quantity: 1 });
+    expect((await readCart(db, 3)).map((p) => p.id)).toEqual(initialMerged.map((p) => p.id));
+    // Creation time wins, with ID as an unambiguous same-second tie-breaker.
+    await pool.query(
+      "UPDATE cart_items SET created_at='2020-01-01 00:00:00' WHERE user_id=3 AND sku_id=3",
+    );
+    expect((await readCart(db, 3)).map((p) => p.skuId)).toEqual([4, 3]);
     expect(first).toMatchObject({
       productName: "手机",
       skuName: "黑",
@@ -151,6 +171,57 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("购物车读写隔离、访客同步�
     await acceptCartReprice(db, 2, input);
     expect((await readCart(db, 2))[0]).toMatchObject({ price: "10.10", flashItemId: null });
     expect((await readCheckout(db, 2))?.summary.payableAmount).toBe("20.2");
+    const line = (await readCart(db, 2))[0];
+    await pool.query("UPDATE product_skus SET deleted_at=UTC_TIMESTAMP(3) WHERE id=3");
+    expect((await readCart(db, 2))[0]).toMatchObject({
+      id: line.id,
+      skuId: 3,
+      skuName: "黑",
+      pictureUrl: "/a.png",
+      skuDeleted: true,
+      attributeIssue: "规格已失效，请移除",
+      enabled: false,
+    });
+    expect(await readCheckout(db, 2)).toBeNull();
+    expect(await patchCart(db, 2, { id: line.id!, quantity: 1 })).toMatchObject({
+      ok: false,
+      error: "规格已失效，请移除",
+    });
+    await expect(writeCart(db, 2, [{ skuId: 3, quantity: 1 }], "add")).rejects.toThrow(
+      "规格已失效",
+    );
+    expect(await patchCart(db, 2, { id: line.id!, checked: false })).toMatchObject({ ok: true });
+    expect(await patchCart(db, 2, { id: line.id!, checked: true })).toMatchObject({
+      ok: false,
+      error: "规格已失效，请移除",
+    });
+    await checkCart(db, 2, true);
+    expect((await readCart(db, 2))[0].checked).toBe(false);
+    await deleteCartItems(db, 2, line.id!);
+    expect(await readCart(db, 2)).toHaveLength(0);
+    await writeCart(
+      db,
+      2,
+      [
+        { skuId: 3, quantity: 99, checked: true },
+        { skuId: 4, quantity: 1, checked: true },
+      ],
+      "sync",
+    );
+    expect(
+      (await readCart(db, 2)).map((p) => ({
+        skuId: p.skuId,
+        checked: p.checked,
+        deleted: p.skuDeleted,
+      })),
+    ).toEqual([
+      { skuId: 4, checked: true, deleted: undefined },
+      { skuId: 3, checked: false, deleted: true },
+    ]);
+    expect((await readCheckout(db, 2))?.products.map((p) => p.skuId)).toEqual([4]);
+    expect((await pool.query("SELECT stocks FROM product_skus WHERE id=3"))[0]).toEqual([
+      { stocks: 5 },
+    ]);
   } finally {
     await pool.end();
   }

@@ -115,11 +115,29 @@ it("新增、删除与全局导航排序一起提交，删除不触及商品", a
   expect(write.mock.calls).toContainEqual([
     "insert",
     layoutHeaderNavs,
-    { name: "新品", href: null },
+    { name: "新品", href: null, translations: null },
   ]);
   expect(write.mock.calls.filter(([kind]) => kind === "order")).toHaveLength(3);
   expect(write.mock.calls.some(([, table]) => table === products)).toBe(false);
   expect(
     write.mock.calls.filter(([kind, table]) => kind === "insert" && table === contentEditEvents),
   ).toHaveLength(4);
+});
+
+it("only translated name changes persist without reordering or rewriting items", async () => {
+  const before = navigationSnapshot(records),
+    draft = structuredClone(before),
+    { tx, write } = fixture();
+  draft[0].translations = { en: { name: "Phones" }, ar: { name: "هواتف" } };
+  expect((await saveNavigationDraft(tx, 1, before, draft, [], valid)).ok).toBe(true);
+  expect(write.mock.calls.filter(([kind]) => kind === "update")).toEqual([
+    [
+      "update",
+      layoutHeaderNavs,
+      { name: "手机", href: null, translations: { en: { name: "Phones" }, ar: { name: "هواتف" } } },
+    ],
+  ]);
+  expect(write.mock.calls.filter(([kind]) => kind === "delete" || kind === "order")).toHaveLength(
+    0,
+  );
 });

@@ -36,7 +36,7 @@ export async function loadVerifiedRichNativePreview(
 export async function validatePreviewSku(productId: number, skuId: number) {
   if (!Number.isSafeInteger(skuId) || skuId <= 0) throw Error("invalid SKU");
   const [rows] = await getDatabase().$client.execute<RowDataPacket[]>(
-    "SELECT s.id FROM product_skus s INNER JOIN products p ON p.id=s.product_id WHERE p.enabled=1 AND p.id=? AND s.id=? LIMIT 1",
+    "SELECT s.id FROM product_skus s INNER JOIN products p ON p.id=s.product_id WHERE p.enabled=1 AND p.id=? AND s.id=? AND s.deleted_at IS NULL LIMIT 1",
     [productId, skuId],
   );
   if (!rows.length) throw Error("invalid host SKU");

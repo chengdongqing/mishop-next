@@ -164,7 +164,7 @@ export function createTextResizeSession(layer: IArtworkLayer, metrics: Metrics =
       let fontSizeMode: "auto" | "fixed" | undefined;
       let inkOffsetX: number | undefined;
       if (layer.type === "text") {
-        // Respect actual glyph metrics, rather than trusting old stale boxes.
+        // Respect actual glyph metrics, rather than trusting stale bounding boxes.
         // The normal one-line control is proportional, so width/height agree.
         // For a smaller arbitrary box always take the limiting dimension.
         // Give real SVG rasterization/subpixel rounding a tiny safety inset

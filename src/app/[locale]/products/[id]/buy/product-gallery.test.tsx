@@ -227,3 +227,22 @@ it("replaces the associated original, honors published order and hidden pictures
   await act(async () => (controls[2] as HTMLButtonElement).click());
   expect(controls[2].getAttribute("aria-pressed")).toBe("true");
 });
+
+it("large gallery pagination keeps every image accessible while constraining the shared width", async () => {
+  await render(["/one.png"]);
+  expect(host.querySelector("[data-gallery-pagination]")).toBeNull();
+  await render(
+    Array.from({ length: 10 }, (_, i) => "/item-" + i + ".png"),
+    2,
+  );
+  const list = host.querySelector("[data-gallery-pagination]")!;
+  expect(list.classList.contains("max-w-[min(320px,calc(100%_-_24px))]")).toBe(true);
+  expect(list.classList.contains("mx-auto")).toBe(true);
+  const buttons = [...list.querySelectorAll("button")];
+  expect(buttons).toHaveLength(10);
+  expect(buttons.every((b) => b.classList.contains("w-full") && b.type === "button")).toBe(true);
+  expect(buttons[0].getAttribute("aria-pressed")).toBe("true");
+  await act(async () => buttons[9].click());
+  expect(buttons[9].getAttribute("aria-pressed")).toBe("true");
+  expect(buttons[9].getAttribute("aria-label")).toBe("查看图片 10");
+});

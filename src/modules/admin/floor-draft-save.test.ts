@@ -144,7 +144,7 @@ it("新标签、删除标签、标签顺序在同一个事务内写入", async (
   expect(write.mock.calls).toContainEqual([
     "insert",
     layoutBrickTabs,
-    { parentId: 1, name: "新品", keyword: "" },
+    { parentId: 1, name: "新品", keyword: "", translations: null },
   ]);
   expect(write.mock.calls.filter(([kind]) => kind === "order")).toHaveLength(2);
 });
@@ -191,4 +191,24 @@ it("旧楼层超过两张广告不自动删除、不阻碍无关改动，并允�
   expect(
     second.write.mock.calls.filter(([kind, table]) => kind === "delete" && table === banners),
   ).toHaveLength(1);
+});
+
+it("floor and tab translations save independently without changing navigation keyword", async () => {
+  const before = floorSnapshot(rows),
+    draft = structuredClone(before),
+    { tx, write } = transaction();
+  draft[0].translations = { en: { name: "Wearables" } };
+  draft[0].tabs[0].translations = { ar: { name: "ساعات" } };
+  expect((await saveFloorDraft(tx, 1, before, draft)).ok).toBe(true);
+  expect(write.mock.calls.filter(([kind]) => kind === "update")).toEqual([
+    ["update", layoutBricks, { name: "穿戴", translations: { en: { name: "Wearables" } } }],
+    [
+      "update",
+      layoutBrickTabs,
+      { name: "手表", keyword: "", translations: { ar: { name: "ساعات" } } },
+    ],
+  ]);
+  expect(write.mock.calls.filter(([kind]) => kind === "delete" || kind === "order")).toHaveLength(
+    0,
+  );
 });

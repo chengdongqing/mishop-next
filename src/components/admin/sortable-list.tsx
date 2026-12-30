@@ -18,8 +18,9 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { Bars3Icon } from "@heroicons/react/24/outline";
+import AdminSortHandle from "./sort-handle";
 
 type Tracked<T> = { items: T[]; ids: string[]; next: number };
 
@@ -57,10 +58,35 @@ function reconcile<T>(previous: Tracked<T>, items: T[], prefix: string): Tracked
 const listCollision: CollisionDetection = (args) =>
   args.pointerCoordinates ? pointerWithin(args) : closestCenter(args);
 
+const verticalModifiers = [restrictToVerticalAxis];
+// The modifier constrains the transform, not the raw pointer. Use only Y
+// for vertical targets and keep the nearest row across gaps. Drop above or
+// below the list (or press Escape) to cancel.
+const verticalCollision: CollisionDetection = (args) => {
+  if (!args.pointerCoordinates) return closestCenter(args);
+  const { y } = args.pointerCoordinates;
+  let top = Infinity,
+    bottom = -Infinity,
+    distance = Infinity;
+  let nearest: (typeof args.droppableContainers)[number] | undefined;
+  for (const row of args.droppableContainers) {
+    const rect = args.droppableRects.get(row.id);
+    if (!rect) continue;
+    top = Math.min(top, rect.top);
+    bottom = Math.max(bottom, rect.bottom);
+    const delta = Math.max(0, rect.top - y, y - rect.bottom);
+    if (delta < distance) {
+      nearest = row;
+      distance = delta;
+    }
+  }
+  return nearest && y >= top && y <= bottom ? [{ id: nearest.id }] : [];
+};
 export function AdminSortableList<T>({
   items,
   disabled,
   onChange,
+  verticalOnly = false,
   onSortPrepare,
   onSortFinish,
   children,
@@ -68,6 +94,7 @@ export function AdminSortableList<T>({
   items: T[];
   disabled?: boolean;
   onChange: (items: T[]) => void;
+  verticalOnly?: boolean;
   onSortPrepare?: (activeId: string) => boolean | void;
   onSortFinish?: (moved: boolean) => void;
   children: (ids: string[]) => ReactNode;
@@ -97,7 +124,8 @@ export function AdminSortableList<T>({
     <DndContext
       id={id}
       sensors={sensors}
-      collisionDetection={listCollision}
+      modifiers={verticalOnly ? verticalModifiers : undefined}
+      collisionDetection={verticalOnly ? verticalCollision : listCollision}
       measuring={onSortPrepare ? { droppable: { strategy: MeasuringStrategy.Always } } : undefined}
       onDragPending={({ id, offset }) => {
         if (!offset) prepare(String(id));
@@ -166,23 +194,20 @@ export function AdminSortableItem({
         transition,
         position: isDragging ? "relative" : undefined,
         zIndex: isDragging ? 20 : undefined,
-        opacity: isDragging ? 0.85 : undefined,
+        opacity: isDragging ? (translateOnly ? 1 : 0.85) : undefined,
+        willChange: translateOnly && transform ? "transform" : undefined,
       }}
     >
       {children(
-        <button
-          type="button"
+        <AdminSortHandle
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
           disabled={disabled}
           aria-label={label}
           title={label}
-          className="inline-flex size-8 shrink-0 touch-none cursor-grab items-center justify-center rounded-full text-[var(--glass-ink)] hover:bg-[var(--admin-subtle)] focus-visible:outline-2 active:cursor-grabbing disabled:cursor-not-allowed"
           onClick={(e) => e.preventDefault()}
-        >
-          <Bars3Icon className="size-5" aria-hidden />
-        </button>,
+        />,
       )}
     </div>
   );

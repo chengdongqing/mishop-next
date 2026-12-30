@@ -8,7 +8,8 @@ import { FilmIcon } from "@heroicons/react/24/outline";
 import { findVideos } from "@/modules/storefront/content";
 
 type Props = { params: Promise<{ locale: string }> };
-export const revalidate = 300;
+// Invalidate only after a committed relevant content mutation.
+export const revalidate = false;
 
 export async function generateMetadata({ params }: Props) {
   const locale = parseLocale((await params).locale);
@@ -25,7 +26,7 @@ export default async function VideosPage({ params }: Props) {
   const locale = parseLocale((await params).locale);
   setRequestLocale(locale);
   const t = createShopT(locale);
-  const videos = await findVideos();
+  const videos = await findVideos(undefined, locale);
 
   return (
     <PublicShopFrame locale={locale}>

@@ -44,7 +44,13 @@ async function Collection({
   const { categories, labels, canEdit, labelOrderReady } = data;
   const roots = categories.filter((c) => c.parentId === 0);
   const categoryFields = (row?: typeof productCategories.$inferSelect): Field[] => [
-    { name: "name", label: t("ops.category.name"), required: true, value: row?.name },
+    {
+      name: "name",
+      label: t("ops.category.name"),
+      required: true,
+      value: row?.name,
+      translations: row?.translations,
+    },
     {
       name: "parentId",
       label: t("ops.category.parent"),
@@ -72,7 +78,13 @@ async function Collection({
     },
   ];
   const labelFields = (row?: typeof productLabels.$inferSelect): Field[] => [
-    { name: "name", label: t("ops.tag.name"), required: true, value: row?.name },
+    {
+      name: "name",
+      label: t("ops.tag.name"),
+      required: true,
+      value: row?.name,
+      translations: row?.translations,
+    },
     {
       name: "categoryId",
       label: t("ops.category.belongs"),

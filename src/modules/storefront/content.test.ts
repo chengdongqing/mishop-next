@@ -67,17 +67,24 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       await pool.query("INSERT INTO products(id,name,picture_url,price,enabled) VALUES ?", [
         Array.from({ length: 12 }, (_, i) => [i + 1, "商品" + i, "/a.png", 10, i !== 0]),
       ]);
-      for (const table of ["layout_header_navs", "layout_bricks", "layout_hero_categories"])
-        await pool.query(`INSERT INTO ${table}(id,name) VALUES (1,'A'),(2,'B')`);
       await pool.query(
-        "INSERT INTO layout_brick_tabs(id,parent_id,name) VALUES (1,1,'A'),(2,2,'B')",
+        "INSERT INTO layout_header_navs(id,name,translations) VALUES (1,'Xiaomi手机',JSON_OBJECT('en',JSON_OBJECT('name','Xiaomi phones'))),(2,'REDMI手机',NULL)",
+      );
+      await pool.query(
+        "INSERT INTO layout_bricks(id,name,translations) VALUES (1,'手机',JSON_OBJECT('zh-TW',JSON_OBJECT('name','手機'))),(2,'智能穿戴',NULL)",
+      );
+      await pool.query(
+        "INSERT INTO layout_hero_categories(id,name,translations) VALUES (1,'手机',JSON_OBJECT('ar',JSON_OBJECT('name','هواتف'))),(2,'电视',NULL)",
+      );
+      await pool.query(
+        "INSERT INTO layout_brick_tabs(id,parent_id,name,translations) VALUES (1,1,NULL,NULL),(2,2,'耳机',JSON_OBJECT('zh-TW',JSON_OBJECT('name','耳機')))",
       );
       for (const table of ["layout_header_nav_items", "layout_brick_tab_items"])
         await pool.query(`INSERT INTO ${table}(parent_id,product_id) VALUES ?`, [
           Array.from({ length: 12 }, (_, i) => [i === 11 ? 2 : 1, i + 1]),
         ]);
       await pool.query(
-        "INSERT INTO product_categories(id,parent_id,name,picture_url) VALUES (8,6,'分类','/category.png')",
+        "INSERT INTO product_categories(id,parent_id,name,picture_url,translations) VALUES (8,6,'箱包','/category.png',JSON_OBJECT('ar',JSON_OBJECT('name','حقائب')))",
       );
       await pool.query(
         "INSERT INTO product_labels(id,category_id,name,picture_url) VALUES (7,8,'标签','/label.png')",
@@ -95,18 +102,27 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(categories[0].children).toMatchObject([
         { categoryId: 8, parentCategoryId: 6, name: "标签" },
       ]);
-      expect(categories[1].children.map((c) => c.name)).toEqual(["分类", "商品1"]);
+      expect(categories[1].children.map((c) => c.name)).toEqual(["箱包", "商品1"]);
       const bricks = await findBricks();
       expect(bricks.map((b) => b.children[0].children.length)).toEqual([8, 1]);
       const banners = findBannersByType(BannerType.HOME_BANNER, 2);
       expect(await banners).toHaveLength(1);
       expect((await banners)[0].src).toBe("a");
-      // Cold raw configurations cost 11 reads; warm only three live product batches.
-      expect(calls).toHaveLength(11);
+      // Compatibility schema probes are separate from catalog data reads.
+      // React request memoization does not apply when invoking directly in a test.
+      expect(calls.filter((query) => /information_schema\.columns/i.test(query))).toHaveLength(3);
+      expect(calls.filter((query) => !/information_schema\.columns/i.test(query))).toHaveLength(11);
       const cold = calls.length;
-      expect(await findHeaderNavs("en")).toHaveLength(2);
-      expect(await findHeroCategories("ar")).toHaveLength(2);
-      expect(await findBricks("zh-TW")).toHaveLength(2);
+      expect((await findHeaderNavs("en")).map((n) => n.name)).toEqual([
+        "Xiaomi phones",
+        "REDMI手机",
+      ]);
+      const arabicCategories = await findHeroCategories("ar");
+      expect(arabicCategories.map((c) => c.name)).toEqual(["هواتف", "电视"]);
+      expect(arabicCategories[1].children[0].name).toBe("حقائب");
+      const traditionalBricks = await findBricks("zh-TW");
+      expect(traditionalBricks.map((b) => b.name)).toEqual(["手機", "智能穿戴"]);
+      expect(traditionalBricks.map((b) => b.children[0].name)).toEqual([null, "耳機"]);
       expect(await findBannersByType(BannerType.HOME_BANNER, 2)).toHaveLength(1);
       expect(calls.length - cold).toBe(3);
       // Without touching cache: hide a product and change a price/stock immediately.
@@ -116,7 +132,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         "INSERT INTO product_skus(id, product_id,name,price,stocks,attributes,attribute_revision,gallery,picture_url) VALUES (300,3,'SKU',22,1,JSON_ARRAY(JSON_OBJECT('name','Color','value','Blue')),2,JSON_ARRAY(),'/a.png')",
       );
       expect((await findHeaderNavs())[0].children?.[0]).toMatchObject({ id: 3, price: "22.00" });
-      expect((await findHeroCategories())[1].children.map((c) => c.name)).toEqual(["分类"]);
+      expect((await findHeroCategories())[1].children.map((c) => c.name)).toEqual(["箱包"]);
       expect((await findBricks())[0].children[0].children[0]).toMatchObject({
         id: 3,
         price: "22.00",

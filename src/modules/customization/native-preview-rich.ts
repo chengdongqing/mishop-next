@@ -634,7 +634,7 @@ export async function prepareRichNativePreview({
     const refs = richRefs(validateNativePreviewCampaign(campaign(product, cleaned), product.id));
     requireThat(refs.length <= MAX_ASSETS, "设计资源数量超限");
     const assets: RichNativePreviewAsset[] = [];
-    // Legacy Teeinblue imports wrote 100×100 on every option irrespective of
+    // Teeinblue imports may use a 100×100 sentinel on options irrespective of
     // media. These fields describe raster source pixels, not canvas/layout
     // geometry. Only repair the known sentinel on content-addressed local
     // images or genuinely absent size metadata, preserving other declarations.
@@ -734,8 +734,8 @@ export function verifyRichNativePreview(raw: unknown): RichNativePreviewSnapshot
     requireThat(
       designs.length <= 50 &&
         assets.length <= MAX_ASSETS &&
-        // Previously published previews may conservatively carry false
-        // after a new capability is added. Never accept an unverified true.
+        // Published previews may conservatively carry false when a capability
+        // has not been verified for that snapshot. Never accept an unverified true.
         (r.validationAvailable === false ||
           (r.validationAvailable === true && canValidate(designs))),
       "invalid snapshot",

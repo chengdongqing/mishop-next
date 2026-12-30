@@ -74,15 +74,16 @@ products AS (
   UNION ALL SELECT 6,1,NULL,NULL UNION ALL SELECT 7,1,NULL,NULL
   UNION ALL SELECT 8,1,NULL,NULL
 ), product_skus AS (
-  SELECT 10 id,1 product_id,'flash' name,'/a' picture_url,10.00 price,NULL original_price,10 stocks,NULL limits,1 attribute_revision
-  UNION ALL SELECT 20,2,'flash','/a',10,NULL,10,NULL,1
-  UNION ALL SELECT 21,2,'ordinary','/b',12,NULL,10,NULL,1
-  UNION ALL SELECT 30,3,'sold out flash','/a',10,NULL,10,NULL,1
-  UNION ALL SELECT 40,4,'cart full','/a',10,NULL,10,NULL,1
-  UNION ALL SELECT 50,5,'stale quote','/a',10,NULL,10,NULL,1
-  UNION ALL SELECT 60,6,'released','/a',10,NULL,10,NULL,1
-  UNION ALL SELECT 70,7,'ordinary','/a',10,NULL,10,NULL,1
-  UNION ALL SELECT 80,8,'cart limit','/a',10,NULL,10,1,1
+  SELECT 10 id,1 product_id,'flash' name,'/a' picture_url,10.00 price,NULL original_price,10 stocks,NULL limits,1 attribute_revision,NULL translations,NULL deleted_at
+  UNION ALL SELECT 20,2,'flash','/a',10,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 21,2,'ordinary','/b',12,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 30,3,'sold out flash','/a',10,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 40,4,'cart full','/a',10,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 50,5,'stale quote','/a',10,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 60,6,'released','/a',10,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 70,7,'ordinary','/a',10,NULL,10,NULL,1,NULL,NULL
+  UNION ALL SELECT 80,8,'cart limit','/a',10,NULL,10,1,1,NULL,NULL
+  UNION ALL SELECT 81,8,'deleted cheap','/gone',1,NULL,99,NULL,1,NULL,UTC_TIMESTAMP(3)
 ), product_customization_configs AS (
   SELECT 0 product_id, NULL published_revision
 ), cart_items AS (

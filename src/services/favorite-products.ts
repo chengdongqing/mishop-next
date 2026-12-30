@@ -3,9 +3,11 @@ import { requireUserId } from "@/modules/auth/session";
 
 import { getDatabase } from "@/infrastructure/database";
 import { Result } from "@/lib/result";
-import { favoriteProducts, productSkus } from "@/lib/schema";
+import { localizedContent } from "@/i18n/localized-content";
+import { parseLocale } from "@/i18n/locales";
+import { favoriteProducts, productSkus, products } from "@/lib/schema";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -31,7 +33,7 @@ export async function addFavoriteProduct(skuId: number) {
         },
       },
     },
-    where: eq(productSkus.id, skuId),
+    where: and(eq(productSkus.id, skuId), isNull(productSkus.deletedAt)),
   });
   if (!sku || !sku.product) {
     return Result.fail("该商品不存在");
@@ -79,12 +81,33 @@ export async function deleteFavoriteProduct(productId: number) {
 /**
  * 查询收藏的商品
  */
-export async function findFavoriteProducts() {
+export async function findFavoriteProducts(rawLocale?: string) {
   const userId = await requireUserId();
 
-  return getDatabase().query.favoriteProducts.findMany({
-    where: eq(favoriteProducts.userId, userId),
-  });
+  const rows = await getDatabase()
+    .select({
+      favorite: favoriteProducts,
+      productTranslations: products.translations,
+      skuTranslations: productSkus.translations,
+    })
+    .from(favoriteProducts)
+    .leftJoin(
+      products,
+      and(eq(products.id, favoriteProducts.productId), eq(products.enabled, true)),
+    )
+    .leftJoin(
+      productSkus,
+      and(eq(productSkus.id, favoriteProducts.skuId), eq(productSkus.productId, products.id)),
+    )
+    .where(eq(favoriteProducts.userId, userId));
+  const locale = parseLocale(rawLocale);
+  // Favorites are snapshots: translate display only and fall back to the stored
+  // names if the live product is unavailable or has no translation.
+  return rows.map(({ favorite, productTranslations, skuTranslations }) => ({
+    ...favorite,
+    productName: localizedContent(favorite.productName, productTranslations, "name", locale),
+    skuName: localizedContent(favorite.skuName, skuTranslations, "name", locale),
+  }));
 }
 
 /**

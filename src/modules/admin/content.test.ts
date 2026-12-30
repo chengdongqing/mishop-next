@@ -42,6 +42,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         videoUrl: "/v.mp4",
         coverUrl: "/cover.png",
         description: "演示",
+        translations: { en: { title: "Demo", description: "Explanation" }, ar: { title: "عرض" } },
         sortNo: 0,
         enabled: true,
       };
@@ -51,7 +52,42 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       const [row] = await readAdminVideos();
       expect(row.title).toBe("演示视频");
       expect(await findVideos()).toHaveLength(1);
-      expect((await saveContent({ ...video, id: row.id, enabled: false })).ok).toBe(true);
+      expect((await findVideos(undefined, "en"))[0]).toMatchObject({
+        title: "Demo",
+        description: "Explanation",
+      });
+      expect(
+        (
+          await saveContent({
+            ...video,
+            id: row.id,
+            expectedLocalizedBase: { title: "旧默认中文" },
+          })
+        ).ok,
+      ).toBe(false);
+      expect((await findVideos(undefined, "ar"))[0]).toMatchObject({
+        title: "عرض",
+        description: "演示",
+      });
+      expect(
+        (
+          await saveContent({
+            ...video,
+            id: row.id,
+            expectedTranslations: { en: { title: "stale" } },
+          })
+        ).ok,
+      ).toBe(false);
+      expect(
+        (
+          await saveContent({
+            ...video,
+            id: row.id,
+            enabled: false,
+            expectedTranslations: video.translations,
+          })
+        ).ok,
+      ).toBe(true);
       expect(await findVideos()).toHaveLength(0);
       expect((await saveContent({ kind: "nav", name: "导航", href: "", items: [9] })).ok).toBe(
         true,
@@ -69,6 +105,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       const quick = {
         kind: "quickLink",
         title: "快捷入口",
+        translations: { en: { title: "Quick link" }, "zh-TW": { title: "快捷入口" } },
         icon: "/icon.png",
         href: "/search",
         target: "_self",
@@ -78,6 +115,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await saveContent(quick)).ok).toBe(true);
       const [link] = await findQuickLinks();
       expect(link.title).toBe("快捷入口");
+      expect((await findQuickLinks("en"))[0].title).toBe("Quick link");
       expect((await saveContent({ ...quick, id: link.id, enabled: false })).ok).toBe(true);
       expect(await findQuickLinks()).toHaveLength(0);
       expect(await db.select().from(schema.contentEditEvents)).toHaveLength(5);

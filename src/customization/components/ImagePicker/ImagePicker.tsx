@@ -1,3 +1,4 @@
+import { useAdminT } from "@/i18n/admin/client";
 import Pagination, { type PaginationProps } from "@/components/ui/pagination";
 import { AdminSubmitSearch } from "@/components/admin/search-icon";
 import { notification } from "@pod/utils/notification";
@@ -430,6 +431,7 @@ function ImageItem({
 }
 
 function UploadButton({ type, onChange }: { type: UploadType; onChange(): void }) {
+  const t = useAdminT();
   const [loading, setLoading] = useState(false);
 
   function handleUpload(file: RcFile) {
@@ -452,23 +454,31 @@ function UploadButton({ type, onChange }: { type: UploadType; onChange(): void }
 
   return (
     <Spin spinning={loading}>
-      <Upload.Dragger
-        multiple
-        showUploadList={false}
-        style={{ marginTop: "20px" }}
-        accept={AcceptedImageFormats}
-        beforeUpload={(file) => {
-          handleUpload(file);
-          return false;
-        }}
+      <Tooltip
+        title={t("catalog.detailImageHint")}
+        trigger={["hover", "focus"]}
+        mouseEnterDelay={0.1}
       >
-        <p style={{ fontSize: "100px", color: "gray" }}>
-          <CloudUploadOutlined />
-        </p>
-        <p>
-          将文件拖拽到此处，或 <Typography.Link>点击上传</Typography.Link>
-        </p>
-      </Upload.Dragger>
+        <div aria-description={t("catalog.detailImageHint")}>
+          <Upload.Dragger
+            multiple
+            showUploadList={false}
+            style={{ marginTop: "20px" }}
+            accept={AcceptedImageFormats}
+            beforeUpload={(file) => {
+              handleUpload(file);
+              return false;
+            }}
+          >
+            <p style={{ fontSize: "100px", color: "gray" }}>
+              <CloudUploadOutlined />
+            </p>
+            <p>
+              将文件拖拽到此处，或 <Typography.Link>点击上传</Typography.Link>
+            </p>
+          </Upload.Dragger>
+        </div>
+      </Tooltip>
     </Spin>
   );
 }

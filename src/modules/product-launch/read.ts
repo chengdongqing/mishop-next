@@ -1,3 +1,5 @@
+import { localizedContent } from "@/i18n/localized-content";
+import type { Locale } from "@/types/common";
 import type { Database } from "@/infrastructure/database";
 import { products } from "@/lib/schema";
 import { and, eq, sql } from "drizzle-orm";
@@ -23,12 +25,13 @@ export async function readProductLaunch(db: Database, id: number): Promise<Publi
     serverNow: Number(row.serverNow),
   };
 }
-export async function readLaunchCards(db: Database): Promise<LaunchCard[]> {
+async function readRawLaunchCards(db: Database) {
   const rows = await db
     .select({
       id: products.id,
       slug: products.slug,
       name: products.name,
+      translations: products.translations,
       pictureUrl: products.pictureUrl,
       ...launchFields,
       serverNow: clock,
@@ -48,6 +51,7 @@ export async function readLaunchCards(db: Database): Promise<LaunchCard[]> {
       id: r.id,
       slug: r.slug,
       name: r.name,
+      translations: r.translations,
       pictureUrl: r.pictureUrl,
       startsAt: launchTime(r.launchStartsAt),
       serverNow: Number(r.serverNow),
@@ -55,18 +59,27 @@ export async function readLaunchCards(db: Database): Promise<LaunchCard[]> {
     }))
     .filter((r) => Number.isFinite(r.startsAt));
 }
+export async function readLaunchCards(
+  db: Database,
+  locale: Locale = "zh-CN",
+): Promise<LaunchCard[]> {
+  return (await readRawLaunchCards(db)).map(({ translations, ...row }) => ({
+    ...row,
+    name: localizedContent(row.name, translations, "name", locale),
+  }));
+}
 type HomeRead = {
   db: Database;
   at: number;
   receivedAt: number | null;
-  promise: Promise<LaunchCard[]>;
+  promise: ReturnType<typeof readRawLaunchCards>;
 };
 let home: HomeRead | undefined;
-export async function cachedLaunchCards(db: Database) {
+export async function cachedLaunchCards(db: Database, locale: Locale = "zh-CN") {
   const now = Date.now();
   if (!home || home.db !== db || (home.receivedAt !== null && now - home.at >= 1000)) {
     const current: HomeRead = { db, at: now, receivedAt: null, promise: Promise.resolve([]) };
-    current.promise = readLaunchCards(db)
+    current.promise = readRawLaunchCards(db)
       .then((rows) => {
         current.receivedAt = Date.now();
         return rows;
@@ -79,8 +92,9 @@ export async function cachedLaunchCards(db: Database) {
   }
   const current = home;
   const rows = await current.promise;
-  return rows.map((r) => ({
+  return rows.map(({ translations, ...r }) => ({
     ...r,
+    name: localizedContent(r.name, translations, "name", locale),
     serverNow: r.serverNow + Math.max(0, Date.now() - (current.receivedAt ?? current.at)),
   }));
 }

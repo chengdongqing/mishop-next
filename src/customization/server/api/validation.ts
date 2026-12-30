@@ -99,9 +99,9 @@ export function localMediaUrl(value: unknown, field: string) {
   return url;
 }
 
-/** Legacy editor payloads are opaque JSON with an explicitly versioned
+/** Editor payloads are opaque JSON with an explicitly versioned
  * renderer format. Prevent dangerous property names and unbounded recursion
- * at the new boundary while leaving semantic checks to existing domain. */
+ * at the API boundary while leaving semantic checks to the domain. */
 export function jsonObject(value: unknown, field: string): JsonObject {
   const result = object(value, field);
   const stack: { value: unknown; depth: number }[] = [{ value, depth: 0 }];

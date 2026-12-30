@@ -1,3 +1,4 @@
+import { equalTranslations, canonicalTranslations } from "./content-translations";
 import { eq, inArray, sql } from "drizzle-orm";
 import { contentEditEvents, layoutHeaderNavs, layoutHeaderNavItems, products } from "@/lib/schema";
 import { homeLayoutOrder, hasHomeLayoutOrder } from "@/modules/storefront/layout-order";
@@ -85,13 +86,25 @@ export async function saveNavigationDraft(
     if (!old) {
       const [created] = await tx
         .insert(layoutHeaderNavs)
-        .values({ name: nav.name, href: nav.href || null })
+        .values({
+          name: nav.name,
+          href: nav.href || null,
+          translations: canonicalTranslations(nav.translations) ?? null,
+        })
         .$returningId();
       id = created.id;
-    } else if (old.name !== nav.name || old.href !== nav.href) {
+    } else if (
+      old.name !== nav.name ||
+      old.href !== nav.href ||
+      !equalTranslations(old.translations, nav.translations)
+    ) {
       await tx
         .update(layoutHeaderNavs)
-        .set({ name: nav.name, href: nav.href || null })
+        .set({
+          name: nav.name,
+          href: nav.href || null,
+          translations: canonicalTranslations(nav.translations) ?? null,
+        })
         .where(eq(layoutHeaderNavs.id, id));
     }
     if (orderChanged)

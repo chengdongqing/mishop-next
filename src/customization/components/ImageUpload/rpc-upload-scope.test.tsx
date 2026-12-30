@@ -17,6 +17,7 @@ it("anchors the remove and upload icons to each image control in both directions
   expect(imageUploadStyles.image_wrapper_background.split(" ")).toContain("relative");
   expect(imageUploadStyles.removeBtn).toContain("-end-1.5");
 });
+vi.mock("@/i18n/admin/client", () => ({ useAdminT: () => (key: string) => key }));
 vi.mock("@pod/contexts/front/FormContext", () => ({ useFormContext: () => mock.context }));
 vi.mock("@pod/services/artwork", () => ({ handleImageEffect: mock.effect }));
 vi.mock("@pod/utils/notification", () => ({ notification: undefined }));
@@ -65,6 +66,7 @@ vi.mock("antd", () => ({
   Button: ({ children }: { children: ReactNode }) => <button type="button">{children}</button>,
   Space: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Spin: () => null,
+  Tooltip: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 it("artwork editor preview uses local data only; unknown scope has no uploader; native buyer keeps scoped component", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

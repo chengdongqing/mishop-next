@@ -1,4 +1,3 @@
-import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { z } from "zod";
 import { currentUserId } from "@/modules/auth/session";
 import { getDatabase } from "@/infrastructure/database";
@@ -15,6 +14,7 @@ import {
 import { eq } from "drizzle-orm";
 import { Result } from "@/lib/result";
 import { catalogImage, catalogSlug } from "@/modules/products/maintenance";
+import { productTranslationsSchema } from "@/modules/products/localization-schema";
 
 const draft = z.object({
   name: z.string().trim().min(1).max(100),
@@ -22,6 +22,7 @@ const draft = z.object({
   pictureUrl: catalogImage,
   slug: catalogSlug,
   description: z.string().trim().max(4000).nullable(),
+  translations: productTranslationsSchema,
 });
 export async function createProductDraft(raw: unknown): Promise<Result<number>> {
   const parsed = draft.safeParse(raw);
@@ -70,6 +71,9 @@ async function saveDraft(data: z.infer<typeof draft> | Imported): Promise<Result
         slug: data.slug,
         categoryId: data.categoryId,
         description: data.description,
+        translations: data.translations,
+        attributeTranslations: imported?.attributeTranslations,
+        variantMedia: imported?.variantMedia,
         pictureUrl: data.pictureUrl,
         ...(imported
           ? {
@@ -89,12 +93,14 @@ async function saveDraft(data: z.infer<typeof draft> | Imported): Promise<Result
           variants.map((v) => ({
             productId: row.id,
             name: v.name,
+            translations: v.translations,
             price: v.price,
             originalPrice: v.originalPrice,
             limits: v.limits,
             attributes: v.attributes,
             pictureUrl: v.pictureUrl || data.pictureUrl,
             gallery: v.gallery ?? [],
+            mediaOverride: v.mediaOverride,
             stocks: 0,
           })),
         );
@@ -110,7 +116,6 @@ async function saveDraft(data: z.infer<typeof draft> | Imported): Promise<Result
       });
       return Result.ok(row.id);
     });
-    if (committed.ok) await invalidateCatalogSearch();
     return committed;
   } catch {
     return Result.fail("创建失败，请核对商品名或访问标识是否重复");

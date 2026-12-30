@@ -77,6 +77,8 @@ const synonyms = [
 export interface SearchDocument {
   id: number;
   name: string;
+  nameAliases?: readonly string[];
+  descriptionAliases?: readonly string[];
   slug?: string | null;
   description?: string | null;
   skuNames?: readonly string[];
@@ -137,8 +139,7 @@ function aliasIn(text: string, alias: string, terms: ReadonlySet<string>) {
   return (" " + text + " ").includes(" " + alias + " ");
 }
 type TermSink = (term: string, score: number, fuzzy?: boolean) => void;
-function addField(add: TermSink, field: Field) {
-  const text = normalizeSearch(field.text);
+function addField(add: TermSink, field: Field, text: string) {
   if (!text) return;
   const tokens = words(text),
     terms = new Set(tokens);
@@ -223,6 +224,13 @@ export function projectSearchDocument(doc: SearchDocument) {
   if (!Number.isSafeInteger(doc.id) || doc.id <= 0) return { terms, fuzzyWords };
   const fields: Field[] = [
     { text: doc.name, weight: 1000, transliterate: true, fuzzy: true, name: true },
+    ...(doc.nameAliases ?? []).map((text) => ({
+      text,
+      weight: 1000,
+      transliterate: true,
+      fuzzy: true,
+      name: true,
+    })),
     ...(doc.slug ? [{ text: doc.slug, weight: 1100, transliterate: true, fuzzy: true }] : []),
     ...(doc.skuNames ?? []).map((text) => ({
       text,
@@ -248,18 +256,31 @@ export function projectSearchDocument(doc: SearchDocument) {
       transliterate: true,
       fuzzy: false,
     })),
-    ...(doc.description
-      ? [
-          {
-            text: doc.description.slice(0, 4096),
-            weight: 220,
-            transliterate: false,
-            fuzzy: false,
-          },
-        ]
-      : []),
+    ...[doc.description, ...(doc.descriptionAliases ?? [])]
+      .filter((text): text is string => !!text)
+      .map((text) => ({
+        text: text.slice(0, 4096),
+        weight: 220,
+        transliterate: false,
+        fuzzy: false,
+      })),
   ];
-  for (const field of fields) addField(add, field);
+  const seenFields = new Set<string>();
+  for (const field of fields) {
+    // zh-TW and zh-CN often normalize identically; repeated SKU options also
+    // share terms. Skip identical weighted projections without score inflation.
+    const text = normalizeSearch(field.text);
+    const key = JSON.stringify([
+      text,
+      field.weight,
+      field.transliterate,
+      field.fuzzy,
+      !!field.name,
+    ]);
+    if (seenFields.has(key)) continue;
+    seenFields.add(key);
+    addField(add, field, text);
+  }
   add(String(doc.id), 1250);
   for (const id of doc.skuIds ?? []) add(String(id), 1300);
   return { terms, fuzzyWords };

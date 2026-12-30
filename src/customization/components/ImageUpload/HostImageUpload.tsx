@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ContextType } from "react";
-import { Button, Space, Upload } from "antd";
+import { Button, Space, Tooltip, Upload } from "antd";
 import { CloseCircleFilled, UploadOutlined } from "@ant-design/icons";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import {
@@ -68,6 +68,7 @@ export default function HostImageUpload({
     };
   }, []);
   const lang = langData?.translate;
+  const labels = buyer?.labels;
   const config = layer.property.imageUpload;
   async function apply(original: File, crop?: NativeUploadCrop) {
     const sequence = ++generation.current,
@@ -92,7 +93,7 @@ export default function HostImageUpload({
       onChange(result.previewUrl);
     } catch (e) {
       if (active.current && sequence === generation.current)
-        setError(e instanceof Error ? e.message : "图片上传失败");
+        setError(e instanceof Error ? e.message : labels?.storage || "图片上传失败");
     } finally {
       buyer?.pending.delete(operation);
       if (active.current && sequence === generation.current) setPending(false);
@@ -104,11 +105,15 @@ export default function HostImageUpload({
       !["image/png", "image/jpeg", "image/webp"].includes(original.type) ||
       original.size > 8 * 1024 * 1024
     ) {
-      setError("请选择不超过 8 MB 的 PNG、JPEG 或 WebP 图片");
+      setError(
+        original.size > 8 * 1024 * 1024
+          ? labels?.size || "图片大小超出限制"
+          : labels?.format || "请选择不超过 8 MB 的 PNG、JPEG 或 WebP 图片",
+      );
       return false;
     }
     if (buyer && !templateId) {
-      setError("设计尚未加载");
+      setError(labels?.design || "设计尚未加载");
       return false;
     }
     try {
@@ -118,13 +123,14 @@ export default function HostImageUpload({
           width = image.naturalWidth,
           height = image.naturalHeight;
         const minimum = config?.minimumSize;
-        if (!width || !height || width * height > 20_000_000) throw Error("图片尺寸超出限制");
+        if (!width || !height || width * height > 20_000_000)
+          throw Error(labels?.size || "图片尺寸超出限制");
         if (
           !cropEnabled &&
           minimum?.enabled &&
           (width < (minimum.minWidth ?? 0) || height < (minimum.minHeight ?? 0))
         )
-          throw Error("图片分辨率低于要求");
+          throw Error(labels?.minimum || "图片分辨率低于要求");
       } finally {
         URL.revokeObjectURL(url);
       }
@@ -133,7 +139,16 @@ export default function HostImageUpload({
       if (cropEnabled) setCropOpen(true);
       else await apply(original);
     } catch (e) {
-      if (active.current) setError(e instanceof Error ? e.message : "无法读取此图片");
+      if (active.current) {
+        const message = e instanceof Error ? e.message : "";
+        setError(
+          labels
+            ? [labels.size, labels.minimum].includes(message)
+              ? message
+              : labels.format
+            : message || "无法读取此图片",
+        );
+      }
     }
     return false;
   }
@@ -165,7 +180,7 @@ export default function HostImageUpload({
         {layer.__uploaded_url && !pending && (
           <button
             type="button"
-            aria-label="移除已上传照片"
+            aria-label={labels?.remove || "移除已上传照片"}
             className={styles.removeBtn}
             onClick={remove}
           >
@@ -180,15 +195,33 @@ export default function HostImageUpload({
           beforeUpload={beforeUpload}
           disabled={pending || cropOpen}
         >
-          <Button type="primary" icon={<UploadOutlined />} loading={pending}>
-            {layer.__uploaded_url
-              ? lang?.choose_another_image || "更换图片"
-              : lang?.choose_an_image || "选择图片"}
-          </Button>
+          <Tooltip
+            title={labels?.hint || "PNG、JPEG、WebP，最大 8 MB"}
+            trigger={["hover", "focus"]}
+            mouseEnterDelay={0.1}
+          >
+            <Button
+              htmlType="button"
+              aria-description={labels?.hint || "PNG、JPEG、WebP，最大 8 MB"}
+              size={buyer ? "small" : undefined}
+              type="primary"
+              icon={<UploadOutlined />}
+              loading={pending}
+            >
+              {layer.__uploaded_url
+                ? labels?.replace || lang?.choose_another_image || "更换图片"
+                : labels?.choose || lang?.choose_an_image || "选择图片"}
+            </Button>
+          </Tooltip>
         </Upload>
         {cropEnabled && file && layer.__uploaded_url && (
-          <Button disabled={pending} onClick={() => setCropOpen(true)}>
-            {lang?.re_customize || "重新裁剪"}
+          <Button
+            htmlType="button"
+            size={buyer ? "small" : undefined}
+            disabled={pending}
+            onClick={() => setCropOpen(true)}
+          >
+            {labels?.recrop || lang?.re_customize || "重新裁剪"}
           </Button>
         )}
       </Space>

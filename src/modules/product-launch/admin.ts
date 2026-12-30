@@ -33,7 +33,7 @@ const catalogProjection = {
   pictureUrl: products.pictureUrl,
   price: products.price,
   enabled: products.enabled,
-  stock: sql<number>`coalesce((select sum(s.stocks) from product_skus s where s.product_id=products.id),0)`,
+  stock: sql<number>`coalesce((select sum(s.stocks) from product_skus s where s.product_id=products.id AND s.deleted_at IS NULL),0)`,
 };
 export async function readLaunchAdmin() {
   await requireLaunchAdmin();
@@ -106,7 +106,7 @@ export async function saveLaunch(db: Database, userId: number, raw: unknown) {
         // Existing enabled flash slots cannot start before a new embargo. This read
         // happens after the product lock; flash activation itself acquires SHARE.
         const [conflicts] = await tx.execute(
-          sql`SELECT s.id FROM flash_sale_sessions s JOIN flash_sale_items i ON i.session_id=s.id JOIN product_skus sku ON sku.id=i.sku_id WHERE sku.product_id=${d.productId} AND s.enabled=1 AND s.ends_at>UTC_TIMESTAMP(3) AND (${d.status}='paused' OR s.starts_at<${new Date(start).toISOString().replace("T", " ").slice(0, 23)}) LIMIT 1`,
+          sql`SELECT s.id FROM flash_sale_sessions s JOIN flash_sale_items i ON i.session_id=s.id JOIN product_skus sku ON sku.id=i.sku_id WHERE sku.product_id=${d.productId} AND sku.deleted_at IS NULL AND s.enabled=1 AND s.ends_at>UTC_TIMESTAMP(3) AND (${d.status}='paused' OR s.starts_at<${new Date(start).toISOString().replace("T", " ").slice(0, 23)}) LIMIT 1`,
         );
         if ((conflicts as unknown as unknown[]).length)
           return Result.fail("请先调整冲突的闪购场次");

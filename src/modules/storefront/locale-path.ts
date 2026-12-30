@@ -1,5 +1,6 @@
 import { parseLocale, supportedLocales } from "@/i18n/locales";
 import type { Locale } from "@/types/common";
+import { validDynamicTabSlug } from "@/modules/products/dynamic-tab-route";
 export const SHOP_LOCALE_HEADER = "x-mishop-shop-locale";
 export function localePath(pathname: string): Locale | undefined {
   const first = pathname.split("/")[1];
@@ -9,10 +10,11 @@ export function isLocalizedAuthPath(pathname: string) {
   return /^\/auth\/(?:signin(?:\/(?:email|phone))?|signup|reset-password)$/.test(pathname);
 }
 export function isStaticCatalogPath(pathname: string) {
-  return (
-    pathname === "/videos" ||
-    /^\/products\/[A-Za-z0-9_-]{1,100}(?:\/(?:buy|specs|reviews))?$/.test(pathname)
-  );
+  if (pathname === "/videos") return true;
+  const match = /^\/products\/[A-Za-z0-9_-]{1,100}(?:\/([^/]+))?$/.exec(pathname);
+  if (!match) return false;
+  const tab = match[1];
+  return !tab || tab === "buy" || tab === "reviews" || validDynamicTabSlug(tab);
 }
 export function isPublicShopPath(pathname: string) {
   return (

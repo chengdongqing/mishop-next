@@ -19,6 +19,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { EditorSortableList } from "@pod/components/EditorWorkspace/EditorSortableList";
 
 import { useAdminT } from "@/i18n/admin/client";
+import AdminSortHandle from "@/components/admin/sort-handle";
 import { updateContent } from "../home/actions";
 import { videoError } from "./query";
 
@@ -156,25 +157,14 @@ export function useVideoHandle(
       zIndex: isDragging ? 1 : undefined,
     },
     handle: (
-      <button
-        type="button"
+      <AdminSortHandle
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
         disabled={disabled}
         title={dragLabel ?? t("ops.video.drag")}
         aria-label={(dragLabel ?? t("ops.video.drag")) + " " + (item.title ?? item.id)}
-        className="flex size-9 shrink-0 touch-none cursor-grab items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-500/10 active:cursor-grabbing disabled:cursor-default"
-      >
-        <svg viewBox="0 0 20 20" className="size-5" fill="currentColor" aria-hidden="true">
-          {[5, 10, 15].map((y) => (
-            <g key={y}>
-              <circle cx="7" cy={y} r="1.5" />
-              <circle cx="13" cy={y} r="1.5" />
-            </g>
-          ))}
-        </svg>
-      </button>
+      />
     ),
   };
 }

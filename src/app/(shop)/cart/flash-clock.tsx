@@ -34,7 +34,9 @@ export function CartFlashClock({
   const [now, setNow] = useState<number | null>(null);
   const requested = useRef(new Map<string, number>());
   useEffect(() => {
-    const timed = products.filter((p) => p.flashTiming && p.flashItemId && !p.flashReprice);
+    const timed = products.filter(
+      (p) => !p.skuDeleted && p.flashTiming && p.flashItemId && !p.flashReprice,
+    );
     if (!timed.length) return;
     let pending = false;
     function tick() {

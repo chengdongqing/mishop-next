@@ -237,7 +237,6 @@ export default function BannerList({ ads, destinations }: { ads: Banner[]; desti
                   <thead className={collectionListClasses.heading}>
                     <tr>
                       <th className="p-4 text-start">{t("home.assetLink")}</th>
-                      <th>{t("home.position")}</th>
                       <th scope="col" className="w-32">
                         {t("common.status")}
                       </th>
@@ -246,13 +245,13 @@ export default function BannerList({ ads, destinations }: { ads: Banner[]; desti
                       </th>
                     </tr>
                   </thead>
-                  <CollectionRows columns={4} count={rows.length}>
+                  <CollectionRows columns={3} count={rows.length}>
                     {rows.map((ad) => (
                       <BannerRow key={ad.id} ad={ad} disabled={disabled} fields={fields} />
                     ))}
                     {!rows.length && (
                       <tr>
-                        <td colSpan={4}>{empty}</td>
+                        <td colSpan={3}>{empty}</td>
                       </tr>
                     )}
                   </CollectionRows>
@@ -515,12 +514,10 @@ function BannerRow({
   ad,
   disabled,
   fields,
-  floorName,
 }: {
   ad: Banner;
   disabled: boolean;
   fields: (a?: Banner) => Field[];
-  floorName?: string;
 }) {
   const t = useAdminT();
   const h = useVideoHandle({ id: ad.id }, disabled, t("home.adDrag"));
@@ -533,16 +530,6 @@ function BannerRow({
           <span className="truncate">{ad.href}</span>
         </div>
       </th>
-      <td>
-        {floorName ??
-          {
-            home_top: t("home.topBanner"),
-            home_hero: t("home.hero"),
-            home_hero_sub: t("home.promo"),
-            home_banner: t("home.banner"),
-            home_brick: t("home.floorAd"),
-          }[ad.type]}
-      </td>
       <td>
         <PublicationSwitch
           name={t("home.ads") + " #" + ad.id}

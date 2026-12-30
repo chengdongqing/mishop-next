@@ -1,3 +1,4 @@
+import { resolveVariantMedia } from "@/modules/products/variant-media";
 import { publishRealtime } from "@/infrastructure/realtime";
 import { linkOrderEffectPreviews } from "@/modules/customization/effect-preview-repository";
 import { nativeUnitPrice } from "@/modules/customization/native-fee-snapshot";
@@ -13,7 +14,7 @@ import {
   orderItems,
   shippingAddresses,
 } from "@/lib/schema";
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { isNull, and, eq, gte, inArray, sql } from "drizzle-orm";
 import { randomInt, randomUUID, createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import {
@@ -21,6 +22,7 @@ import {
   matchesCheckout,
   sameSkuAttributeRevision,
   skuAttributeChanged,
+  skuDeletedIssue,
   quantityError,
   skuQuantities,
   type CheckoutLine,
@@ -98,11 +100,14 @@ export async function placeOrder(
       const skus = await tx
         .select({
           id: productSkus.id,
+          deletedAt: productSkus.deletedAt,
           name: productSkus.name,
           attributes: productSkus.attributes,
           attributeRevision: productSkus.attributeRevision,
           price: productSkus.price,
           pictureUrl: productSkus.pictureUrl,
+          gallery: productSkus.gallery,
+          mediaOverride: productSkus.mediaOverride,
           stocks: productSkus.stocks,
           limits: productSkus.limits,
           productId: productSkus.productId,
@@ -121,6 +126,7 @@ export async function placeOrder(
       const lines = selected.map((item) => {
         const sku = skuMap.get(item.skuId);
         if (!sku || sku.productId !== item.productId) throw new CartError("商品不存在");
+        if (sku.deletedAt != null) throw new CartError(skuDeletedIssue);
         if (!sameSkuAttributeRevision(item.attributeRevision, sku.attributeRevision))
           throw new CartError(skuAttributeChanged);
         if (!validCustomization(item.lineKey, item.customization))
@@ -153,6 +159,8 @@ export async function placeOrder(
           id: products.id,
           name: products.name,
           slug: products.slug,
+          pictureUrl: products.pictureUrl,
+          variantMedia: products.variantMedia,
           enabled: products.enabled,
           ...launchFields,
         })
@@ -171,8 +179,8 @@ export async function placeOrder(
       await assertNativePublication(tx, nativeMetaLocked, catalog, lines);
       const reservations: LockedFlash[] = [];
       // All SKU updates are already locked in ascending order, as in direct flash checkout.
-      // Only ordinary lines can be promoted. An unquoted legacy line automatically gets
-      // an active discount; a stored quotation must still be valid exactly as shown.
+      // Only ordinary lines qualify for promotions. A line without a stored quote receives
+      // the active discount; a stored quote must remain valid exactly as shown.
       for (const line of lines) {
         if (line.lineKey) continue;
         const quoted =
@@ -254,11 +262,14 @@ export async function persistReservedOrder(
   tx: Transaction,
   userId: number,
   address: typeof shippingAddresses.$inferSelect,
-  catalog: readonly Pick<typeof products.$inferSelect, "id" | "name" | "slug">[],
+  catalog: readonly Pick<
+    typeof products.$inferSelect,
+    "id" | "name" | "slug" | "pictureUrl" | "variantMedia"
+  >[],
   lines: readonly {
     sku: Pick<
       typeof productSkus.$inferSelect,
-      "id" | "productId" | "name" | "pictureUrl" | "attributes"
+      "id" | "productId" | "name" | "pictureUrl" | "attributes" | "gallery" | "mediaOverride"
     >;
     skuId: number;
     price: string;
@@ -291,7 +302,7 @@ export async function persistReservedOrder(
         customization: customization ?? null,
         skuName: sku.name,
         skuAttributes: sku.attributes,
-        pictureUrl: sku.pictureUrl,
+        pictureUrl: resolveVariantMedia(product.variantMedia, sku, product.pictureUrl).pictureUrl,
         price,
         quantity,
         subtotal: new Decimal(price).mul(quantity).toString(),
@@ -303,7 +314,13 @@ export async function persistReservedOrder(
     const [result] = await tx
       .update(productSkus)
       .set({ stocks: sql`${productSkus.stocks} - ${quantity}` })
-      .where(and(eq(productSkus.id, skuId), gte(productSkus.stocks, quantity)));
+      .where(
+        and(
+          eq(productSkus.id, skuId),
+          gte(productSkus.stocks, quantity),
+          isNull(productSkus.deletedAt),
+        ),
+      );
     if (!result.affectedRows) throw new CartError("商品库存不足");
   }
   await tx.insert(orderEvents).values({ orderId, userId });

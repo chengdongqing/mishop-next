@@ -28,7 +28,13 @@ function navFields(
   nav?: Data["navs"][number],
 ): Field[] {
   return [
-    { name: "name", label: t("home.navName"), value: nav?.name, required: true },
+    {
+      name: "name",
+      label: t("home.navName"),
+      value: nav?.name,
+      translations: nav?.translations,
+      required: true,
+    },
     {
       name: "navMode",
       label: t("home.navType"),
@@ -219,7 +225,13 @@ export default function LayoutCollection({
                 .map((id) => choices.find((p) => p.value === id)?.label ?? id)
                 .join("、"),
               fields: [
-                { name: "name", label: t("home.entryName"), value: row.name, required: true },
+                {
+                  name: "name",
+                  label: t("home.entryName"),
+                  value: row.name,
+                  translations: row.translations,
+                  required: true,
+                },
                 {
                   name: "items",
                   label: t("home.related"),
@@ -240,7 +252,13 @@ export default function LayoutCollection({
                 .map((tab) => tab.name)
                 .join("、"),
               fields: [
-                { name: "name", label: t("home.floorName"), value: row.name, required: true },
+                {
+                  name: "name",
+                  label: t("home.floorName"),
+                  value: row.name,
+                  translations: row.translations,
+                  required: true,
+                },
               ],
             }))
           : data.quickLinks.map((row) => ({
@@ -257,7 +275,13 @@ export default function LayoutCollection({
                   value: row.sortNo,
                   hidden: true,
                 },
-                { name: "title", label: t("home.entryName"), value: row.title, required: true },
+                {
+                  name: "title",
+                  label: t("home.entryName"),
+                  value: row.title,
+                  translations: row.translations,
+                  required: true,
+                },
                 {
                   name: "icon",
                   label: t("home.icon"),
@@ -490,7 +514,13 @@ function FloorTabs({ data, parentId }: { data: Data; parentId: number }) {
     pictureUrl: p.pictureUrl,
   }));
   const fields = (tab?: Data["tabs"][number]): Field[] => [
-    { name: "name", label: t("home.tabTitle"), value: tab?.name, required: true },
+    {
+      name: "name",
+      label: t("home.tabTitle"),
+      value: tab?.name,
+      translations: tab?.translations,
+      required: true,
+    },
     { name: "keyword", label: t("home.keyword"), value: tab?.keyword ?? "" },
     {
       name: "items",

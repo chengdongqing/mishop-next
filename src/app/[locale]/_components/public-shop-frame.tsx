@@ -3,7 +3,6 @@ import { localeDirection } from "@/i18n/locales";
 import type { Locale } from "@/types/common";
 import { createShopT } from "@/i18n/shop/messages";
 import { findHeaderNavs } from "@/modules/storefront/content";
-import { findHotProductNames } from "@/modules/products/read";
 import { ClientUserInfoProvider } from "@/contexts/user-info-context";
 import { CartProvider } from "@/contexts/cart-context";
 import { HomeCommerceProvider } from "@/contexts/home-commerce-context";
@@ -18,10 +17,7 @@ export default async function PublicShopFrame({
   onDemand = false,
 }: PropsWithChildren<{ locale: Locale; productIds?: number[]; onDemand?: boolean }>) {
   const t = createShopT(locale);
-  const [navs, hot] = await Promise.all([
-    findHeaderNavs(locale, onDemand ? "on-demand" : "timed"),
-    onDemand ? Promise.resolve([]) : findHotProductNames(),
-  ]);
+  const navs = await findHeaderNavs(locale, onDemand ? "on-demand" : "tagged");
   const ids = [
     ...new Set([
       ...productIds,
@@ -45,8 +41,8 @@ export default async function PublicShopFrame({
             </a>
             <Header
               navsPromise={Promise.resolve(safe)}
-              hotNamesPromise={Promise.resolve(hot)}
-              refreshHotNames={onDemand}
+              hotNamesPromise={Promise.resolve<string[]>([])}
+              refreshHotNames
             />
             <main id="shop-main" tabIndex={-1}>
               {children}

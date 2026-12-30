@@ -1,0 +1,16 @@
+/* React 19.3 pairs only the catalog image that shares its product ID. */
+::view-transition-group(.catalog-product-image) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(.catalog-product-image),
+::view-transition-new(.catalog-product-image) {
+  animation-duration: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.catalog-product-image),
+  ::view-transition-old(.catalog-product-image),
+  ::view-transition-new(.catalog-product-image) {
+    animation-duration: 1ms;
+  }
+}

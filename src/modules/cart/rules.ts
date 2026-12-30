@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 
 export const positiveId = z.number().int().positive();
+export const skuDeletedIssue = "规格已失效，请移除";
 export const skuAttributeChanged = "商品规格已变化，请删除后重新选择";
 export const cartIdentityPending = "购物车身份尚未确认，请稍候";
 export const skuAttributeRevision = z.number().int().positive().max(4294967295);

@@ -64,7 +64,7 @@ function checkedId(value: number) {
 }
 
 /**
- * Use MiShop's single existing MySQL pool. Migration 027 is applied by a
+ * Use MiShop's single MySQL pool. Schema installation is performed by a
  * reviewed deployment, never on demand by the application. No SQLite or
  * PostgreSQL fallback, no automatic sample seed and no host order mutations.
  */

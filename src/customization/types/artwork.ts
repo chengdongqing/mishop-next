@@ -343,9 +343,9 @@ export interface IArtworkLayerProperty {
     textRightToLeft?: boolean;
     // 字母反向（月份和星期文字反转）
     reverseLetters?: boolean;
-    // 日历模块显示控制开关 (旧版，保留兼容)
+    // 日历模块显示控制开关（可选兼容字段）
     moduleToggle?: boolean;
-    // 日历模块默认是否显示 (旧版，保留兼容)
+    // 日历模块默认是否显示（可选兼容字段）
     moduleDefaultEnable?: boolean;
     // 隐藏日期选择控制
     hideDateSelection?: boolean;

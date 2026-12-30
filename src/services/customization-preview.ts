@@ -6,6 +6,7 @@ import {
   validatePreviewSku,
 } from "@/modules/customization/published-preview-access";
 import { currentUserId } from "@/modules/auth/session";
+import { readGuestOwner } from "@/modules/customization/guest-owner";
 import { resolveBuyerUploadDescriptors } from "@/modules/customization/buyer-upload-repository";
 import { validateRichNativeSelection } from "@/modules/customization/native-preview-rich";
 /** Anonymous public preview validation only; never writes orders or production. */
@@ -42,13 +43,18 @@ export async function validateNativePreviewAction(
     await validatePreviewSku(productId, parsed.skuId);
     const snapshot = await loadVerifiedRichNativePreview(productId, revision, parsed.skuId);
     const selection = validateRichNativeSelection(snapshot, parsed.selection);
-    if (selection.designs.some((d) => d.answers.some((a) => typeof a.value?.uploadId === "string")))
+    if (
+      selection.designs.some((d) => d.answers.some((a) => typeof a.value?.uploadId === "string"))
+    ) {
+      const userId = (await currentUserId()) ?? undefined;
       await resolveBuyerUploadDescriptors(
-        (await currentUserId()) ?? undefined,
+        userId,
         snapshot,
         parsed.skuId,
         selection,
+        userId ? undefined : await readGuestOwner(),
       );
+    }
     return {
       ok: true as const,
       previewOnly: true as const,

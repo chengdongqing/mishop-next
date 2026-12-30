@@ -51,7 +51,7 @@ export function confirmReceipt(
         return false;
       // Simulated shipments can use merchant-entered values. Trust only the
       // exact saved shipment audit, not a tracking format or client claim.
-      // This also preserves previously recorded virtual-carrier shipments.
+      // The same audit rule handles stored virtual-carrier shipments.
       const [shipment] = await tx
         .select({
           company: orderFulfillmentEvents.expressCompany,

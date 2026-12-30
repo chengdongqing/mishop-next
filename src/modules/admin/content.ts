@@ -33,6 +33,7 @@ import { Result } from "@/lib/result";
 import { saveFloorDraft } from "./floor-draft-save";
 import { saveNavigationDraft } from "./navigation-draft-save";
 import { saveHeroDraft } from "./hero-draft-save";
+import { translationSchema, equalTranslations } from "./content-translations";
 
 async function requireContent(callback: string) {
   const reader = await requireCatalogReader(callback);
@@ -167,6 +168,24 @@ export async function readAdminVideos() {
 const id = z.number().int().positive().safe();
 const basic = { id: id.optional() };
 const name = z.string().trim().min(1).max(100);
+const nameTranslations = translationSchema(["name"] as const, { name: 100 });
+const titleTranslations = translationSchema(["title"] as const, { title: 60 });
+const videoTranslations = translationSchema(["title", "description"] as const, {
+  title: 255,
+  description: 2000,
+});
+const expectedLocalizedBase = z
+  .object({
+    name: z.string().optional(),
+    title: z.string().optional(),
+    description: z.string().optional(),
+  })
+  .optional();
+const namedTranslationFields = {
+  expectedLocalizedBase,
+  translations: nameTranslations,
+  expectedTranslations: nameTranslations,
+};
 const url = (max: number) =>
   z
     .string()
@@ -195,6 +214,9 @@ const videoEdit = z.object({
   ...basic,
   kind: z.literal("video"),
   title: z.string().trim().min(1).max(255),
+  translations: videoTranslations,
+  expectedTranslations: videoTranslations,
+  expectedLocalizedBase,
   videoUrl: url(200),
   coverUrl: url(200),
   description: z.string().max(2000),
@@ -207,6 +229,7 @@ const videoCommand = z.discriminatedUnion("action", [
     id,
     expected: z.object({
       title: z.string(),
+      translations: videoTranslations,
       videoUrl: z.string(),
       coverUrl: z.string(),
       description: z.string().nullable(),
@@ -235,11 +258,21 @@ const navDelete = z.object({
   kind: z.literal("nav"),
   action: z.literal("delete"),
   id,
-  expected: z.object({ name: z.string(), href: z.string().nullable(), items: ids.max(6) }),
+  expected: z.object({
+    name: z.string(),
+    translations: nameTranslations,
+    href: z.string().nullable(),
+    items: ids.max(6),
+  }),
 });
 async function deleteNav(tx: Transaction, actorId: number, command: z.infer<typeof navDelete>) {
   const [row] = await tx
-    .select({ id: layoutHeaderNavs.id, name: layoutHeaderNavs.name, href: layoutHeaderNavs.href })
+    .select({
+      id: layoutHeaderNavs.id,
+      name: layoutHeaderNavs.name,
+      translations: layoutHeaderNavs.translations,
+      href: layoutHeaderNavs.href,
+    })
     .from(layoutHeaderNavs)
     .where(eq(layoutHeaderNavs.id, command.id))
     .for("update");
@@ -252,6 +285,8 @@ async function deleteNav(tx: Transaction, actorId: number, command: z.infer<type
   if (
     !row ||
     row.name !== command.expected.name ||
+    (command.expected.translations !== undefined &&
+      !equalTranslations(row.translations, command.expected.translations)) ||
     row.href !== command.expected.href ||
     JSON.stringify(items.map((item) => item.productId)) !== JSON.stringify(command.expected.items)
   )
@@ -273,6 +308,7 @@ const quickLinkCommand = z.object({
   id,
   expected: z.object({
     title: z.string(),
+    translations: titleTranslations,
     icon: z.string(),
     href: z.string(),
     target: z.enum(TargetType),
@@ -292,6 +328,8 @@ async function changeQuickLink(
     .for("update");
   if (
     !row ||
+    (command.expected.translations !== undefined &&
+      !equalTranslations(row.translations, command.expected.translations)) ||
     (["title", "icon", "href", "target", "sortNo", "enabled"] as const).some(
       (key) => row[key] !== command.expected[key],
     )
@@ -505,7 +543,11 @@ async function changeVideo(
   const { expected } = command;
   if (
     !row ||
-    (Object.keys(expected) as (keyof typeof expected)[]).some((key) => row[key] !== expected[key])
+    (Object.keys(expected) as (keyof typeof expected)[]).some((key) =>
+      key === "translations"
+        ? !equalTranslations(row.translations, expected.translations)
+        : row[key] !== expected[key],
+    )
   )
     return conflict();
   if (command.action === "delete") {
@@ -536,24 +578,45 @@ const draftId = z
   .refine((value) => value !== 0);
 const heroDraftItem = z.object({ type: z.enum(HeroType), id });
 const heroDraftSnapshot = z.array(
-  z.object({ id: draftId, name: z.string(), items: z.array(heroDraftItem) }),
+  z.object({
+    id: draftId,
+    name: z.string(),
+    translations: nameTranslations,
+    items: z.array(heroDraftItem),
+  }),
 );
 const heroDraftCommand = z.object({
   kind: z.literal("heroDraft"),
   action: z.literal("save"),
   expected: heroDraftSnapshot,
   deletedIds: z.array(id),
-  draft: z.array(z.object({ id: draftId, name, items: z.array(heroDraftItem) })),
+  draft: z.array(
+    z.object({ id: draftId, name, translations: nameTranslations, items: z.array(heroDraftItem) }),
+  ),
 });
 const navDraftSnapshot = z.array(
-  z.object({ id: draftId, name: z.string(), href: z.string().nullable(), items: z.array(id) }),
+  z.object({
+    id: draftId,
+    name: z.string(),
+    translations: nameTranslations,
+    href: z.string().nullable(),
+    items: z.array(id),
+  }),
 );
 const navDraftCommand = z.object({
   kind: z.literal("navDraft"),
   action: z.literal("save"),
   expected: navDraftSnapshot,
   deletedIds: z.array(id),
-  draft: z.array(z.object({ id: draftId, name, href: z.string().nullable(), items: z.array(id) })),
+  draft: z.array(
+    z.object({
+      id: draftId,
+      name,
+      translations: nameTranslations,
+      href: z.string().nullable(),
+      items: z.array(id),
+    }),
+  ),
 });
 const navDraftConfig = z
   .object({ href: z.union([url(255), z.null(), z.literal("")]), items: ids.max(6) })
@@ -562,8 +625,15 @@ const floorDraftSnapshot = z.array(
   z.object({
     id: draftId,
     name: z.string(),
+    translations: nameTranslations,
     tabs: z.array(
-      z.object({ id: draftId, name: z.string(), keyword: z.string(), items: z.array(id) }),
+      z.object({
+        id: draftId,
+        name: z.string(),
+        translations: nameTranslations,
+        keyword: z.string(),
+        items: z.array(id),
+      }),
     ),
     ads: z.array(
       z.object({
@@ -585,9 +655,16 @@ const floorDraftCommand = z.object({
     z.object({
       id: draftId,
       name,
+      translations: nameTranslations,
       tabs: z
         .array(
-          z.object({ id: draftId, name, keyword: z.string().trim().max(100), items: ids.max(8) }),
+          z.object({
+            id: draftId,
+            name,
+            translations: nameTranslations,
+            keyword: z.string().trim().max(100),
+            items: ids.max(8),
+          }),
         )
         .max(4),
       ads: z.array(
@@ -617,6 +694,9 @@ const operation = z.discriminatedUnion("kind", [
     ...basic,
     kind: z.literal("quickLink"),
     title: z.string().trim().min(1).max(60),
+    translations: titleTranslations,
+    expectedTranslations: titleTranslations,
+    expectedLocalizedBase,
     icon: url(255),
     href: url(2000),
     target: z.enum(TargetType),
@@ -627,6 +707,7 @@ const operation = z.discriminatedUnion("kind", [
   z.object({
     ...basic,
     kind: z.literal("nav"),
+    ...namedTranslationFields,
     name,
     href: z.union([url(255), z.literal("")]),
     items: ids.max(6),
@@ -634,10 +715,12 @@ const operation = z.discriminatedUnion("kind", [
   z.object({
     ...basic,
     kind: z.literal("hero"),
+    ...namedTranslationFields,
     name,
     expected: z
       .object({
         name: z.string(),
+        translations: nameTranslations,
         items: z.array(z.object({ type: z.enum(HeroType), id })).max(24),
       })
       .optional(),
@@ -646,10 +729,11 @@ const operation = z.discriminatedUnion("kind", [
       .max(24)
       .refine((values) => new Set(values.map((v) => v.type + ":" + v.id)).size === values.length),
   }),
-  z.object({ ...basic, kind: z.literal("brick"), name }),
+  z.object({ ...basic, kind: z.literal("brick"), name, ...namedTranslationFields }),
   z.object({
     ...basic,
     kind: z.literal("tab"),
+    ...namedTranslationFields,
     parentId: id,
     name,
     keyword: z.string().trim().max(100),
@@ -732,6 +816,25 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
         ? await tx.select().from(table).where(eq(table.id, d.id)).for("update")
         : [undefined];
       if (d.id && !existing) return Result.fail("内容已不存在，请刷新");
+      if (
+        existing &&
+        "expectedLocalizedBase" in d &&
+        d.expectedLocalizedBase &&
+        Object.entries(d.expectedLocalizedBase).some(
+          ([field, value]) =>
+            value !== undefined &&
+            String((existing as Record<string, unknown>)[field] ?? "") !== value,
+        )
+      )
+        return Result.fail("内容已变更，请刷新");
+      if (
+        existing &&
+        "expectedTranslations" in d &&
+        d.expectedTranslations !== undefined &&
+        "translations" in existing &&
+        !equalTranslations(existing.translations, d.expectedTranslations)
+      )
+        return Result.fail("内容已变更，请刷新");
       if (d.kind === "nav" && Boolean(d.href) === Boolean(d.items.length))
         return Result.fail("请选择直接跳转或关联商品");
       let resourceId = d.id,
@@ -792,7 +895,13 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
           resourceId = created.id;
         }
       } else if (d.kind === "quickLink") {
-        const value = { title: d.title, icon: d.icon, href: d.href, target: d.target };
+        const value = {
+          translations: d.translations,
+          title: d.title,
+          icon: d.icon,
+          href: d.href,
+          target: d.target,
+        };
         if (resourceId) {
           await tx
             .update(layoutQuickLinks)
@@ -813,6 +922,7 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
         }
       } else if (d.kind === "video") {
         const value = {
+          translations: d.translations,
           title: d.title,
           videoUrl: d.videoUrl,
           coverUrl: d.coverUrl,
@@ -837,11 +947,14 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
         if (resourceId)
           await tx
             .update(layoutBricks)
-            .set({ name: d.name })
+            .set({ name: d.name, translations: d.translations })
             .where(eq(layoutBricks.id, resourceId));
         else
           [resourceId] = (
-            await tx.insert(layoutBricks).values({ name: d.name }).$returningId()
+            await tx
+              .insert(layoutBricks)
+              .values({ name: d.name, translations: d.translations })
+              .$returningId()
           ).map((r) => r.id);
       } else if (d.kind === "nav" || d.kind === "tab") {
         if (d.items.length) {
@@ -862,7 +975,7 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
             };
             await tx
               .update(layoutHeaderNavs)
-              .set({ name: d.name, href: d.href || null })
+              .set({ name: d.name, href: d.href || null, translations: d.translations })
               .where(eq(layoutHeaderNavs.id, resourceId));
             await tx
               .delete(layoutHeaderNavItems)
@@ -871,7 +984,7 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
             [resourceId] = (
               await tx
                 .insert(layoutHeaderNavs)
-                .values({ name: d.name, href: d.href || null })
+                .values({ name: d.name, href: d.href || null, translations: d.translations })
                 .$returningId()
             ).map((r) => r.id);
           if (d.items.length)
@@ -899,7 +1012,12 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
             };
             await tx
               .update(layoutBrickTabs)
-              .set({ name: d.name, keyword: d.keyword || null, parentId: d.parentId })
+              .set({
+                name: d.name,
+                keyword: d.keyword || null,
+                parentId: d.parentId,
+                translations: d.translations,
+              })
               .where(eq(layoutBrickTabs.id, resourceId));
             await tx
               .delete(layoutBrickTabItems)
@@ -908,7 +1026,12 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
             [resourceId] = (
               await tx
                 .insert(layoutBrickTabs)
-                .values({ name: d.name, keyword: d.keyword || null, parentId: d.parentId })
+                .values({
+                  name: d.name,
+                  keyword: d.keyword || null,
+                  parentId: d.parentId,
+                  translations: d.translations,
+                })
                 .$returningId()
             ).map((r) => r.id);
           if (d.items.length)
@@ -944,6 +1067,10 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
           if (
             d.expected &&
             (d.expected.name !== (existing && "name" in existing ? existing.name : undefined) ||
+              (d.expected.translations !== undefined &&
+                existing &&
+                "translations" in existing &&
+                !equalTranslations(existing.translations, d.expected.translations)) ||
               JSON.stringify(d.expected.items.map((item) => [item.type, item.id])) !==
                 JSON.stringify(
                   (before as { items: (typeof layoutHeroCategoryItems.$inferSelect)[] }).items.map(
@@ -954,14 +1081,17 @@ export async function saveContent(input: unknown): Promise<Result<void>> {
             return Result.fail("内容已变更，请刷新");
           await tx
             .update(layoutHeroCategories)
-            .set({ name: d.name })
+            .set({ name: d.name, translations: d.translations })
             .where(eq(layoutHeroCategories.id, resourceId));
           await tx
             .delete(layoutHeroCategoryItems)
             .where(eq(layoutHeroCategoryItems.parentId, resourceId));
         } else
           [resourceId] = (
-            await tx.insert(layoutHeroCategories).values({ name: d.name }).$returningId()
+            await tx
+              .insert(layoutHeroCategories)
+              .values({ name: d.name, translations: d.translations })
+              .$returningId()
           ).map((r) => r.id);
         if (d.items.length)
           await tx.insert(layoutHeroCategoryItems).values(

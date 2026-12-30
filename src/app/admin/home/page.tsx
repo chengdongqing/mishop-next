@@ -15,6 +15,7 @@ import { readLaunchCards } from "@/modules/product-launch/read";
 import { first, type Query } from "@/lib/query";
 import BannerList, { BannerCreate } from "./banner-list";
 import { LayoutCreate } from "./layout-collection";
+import { HomeContentLanguagePicker } from "./content-language";
 
 export const metadata = { title: "首页管理 · 商城管理", robots: { index: false, follow: false } };
 export default async function HomeManager({ searchParams }: { searchParams: Promise<Query> }) {
@@ -95,6 +96,7 @@ export default async function HomeManager({ searchParams }: { searchParams: Prom
               }))}
             />
           </div>
+          <HomeContentLanguagePicker />
         </div>
         <Suspense
           key={view}

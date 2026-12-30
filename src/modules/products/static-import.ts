@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { Result } from "@/lib/result";
-import { validateCatalog } from "./maintenance";
+import { validateCatalog, sharedVariantMediaSchema } from "./maintenance";
+import {
+  productTranslationsSchema,
+  skuTranslationsSchema,
+  groupTranslationsSchema,
+} from "./localization-schema";
+import type { ProductAttributeTranslations } from "@/types/product";
 
 function allowedImage(s: string) {
   return (
@@ -23,20 +29,31 @@ const record = z.object({
   slug: z.string().nullable().default(null),
   categoryId: z.number().int().nonnegative().default(0),
   description: z.string().nullable().default(null),
+  translations: productTranslationsSchema,
+  attributeTranslations: z.custom<ProductAttributeTranslations | null>().optional(),
+  variantMedia: sharedVariantMediaSchema(photo),
   pictureUrl: photo.default(""),
   staticDetails: z
-    .array(z.object({ name: z.string(), children: z.array(photo).max(100) }))
+    .array(
+      z.object({
+        name: z.string(),
+        translations: groupTranslationsSchema,
+        children: z.array(photo).max(100),
+      }),
+    )
     .max(20)
     .nullish(),
   variants: z
     .array(
       z.object({
         name: z.string(),
+        translations: skuTranslationsSchema,
         attributes: z.array(z.object({ name: z.string(), value: z.string() })).max(12),
         price: z.string(),
         originalPrice: z.string().nullable().default(null),
         pictureUrl: photo.default(""),
         gallery: z.array(photo).max(30).default([]),
+        mediaOverride: z.boolean().optional(),
         limits: z.number().nullable().default(null),
       }),
     )

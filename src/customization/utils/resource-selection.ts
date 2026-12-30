@@ -1,5 +1,5 @@
 /** A selector value must resolve to an actual option, never an unmatched
- * legacy/imported ID that Ant Select would render as a number. */
+ * stored/imported ID that Ant Select would render as a number. */
 export function resourceId(value: unknown): number | undefined {
   if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value)))
     return undefined;
@@ -40,8 +40,8 @@ export type SelectThumbnailOption = {
   thumb_image_url?: string;
 };
 
-/** The historical importer stored a generic placeholder as the thumbnail of
- * categories that had no source thumbnail. It is not a genuine option image.
+/** Imported categories without a source thumbnail may store a generic
+ * placeholder. It is not a genuine option image.
  * Preserve the same placeholder for actual child resources, where it may
  * represent a missing artwork asset rather than absent category metadata. */
 export function isResourceCategoryOption(option: SelectThumbnailOption) {

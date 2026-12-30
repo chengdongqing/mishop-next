@@ -1,9 +1,13 @@
+import { translationSchema } from "@/modules/admin/content-translations";
 import { z } from "zod";
 import { cartPrice, positiveId } from "@/modules/cart/rules";
 export const sessionInput = z
   .object({
     id: positiveId.optional(),
     title: z.string().trim().min(1).max(120),
+    expectedTitle: z.string().optional(),
+    translations: translationSchema(["title"] as const, { title: 120 }),
+    expectedTranslations: translationSchema(["title"] as const, { title: 120 }),
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
     enabled: z.boolean(),

@@ -33,26 +33,20 @@ export async function publicData<T>(
   key: readonly string[],
   tags: readonly string[],
   read: () => Promise<T>,
-  revalidate = 300,
 ): Promise<T> {
   // Direct repository tests deliberately exercise SQL against disposable tables.
   if (process.env.NODE_ENV === "test") return read();
   const namespace = createHash("sha256").update(databaseUrl()).digest("hex").slice(0, 24);
-  return unstable_cache(read, ["mishop-public-v1", namespace, ...key], {
+  return unstable_cache(read, ["mishop-public-v4-numeric-dynamic", namespace, ...key], {
     tags: [...tags],
-    revalidate,
+    revalidate: false,
   })();
 }
 
 /** Only Server Actions call this, after a successful committed mutation. */
 export function expirePublicTags(tags: readonly string[]) {
-  for (const tag of new Set(tags)) {
-    try {
-      updateTag(tag);
-    } catch {
-      console.warn("Public content cache invalidation unavailable; bounded TTL will recover.");
-    }
-  }
+  // A failed invalidation must be surfaced: there is no time-based recovery.
+  for (const tag of new Set(tags)) updateTag(tag);
 }
 
 export function contentCacheTags(kind: unknown): readonly string[] {

@@ -55,7 +55,7 @@ export default function SearchResult({ searchPromise }: { searchPromise: Promise
   return (
     <>
       {degradedNotice}
-      <ProductList products={products} />
+      <ProductList products={products} fromKeywordSearch={!!searchParams.get("q")?.trim()} />
       {pagination}
     </>
   );

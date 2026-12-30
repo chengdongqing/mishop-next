@@ -25,12 +25,19 @@ import { SortableVideos, useVideoHandle } from "./video-order";
 import { videoError, videoFilters, videoListHref, type VideoView } from "./query";
 import type { videos as videoTable } from "@/lib/schema";
 
-type Video = Omit<typeof videoTable.$inferSelect, "createdAt" | "updatedAt">;
+type Video = Omit<typeof videoTable.$inferSelect, "createdAt" | "updatedAt" | "translations"> &
+  Pick<Partial<typeof videoTable.$inferSelect>, "translations">;
 type T = ReturnType<typeof useAdminT>;
 
 function fields(t: T, video?: Video): Field[] {
   return [
-    { name: "title", label: t("ops.video.title"), value: video?.title, required: true },
+    {
+      name: "title",
+      label: t("ops.video.title"),
+      value: video?.title,
+      translations: video?.translations,
+      required: true,
+    },
     {
       name: "coverUrl",
       media: "image",
@@ -50,6 +57,7 @@ function fields(t: T, video?: Video): Field[] {
       label: t("ops.video.description"),
       type: "textarea",
       value: video?.description ?? "",
+      translations: video?.translations,
     },
     ...(video
       ? []

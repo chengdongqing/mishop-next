@@ -1,11 +1,12 @@
 import type { Database, Transaction } from "@/infrastructure/database";
 import { adminReaders, productSkus, contentEditEvents } from "@/lib/schema";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, and, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { positiveId } from "@/modules/cart/rules";
 import { sessionInput } from "./policy";
 import { lockNativePublicationMeta } from "@/modules/cart/native-publication-guard";
 import { canManageCampaign } from "@/modules/admin/admin-permissions";
+import { equalTranslations } from "@/modules/admin/content-translations";
 import { Result } from "@/lib/result";
 const utc = (value: string) => new Date(value).toISOString().replace("T", " ").slice(0, 23);
 async function permitted(tx: Transaction, userId: number) {
@@ -98,7 +99,7 @@ export async function saveFlashSession(db: Database, userId: number, raw: unknow
       const skus = await tx
         .select({ id: productSkus.id, price: productSkus.price, productId: productSkus.productId })
         .from(productSkus)
-        .where(inArray(productSkus.id, skuIds))
+        .where(and(inArray(productSkus.id, skuIds), isNull(productSkus.deletedAt)))
         .orderBy(productSkus.id)
         .for("update");
       const skuMap = new Map(skus.map((s) => [s.id, s]));
@@ -115,9 +116,19 @@ export async function saveFlashSession(db: Database, userId: number, raw: unknow
       let before: unknown = null;
       if (id) {
         const [rows] = await tx.execute(
-          sql`SELECT id,title,starts_at,ends_at,enabled FROM flash_sale_sessions WHERE id=${id} FOR UPDATE`,
+          sql`SELECT id,title,translations,starts_at,ends_at,enabled FROM flash_sale_sessions WHERE id=${id} FOR UPDATE`,
         );
         if (!(rows as unknown as unknown[]).length) return Result.fail("活动不存在");
+        const prior = (rows as unknown as { title: string; translations: unknown }[])[0];
+        if (d.expectedTitle !== undefined && prior.title !== d.expectedTitle)
+          return Result.fail("内容已变更，请刷新");
+        const current = prior.translations;
+        const parsedCurrent = typeof current === "string" ? JSON.parse(current) : current;
+        if (
+          d.expectedTranslations !== undefined &&
+          !equalTranslations(parsedCurrent, d.expectedTranslations)
+        )
+          return Result.fail("内容已变更，请刷新");
         const [existing] = await tx.execute(
           sql`SELECT id,sku_id,price,capacity,per_user_limit,reserved FROM flash_sale_items WHERE session_id=${id} FOR UPDATE`,
         );
@@ -137,11 +148,11 @@ export async function saveFlashSession(db: Database, userId: number, raw: unknow
       }
       if (id) {
         await tx.execute(
-          sql`UPDATE flash_sale_sessions SET title=${d.title},starts_at=${utc(d.startsAt)},ends_at=${utc(d.endsAt)},enabled=${d.enabled} WHERE id=${id}`,
+          sql`UPDATE flash_sale_sessions SET title=${d.title},translations=COALESCE(${d.translations === undefined ? null : JSON.stringify(d.translations)},translations),starts_at=${utc(d.startsAt)},ends_at=${utc(d.endsAt)},enabled=${d.enabled} WHERE id=${id}`,
         );
       } else {
         const [insert] = await tx.execute(
-          sql`INSERT INTO flash_sale_sessions(title,starts_at,ends_at,enabled) VALUES(${d.title},${utc(d.startsAt)},${utc(d.endsAt)},${d.enabled})`,
+          sql`INSERT INTO flash_sale_sessions(title,translations,starts_at,ends_at,enabled) VALUES(${d.title},${d.translations === undefined ? null : JSON.stringify(d.translations)},${utc(d.startsAt)},${utc(d.endsAt)},${d.enabled})`,
         );
         id = Number((insert as unknown as { insertId: number }).insertId);
       }
@@ -195,7 +206,7 @@ export async function setFlashSessionEnabled(
             productId: productSkus.productId,
           })
           .from(productSkus)
-          .where(inArray(productSkus.id, skuIds))
+          .where(and(inArray(productSkus.id, skuIds), isNull(productSkus.deletedAt)))
           .orderBy(productSkus.id)
           .for("update");
         skuMap = new Map(skus.map((v) => [v.id, v]));

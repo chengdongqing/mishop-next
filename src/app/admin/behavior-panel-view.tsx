@@ -2,7 +2,7 @@
 import { formatQuantity } from "@/i18n/admin/quantity";
 import { useAdminT } from "@/i18n/admin/client";
 import { useLocale } from "next-intl";
-import { HorizontalBarChart } from "@/components/ui/charts";
+import { LineChart, HorizontalBarChart } from "@/components/ui/charts";
 import type { readBehaviorReport } from "@/modules/admin/behavior-report";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
@@ -30,6 +30,8 @@ export default function BehaviorPanelView({
     page_view: t("behavior.pageView"),
     dwell: t("behavior.dwell"),
     product_click: t("behavior.productClick"),
+    search_result_click: t("behavior.searchResultClick"),
+    search: t("behavior.search"),
     add_to_cart: t("behavior.add"),
   };
   const pageName = (page: string | null) =>
@@ -146,11 +148,12 @@ export default function BehaviorPanelView({
     if (requestedPage.current > 1) void refresh(requestedPage.current, true);
   }, [initialReport, refresh]);
   const stats = report.summary;
+  const expired = !customer && !!selection && report.trend.length === 0;
   return (
     <section className="space-y-4" aria-label={t("overview.behavior")}>
       <div className={customer ? "rounded-xl border border-neutral-200 bg-white p-5" : "space-y-3"}>
         <BehaviorSummaryHeader customer={!!customer} days={report.days} selected={!!selection}>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span
               className="w-[132px] shrink-0 text-end text-xs tabular-nums text-neutral-500 whitespace-nowrap"
               aria-live="polite"
@@ -199,44 +202,89 @@ export default function BehaviorPanelView({
               </div>
             ))}
           </div>
+        ) : expired ? (
+          <p role="status" className="text-sm text-[var(--admin-muted)]">
+            {t("ops.expired")}
+          </p>
         ) : (
           <BehaviorMetrics summary={stats} />
         )}
       </div>
-      <div
-        className={customer ? "grid grid-cols-1 gap-4 xl:grid-cols-2" : "grid grid-cols-1 gap-4"}
-      >
-        <HorizontalBarChart
-          title={t("behavior.ranking")}
-          subtitle={t("behavior.rankNote")}
-          locale={locale}
-          unit="second"
-          ranked
-          data={report.pages.map((row) => ({
-            key: row.page ?? "",
-            label: pageName(row.page),
-            value: Number(row.duration),
-            detail: formatQuantity(locale, Number(row.views), "view"),
-          }))}
-        />
-        {customer && (
-          <HorizontalBarChart
-            title={t("behavior.events")}
-            subtitle={t("behavior.actual")}
+      {!customer && !expired && (
+        <>
+          <LineChart
+            calendarAxis
+            title={t("ops.traffic")}
+            subtitle={t("ops.trafficNote")}
+            unit="view"
             locale={locale}
-            unit="event"
-            data={
-              Number(stats.views) || Number(stats.adds)
-                ? [
-                    { key: "view", label: t("behavior.browse"), value: Number(stats.views) },
-                    { key: "click", label: t("behavior.clicks"), value: Number(stats.clicks) },
-                    { key: "add", label: t("behavior.add"), value: Number(stats.adds) },
-                  ]
-                : []
-            }
+            data={report.trend.map((row) => ({
+              ...row,
+              label: row.key,
+              axisLabel: row.key.length === 10 ? row.key.slice(5) : row.key,
+            }))}
           />
-        )}
-      </div>
+          <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
+            <HorizontalBarChart
+              title={t("ops.hot")}
+              locale={locale}
+              ranked
+              unit="view"
+              data={report.pages.map((row) => ({
+                key: row.page ?? "",
+                label: pageName(row.page),
+                value: Number(row.views),
+              }))}
+            />
+            <HorizontalBarChart
+              title={t("ops.clicks")}
+              subtitle={t("ops.clickNote")}
+              locale={locale}
+              ranked
+              unit="event"
+              data={report.clicks.map((row) => ({
+                ...row,
+                href: row.href ? "/" + locale + row.href : undefined,
+                newTab: true,
+              }))}
+            />
+          </div>
+        </>
+      )}
+      {customer && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <HorizontalBarChart
+            title={t("behavior.ranking")}
+            subtitle={t("behavior.rankNote")}
+            locale={locale}
+            unit="second"
+            ranked
+            data={report.pages.map((row) => ({
+              key: row.page ?? "",
+              label: pageName(row.page),
+              value: Number(row.duration),
+              detail: formatQuantity(locale, Number(row.views), "view"),
+            }))}
+          />
+          {customer && (
+            <HorizontalBarChart
+              title={t("behavior.events")}
+              subtitle={t("behavior.actual")}
+              locale={locale}
+              unit="event"
+              data={
+                Number(stats.views) || Number(stats.adds)
+                  ? [
+                      { key: "view", label: t("behavior.browse"), value: Number(stats.views) },
+                      { key: "click", label: t("behavior.clicks"), value: Number(stats.clicks) },
+                      { key: "add", label: t("behavior.add"), value: Number(stats.adds) },
+                    ]
+                  : []
+              }
+            />
+          )}
+        </div>
+      )}
       {customer && (
         <section className="rounded-xl border border-neutral-200 bg-white p-5">
           <h3 className="mb-4 font-semibold">{t("behavior.recent")}</h3>
@@ -318,11 +366,11 @@ export function BehaviorSummaryHeader({
       <div>
         <h2 className="font-semibold">{customer ? t("behavior.customer") : t("behavior.store")}</h2>
         <p className="mt-2 text-xs text-neutral-500">
-          {selected ? t("overview.behaviorRetention") : t("behavior.intro", { n: days })}
+          {selected ? t("ops.coverage") : t("behavior.intro", { n: days })}
         </p>
       </div>
       {children ?? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div
             className="h-3 w-[132px] rounded-md bg-[var(--admin-hover)] motion-safe:animate-pulse"
             aria-hidden="true"

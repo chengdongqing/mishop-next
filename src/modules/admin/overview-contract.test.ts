@@ -1,5 +1,6 @@
 import { expect, it } from "vite-plus/test";
 import {
+  reportSelection,
   isDateKey,
   resolveOverviewSelection,
   overviewWindow,
@@ -40,4 +41,10 @@ it("money retains currency unit and exact cents even beyond safe integer", () =>
     "999999999999999999.99",
   );
   expect(formatExactCny("en", "123.45")).toMatch(/[^0-9.]123\.45/);
+});
+
+it("uses hours for single-day custom reports without rewriting their links", () => {
+  const selection = resolveOverviewSelection("range", "2026-12-01", "2026-12-30", "2026-12-01");
+  expect(reportSelection(selection)).toEqual({ period: "day", date: "2026-12-01" });
+  expect(overviewHref("products", selection)).toContain("period=range");
 });

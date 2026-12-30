@@ -24,12 +24,14 @@ export default function ProductGallery({
   order,
   hiddenPictures = [],
   onPreviewSelection,
+  compact = false,
 }: {
   pictures: string[];
   live?: LiveGallerySlide[];
   order?: string[];
   hiddenPictures?: string[];
   onPreviewSelection?: (id: string | null) => void;
+  compact?: boolean;
 }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
@@ -105,7 +107,7 @@ export default function ProductGallery({
           key={item.key}
           url={"url" in item ? item.url : ""}
           name={product.name}
-          active={current === index}
+          active={!compact && current === index}
         />
       ),
   );
@@ -113,7 +115,7 @@ export default function ProductGallery({
     <div
       className={clsx(
         "relative ms-0 me-auto overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white",
-        live.length
+        live.length || compact
           ? "aspect-square w-full max-w-[560px]"
           : "size-[560px] self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static",
       )}
@@ -308,20 +310,23 @@ function Pagination({
 }) {
   const t = useShopT();
   return (
-    <ul className={"absolute bottom-2 z-1 flex w-full justify-center gap-x-1"}>
+    <ul
+      data-gallery-pagination=""
+      className="absolute inset-x-0 bottom-2 z-1 mx-auto flex w-max max-w-[min(320px,calc(100%_-_24px))] justify-center"
+    >
       {pictures.map((url, index) => (
-        <li key={url}>
+        <li key={url} className="w-12 min-w-0 shrink">
           <button
             type="button"
             aria-pressed={index === current}
             aria-label={t("shop.viewImage", { n: index + 1 })}
-            className="grid h-9 w-12 cursor-pointer place-items-center rounded-lg"
+            className="grid h-9 w-full cursor-pointer place-items-center rounded-lg"
             onClick={() => onChange(index)}
           >
             <span
               aria-hidden="true"
               className={clsx(
-                "h-1 w-9 rounded-full",
+                "h-1 w-3/4 max-w-9 rounded-full",
                 index === current ? "bg-[var(--color-primary)]" : "bg-[var(--color-border)]",
               )}
             />

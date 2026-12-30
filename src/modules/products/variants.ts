@@ -17,20 +17,22 @@ function compatible(skus: ProductSku[], selected: ProductSku, index: number) {
   const fixed = selected.attributes.slice(0, index);
   return skus.filter((s) => fixed.every((a) => has(s, a)));
 }
+/** Each child axis only exposes combinations that exist under the selected
+ * parent axes. Real but sold-out combinations remain visible and selectable. */
 export function variantOptions(skus: ProductSku[], selected?: ProductSku) {
   if (!selected) return [];
   return selected.attributes.map(({ name }, index) => {
     const candidates = compatible(skus, selected, index);
     const values = (rows: ProductSku[]) =>
       new Set(rows.flatMap((s) => s.attributes.filter((a) => a.name === name).map((a) => a.value)));
-    const available = values(candidates),
-      stocked = values(candidates.filter((s) => s.stocks > 0));
-    const children = [...available],
-      allValues = [...values(skus)];
+    const available = values(candidates);
+    const stocked = values(candidates.filter((s) => s.stocks > 0));
+    const children = [...available];
+    const allValues = [...values(skus)];
     return {
       name,
       children,
-      values: allValues,
+      values: children,
       unavailable: allValues.filter((v) => !available.has(v)),
       soldOut: children.filter((v) => !stocked.has(v)),
     };

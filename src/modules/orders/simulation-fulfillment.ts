@@ -1,7 +1,7 @@
 import type { Transaction } from "@/infrastructure/database";
 import type { CustomizationSnapshot } from "@/types/customization";
 
-/** Historical virtual-carrier sentinel; never generated for new orders. */
+/** Recognize stored virtual-carrier records; never emit this sentinel for new orders. */
 export const simulatedCarrier = "SIMULATED";
 export const simulatedPaymentReference = (reference: string | null | undefined) =>
   !!reference?.startsWith("SIMULATED-");

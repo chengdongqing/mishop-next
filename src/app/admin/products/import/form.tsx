@@ -82,6 +82,9 @@ export default function ImportForm({
               name: draft.name,
               slug: draft.slug ?? null,
               description: draft.description,
+              translations: draft.translations,
+              attributeTranslations: draft.attributeTranslations,
+              variantMedia: draft.variantMedia,
               categoryId,
               pictureUrl: draft.pictureUrl,
               enabled: false,
@@ -93,6 +96,7 @@ export default function ImportForm({
               staticDetails: draft.staticDetails ?? null,
               variants: draft.variants.map((v) => ({
                 name: v.name,
+                translations: v.translations,
                 attributes: v.attributes,
                 price: v.price,
                 originalPrice: v.originalPrice,
@@ -101,6 +105,7 @@ export default function ImportForm({
                 limits: v.limits,
                 pictureUrl: v.pictureUrl || draft.pictureUrl,
                 gallery: v.gallery ?? [],
+                mediaOverride: v.mediaOverride,
               })),
             },
           }}

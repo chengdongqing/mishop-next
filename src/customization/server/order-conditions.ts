@@ -211,7 +211,7 @@ export function hasConfiguredCondition(layer: Row) {
 
 /** Required conditional fields are validated only when that form is actually
  * active. A disabled optional layer and an initially canvas-only layer do
- * not require an answer. Do not change unrelated unconditional legacy rules. */
+ * not require an answer. Do not change unrelated unconditional rules. */
 export function missingRequiredConditionAnswer(
   layer: Row,
   node: ConditionNode | undefined,

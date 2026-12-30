@@ -10,6 +10,7 @@ if (mapboxPublicToken && !mapboxPublicToken.startsWith("pk.")) {
 const nextConfig: NextConfig = {
   env: { MAPBOX_ACCESS_TOKEN: mapboxPublicToken },
   reactCompiler: true,
+  serverExternalPackages: ["vite-plus", "oxfmt"],
   async rewrites() {
     const port = Number(process.env.MISHOP_REALTIME_PORT ?? 3101);
     if (!Number.isSafeInteger(port) || port < 1024 || port > 65535)
@@ -30,7 +31,10 @@ const nextConfig: NextConfig = {
     ],
   },
   outputFileTracingIncludes: {
-    "/*": ["./public/pod-{demo,assets,shapes,fonts,upload}/**/*"],
+    "/*": [
+      "./public/pod-{demo,assets,shapes,fonts,upload}/**/*",
+      "./scripts/dist/dynamic-page-editor/assets.json",
+    ],
   },
 };
 

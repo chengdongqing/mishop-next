@@ -1,3 +1,4 @@
+import { LiveProducts } from "./product-panels";
 import { Suspense } from "react";
 import AdminPageHeader from "@/components/admin/page-header";
 import { getAdminT } from "@/i18n/admin/server";
@@ -12,18 +13,18 @@ import { readOverviewClock } from "@/modules/admin/overview-window";
 import {
   resolveOverviewSelection,
   overviewHref,
+  reportSelection,
   type OverviewSelection,
   type OverviewView,
 } from "@/modules/admin/overview-contract";
 import {
   ChartLoading,
   PeriodToolbar,
+  AccountSnapshot,
   LiveOrderQueue,
   LiveOrderPeriod,
-  LiveProducts,
   LiveUsers,
   OrderOverview,
-  ProductOverview,
   UserOverview,
 } from "./dashboard-panels";
 
@@ -112,27 +113,39 @@ export default async function AdminPage({
           ]}
         />
       </div>
-      {showOrders && <LiveOrderQueue canOpen={canOpen} />}
-      {panel === "products" && (
-        <Suspense fallback={<ProductOverview canOpen={canOpen} />}>
-          <LiveProducts canOpen={canOpen} />
-        </Suspense>
+      {showOrders && (
+        <LiveOrderQueue
+          canOpen={canOpen}
+          canAfterSales={!!(reader.canReviewReturns || reader.canReceiveReturns)}
+        />
       )}
-      <PeriodToolbar selection={selection} today={today} view={panel} />
-      <Suspense
-        key={key}
-        fallback={
-          showBehavior ? (
-            <BehaviorOverviewLoading />
-          ) : showUsers ? (
-            <UserOverview />
-          ) : (
-            <OrderOverview selection={selection} showStatus={panel !== "products"} />
-          )
-        }
-      >
-        <OverviewStats panel={panel} selection={selection} />
-      </Suspense>
+      {showUsers && <AccountSnapshot />}
+      {panel === "products" ? (
+        <LiveProducts
+          canOpen={canOpen}
+          canReadSearch={!!reader.canReadBehavior}
+          selection={selection}
+          today={today}
+        />
+      ) : (
+        <>
+          <PeriodToolbar selection={selection} today={today} view={panel} />
+          <Suspense
+            key={key}
+            fallback={
+              showBehavior ? (
+                <BehaviorOverviewLoading />
+              ) : showUsers ? (
+                <UserOverview />
+              ) : (
+                <OrderOverview selection={reportSelection(selection)} showStatus />
+              )
+            }
+          >
+            <OverviewStats panel={panel} selection={reportSelection(selection)} />
+          </Suspense>
+        </>
+      )}
     </section>
   );
 }
@@ -154,7 +167,7 @@ async function OverviewStats({
     );
   return (
     <LiveOrderPeriod
-      showStatus={panel !== "products"}
+      showStatus
       selection={selection}
       initial={await readOrderOverview(selection.period, false, selection.date, selection.endDate)}
     />
@@ -165,10 +178,14 @@ async function BehaviorOverviewLoading() {
   return (
     <section aria-busy="true" className="space-y-4">
       <div className="space-y-3">
-        <BehaviorSummaryHeader />
+        <BehaviorSummaryHeader selected />
         <BehaviorMetrics />
       </div>
-      <ChartLoading title={t("behavior.ranking")} subtitle={t("behavior.rankNote")} rows={5} />
+      <ChartLoading title={t("ops.traffic")} subtitle={t("ops.trafficNote")} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <ChartLoading title={t("ops.hot")} rows={5} />
+        <ChartLoading title={t("ops.clicks")} rows={5} />
+      </div>
     </section>
   );
 }

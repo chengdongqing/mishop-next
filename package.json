@@ -4,7 +4,7 @@
   "private": false,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "vp run build:dynamic-page-assets && next build",
     "start": "next start",
     "lint": "vp lint",
     "prepare": "vp config",
@@ -12,6 +12,7 @@
     "socket": "tsup scripts/start-socket.ts --format cjs --out-dir scripts/dist && node scripts/dist/start-socket.js",
     "dev:all": "concurrently 'vp run dev' 'vp run bullmq' 'vp run socket'",
     "start:all": "concurrently 'vp run start' 'vp run bullmq' 'vp run socket'",
+    "build:dynamic-page-assets": "vpx scripts/dynamic-page-editor/build.ts",
     "db:init": "vpx scripts/initialize-database.ts"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "next-intl": "^4.17.5",
     "nodemailer": "^11.4.1",
     "opencc-js": "1.4.2",
+    "parse5": "8.1.1",
     "pinyin-pro": "3.29.5",
     "playwright-core": "1.66.1",
     "react": "19.3.1",

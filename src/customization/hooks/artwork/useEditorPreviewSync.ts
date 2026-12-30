@@ -136,7 +136,7 @@ export function useEditorPreviewSync(emitter: EventEmitter<LayerEmitValues>) {
                   try {
                     await item.updateLayer(restore.value, true);
                   } catch {
-                    /* The new configuration may reject an old answer. */
+                    /* The active configuration may reject a saved answer. */
                   }
                 }
               }

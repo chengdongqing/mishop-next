@@ -11,19 +11,32 @@ import { coalescedFlashOffers } from "@/modules/flash-sale/public-cache";
 import { readFlashOffers } from "@/modules/flash-sale/read";
 
 export const categoriesGet = api(async (request) => {
-  const { parentId } = query(
+  const { parentId, locale } = query(
     request,
-    z.strictObject({ parentId: z.union([z.literal("0").transform(() => 0), idParam]).optional() }),
+    z.strictObject({
+      parentId: z.union([z.literal("0").transform(() => 0), idParam]).optional(),
+      locale: z.enum(supportedLocales).optional(),
+    }),
   );
-  return { items: await findProductCategories(parentId ?? 0) };
+  return { items: await findProductCategories(parentId ?? 0, locale) };
 });
-export const productGet = api(async (_request, params) => {
+export const productGet = api(async (request, params) => {
+  const { locale } = query(
+    request,
+    z.strictObject({ locale: z.enum(supportedLocales).optional() }),
+  );
   // Numeric keys are stable even when storefront slugs are renamed.
-  const purchase = await readStorefrontPurchase(id(params), { includeFlash: true });
+  const purchase = await readStorefrontPurchase(id(params), { includeFlash: true, locale });
   if (!purchase) throw new ApiError(404, "product_not_found");
   return purchase;
 });
-export const hotGet = api(async () => ({ items: await findHotProductNames() }));
+export const hotGet = api(async (request) => {
+  const { locale } = query(
+    request,
+    z.strictObject({ locale: z.enum(supportedLocales).optional() }),
+  );
+  return { items: await findHotProductNames(undefined, locale) };
+});
 export const productReviewsGet = api(async (request, params) => {
   const productId = id(params);
   const {
@@ -73,18 +86,31 @@ export const regionsGet = api(async (request) => {
 });
 
 export const flashOffersGet = api(async (request) => {
-  const { skuId } = query(request, z.strictObject({ skuId: idParam.optional() }));
-  return { items: await readPublicFlashOffers(skuId) };
+  const { skuId, locale } = query(
+    request,
+    z.strictObject({ skuId: idParam.optional(), locale: z.enum(supportedLocales).optional() }),
+  );
+  return { items: await readPublicFlashOffers(skuId, locale) };
 });
-export const flashOfferGet = api(async (_request, params) => {
+export const flashOfferGet = api(async (request, params) => {
+  const { locale } = query(
+    request,
+    z.strictObject({ locale: z.enum(supportedLocales).optional() }),
+  );
   const itemId = id(params);
-  const [offer] = await coalescedFlashOffers("item:" + itemId, () =>
-    readFlashOffers(getDatabase(), { itemId }),
+  const [offer] = await coalescedFlashOffers("item:" + itemId + ":" + (locale ?? "zh-CN"), () =>
+    readFlashOffers(getDatabase(), { itemId }, locale),
   );
   if (!offer) throw new ApiError(404, "offer_not_found");
   return { offer };
 });
-export const launchesGet = api(async () => ({ items: await readPublicProductLaunches() }));
+export const launchesGet = api(async (request) => {
+  const { locale } = query(
+    request,
+    z.strictObject({ locale: z.enum(supportedLocales).optional() }),
+  );
+  return { items: await readPublicProductLaunches(locale) };
+});
 
 import {
   findBannersByType,
@@ -116,12 +142,12 @@ export const homeGet = api(async (request) => {
     findBannersByType(BannerType.HOME_HERO, 10),
     findBannersByType(BannerType.HOME_BANNER, 2),
     findBannersByType(BannerType.HOME_HERO_SUB, 3),
-    findQuickLinks(),
+    findQuickLinks(locale),
     findBricks(locale),
     findHeroCategories(locale),
-    findRecommendedProducts(12),
-    readPublicFlashOffers(),
-    readPublicProductLaunches(),
+    findRecommendedProducts(12, undefined, locale),
+    readPublicFlashOffers(undefined, locale),
+    readPublicProductLaunches(locale),
   ]);
   return {
     banners,
@@ -145,7 +171,7 @@ const ids = (max: number) =>
     .optional();
 export const recommendationsGet = api(
   async (request, _params, principal) => {
-    const { limit, productIds, excludeProductIds, categoryId, cartStyle } = query(
+    const { limit, productIds, excludeProductIds, categoryId, cartStyle, locale } = query(
       request,
       z.strictObject({
         limit: z
@@ -157,6 +183,7 @@ export const recommendationsGet = api(
         excludeProductIds: ids(100),
         categoryId: idParam.optional(),
         cartStyle: z.enum(["0", "1"]).optional(),
+        locale: z.enum(supportedLocales).optional(),
       }),
     );
     const cart = cartStyle === "1";
@@ -166,6 +193,7 @@ export const recommendationsGet = api(
         limit ?? 10,
         { productIds, excludeProductIds, categoryId, cartStyle: cart },
         cart ? (principal?.userId ?? 0) : undefined,
+        locale,
       ),
     };
   },

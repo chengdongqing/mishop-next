@@ -14,6 +14,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { reviewPhotoLimits } from "@/modules/reviews/rules";
 import previewImages from "@/components/ui/image-preview";
+import { Tooltip } from "antd";
 
 interface Props {
   orderId: number;
@@ -178,24 +179,28 @@ export default function ProductReviewForm({ orderId, item }: Props) {
                         event.currentTarget.value = "";
                       }}
                     />
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => input.current?.click()}
-                      aria-label={t("shop.reviewPhotoAdd")}
-                      className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[var(--control-border)] text-xs text-[var(--color-text-secondary)] hover:border-[var(--action-text)] disabled:cursor-not-allowed"
+                    <Tooltip
+                      title={t("shop.reviewPhotoFormats") + " · " + t("shop.reviewPhotoLimit")}
+                      trigger={["hover", "focus"]}
+                      mouseEnterDelay={0.1}
                     >
-                      <PlusIcon className="size-6" aria-hidden />
-                      {t("shop.reviewPhotoAdd")}
-                    </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => input.current?.click()}
+                        aria-description={
+                          t("shop.reviewPhotoFormats") + " · " + t("shop.reviewPhotoLimit")
+                        }
+                        aria-label={t("shop.reviewPhotoAdd")}
+                        className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[var(--control-border)] text-xs text-[var(--color-text-secondary)] hover:border-[var(--action-text)] disabled:cursor-not-allowed"
+                      >
+                        <PlusIcon className="size-6" aria-hidden />
+                        {t("shop.reviewPhotoAdd")}
+                      </button>
+                    </Tooltip>
                   </>
                 )}
               </div>
-              {!disabled && (
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {t("shop.reviewPhotoLimit")}
-                </p>
-              )}
               {photoError && (
                 <p role="alert" className="text-xs text-[var(--color-error)]">
                   {t(photoError)}

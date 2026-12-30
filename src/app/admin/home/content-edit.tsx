@@ -1,4 +1,10 @@
 "use client";
+import LocalizedTextInput from "@/components/admin/localized-text-input";
+import {
+  getLocalizedFieldTranslations,
+  setLocalizedFieldTranslations,
+  type LocalizedContentTranslations,
+} from "@/i18n/localized-content";
 import { FormTextarea, FormInput } from "@/components/ui/form-fields";
 import AdminSelect from "@/components/admin/admin-select";
 import BannerDestination from "./banner-destination";
@@ -22,6 +28,7 @@ export type Field = {
   name: string;
   label: string;
   value?: string | number | boolean | string[];
+  translations?: LocalizedContentTranslations | null;
   type?: "text" | "textarea" | "number" | "select" | "check" | "items" | "destination" | "radio";
   options?: Option[];
   required?: boolean;
@@ -31,6 +38,16 @@ export type Field = {
   hidden?: boolean;
   visibleWhen?: { field: string; value: string };
 };
+function localizedLimit(kind: string, field: string): number | undefined {
+  if (field === "name")
+    return kind === "category"
+      ? 32
+      : ["label", "nav", "hero", "brick", "tab"].includes(kind)
+        ? 100
+        : undefined;
+  if (field === "title") return kind === "video" ? 255 : kind === "quickLink" ? 60 : undefined;
+  return field === "description" && kind === "video" ? 2000 : undefined;
+}
 export default function ContentEdit({
   kind,
   id,
@@ -61,6 +78,11 @@ export default function ContentEdit({
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, Field["value"]>>({});
   const [error, setError] = useState("");
+  const [translations, setTranslations] = useState<LocalizedContentTranslations>({});
+  const [expectedTranslations, setExpectedTranslations] = useState<LocalizedContentTranslations>(
+    {},
+  );
+  const [expectedLocalizedBase, setExpectedLocalizedBase] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const inputClass =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white p-2.5 text-sm outline-none focus:border-[#ff6700]";
@@ -70,6 +92,23 @@ export default function ContentEdit({
         fields.map((field) => [field.name, field.value ?? (field.type === "items" ? [] : "")]),
       ),
     );
+    let originals: LocalizedContentTranslations = {};
+    for (const field of fields)
+      if (localizedLimit(kind, field.name) !== undefined)
+        originals = setLocalizedFieldTranslations(
+          originals,
+          field.name,
+          getLocalizedFieldTranslations(field.translations, field.name),
+        );
+    setExpectedLocalizedBase(
+      Object.fromEntries(
+        fields
+          .filter((f) => localizedLimit(kind, f.name) !== undefined)
+          .map((f) => [f.name, String(f.value ?? "")]),
+      ),
+    );
+    setTranslations(originals);
+    setExpectedTranslations(originals);
     setError("");
     setOpen(true);
   }
@@ -84,6 +123,13 @@ export default function ContentEdit({
   }
   function submit() {
     const data: Record<string, unknown> = { kind, id, parentId };
+    if (fields.some((field) => localizedLimit(kind, field.name) !== undefined)) {
+      data.translations = translations;
+      if (id !== undefined) {
+        data.expectedTranslations = expectedTranslations;
+        data.expectedLocalizedBase = expectedLocalizedBase;
+      }
+    }
     for (const field of fields) {
       const value = values[field.name];
       if (
@@ -197,8 +243,11 @@ export default function ContentEdit({
             const items = Array.isArray(value) ? value : [];
             // A compound destination contains multiple focusable controls. An
             // implicit label would redirect clicks to the first control.
+            const limit = localizedLimit(kind, field.name);
             const FieldRow =
-              field.type === "destination" || field.type === "items" ? "div" : "label";
+              field.type === "destination" || field.type === "items" || limit !== undefined
+                ? "div"
+                : "label";
             return (
               <div key={field.name} className="text-sm">
                 {field.type === "check" ? (
@@ -229,7 +278,24 @@ export default function ContentEdit({
                   <FieldRow className={rowClass}>
                     <span className={labelClass}>{field.label}</span>
                     <div className="min-w-0">
-                      {field.type === "select" ? (
+                      {limit !== undefined ? (
+                        <LocalizedTextInput
+                          className="mt-1"
+                          label={field.label}
+                          value={String(value ?? "")}
+                          translations={getLocalizedFieldTranslations(translations, field.name)}
+                          onChange={(base, next) => {
+                            change(field.name, base);
+                            setTranslations((previous) =>
+                              setLocalizedFieldTranslations(previous, field.name, next),
+                            );
+                          }}
+                          required={field.required}
+                          maxLength={limit}
+                          multiline={field.type === "textarea"}
+                          disabled={pending}
+                        />
+                      ) : field.type === "select" ? (
                         <AdminSelect
                           className="mt-1 w-full"
                           label={field.label}

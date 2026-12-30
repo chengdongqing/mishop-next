@@ -1,256 +1,119 @@
-# MiShop mobile API v1
+# MiShop 移动端 API v1
 
-Transport adapters live in src/services/mobile-api, security/challenge primitives in src/modules/mobile-api, and thin route exports in src/app/api/v1. Existing commerce modules and web service methods remain the authoritative business rules.
+传输层适配器位于 src/services/mobile-api，安全与验证挑战的基础实现位于 src/modules/mobile-api，轻量路由导出位于 src/app/api/v1。现有交易模块与 Web 服务方法仍是业务规则的唯一权威来源。
 
-This versioned JSON API supports Android, iOS and Compose mobile Web while
-retaining the commerce rules used by the storefront. No API key, internal
-database credential or payment credential belongs in a mobile build.
+该版本化 JSON API 支持 Android、iOS 及 Compose 移动 Web，同时沿用商城现有的交易规则。移动端构建产物不得包含 API 密钥、内部数据库凭据或支付凭据。
 
-## Authentication and browser deployment
+## 身份验证与浏览器部署
 
-New clients should follow [Mobile session v1](./mobile-session.md) for rotating refresh credentials and same-origin browser cookies. The following describes compatibility mode without the new header.
+新客户端应遵循[移动端会话 v1](./mobile-session.md)，使用轮换刷新凭据及同源浏览器 Cookie。以下介绍未使用新请求头时的兼容模式。
 
-- Native or independently hosted Web: `POST /api/v1/auth/login` or email-code
-  login; send `Authorization: Bearer <accessToken>` on private requests.
-  The encrypted token uses a distinct audience/salt, absolute 30-day limit
-  and the existing tracked-session registry (idle expiry, device revocation,
-  account disable and password change all apply). Keep native tokens in
-  platform-protected storage; never log, place in URLs, or persist in browser
-  localStorage. All production transport must use HTTPS.
-- For Compose mobile Web **with QR login**, serve its release files under
-  `/mobile/` on the same origin as Next.js (for example, copy the generated
-  static release directory to `public/mobile/` and preserve its relative
-  asset paths, or configure a reverse proxy), and use relative/same-origin
-  URLs for API/media. Proxy the existing storefront and `/api/v1/*` to the
-  same HTTPS origin. Set `AUTH_URL` to that public origin. For local browser
-  testing use the same host+port; static release files may be hosted by the
-  local Next server. Do not set `Access-Control-Allow-Credentials` for a
-  separate origin. Independent dev-server Web uses Bearer only and explicitly
-  configured `MISHOP_MOBILE_WEB_ORIGINS`; loopback ports are allowed during
-  development.
-- Same-origin Web also accepts its existing Auth.js cookie **only** for an
-  actual same-origin request (validated Origin/Fetch Metadata), with session
-  revocation checked. Invalid Bearer never falls back to cookies. Cookie
-  requests do not return a bearer token. Logout revokes the tracked session.
-- Authentication, QR and private data responses are not cacheable.
+- 原生客户端或独立部署的 Web：通过 `POST /api/v1/auth/login` 或邮箱验证码登录；访问私有资源时发送 `Authorization: Bearer <accessToken>`。加密令牌使用独立的 audience/salt，绝对有效期为 30 天，并接入现有的会话追踪机制（包括闲置过期、设备撤销、账号禁用及密码变更）。原生令牌应保存在平台保护的存储中；不得记录日志、放入 URL 或持久化至浏览器 localStorage。生产环境的所有传输必须使用 HTTPS。
+- 对于**支持扫码登录**的 Compose 移动 Web，需将发布文件部署在与 Next.js 同源的 `/mobile/` 下（例如，将生成的静态发布目录复制到 `public/mobile/`，保留资源的相对路径，或配置反向代理），API 和媒体资源使用相对或同源 URL。将现有商城及 `/api/v1/*` 代理到同一 HTTPS 源，并将 `AUTH_URL` 设置为该公开源。浏览器本地测试应使用相同的主机和端口；静态发布文件可以由本地 Next 服务提供。不得向独立源设置 `Access-Control-Allow-Credentials`。使用独立开发服务器的 Web 仅通过 Bearer 验证，并明确配置 `MISHOP_MOBILE_WEB_ORIGINS`；开发环境允许回环地址的端口。
+- 同源 Web 也接受现有 Auth.js Cookie，但**仅限**真正的同源请求（验证 Origin/Fetch Metadata），同时检查会话撤销状态。无效的 Bearer 不会回退至 Cookie 验证。Cookie 请求不会返回 Bearer 令牌。退出登录会撤销追踪中的会话。
+- 身份验证、扫码登录及私有数据的响应均不可缓存。
 
-### QR sign-in
+### 扫码登录
 
-1. Browser `POST /api/v1/qr-login` body `{"agreed":true}`. Returns
-   `{id,expiresAt,code,qrPayload,qrImageDataUrl}` and a separate HttpOnly,
-   SameSite=Strict browser secret cookie. The challenge expires in 120 seconds.
-2. Show the PNG and the separate six-digit code. Phone scans
-   `mishop://login?challenge=<64 hex>`, and, while authenticated, calls
-   `GET /api/v1/qr-login/{id}` with Bearer. It receives only browser/device,
-   server origin, expiry and status; **not** the confirmation code or secret.
-3. Phone shows the target device/origin, explicitly asks whether the user
-   initiated this sign-in, asks for the browser's six-digit confirmation code,
-   then posts `{"confirmed":true,"code":"123456"}` to
-   `POST /api/v1/qr-login/{id}/approve`. Five wrong codes destroy the
-   challenge. Atomic approval cannot be reassigned to another user.
-4. Browser polls same-origin `GET /api/v1/qr-login/{id}` every ~2 seconds.
-   Status `pending` or `approved`; missing/expired challenge 404.
-5. Browser posts `{}` to `POST /api/v1/qr-login/{id}/complete`.
-   The browser-secret-bound challenge is consumed atomically, originating
-   phone session revalidated, and a new ordinary tracked Auth.js session
-   created. The request cannot be replayed. Browser subsequently calls
-   `GET /api/v1/me` with same-origin credentials and **no Bearer**.
-   The original Next.js login page also offers this flow.
+1. 浏览器发送 `POST /api/v1/qr-login`，请求体为 `{"agreed":true}`。返回 `{id,expiresAt,code,qrPayload,qrImageDataUrl}`，以及独立的 HttpOnly、SameSite=Strict 浏览器密钥 Cookie。验证挑战在 120 秒后过期。
+2. 展示 PNG 二维码及独立的六位验证码。手机扫描 `mishop://login?challenge=<64 hex>`，登录后携带 Bearer 调用 `GET /api/v1/qr-login/{id}`。手机仅能获取浏览器或设备信息、服务端源、有效期及状态，**不能**获取确认码或密钥。
+3. 手机展示目标设备及源，明确询问用户是否发起此次登录，要求输入浏览器显示的六位确认码，再将 `{"confirmed":true,"code":"123456"}` 提交至 `POST /api/v1/qr-login/{id}/approve`。验证码错误五次后，验证挑战失效。确认被原子化处理，不能转交给其他用户。
+4. 浏览器每隔约 2 秒轮询同源的 `GET /api/v1/qr-login/{id}`。状态为 `pending` 或 `approved`；验证挑战不存在或过期时返回 404。
+5. 浏览器将 `{}` 提交至 `POST /api/v1/qr-login/{id}/complete`。与浏览器密钥绑定的验证挑战被原子化消费，重新验证发起手机的会话，并创建新的普通 Auth.js 追踪会话。该请求不可重放。之后，浏览器携带同源凭据调用 `GET /api/v1/me`，**不发送 Bearer**。原有 Next.js 登录页也支持此流程。
 
-## OAuth browser handoff (native and Web)
+## OAuth 浏览器交接（原生端与 Web）
 
-Provider availability is read from the existing Auth.js configuration
-(`GET /api/v1/auth/providers`, booleans only). No provider secrets or signing
-keys leave the backend. WeChat and Alipay web authorization require the
-already-approved HTTPS origin and provider credentials; if absent, the API
-returns `provider_unavailable` and clients disable that option.
+服务提供商的可用性通过现有 Auth.js 配置读取（`GET /api/v1/auth/providers`，仅返回布尔值）。提供商密钥和签名密钥不会离开后端。微信及支付宝的 Web 授权必须使用已获批准的 HTTPS 源和提供商凭据；如果缺失，API 返回 `provider_unavailable`，客户端应禁用对应选项。
 
-For native/system-browser handoff:
+原生客户端通过系统浏览器进行交接：
 
-1. Generate a random RFC 7636 PKCE verifier (43–128 allowed ASCII
-   characters); compute SHA-256 and encode digest base64url without padding.
-2. POST `/api/v1/auth/oauth/start` with
-   `{provider:"wechat"|"alipay"|"github"|"google",codeChallenge,agreed:true}`.
-   Show returned six-digit `code` in the app and open the server-relative
-   `browserPath` in the system browser. The challenge expires in 5 minutes.
-3. Browser uses the selected **existing** OAuth sign-in action and
-   Auth.js/provider callback. The signed-in account is displayed; the user
-   must enter the phone's independent verification code and explicitly
-   approve. Neither the code nor the PKCE verifier is in the browser URL.
-4. App polls `POST /api/v1/auth/oauth/{id}/exchange` using JSON
-   `{codeVerifier}`. Correct proof returns `{status:"pending"}` until
-   approved; then atomically consumes and returns
-   `{status:"approved",accessToken,expiresAt,user}`. Incorrect proof,
-   expiry, or replay receives 404. Source browser session is checked under
-   the existing per-user transaction lock before issuing a new device session.
+1. 生成随机 RFC 7636 PKCE verifier（43 至 128 个允许的 ASCII 字符）；计算 SHA-256，并将摘要编码为不带填充的 base64url。
+2. 向 `/api/v1/auth/oauth/start` 发送 POST 请求，请求体为 `{provider:"wechat"|"alipay"|"github"|"google",codeChallenge,agreed:true}`。在应用中展示返回的六位 `code`，并通过系统浏览器打开相对于服务端的 `browserPath`。验证挑战在 5 分钟后过期。
+3. 浏览器使用所选的**现有** OAuth 登录操作及 Auth.js/提供商回调。界面展示已登录的账号，用户必须输入手机端独立验证码并明确确认。验证码与 PKCE verifier 均不包含在浏览器 URL 中。
+4. 应用携带 JSON `{codeVerifier}` 轮询 `POST /api/v1/auth/oauth/{id}/exchange`。证明正确时，在确认之前返回 `{status:"pending"}`；确认后原子化消费验证挑战并返回 `{status:"approved",accessToken,expiresAt,user}`。证明不正确、过期或重放时返回 404。在发放新设备会话前，使用现有的用户级事务锁验证来源浏览器会话。
 
-For same-origin Compose Web, the same flow works, and regular Next OAuth
-sign-in is also available via existing browser routes. OAuth handoff is
-separate from QR browser login; it never follows a user-supplied redirect
-or puts a bearer in a link.
+同源 Compose Web 也支持此流程，且可通过现有浏览器路由使用普通 Next OAuth 登录。OAuth 交接与浏览器扫码登录彼此独立；交接流程不会使用用户提供的重定向地址，也不会将 Bearer 放入链接。
 
-## Contract conventions
+## 接口约定
 
-Resource nouns are plural, nested order/line actions express an explicit
-command, and GET never changes commerce state. Existing public product search
-is intentionally backwards compatible. Login/send/reset endpoints have
-Redis-backed aggregate and per-subject admission; QR/OAuth approvals cap
-incorrect confirmation codes to five and rate-limit approval/exchange.
+资源名称使用复数形式；订单或订单项的嵌套操作表示明确的命令；GET 不会改变交易状态。现有公开商品搜索保持向后兼容。登录、发送验证码和重置密码接口通过 Redis 进行总量及单个主体的请求准入控制；扫码及 OAuth 确认码最多允许错误五次，确认及交换操作同样受到限流。
 
-Order creation optionally accepts a client-generated `Idempotency-Key`
-(16–128 ASCII URL-safe characters, e.g. a UUID). Keep the same key for an
-identical retry, never reuse it when address or expected lines change.
-Concurrent duplicates receive `409 request_in_progress`; matching completed
-requests return the original order ID for 24h, changed payload with the same
-key receives `409 idempotency_conflict`. The original transactional cart lock,
-expected line snapshots, inventory and promotion reservation are authoritative.
-The retry record is best-effort durable through Redis; if a response is lost or
-service is unavailable, reconcile by refreshing the authenticated order list
-before another submission. Do not silently retry a financially consequential
-transaction.
+创建订单时，可以携带由客户端生成的 `Idempotency-Key`（16 至 128 个 URL 安全 ASCII 字符，例如 UUID）。相同请求重试时保持原键不变；收货地址或预期订单项发生变化时，切勿复用旧键。
 
-## Contract
+并发的重复请求返回 `409 request_in_progress`；匹配的已完成请求会在 24 小时内返回原订单 ID；请求体发生变化但继续使用原键时返回 `409 idempotency_conflict`。原有事务性购物车锁、预期订单项快照、库存及促销名额预留仍是权威依据。
 
-Prices and decimal amounts are strings, IDs numbers, timestamps ISO JSON
-strings. All errors use appropriate HTTP status and `{error,message?}`.
-400 invalid request; 401 missing/expired/revoked authentication; 403 invalid
-origin/disabled account; 404 missing/inaccessible resource; 409 business
-state conflict; 429 rate limits; 503 service unavailable. Do not treat these
-as success. JSON mutations require `Content-Type: application/json`. Empty
-POST actions send `{}`. Collection pagination returns
-`{page,pageSize,totalPages,total,items}`, page size 20 unless stated otherwise.
+重试记录通过 Redis 尽力持久化；若响应丢失或服务不可用，应先刷新已认证账号的订单列表进行核对，再决定是否重新提交。涉及资金的交易不得静默重试。
 
-| Method       | Path under /api/v1                       | Request / result                                                                                                                                            |
+## 接口规范
+
+价格及十进制金额使用字符串，ID 使用数字，时间戳使用 ISO JSON 字符串。所有错误均使用适当的 HTTP 状态码和 `{error,message?}`。
+
+400 请求无效；401 缺少身份验证或身份验证已过期、撤销；403 来源无效或账号已禁用；404 资源不存在或不可访问；409 业务状态冲突；429 请求超限；503 服务不可用。不得将这些状态视为成功。JSON 写入请求必须发送 `Content-Type: application/json`。空 POST 操作发送 `{}`。集合分页返回 `{page,pageSize,totalPages,total,items}`，另有说明除外，默认每页 20 条。
+
+| 方法         | /api/v1 下的路径                         | 请求 / 返回结果                                                                                                                                             |
 | ------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET          | /products                                | `q,categoryId,onlyAvailable=0/1,orderBy,page`; public paginated product summaries and searchDegraded                                                        |
-| GET          | /products/{id}                           | `{product,launch,nativeRequired,nativeAvailable,flashOffers}`; product has live SKUs/stock/attributeRevision                                                |
+| GET          | /products                                | `q,categoryId,onlyAvailable=0/1,orderBy,page`；公开商品摘要分页及 searchDegraded                                                                            |
+| GET          | /products/{id}                           | `{product,launch,nativeRequired,nativeAvailable,flashOffers}`；product 包含实时 SKU、库存及 attributeRevision                                               |
 | GET          | /products/hot                            | `{items:string[]}`                                                                                                                                          |
-| GET          | /flash-sale                              | optional skuId; `{items:FlashOffer[]}`                                                                                                                      |
+| GET          | /flash-sale                              | 可选 skuId；`{items:FlashOffer[]}`                                                                                                                          |
 | GET          | /flash-sale/{id}                         | `{offer:FlashOffer}`                                                                                                                                        |
 | GET          | /product-launches                        | `{items:LaunchCard[]}`                                                                                                                                      |
-| GET          | /legal/{kind}                            | locale=zh-CN/zh-TW/en/ar; `{document}`                                                                                                                      |
-| GET          | /categories                              | optional parentId=0; `{items:[{id,name}]}`                                                                                                                  |
-| GET          | /home                                    | locale?; banners, promotions, subBanners, quickLinks, bricks, categories, recommendations, flashOffers, productLaunches                                     |
-| GET          | /products/recommendations                | limit 1..20, productIds (up to 8 comma-separated), excludeProductIds (up to 100), categoryId?, cartStyle=0/1; `{items}`; optional auth for live cart quotas |
-| GET          | /regions                                 | optional path=110000,120100; shared existing region tree `{items:[{name,code,hasChildren}]}`                                                                |
-| GET          | /products/{id}/reviews                   | page/rating/onlyWithPhotos=0/1; paginated public reviews and summary                                                                                        |
-| POST         | /auth/login                              | `identifier,password,agreed:true,timezone?` (identifier is email); `{accessToken,expiresAt,user}`                                                           |
+| GET          | /legal/{kind}                            | locale=zh-CN/zh-TW/en/ar；`{document}`                                                                                                                      |
+| GET          | /categories                              | 可选 parentId=0；`{items:[{id,name}]}`                                                                                                                      |
+| GET          | /home                                    | locale?；banners, promotions, subBanners, quickLinks, bricks, categories, recommendations, flashOffers, productLaunches                                     |
+| GET          | /products/recommendations                | limit 1..20，productIds（最多 8 个，以逗号分隔），excludeProductIds（最多 100 个），categoryId?，cartStyle=0/1；`{items}`；可选身份验证以获取实时购物车限额 |
+| GET          | /regions                                 | 可选 path=110000,120100；复用现有地区树 `{items:[{name,code,hasChildren}]}`                                                                                 |
+| GET          | /products/{id}/reviews                   | page/rating/onlyWithPhotos=0/1；公开评价分页及汇总                                                                                                          |
+| POST         | /auth/login                              | `identifier,password,agreed:true,timezone?`（identifier 为邮箱）；`{accessToken,expiresAt,user}`                                                            |
 | POST         | /auth/email-code/send                    | email,purpose=login/signup/reset,locale?                                                                                                                    |
-| POST         | /auth/email-code/login                   | email,verificationCode,agreed:true,timezone?; same login response                                                                                           |
+| POST         | /auth/email-code/login                   | email,verificationCode,agreed:true,timezone?；返回结果与登录相同                                                                                            |
 | POST         | /auth/signup                             | email,password,confirmPassword,verificationCode,agreed:true,analyticsOptIn?                                                                                 |
-| POST         | /auth/reset-password                     | identifier (email),password,confirmPassword,verificationCode                                                                                                |
-| POST         | /auth/refresh                            | [Rotating sessions](./mobile-session.md) only. Native sends refreshToken, Web sends empty JSON                                                              |
-| POST         | /auth/logout                             | Legacy bearer or Auth.js sends empty JSON. Rotating clients use the refresh request format                                                                  |
-| GET/PATCH    | /me                                      | `{user}`; patch name,gender?,avatarUrl?                                                                                                                     |
-| POST         | /me/avatar                               | multipart file (PNG/JPEG/WebP, 5 MiB); `{avatarUrl}`                                                                                                        |
-| GET          | /me/stats                                | `{stats}`: pendingPaymentCount, pendingShipmentCount, pendingDeliveryCount, pendingReviewCount, afterSaleCount, favoriteCount                               |
-| GET/POST     | /cart                                    | `{items}`; add SKU by skuId/attributeRevision?/quantity/checked?/flashItemId?/flashUnitPrice?                                                               |
-| POST         | /cart/merge                              | `Idempotency-Key` required; `{items:[{clientId,skuId,quantity,attributeRevision?,flashItemId?,flashUnitPrice?}]}`; per-item outcome                         |
-| PATCH/DELETE | /cart/{id}                               | update quantity and/or checked; delete                                                                                                                      |
-| PATCH/DELETE | /cart/selection                          | checked boolean; delete selected                                                                                                                            |
-| POST         | /cart/{id}/price                         | previousItemId,previousPrice,nextItemId (nullable),nextPrice                                                                                                |
-| GET          | /checkout                                | `{ok:true,data:{products,summary}}` or `{ok:false,issues}`                                                                                                  |
-| GET/POST     | /orders                                  | q/status/page; create `{addressId,expected:[{id,skuId,quantity,price,attributeRevision?,lineKey?,flashItemId?}]}`, returns `{id}`                           |
+| POST         | /auth/reset-password                     | identifier（邮箱）,password,confirmPassword,verificationCode                                                                                                |
+| POST         | /auth/refresh                            | 仅用于[轮换会话](./mobile-session.md)。原生端发送 refreshToken，Web 发送空 JSON                                                                             |
+| POST         | /auth/logout                             | 兼容模式 Bearer 或 Auth.js 发送空 JSON。轮换会话客户端采用刷新请求格式                                                                                      |
+| GET/PATCH    | /me                                      | `{user}`；更新 name,gender?,avatarUrl?                                                                                                                      |
+| POST         | /me/avatar                               | multipart file（PNG/JPEG/WebP，5 MiB）；`{avatarUrl}`                                                                                                       |
+| GET          | /me/stats                                | `{stats}`：pendingPaymentCount, pendingShipmentCount, pendingDeliveryCount, pendingReviewCount, afterSaleCount, favoriteCount                               |
+| GET/POST     | /cart                                    | `{items}`；通过 skuId/attributeRevision?/quantity/checked?/flashItemId?/flashUnitPrice? 添加 SKU                                                            |
+| POST         | /cart/merge                              | 必须发送 `Idempotency-Key`；`{items:[{clientId,skuId,quantity,attributeRevision?,flashItemId?,flashUnitPrice?}]}`；返回每项处理结果                         |
+| PATCH/DELETE | /cart/{id}                               | 更新 quantity 和/或 checked；删除                                                                                                                           |
+| PATCH/DELETE | /cart/selection                          | checked 布尔值；删除已选项                                                                                                                                  |
+| POST         | /cart/{id}/price                         | previousItemId,previousPrice,nextItemId（可为 null）,nextPrice                                                                                              |
+| GET          | /checkout                                | `{ok:true,data:{products,summary}}` 或 `{ok:false,issues}`                                                                                                  |
+| GET/POST     | /orders                                  | q/status/page；创建 `{addressId,expected:[{id,skuId,quantity,price,attributeRevision?,lineKey?,flashItemId?}]}`，返回 `{id}`                                |
 | GET          | /orders/{id}                             | `{order}`                                                                                                                                                   |
-| POST         | /orders/{id}/cancel, /receive, /hide     | empty JSON; original state and ownership guards                                                                                                             |
-| GET          | /orders/{id}/payment                     | read-only `{providers,payment:{status,paymentTime,paymentMethod},webPath}`                                                                                  |
-| GET/POST     | /addresses                               | items; submit recipientName,recipientPhone,city:[{name,code}],address,label?                                                                                |
-| PATCH/DELETE | /addresses/{id}                          | same address fields; delete                                                                                                                                 |
-| GET/POST     | /favorites                               | items; add skuId                                                                                                                                            |
-| DELETE       | /favorites/{productId}                   | remove product                                                                                                                                              |
-| GET/POST     | /orders/{id}/after-sales                 | items; reason,expectedKind=refund/return_refund                                                                                                             |
-| PATCH        | /after-sales/{id}                        | action=withdraw; or action=ship-return/company/tracking                                                                                                     |
-| GET          | /orders/reviews                          | `{items}`, pending review orders                                                                                                                            |
-| GET/POST     | /orders/{id}/review                      | orderReview/items; packagingRating/speedRating/serviceRating/content?/isAnonymous                                                                           |
-| POST         | /orders/{id}/review/products/{productId} | rating/content?/isAnonymous; or multipart payload JSON + repeated photo                                                                                     |
+| POST         | /orders/{id}/cancel, /receive, /hide     | 空 JSON；复用原有状态及归属校验                                                                                                                             |
+| GET          | /orders/{id}/payment                     | 只读 `{providers,payment:{status,paymentTime,paymentMethod},webPath}`                                                                                       |
+| GET/POST     | /addresses                               | items；提交 recipientName,recipientPhone,city:[{name,code}],address,label?                                                                                  |
+| PATCH/DELETE | /addresses/{id}                          | 同样的地址字段；删除                                                                                                                                        |
+| GET/POST     | /favorites                               | items；添加 skuId                                                                                                                                           |
+| DELETE       | /favorites/{productId}                   | 移除收藏的商品                                                                                                                                              |
+| GET/POST     | /orders/{id}/after-sales                 | items；reason,expectedKind=refund/return_refund                                                                                                             |
+| PATCH        | /after-sales/{id}                        | action=withdraw；或 action=ship-return/company/tracking                                                                                                     |
+| GET          | /orders/reviews                          | `{items}`，待评价订单                                                                                                                                       |
+| GET/POST     | /orders/{id}/review                      | orderReview/items；packagingRating/speedRating/serviceRating/content?/isAnonymous                                                                           |
+| POST         | /orders/{id}/review/products/{productId} | rating/content?/isAnonymous；或 multipart payload JSON 加多个 photo                                                                                         |
 
-The API reuses server-owned cart/checkout, current SKU/stock/promotion/version,
-order ownership/transaction, after-sale transition, review and address rules.
-FlashOffer fields: id/sessionId/title/skuId/productId/name/skuName/description/
-pictureUrl/price/ordinaryPrice/remaining/perUserLimit/attributeRevision/
-startsAt/endsAt/serverNow. Times are epoch milliseconds; do not use client wall
-clock as a stock or price authority. Upcoming/ended/out-of-stock offers are not
-purchasable. Pass flashItemId+flashUnitPrice and attributeRevision into cart;
-server revalidates live flash pricing and quota in the existing transaction.
+API 复用服务端负责的购物车与结算规则、当前 SKU/库存/促销/版本校验、订单归属及事务、售后状态流转、评价及地址规则。
 
-Avatar uploads accept one `file` field (5 MiB), return an owner-bound `avatarUrl`, and require a subsequent `PATCH /me` with `name` and `avatarUrl`. Profile assignment rechecks ownership. Product review submission accepts either the original JSON or multipart `payload` (the same JSON as a string) and repeated `photo` fields (maximum 10, 8 MiB each, 18 MiB total). Product review photos retain existing owner/moderation access: shared `/api/reviews/photos/{id}` also accepts a verified mobile Bearer without changing browser cookie behavior. Uploads accept PNG/JPEG/WebP only; existing service decodes images, strips metadata, resizes, validates ownership, and stores generated media references.
+FlashOffer 字段：id/sessionId/title/skuId/productId/name/skuName/description/pictureUrl/price/ordinaryPrice/remaining/perUserLimit/attributeRevision/startsAt/endsAt/serverNow。时间为 Unix 时间戳（毫秒）；不可将客户端本地时钟作为库存或价格依据。未开始、已结束或已售罄的活动不可购买。向购物车传入 flashItemId+flashUnitPrice 及 attributeRevision；服务端会在现有事务中重新校验实时闪购价格和限额。
 
-Custom-design image uploads and payment presentation are currently handled in the existing storefront.
-The mobile payment URL is the existing owner-authenticated payment page;
-the buyer must be signed in there with the same account. No bearer token or
-login secret is appended to the URL. This API **does not** initiate real
-payment, use payment-provider credentials, or simulate a financial result.
+头像上传接受一个 `file` 字段（5 MiB），返回与账号归属绑定的 `avatarUrl`，随后需使用 `PATCH /me` 提交 `name` 和 `avatarUrl`。修改个人资料时重新验证归属。商品评价提交支持原有 JSON 格式，或 multipart 格式中的 `payload`（相同 JSON 的字符串形式）和多个 `photo` 字段（最多 10 张，每张不超过 8 MiB，总量不超过 18 MiB）。商品评价图片沿用现有归属及审核访问规则：共享的 `/api/reviews/photos/{id}` 同样接受经过验证的移动端 Bearer，不改变浏览器 Cookie 的行为。上传仅接受 PNG/JPEG/WebP；现有服务负责解码图片、移除元数据、调整尺寸、验证归属，并存储生成的媒体引用。
 
-## Local QA and release boundary
+定制设计图片上传及支付页面目前由现有商城处理。移动端支付 URL 指向已有的、需要订单归属验证的支付页面；买家必须使用同一账号在该页面登录。URL 中不会附带 Bearer 令牌或登录密钥。本 API **不会**发起真实支付、使用支付服务提供商凭据或模拟金融交易结果。
 
-Use a **separate checkout and a dedicated, disposable MySQL database, Redis
-instance and media root**. Never set integration-test URLs to a production or
-shared development database. Copy the example environment to the isolated
-checkout and fill only local database/cache URL, a freshly generated Auth.js
-secret, `AUTH_URL` and a unique `AUTH_CACHE_NAMESPACE`. Run `pnpm db:init` only
-against that dedicated database, then start Next.js on a loopback-only port:
+## 接口验证与发布边界
 
-```sh
-pnpm install --frozen-lockfile
-pnpm db:init
-pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3017
-```
+集成验证使用独立 MySQL、Redis 和媒体存储；不得对真实业务数据执行测试写入。测试邮箱验证码使用合成账号和隔离验证码，不需要真实邮件、OAuth 或支付凭据。扫码登录依赖商城认证协议，实际外部 OAuth 必须具备经过审核的回调配置与应用授权。应用同源 Web 接口采用 Cookie 模式，原生端采用独立设备会话，部署必须符合 HTTPS 和身份边界要求。支付状态可在不发起交易的条件下查询，真实支付由独立的支付配置及核验流程控制。详见 [移动会话](./mobile-session.md) 与 [支付合同](./payments.md)。
 
-Leave all SMTP, real OAuth provider and payment gateway credentials absent in
-QA. Use synthetic accounts and test fixtures; test email-code verification by
-seeding short-lived synthetic codes into the isolated Redis instead of sending
-messages. The QR flow does not depend on third-party OAuth. A configured OAuth
-provider still requires its genuine callback configuration and registered app;
-local tests cannot certify the external provider login. Payment status can be
-verified without initiating any payment. Native payment initiation, external
-credential configuration, and production deployment are separate release tasks.
+### 移动端访客购物车合并
 
-For a same-origin Web test, put the **generated** client distribution at the
-QA checkout's `public/mobile/`. This serves the release at `/mobile/index.html`
-without modifying the application source or requiring cross-origin cookies.
-Run the regular tests with `pnpm exec vp test`. For the new challenge and
-idempotency integration tests, use dedicated `TEST_DATABASE_URL` and
-`TEST_REDIS_URL` and opt into `MISHOP_MOBILE_QA=1`. For typecheck and build, run
-`pnpm exec tsc --noEmit --incremental false` and `pnpm exec next build` in a
-separate build copy, not while publishing live assets.
+将访客购物车保存在本地，为每个合并意图分配稳定的随机 `clientId`。每批包含 1 至 50 个不同的 SKU 和 client ID，数量范围为 1 至 999，不允许任意提供价格、定制数据、账号 ID 或结算状态。仅在成功登录后开始合并。实际的服务端加购、原生定制校验、SKU 属性修订号、可售状态、库存、闪购价格及限额均沿用原购物车服务；已有账号购物车数量累加而非覆盖，并保留现有选中状态。`flashUnitPrice` 仅表示由服务端根据当前报价验证的购买意图。
 
-To stop QA, stop only the QA Next.js process (Ctrl-C in its terminal), then
-stop the specific containers or local services created solely for QA. Remove
-only that disposable checkout, media root and dedicated containers/volumes
-if no longer needed. Do not delete the original checkout, existing database,
-Redis or uploads. No QA secrets, generated build files, assets or local
-configuration belong in Git.
+发送稳定的随机 UUID 作为 `Idempotency-Key`（16 至 128 个 URL 安全字符），并保留精确的请求快照，直至收到确认。响应 `items` 为每个意图返回 `{clientId,skuId,status,error?}`：`merged` 表示已提交，`rejected` 表示已知的业务拒绝，`unknown` 表示需要核对。
 
-### Mobile guest cart merge
+仅从本地购物车移除明确收到 `merged` 确认的订单项，不删除之后的新修改。保留被拒绝的项供用户明确更正；在明确被拒绝后，重新确认的、发生变化的意图可以使用新的随机 client ID。结果未知时，获取账号购物车，与买家核对，不要自动重新添加。同一用户的批次键和订单项 client ID 在 Redis 中原子化占用，与请求体指纹绑定，并保留处理回执 30 天。相同键重放返回原结果；变更请求体返回 409 `idempotency_conflict`；进行中的批次返回 409 `request_in_progress`。
 
-Store guest cart locally, with a stable random `clientId` for each merge intent.
-A batch is 1–50 distinct SKU and client IDs, quantity 1–999, no arbitrary price,
-customization data, account ID, or checkout state. Start the merge only after
-successful login. The actual server cart addition, native customization checks,
-SKU attribute revision, availability, stock, flash price and quota are the
-original cart service; existing account quantities are incremented, not
-replaced, and existing selection state is preserved. `flashUnitPrice` is only
-an intent validated against current server quotes.
+生产环境中的 Redis 必须持久保留记录且不得驱逐；保留期满或缓存丢失后没有记录，不代表 SQL 写入失败。不得重新提交结果仍不明确的旧意图。合并操作不会发起生产环境中的交易；价格、库存及支付仍由原结算流程负责。
 
-Send a stable random UUID as `Idempotency-Key` (16–128 URL-safe characters) and
-persist the exact request snapshot until acknowledged. Response `items` gives
-`{clientId,skuId,status,error?}` for every intent: `merged` is committed,
-`rejected` is a known business rejection, `unknown` requires reconciliation.
-Remove exclusively acknowledged `merged` lines from the local cart, not newer
-edits. Keep rejected ones for explicit correction; after a known rejection,
-a newly confirmed changed intent may receive a new random client ID. For an
-unknown outcome, fetch the account cart, reconcile with the buyer, and do not
-automatically re-add. Same-user batch keys and line client IDs are atomically
-claimed in Redis, bind the payload fingerprint and retain receipts 30 days.
-Identical keys replay results, changed payloads return 409
-`idempotency_conflict`, an in-flight batch returns 409 `request_in_progress`.
-Redis must retain durable non-evicted records in production; a missing record
-after the retention period or cache loss is not proof a SQL write failed. Do
-not reissue old ambiguous intents. No production transaction is initiated by
-this merge; original checkout still owns price, inventory, and payment.
-
-`/home` exposes exactly the enabled storefront banner/layout/recommendation
-and campaign sources, without demo placeholders. `recommendations` uses the
-existing recommendation engine and live stock/availability (same-origin
-cookie or bearer may optionally identify the cart viewer; invalid bearer
-returns 401, never falls back). Home recommendations remain public/nonpersonal.
+`/home` 精确展示商城已启用的横幅、布局、推荐及活动数据源，不包含演示占位内容。`recommendations` 使用现有推荐引擎和实时库存、可售状态（同源 Cookie 或 Bearer 可选择性识别购物车访问者；Bearer 无效时返回 401，不会回退）。首页推荐仍为公开、非个性化内容。

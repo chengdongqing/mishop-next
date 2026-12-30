@@ -16,6 +16,7 @@ import { motion } from "motion/react";
 import ProductImage from "@/components/ui/product-image";
 import { PublicLink as Link } from "@/contexts/public-route-locale";
 import { useId, useState, useTransition } from "react";
+import { useLocale } from "next-intl";
 
 export default function MiniCart() {
   const t = useShopT();
@@ -60,14 +61,14 @@ export default function MiniCart() {
         </div>
       </Link>
 
-      <CartPopover id={panelId} open={open} count={count} />
+      <CartPopover id={panelId} open={open} />
     </li>
   );
 }
 
-function CartPopover({ id, open, count }: { id: string; open: boolean; count: number }) {
+function CartPopover({ id, open }: { id: string; open: boolean }) {
   const t = useShopT();
-  const { isLoading: loading } = useCart();
+  const { isLoading: loading, products } = useCart();
   return (
     <motion.div
       id={id}
@@ -82,7 +83,7 @@ function CartPopover({ id, open, count }: { id: string; open: boolean; count: nu
     >
       {loading ? (
         <Loading style={{ padding: 50 }} />
-      ) : count ? (
+      ) : products.length ? (
         <>
           <ProductList />
           <CartTotal />
@@ -114,6 +115,7 @@ function ProductList() {
 function ProductItem({ product }: { product: CartProduct }) {
   const t = useShopT();
   const { price } = useShopFormats();
+  const locale = useLocale();
   const { removeFromCart } = useCart();
   const [isPending, startTransition] = useTransition();
 
@@ -130,7 +132,7 @@ function ProductItem({ product }: { product: CartProduct }) {
       }
     >
       <div className={"flex min-w-0 flex-1 items-center"}>
-        <Link href={linkUrl}>
+        {product.skuDeleted ? (
           <ProductImage
             src={product.pictureUrl}
             alt={product.fullName}
@@ -138,17 +140,40 @@ function ProductItem({ product }: { product: CartProduct }) {
             height={60}
             className="size-[60px] object-scale-down"
           />
-        </Link>
-        <Link
-          href={linkUrl}
-          title={product.fullName}
-          data-mini-cart-product-name
-          className={
-            "hover:text-primary me-3 ms-2.5 line-clamp-2 min-w-0 flex-1 overflow-hidden whitespace-normal [text-overflow:ellipsis] [overflow-wrap:anywhere] duration-200"
-          }
-        >
-          {product.fullName}
-        </Link>
+        ) : (
+          <Link href={linkUrl}>
+            <ProductImage
+              src={product.pictureUrl}
+              alt={product.fullName}
+              width={60}
+              height={60}
+              className="size-[60px] object-scale-down"
+            />
+          </Link>
+        )}
+        {product.skuDeleted ? (
+          <div className="me-3 ms-2.5 min-w-0 flex-1">
+            <span
+              title={product.fullName}
+              data-mini-cart-product-name
+              className="line-clamp-1 break-words"
+            >
+              {product.fullName}
+            </span>
+            <p className="mt-0.5 text-xs text-[var(--color-error)]">
+              {localizeShopError(t, "规格已失效，请移除", locale)}
+            </p>
+          </div>
+        ) : (
+          <Link
+            href={linkUrl}
+            title={product.fullName}
+            data-mini-cart-product-name
+            className="hover:text-primary me-3 ms-2.5 line-clamp-2 min-w-0 flex-1 overflow-hidden whitespace-normal [text-overflow:ellipsis] [overflow-wrap:anywhere] duration-200"
+          >
+            {product.fullName}
+          </Link>
+        )}
       </div>
       <span className="shrink-0 whitespace-nowrap tabular-nums">
         {price(product.price)} x {product.quantity}
@@ -157,7 +182,8 @@ function ProductItem({ product }: { product: CartProduct }) {
         aria-label={t("shop.removeProduct", { name: product.fullName })}
         disabled={isPending}
         className={clsx(
-          "opacity-0 ms-1.5 text-[var(--color-text-muted)] group-hover/product:opacity-100 focus-visible:opacity-100 hover:text-[var(--color-text-primary)]",
+          "ms-1.5 text-[var(--color-text-muted)] group-hover/product:opacity-100 focus-visible:opacity-100 hover:text-[var(--color-text-primary)]",
+          product.skuDeleted ? "opacity-100" : "opacity-0",
           isPending ? "cursor-progress" : "cursor-pointer",
         )}
         onClick={() => {

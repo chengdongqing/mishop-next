@@ -13,7 +13,7 @@ export const DateTimeFormat = "YYYY-MM-DD HH:mm";
  * 创建商品访问地址
  */
 export function createProductUrl(product: { id: number; slug?: string | null }) {
-  return "/products/" + (product.slug ?? product.id);
+  return "/products/" + encodeURIComponent(product.slug || String(product.id));
 }
 
 /**

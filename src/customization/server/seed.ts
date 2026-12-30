@@ -1,6 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 
-/** Dynamic legacy collections inherit the database driver's column type; specific input validation remains in domain services. */
+/** Dynamic collections inherit the database driver's column type; specific input validation remains in domain services. */
 export type Row = Record<string, RowDataPacket[string]>;
 export type State = { nextId: number; records: Record<string, Row[]> };
 

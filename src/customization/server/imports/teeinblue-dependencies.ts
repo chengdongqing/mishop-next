@@ -1,8 +1,8 @@
 import { id, record, records, type RecordValue } from "./teeinblue-source.ts";
 
-/** Vendor historic single-condition format was an exact equality predicate;
- * the newer format declares action, match_type and an array. Do not reinterpret
- * malformed modern conditions as legacy or infer from labels. */
+/** Vendor single-condition format uses an exact equality predicate;
+ * the array format declares action and match_type. Do not reinterpret
+ * malformed array conditions as single conditions or infer from labels. */
 export function sourceDependency(value: unknown): {
   rules: RecordValue[];
   action: unknown;

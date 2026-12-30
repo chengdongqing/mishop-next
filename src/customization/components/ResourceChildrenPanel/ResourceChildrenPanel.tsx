@@ -410,9 +410,14 @@ function ThumbnailImage({
     <Spin spinning={isPending} indicator={<Loading3QuartersOutlined spin />}>
       <div className={"size-[55px]"}>
         <Upload showUploadList={false} accept={AcceptedImageFormats} beforeUpload={handleUpload}>
-          <Tooltip title={t("nativeLibrary.thumbnail")}>
+          <Tooltip
+            title={t("nativeLibrary.thumbnail") + " · " + t("catalog.detailImageHint")}
+            trigger={["hover", "focus"]}
+            mouseEnterDelay={0.1}
+          >
             <div
               data-action-label={t("nativeLibrary.change")}
+              aria-description={t("catalog.detailImageHint")}
               className="relative z-1 flex size-[55px] cursor-pointer overflow-hidden rounded-[7px] bg-[url(/pod-assets/transparent.png)] bg-repeat before:invisible before:absolute! before:inset-0 before:z-1 before:flex before:size-full before:items-center before:justify-center before:bg-black/70 before:text-[12px] before:text-white before:content-[attr(data-action-label)] hover:before:visible focus-within:before:visible"
             >
               {imgUrl && (

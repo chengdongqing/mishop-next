@@ -72,6 +72,20 @@ it.skipIf(!process.env.TEST_RECOMMEND_DATABASE_URL)(
         excludeProductIds: [10003],
       });
       expect(warm.map((p) => p.productId)).toEqual(contextual.map((p) => p.productId));
+      const english = await recommendProducts(
+        db,
+        10,
+        { productIds: [10000], excludeProductIds: [10003] },
+        undefined,
+        "en",
+      );
+      expect(english[0]).toMatchObject({
+        productId: 10001,
+        skuId: contextual[0].skuId,
+        productName: "Localized speaker",
+        skuName: "Localized cheap",
+        fullName: "Localized speaker Localized cheap",
+      });
       const warmQueries = queries.length - coldQueries;
       expect(coldQueries).toBeLessThanOrEqual(10);
       expect(warmQueries).toBe(0);
@@ -111,7 +125,7 @@ it.skipIf(!process.env.TEST_RECOMMEND_DATABASE_URL)(
           "bash",
           [
             "-c",
-            "source scripts/legacy-migration-fixture.sh && legacy_migration 041-recommendation-review-index.sql",
+            "source tests/scripts/legacy-migration-fixture.sh && legacy_migration 041-recommendation-review-index.sql",
           ],
           { encoding: "utf8" },
         ),

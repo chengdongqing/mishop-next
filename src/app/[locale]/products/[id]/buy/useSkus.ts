@@ -1,12 +1,20 @@
-import { useShopT } from "@/i18n/shop/client";
 import { defaultSku, selectVariant, variantOptions } from "@/modules/products/variants";
 import type { ProductSku } from "@/types/product";
+import { useLocale } from "next-intl";
+import type { ProductAttributeTranslations } from "@/types/product";
+import { localizedAttributeName, localizedAttributeValue } from "@/modules/products/localization";
 import { useState } from "react";
 
-export default function useSkus(skus: ProductSku[], requestedSkuId?: number, requestKey = "") {
-  const t = useShopT();
-  const [changes, setChanges] = useState<string[]>([]);
-  const notice = changes.length ? t("shop.variantAdjusted", { options: changes.join(", ") }) : "";
+export default function useSkus(
+  skus: ProductSku[],
+  requestedSkuId?: number,
+  requestKey = "",
+  translations?: ProductAttributeTranslations | null,
+) {
+  const locale = useLocale();
+  const attributeLabel = (name: string) => localizedAttributeName(name, translations, locale);
+  const valueLabel = (name: string, value: string) =>
+    localizedAttributeValue(name, value, translations, locale);
   const [selection, setSelected] = useState<{
     requestKey: string;
     selected?: number;
@@ -21,16 +29,13 @@ export default function useSkus(skus: ProductSku[], requestedSkuId?: number, req
   function switchSku(name: string, value: string) {
     if (!activeSku) return;
     const next = selectVariant(skus, activeSku, name, value);
-    const changes = next.attributes
-      .filter((a) => a.name !== name && activeSkus[a.name] !== a.value)
-      .map((a) => a.name + " " + a.value);
-    setChanges(changes);
     setSelected({ requestKey, selected: next.id, manual: true });
   }
   return {
-    notice,
     manualSelection,
     categories: variantOptions(skus, activeSku),
+    attributeLabel,
+    valueLabel,
     activeSkus,
     activeSku,
     switchSku,

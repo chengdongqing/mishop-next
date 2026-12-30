@@ -125,7 +125,7 @@ function cycleMembers(edges: Map<number, number[]>) {
 /** Resolve one snapshot for both form/canvas. A missing/inactive source makes
  * only that predicate false; a disabled source never short-circuits an OR.
  * Basic "show on first load" applies only to canvas and only if active source
- * has no real selection. Flat advanced rows retain historical left-to-right
+ * has no real selection. Flat advanced rows use left-to-right
  * ordering; first complete row ignores its connector. */
 export function evaluateConditions(input: readonly ConditionNode[]): Map<number, ConditionResult> {
   const nodes = new Map<number, ConditionNode>(),

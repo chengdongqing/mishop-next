@@ -199,8 +199,8 @@ export function createWrappedLines({
 }): { text: string; dy: number }[] {
   const dy = fontSize * lineHeight;
 
-  // A configured manual line limit retains its historical meaning (no auto
-  // wrapping). The fit rejects too many explicit lines, never drops text.
+  // A configured manual line limit disables auto
+  // wrapping. The fit rejects too many explicit lines, never drops text.
   if (maxLines !== undefined) return text.split("\n").map((value) => ({ text: value, dy }));
   return wrapMeasuredText(
     text,

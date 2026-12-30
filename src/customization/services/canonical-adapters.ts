@@ -181,7 +181,7 @@ export function legacyProduct(value: ProductDto, campaignId?: number): IProduct 
 }
 
 /** The renderer's nested artwork and mockup JSON is deliberately the V1
- * renderer document. Only this adapter touches its legacy field names. */
+ * renderer document. Only this adapter handles renderer-specific field names. */
 export function legacyCampaign(value: CampaignDetail): ICampaign {
   const products: ICampaignProduct[] = value.products.flatMap((entry) => {
     if (!entry.product) return [];

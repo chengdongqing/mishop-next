@@ -1,3 +1,4 @@
+import { seedTranslations, seedAttributeTranslations } from "./translations";
 import type { Transaction } from "@/infrastructure/database";
 import {
   productCategoriesData,
@@ -19,11 +20,20 @@ export async function seedProducts(db: Transaction) {
     productsData.map((product, index) => ({
       ...product,
       categoryId: product.categoryId!,
+      translations: seedTranslations("products", {
+        name: product.name,
+        description: product.description,
+      }),
+      attributeTranslations: seedAttributeTranslations(product.id),
+      staticDetails: product.staticDetails?.map((group) => ({
+        ...group,
+        translations: seedTranslations("static_details", { name: group.name }),
+      })),
       price: product.price.toString(),
       originalPrice: product.originalPrice?.toString(),
       sortNo: index + 1,
-      detailMode: product.slug === "xiaomi-15-ultra" ? ("dynamic" as const) : ("static" as const),
-      detailTemplate: product.slug === "xiaomi-15-ultra" ? "legacy-ultra" : null,
+      detailMode: "static" as const,
+      detailTemplate: null,
     })),
   );
 }
@@ -34,12 +44,13 @@ export async function seedProductSkus(db: Transaction) {
       ...sku,
       price: sku.price.toString(),
       stocks: 100,
+      translations: seedTranslations("product_skus", { name: sku.name }),
       originalPrice: sku.originalPrice?.toString(),
     })),
   );
 }
 
-export async function seedProductCategories(db: Transaction) {
+export async function seedProductCategories(db: Transaction, demo = false) {
   const values = productCategoriesData.reduce(
     (
       acc: {
@@ -55,14 +66,14 @@ export async function seedProductCategories(db: Transaction) {
       acc.push({
         id: category.id,
         name: category.name,
-        pictureUrl: category.pictureUrl,
+        pictureUrl: demo ? category.pictureUrl : undefined,
         sortNo: index + 1,
       });
       category.children?.forEach((child, childIndex) => {
         acc.push({
           id: child.id,
           name: child.name,
-          pictureUrl: child.pictureUrl,
+          pictureUrl: demo ? child.pictureUrl : undefined,
           parentId: category.id,
           sortNo: childIndex + 1,
         });
@@ -71,13 +82,23 @@ export async function seedProductCategories(db: Transaction) {
     },
     [],
   );
-  await db.insert(productCategories).values(values);
+  await db.insert(productCategories).values(
+    values.map((row) => ({
+      ...row,
+      translations: seedTranslations("product_categories", { name: row.name }),
+    })),
+  );
 }
 
-export async function seedProductLabels(db: Transaction) {
-  await db
-    .insert(productLabels)
-    .values(productLabelsData.map((label) => ({ ...label, sortNo: label.id })));
+export async function seedProductLabels(db: Transaction, demo = false) {
+  await db.insert(productLabels).values(
+    productLabelsData.map((label) => ({
+      ...label,
+      pictureUrl: demo ? label.pictureUrl : undefined,
+      sortNo: label.id,
+      translations: seedTranslations("product_labels", { name: label.name }),
+    })),
+  );
 }
 
 export async function seedProductLabelRelations(db: Transaction) {

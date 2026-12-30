@@ -10,49 +10,38 @@ type PublishedCatalog = {
   pictureUrl: string | null;
   variants: readonly ExistingVariant[];
 };
-export const liveStructureError = "上架商品不能修改分类、访问标识或规格身份，请先下架";
 export const liveFlashPriceError = "普通售价必须高于已启用的闪购价，请先调整闪购活动";
 
-/** Narrow allowlist for live maintenance. Product/SKU IDs, attributes and
- * category/URL identity remain stable until the explicit unpublish workflow. */
+/** Published listings may be maintained without taking them offline. Keep the
+ * storefront purchasable, while the common save transaction protects all
+ * persisted SKU IDs and records attribute revisions. */
 export function liveCatalogError(before: PublishedCatalog, input: CatalogInput) {
-  if (
-    before.categoryId !== input.categoryId ||
-    (input.slug !== undefined && before.slug !== input.slug) ||
-    before.variants.length !== input.variants.length ||
-    before.variants.some((old, index) => {
-      const next = input.variants[index];
-      return (
-        next.id !== old.id ||
-        next.name !== old.name ||
-        JSON.stringify(next.attributes.map(({ name, value }) => [name, value])) !==
-          JSON.stringify(old.attributes.map(({ name, value }) => [name, value]))
-      );
-    })
-  )
-    return liveStructureError;
-
+  if (!input.variants.length) return "请先添加可购买的规格";
+  const existing = new Map(before.variants.map((row) => [row.id, row]));
   const mainPicture = input.pictureUrl ?? before.pictureUrl;
   if (!mainPicture?.trim()) return "请先补齐商品主图";
   if (
     input.variants.some(
-      (row, index) =>
+      (row) =>
         !(
           row.pictureUrl === undefined
-            ? before.variants[index].pictureUrl
+            ? row.id === undefined
+              ? mainPicture
+              : existing.get(row.id)?.pictureUrl
             : row.pictureUrl || mainPicture
         )?.trim(),
     )
   )
     return "请先补齐规格图片";
   // A live product can sell out or have stock reduced to zero. The stock
-  // requirement belongs to the original explicit publication workflow only.
+  // requirement applies only when explicitly publishing a product.
   return undefined;
 }
 
 export function changedLivePrices(before: PublishedCatalog, input: CatalogInput) {
-  return input.variants.flatMap((row, index) =>
-    row.id !== undefined && row.price !== before.variants[index]?.price
+  const existing = new Map(before.variants.map((row) => [row.id, row.price]));
+  return input.variants.flatMap((row) =>
+    row.id !== undefined && existing.has(row.id) && row.price !== existing.get(row.id)
       ? [{ id: row.id, price: row.price }]
       : [],
   );

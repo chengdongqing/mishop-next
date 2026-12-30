@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FavoriteProductsPage() {
   const title = (await getShopT())("shopHome.favorites");
   const t = await getShopT();
-  const products = await findFavoriteProducts();
+  const products = await findFavoriteProducts(await getLocale());
 
   return (
     <>

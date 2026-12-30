@@ -58,12 +58,16 @@ it("waits for resolved cart; canonicalizes quote context; ignores stale response
     ];
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(200));
-    expect(f.find).toHaveBeenCalledWith(10, {
-      productIds: [4, 8],
-      excludeProductIds: [4, 8],
-      categoryId: 5,
-      cartStyle: true,
-    });
+    expect(f.find).toHaveBeenCalledWith(
+      10,
+      {
+        productIds: [4, 8],
+        excludeProductIds: [4, 8],
+        categoryId: 5,
+        cartStyle: true,
+      },
+      "zh-CN",
+    );
     f.cart = f.cart.map((p) => ({ ...p, quantity: 2 })).reverse();
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(200));

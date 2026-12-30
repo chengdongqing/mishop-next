@@ -113,7 +113,7 @@ export default function CustomizationSummary({
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const effectUrl =
     effectPreviewUrl &&
-    /^\/api\/(?:customization\/effect-previews\/(?:cart|orders)\/[1-9]\d*|admin\/orders\/[1-9]\d*\/effect-preview\/[1-9]\d*)$/.test(
+    /^\/api\/(?:customization\/effect-previews\/(?:cart|orders)\/[1-9]\d*|customization\/guest-effect-previews\/[a-f0-9]{64}|admin\/orders\/[1-9]\d*\/effect-preview\/[1-9]\d*)$/.test(
       effectPreviewUrl,
     )
       ? effectPreviewUrl
@@ -121,7 +121,7 @@ export default function CustomizationSummary({
   const previewUrls = effectUrl ? [...urls, effectUrl] : urls;
   const photoRows = entries.flatMap((entry, index) => (entry.photo ? [index] : []));
   // A normal frozen native snapshot records its upload descriptors in the same
-  // order as its visible answers. Do not guess labels for malformed old records.
+  // order as its visible answers. Do not guess labels for malformed records.
   const mapPhotos = urls.length > 0 && photoRows.length === urls.length;
   function photoButton(index: number) {
     const src = urls[index];

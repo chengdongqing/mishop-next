@@ -1,3 +1,4 @@
+import { normalizeCurrencyDisplaySymbol } from "@/i18n/currency";
 import { ColorOption, TextInputType } from "@pod/enums/layer";
 import { ResourceCategory } from "@pod/enums/resource";
 import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
@@ -398,7 +399,7 @@ class TextInputForm {
       const sum = decimal.isInteger() ? decimal.toNumber() : decimal.toFixed(2);
 
       return payablePrice
-        ? ` (+${this.direction === "rtl" ? sum + currencySymbol : currencySymbol + sum})`
+        ? ` (+${this.direction === "rtl" ? sum + normalizeCurrencyDisplaySymbol(currencySymbol) : normalizeCurrencyDisplaySymbol(currencySymbol) + sum})`
         : undefined;
     }
     return undefined;

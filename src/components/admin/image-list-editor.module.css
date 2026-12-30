@@ -1,0 +1,23 @@
+/* Keep the idle shell from the common AntD Glass theme untouched. */
+.addAction:global(.ant-btn):not(:disabled) {
+  transition: background-color 180ms ease-out;
+}
+.addAction:global(.ant-btn):not(:disabled):hover {
+  color: var(--glass-ink);
+  border-color: transparent;
+  background-color: var(--glass-control-solid);
+  box-shadow: none;
+  transform: none;
+}
+.addAction:global(.ant-btn):not(:disabled):active {
+  color: var(--glass-ink);
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--glass-control-solid) 90%, var(--glass-ink));
+  box-shadow: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .addAction:global(.ant-btn):not(:disabled) {
+    transition: none;
+  }
+}

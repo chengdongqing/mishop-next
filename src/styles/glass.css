@@ -4,6 +4,8 @@
   --glass-canvas: #edf0f5;
   --glass-panel: #fff;
   --glass-soft: #f1f3f7;
+  --segment-track: #e2e6ee;
+  --segment-selected: var(--glass-control-solid);
   --glass-ink: #20232a;
   --glass-muted: #5e6470;
   --glass-border: #d8dce5;
@@ -22,6 +24,8 @@
   --glass-canvas: #171a20;
   --glass-panel: #242830;
   --glass-soft: #2e333d;
+  --segment-track: var(--glass-soft);
+  --segment-selected: #454c59;
   --glass-ink: #f3f4f6;
   --glass-muted: #b8bdc6;
   --glass-border: #3c424c;
@@ -181,10 +185,10 @@
   width: max-content;
   max-width: 100%;
   gap: 3px;
-  padding: 3px;
+  padding: var(--segment-padding, 3px);
   border: 0;
   border-radius: 999px;
-  background: var(--glass-soft);
+  background: var(--segment-track);
   position: relative;
   isolation: isolate;
 }
@@ -194,8 +198,8 @@
   justify-content: center;
   flex: 0 1 auto;
   min-width: 0;
-  height: 34px;
-  min-height: 34px;
+  height: var(--segment-item-height, 34px);
+  min-height: var(--segment-item-height, 34px);
   padding: 0 16px;
   margin-inline-start: 0;
   font-size: 14px;
@@ -229,7 +233,7 @@
 :root
   [data-shop-segmented]
   > :is(.ant-radio-button-wrapper-checked, a[aria-current="page"], button[aria-pressed="true"]) {
-  background: var(--glass-control-solid);
+  background: var(--segment-selected);
   color: var(--action-text);
   box-shadow: none;
   border: 0;
@@ -256,7 +260,7 @@
   height: var(--segment-height);
   transform: translate3d(var(--segment-left), var(--segment-top), 0);
   border-radius: 999px;
-  background: var(--glass-control-solid);
+  background: var(--segment-selected);
   pointer-events: none;
   z-index: 0;
   transition:
@@ -709,7 +713,7 @@
 :root [data-shop-hero-sub] > ul:nth-child(2) > li {
   border-radius: 23px;
 }
-/* Legacy topbar controls become readable on the pale material, and the
+/* Topbar controls remain readable on the pale material, and the
  * fixed utility shortcuts are a single floating control group. */
 :root .shop-topbar-setting .mishop-admin-appearance-trigger {
   color: var(--glass-muted);
@@ -1738,6 +1742,7 @@
     [data-editor-header],
     [data-editor-toolbar],
     [data-editor-sidebar],
+    [data-editor-pane],
     [data-artwork-preview-panel]
   ) {
   border: 1px solid var(--glass-hairline);
@@ -1764,6 +1769,9 @@
   transition:
     color var(--duration-fast),
     background-color var(--duration-fast) !important;
+}
+:root [data-editor-shell] [data-editor-pane] {
+  border-radius: 20px;
 }
 :root [data-editor-shell] [data-editor-sidebar] {
   margin-inline: 8px;
@@ -1877,6 +1885,7 @@
           [data-editor-header],
           [data-editor-toolbar],
           [data-editor-sidebar],
+          [data-editor-pane],
           [data-artwork-preview-panel]
         )
     ) {

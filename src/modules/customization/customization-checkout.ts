@@ -258,6 +258,7 @@ type NativeCheckoutInput = {
   revision: string;
   selection: unknown;
   userId?: number;
+  guest?: import("./guest-owner").GuestOwner;
 };
 export type NativeCheckoutFailure =
   | "version"
@@ -326,6 +327,7 @@ export async function resolveNativeCheckoutSnapshotDetailed({
   revision,
   selection,
   userId,
+  guest,
 }: NativeCheckoutInput): Promise<
   | { ok: true; line: CustomizationLine }
   | { ok: false; reason: NativeCheckoutFailure; diagnostic?: string }
@@ -339,7 +341,13 @@ export async function resolveNativeCheckoutSnapshotDetailed({
     stage = "selection";
     const validated = validateRichNativeSelection(doc.artifact, selection);
     stage = "upload";
-    const uploads = await resolveBuyerUploadDescriptors(userId, doc.artifact, skuId, validated);
+    const uploads = await resolveBuyerUploadDescriptors(
+      userId,
+      doc.artifact,
+      skuId,
+      validated,
+      guest,
+    );
     stage = "fee";
     const pricing = await resolveNativeFeeSnapshot(doc.artifact, skuId, validated);
     stage = "selection";

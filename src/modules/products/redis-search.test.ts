@@ -13,6 +13,8 @@ import {
   renewBuild,
   createGeneration,
   writeGenerationBatch,
+  replaceGenerationBatch,
+  tag,
   verifyGeneration,
   publishGeneration,
   parseGeneration,
@@ -104,6 +106,26 @@ it.skipIf(!fixture || !raw)(
         ).toEqual(expected.sort((a, b) => a - b));
       }
       expect((await searchRedisGeneration(redis, gens[0], "小米 15 Ultra 智能手机"))[0].id).toBe(1);
+      // Replacing a document removes every old score field, and removing the
+      // last occurrence deletes vocabulary/masks rather than leaking terms.
+      const replacement = { id: 4, name: "独特 replacementverylongword" };
+      const keys = generationKeys(gens[0]);
+      expect(await replaceGenerationBatch(redis, gens[0], [{ id: 4, doc: replacement }])).toBe(0);
+      expect((await searchRedisGeneration(redis, gens[0], "KFR35")).map((r) => r.id)).not.toContain(
+        4,
+      );
+      expect(
+        (await searchRedisGeneration(redis, gens[0], "replacementverylongword")).map((r) => r.id),
+      ).toContain(4);
+      expect(await redis.zscore(keys.lex, "replacementverylongword")).not.toBeNull();
+      expect(await redis.exists(keys.fuzzy + tag("replacementverylongword"))).toBe(1);
+      expect(await replaceGenerationBatch(redis, gens[0], [{ id: 4, doc: null }])).toBe(-1);
+      expect(await redis.zscore(keys.lex, "replacementverylongword")).toBeNull();
+      expect(await redis.exists(keys.fuzzy + tag("replacementverylongword"))).toBe(0);
+      expect(await redis.hget(keys.masks, tag("replacementverylongword"))).toBeNull();
+      expect(await replaceGenerationBatch(redis, gens[0], [{ id: 4, doc: doc[3] }])).toBe(1);
+      await verifyGeneration(redis, gens[0], doc.length);
+
       await redis.set(SEARCH_KEYS.revision, "1");
       expect(
         await publishGeneration(redis, "owner-a", {

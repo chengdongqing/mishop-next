@@ -34,8 +34,8 @@ export default function useFormItems(
   const formGroups = useReactive<{ value: IFormGroup[] }>({
     value: [],
   });
-  // Scoped consumers publish through a detached PreviewSession. Keep the
-  // legacy reactive behavior for other preview surfaces during migration.
+  // Scoped consumers publish through a detached PreviewSession. Other preview
+  // surfaces use reactive updates.
   const [scopedSnapshot, setScopedSnapshot] = useState<{
     layers: IArtworkLayer[];
     groups: IFormGroup[];

@@ -43,6 +43,28 @@ it("uses one complete fresh baseline including refresh protection, appearance, R
     );
   const tables = [...sql.matchAll(/CREATE TABLE `([^`]+)`/g)].map((match) => match[1]);
   expect(new Set(tables).size).toBe(tables.length);
-  expect(tables.length).toBe(68);
+  expect(tables.length).toBe(70);
   expect(sql).toContain("SET FOREIGN_KEY_CHECKS = @mishop_previous_fk_checks");
+});
+
+it("includes the final numeric dynamic page resource and localized multiple-tab bindings in a fresh baseline", () => {
+  const [pages, bindings] = baselineStatements(
+    "dynamic_product_pages",
+    "dynamic_product_page_bindings",
+  );
+  expect(pages).toContain("`id` int NOT NULL AUTO_INCREMENT");
+  expect(pages).toContain("`draft_data` json NOT NULL");
+  expect(pages).toContain("`published_data` json DEFAULT NULL");
+  expect(pages).toContain("PRIMARY KEY (`id`)");
+  expect(pages).toContain("KEY `dynamic_product_pages_updated_idx` (`updated_at`)");
+  expect(pages).toContain("KEY `dynamic_product_pages_name_idx` (`draft_name`)");
+  expect(bindings).toContain("`page_id` int NOT NULL");
+  expect(bindings).toContain("`slot` varchar(64) NOT NULL DEFAULT '__draft'");
+  expect(bindings).toContain("`label` varchar(50) NOT NULL DEFAULT ''");
+  expect(bindings).toContain("`translations` json DEFAULT NULL");
+  expect(bindings).toContain("`sort_no` int NOT NULL DEFAULT '0'");
+  expect(bindings).toContain("PRIMARY KEY (`product_id`,`slot`)");
+  expect(bindings).toContain("KEY `dynamic_product_page_bindings_page_idx` (`page_id`)");
+  expect(bindings).toContain("REFERENCES `products` (`id`) ON DELETE CASCADE");
+  expect(bindings).toContain("REFERENCES `dynamic_product_pages` (`id`) ON DELETE RESTRICT");
 });

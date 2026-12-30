@@ -124,7 +124,11 @@ it("新入口、删除和排序同一事务提交，仅删除首页配置而不�
     ["delete", layoutHeroCategoryItems],
     ["delete", layoutHeroCategories],
   ]);
-  expect(write.mock.calls).toContainEqual(["insert", layoutHeroCategories, { name: "新品" }]);
+  expect(write.mock.calls).toContainEqual([
+    "insert",
+    layoutHeroCategories,
+    { name: "新品", translations: null },
+  ]);
   expect(write.mock.calls.filter(([kind]) => kind === "order")).toHaveLength(2);
   expect(
     write.mock.calls.filter(([kind, table]) => kind === "insert" && table === contentEditEvents),

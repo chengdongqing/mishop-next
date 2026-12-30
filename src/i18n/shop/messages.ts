@@ -1,6 +1,7 @@
 import { orderMessages } from "../admin/orders";
 import { homeAccountMessages } from "./home-account";
 import { parseLocale } from "../locales";
+import { formatCny } from "../currency";
 import type { AdminPhrase } from "../admin/core";
 export const shopMessages = {
   ...homeAccountMessages,
@@ -428,11 +429,26 @@ export const shopMessages = {
     "The uploaded image could not be verified. Please upload it again.",
     "تعذّر التحقق من الصورة المرفوعة. يرجى رفعها مرة أخرى.",
   ],
+  "shop.buyerUploadChoose": ["选择图片", "選擇圖片", "Choose image", "اختر صورة"],
+  "shop.buyerUploadReplace": ["更换图片", "更換圖片", "Change image", "غيّر الصورة"],
+  "shop.buyerUploadRemove": [
+    "移除已上传图片",
+    "移除已上傳圖片",
+    "Remove uploaded image",
+    "إزالة الصورة المرفوعة",
+  ],
+  "shop.buyerUploadRecrop": ["重新裁剪", "重新裁剪", "Crop again", "أعد قص الصورة"],
   "shop.buyerUploadAuth": [
-    "请登录后上传图片。",
-    "請登入後上傳圖片。",
-    "Sign in to upload an image.",
-    "سجّل الدخول لرفع صورة.",
+    "图片上传暂不可用，请刷新后重试。",
+    "圖片上傳暫不可用，請重新整理後再試。",
+    "Image upload is unavailable. Refresh and try again.",
+    "رفع الصور غير متاح حالياً. حدّث الصفحة وحاول مجدداً.",
+  ],
+  "shop.buyerUploadHint": [
+    "PNG、JPEG、WebP，最大 8 MB",
+    "PNG、JPEG、WebP，最大 8 MB",
+    "PNG, JPEG or WebP · max 8 MB",
+    "PNG أو JPEG أو WebP · حتى 8 ميغابايت",
   ],
   "shop.buyerUploadFormat": [
     "无法读取此图片，请选择有效的 PNG、JPEG 或 WebP。",
@@ -1017,6 +1033,12 @@ export const shopMessages = {
     "Remove photo {index}",
     "إزالة الصورة {index}",
   ],
+  "shop.reviewPhotoFormats": [
+    "PNG、JPEG、WebP",
+    "PNG、JPEG、WebP",
+    "PNG, JPEG or WebP",
+    "PNG أو JPEG أو WebP",
+  ],
   "shop.reviewPhotoLimit": [
     "最多 10 张，单张不超过 8 MB，总计不超过 18 MB。",
     "最多 10 張，單張不超過 8 MB，總計不超過 18 MB。",
@@ -1170,6 +1192,12 @@ export const shopMessages = {
     "Personalized checkout is unavailable. Deselect or remove this item.",
     "الدفع المخصص غير متاح. ألغِ تحديد المنتج أو أزله.",
   ],
+  "shop.skuDeleted": [
+    "规格已失效，请移除",
+    "規格已失效，請移除",
+    "This variant is no longer available. Please remove it.",
+    "هذا الخيار لم يعد متاحًا. يرجى إزالته.",
+  ],
   "shop.skuAttributeChanged": [
     "商品规格已变化，请删除后重新选择",
     "商品規格已變化，請刪除後重新選擇",
@@ -1226,10 +1254,22 @@ export const shopMessages = {
     "معلمات السلة غير صالحة",
   ],
   "shop.guestCustomization": [
-    "访客购物车不能同步个性化商品",
-    "訪客購物車無法同步個人化商品",
-    "Guest carts cannot sync customized items",
-    "لا يمكن مزامنة المنتجات المخصصة في سلة الضيف",
+    "无法同步此个性化商品，请重新设计",
+    "無法同步此個人化商品，請重新設計",
+    "This customized item could not be synced. Customize it again.",
+    "تعذرت مزامنة هذا المنتج المخصص. أعد تخصيصه.",
+  ],
+  "shop.guestCustomizationExpired": [
+    "访客定制已过期，请重新设计",
+    "訪客客製已過期，請重新設計",
+    "Your guest design has expired. Customize it again.",
+    "انتهت صلاحية تصميم الضيف. أعد تخصيصه.",
+  ],
+  "shop.cartItemsLimit": [
+    "购物车商品数量超出限制",
+    "購物車商品數量已超出限制",
+    "Your cart has reached the item limit.",
+    "وصلت سلتك إلى الحد الأقصى للمنتجات.",
   ],
   "shop.variantAdjusted": [
     "已自动调整为{options}",
@@ -1273,25 +1313,10 @@ export function createShopT(locale: string) {
 }
 export function shopPrice(locale: string, amount: string | number, symbol = false) {
   const lang = parseLocale(locale);
-  if (!symbol && (lang === "zh-CN" || lang === "zh-TW"))
-    return (
-      new Intl.NumberFormat(lang, {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-        useGrouping: false,
-      }).format(Number(amount)) + "元"
-    );
-  const currency = new Intl.NumberFormat(lang, {
-    style: "currency",
-    currency: "CNY",
-    currencyDisplay: "narrowSymbol",
+  return formatCny(lang, amount, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
+    // Preserve the original compact grouping policy for the default Chinese card price.
+    ...(!symbol && (lang === "zh-CN" || lang === "zh-TW") ? { useGrouping: false } : {}),
   });
-  return symbol
-    ? currency
-        .formatToParts(Number(amount))
-        .map((part) => (part.type === "currency" ? "¥" : part.value))
-        .join("")
-    : currency.format(Number(amount));
 }

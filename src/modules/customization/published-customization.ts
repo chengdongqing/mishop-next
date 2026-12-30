@@ -70,7 +70,7 @@ export async function nativeCustomizationStatus(productId: number) {
     throw error;
   }
 }
-/** Missing, unapplied migration keeps old ordinary storefront usable. Any known
+/** Absent customization storage permits ordinary storefront use. Any known
  * published config stays mandatory even when stale, invalid, or preview-only. */
 export async function requiresNativeCustomization(
   productId: number,
@@ -78,7 +78,7 @@ export async function requiresNativeCustomization(
 ): Promise<boolean> {
   try {
     const [rows] = await getDatabase().$client.execute<RowDataPacket[]>(
-      "SELECT c.product_id FROM product_customization_configs c INNER JOIN product_skus s ON s.product_id=c.product_id WHERE c.product_id=? AND s.id=? AND c.published_revision IS NOT NULL LIMIT 1",
+      "SELECT c.product_id FROM product_customization_configs c INNER JOIN product_skus s ON s.product_id=c.product_id WHERE c.product_id=? AND s.id=? AND s.deleted_at IS NULL AND c.published_revision IS NOT NULL LIMIT 1",
       [productId, skuId],
     );
     return rows.length > 0;
@@ -203,8 +203,8 @@ export async function readPublishedNativeRecord(
     }
   }
 }
-/** Existing legacy rows have no complete SKU-version evidence. Preview may
- * still display a valid frozen design, but formal claims require explicit
+/** Rows without complete SKU-version evidence may display a valid frozen
+ * design in preview, but formal claims require explicit
  * frozen SKU membership and unchanged initial attribute version. */
 export function publishedSkuMatches(
   record: Pick<PublishedNativeRecord, "skuScope" | "presentation">,
@@ -237,7 +237,7 @@ export async function readPublishedNativeSku(
   requireLegacyProof = false,
 ) {
   const [rows] = await getDatabase().$client.execute<RowDataPacket[]>(
-    "SELECT s.id,s.attribute_revision FROM product_skus s INNER JOIN products p ON p.id=s.product_id WHERE s.product_id=? AND s.id=? AND p.enabled=1",
+    "SELECT s.id,s.attribute_revision FROM product_skus s INNER JOIN products p ON p.id=s.product_id WHERE s.product_id=? AND s.id=? AND s.deleted_at IS NULL AND p.enabled=1",
     [record.product.id, skuId],
   );
   return Boolean(
@@ -249,7 +249,7 @@ export async function readPublishedNativeSku(
  * Published mockup media itself is always served through the signed public asset path. */
 async function publicGallerySources(record: PublishedNativeRecord, skuId: number) {
   const [rows] = await getDatabase().$client.execute<RowDataPacket[]>(
-    "SELECT s.picture_url,s.gallery,p.picture_url AS product_picture FROM product_skus s INNER JOIN products p ON p.id=s.product_id WHERE s.product_id=? AND s.id=? AND p.enabled=1",
+    "SELECT s.picture_url,s.gallery,p.picture_url AS product_picture FROM product_skus s INNER JOIN products p ON p.id=s.product_id WHERE s.product_id=? AND s.id=? AND s.deleted_at IS NULL AND p.enabled=1",
     [record.product.id, skuId],
   );
   const row = rows[0];

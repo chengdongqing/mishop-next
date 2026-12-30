@@ -13,6 +13,7 @@ export const SEARCH_KEYS = {
   revision: SEARCH_PREFIX + "revision",
   lock: SEARCH_PREFIX + "build-lock",
   gc: SEARCH_PREFIX + "retire",
+  mutating: SEARCH_PREFIX + "mutating",
 };
 
 export type SearchNamespace = typeof SEARCH_KEYS & { prefix: string };
@@ -24,4 +25,5 @@ export const ADMIN_SEARCH: SearchNamespace = {
   revision: SEARCH_KEYS.revision,
   lock: adminPrefix + "build-lock",
   gc: adminPrefix + "retire",
+  mutating: adminPrefix + "mutating",
 };

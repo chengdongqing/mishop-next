@@ -1,7 +1,17 @@
 import type { CustomizationSnapshot } from "@/types/customization";
+import type { Locale } from "@/types/common";
+import type { LocalizedContentTranslations } from "@/i18n/localized-content";
+export type ProductTranslations = LocalizedContentTranslations<"name" | "description">;
+export type ProductNameTranslations = LocalizedContentTranslations<"name">;
+export type DynamicTabTranslations = LocalizedContentTranslations<"label">;
+/** Keys are original catalog identity strings; display labels are never SKU identity. */
+export type ProductAttributeTranslations = Partial<
+  Record<Locale, Record<string, { name?: string; values?: Record<string, string> }>>
+>;
 export interface Product {
   id: number;
   name: string;
+  translations?: ProductTranslations | null;
   slug?: string | null;
   description?: string | null;
   pictureUrl: string;
@@ -15,7 +25,19 @@ export interface Product {
 
 export interface ProductDetailItem {
   name: string;
+  translations?: ProductNameTranslations | null;
   children: string[];
+}
+
+/** Shared image groups selected by one canonical specification axis. */
+export interface VariantMediaGroup {
+  value: string;
+  pictureUrl: string;
+  gallery: string[];
+}
+export interface VariantMedia {
+  axis: string;
+  groups: VariantMediaGroup[];
 }
 
 export interface ProductSku {
@@ -23,6 +45,8 @@ export interface ProductSku {
   id: number;
   productId: number;
   name: string;
+  translations?: ProductNameTranslations | null;
+  displayName?: string;
   price: string;
   originalPrice?: string | null;
   limits?: number | null;
@@ -30,6 +54,7 @@ export interface ProductSku {
   gallery: string[];
   attributes: SkuAttribute[];
   attributeRevision?: number;
+  mediaOverride?: boolean;
 }
 
 export interface SkuAttribute {
@@ -56,19 +81,32 @@ export interface SearchProduct extends Product {
   availability: import("@/modules/products/discovery").Availability;
 }
 
+export interface DynamicProductTab {
+  slug: string;
+  label: string;
+  pageId: number;
+  translations?: DynamicTabTranslations | null;
+}
+
 export interface DetailProduct {
   pictureUrl: string;
   id: number;
   name: string;
+  translations?: ProductTranslations | null;
+  attributeTranslations?: ProductAttributeTranslations | null;
+  variantMedia?: VariantMedia | null;
   slug?: string | null;
   description?: string | null;
   skus: ProductSku[];
   staticDetails: ProductDetailItem[] | null;
   detailMode?: "static" | "dynamic";
   detailTemplate?: string | null;
+  dynamicTabs?: DynamicProductTab[];
 }
 
 export interface CartProduct {
+  /** Guest display row only; server sync resolves its session-scoped draft. */
+  guestCustomization?: true;
   lineKey?: string;
   customization?: CustomizationSnapshot | null;
   customizationPhotoIds?: string[];
@@ -80,6 +118,8 @@ export interface CartProduct {
   baseUnitPrice?: string;
   attributeRevision?: number;
   attributeIssue?: string;
+  /** Archived SKU remains visible but is no longer purchasable. */
+  skuDeleted?: true;
   launchIssue?: string;
   flashItemId?: number | null;
   flashUnitPrice?: string | null;

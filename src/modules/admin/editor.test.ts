@@ -1,6 +1,7 @@
 import { it, expect, vi } from "vite-plus/test";
 import mysql from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/schema";
 import { temporaryTables } from "@/tests/temporary-tables";
 import { getDatabase } from "@/infrastructure/database";
@@ -72,6 +73,8 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         schema.adminReaders,
         schema.publicationEvents,
         schema.catalogEditEvents,
+        schema.dynamicProductPages,
+        schema.dynamicProductPageBindings,
         schema.cartItems,
         schema.orderItems,
         schema.layoutBricks,
@@ -96,12 +99,19 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         "ALTER TABLE product_skus MODIFY attribute_revision INT UNSIGNED NOT NULL DEFAULT 1",
       );
       await client.query(
+        "ALTER TABLE product_skus MODIFY media_override BOOLEAN NOT NULL DEFAULT FALSE",
+      );
+      await client.query(
         "ALTER TABLE cart_items MODIFY attribute_revision INT UNSIGNED NOT NULL DEFAULT 1",
       );
       await client.query(
         "INSERT INTO products(id,name,category_id,enabled,picture_url,price,detail_mode) VALUES (1,'样品',1,0,'/sample.png',0,'static')",
       );
       await client.query("INSERT INTO product_categories(id,name,parent_id) VALUES (1,'手机',0)");
+      await client.query(
+        "INSERT INTO dynamic_product_pages(id,published_data) VALUES(?,JSON_OBJECT())",
+        [314],
+      );
       await client.query(
         "INSERT INTO product_labels(id,name,category_id) VALUES(1,'旗舰',1),(2,'其他',2)",
       );
@@ -124,7 +134,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         {
           ...draft,
           detailMode: "dynamic",
-          detailTemplate: "legacy-ultra",
+          detailTemplate: "dynamic:314",
           staticDetails: [{ name: "详情", children: ["/info.png"] }],
           variants: draft.variants.map((v) => ({
             ...v,
@@ -135,10 +145,33 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         [1],
       );
       expect(saved.ok).toBe(true);
+      const backup = await getEditor(1);
+      const { staticDetails, ...templateOnly } = backup.snapshot;
+      expect(staticDetails).toEqual([{ name: "详情", children: ["/info.png"] }]);
+      expect(
+        (
+          await saveCatalog(
+            1,
+            backup.version,
+            { ...templateOnly, description: "更新动态页面" },
+            [1],
+          )
+        ).ok,
+      ).toBe(true);
       const view = await getEditor(1);
+      expect(view.snapshot.staticDetails).toEqual(staticDetails);
       expect(view.snapshot.labelIds).toEqual([1]);
       expect((await saveCatalog(1, first.version, draft, [1])).ok).toBe(false);
-      expect((await saveCatalog(1, view.version, draft, [1])).ok).toBe(false);
+      expect(
+        (
+          await saveCatalog(
+            1,
+            view.version,
+            { ...draft, variants: draft.variants.map((row, i) => ({ ...row, id: 999 + i })) },
+            [1],
+          )
+        ).ok,
+      ).toBe(false);
       expect((await publish(view.version)).ok).toBe(false);
       await client.query("UPDATE admin_readers SET can_publish=1");
       expect((await publish(first.version)).ok).toBe(false);
@@ -152,7 +185,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(detail!.skus[0]).not.toHaveProperty("costPrice");
       expect(detail).toMatchObject({
         detailMode: "dynamic",
-        detailTemplate: "legacy-ultra",
+        detailTemplate: "dynamic:314",
         staticDetails: [{ name: "详情", children: ["/info.png"] }],
       });
       expect(detail!.skus[0]).toMatchObject({ pictureUrl: "/sku.png", gallery: ["/gallery.png"] });
@@ -174,16 +207,10 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(live.snapshot.enabled).toBe(true);
       const changedSku = (patch: Partial<(typeof live.snapshot.variants)[number]>) =>
         live.snapshot.variants.map((row) => (row.id === selected.id ? { ...row, ...patch } : row));
-      const alteredIdentity = await saveCatalog(
-        1,
-        live.version,
-        { ...live.snapshot, variants: changedSku({ name: "Different identity" }) },
-        [1],
-      );
-      expect(alteredIdentity).toMatchObject({
-        ok: false,
-        error: "上架商品不能修改分类、访问标识或规格身份，请先下架",
-      });
+      // A published product must retain at least one effective SKU.
+      expect(
+        await saveCatalog(1, live.version, { ...live.snapshot, variants: [] }, [1]),
+      ).toMatchObject({ ok: false, error: "请先添加可购买的规格" });
       await client.query(
         "INSERT INTO flash_sale_sessions VALUES(1,'Future promotion',1,UTC_TIMESTAMP(3)+INTERVAL 1 DAY,UTC_TIMESTAMP(3)+INTERVAL 2 DAY)",
       );
@@ -206,7 +233,11 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
           {
             ...live.snapshot,
             description: "Updated while published",
-            variants: changedSku({ price: "11.90", stocks: 2 }),
+            slug: "updated-phone",
+            variants: [
+              ...changedSku({ name: "已更新蓝色", price: "11.90", stocks: 2 }),
+              { ...variant("红色", "大", "199.00", 1), pictureUrl: "/red.png" },
+            ],
           },
           [1],
         ),
@@ -214,6 +245,12 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       await client.query("UPDATE admin_readers SET can_publish=1");
       const liveUpdated = await getEditor(1);
       expect(liveUpdated.snapshot.enabled).toBe(true);
+      expect(liveUpdated.snapshot.slug).toBe("updated-phone");
+      expect(liveUpdated.snapshot.variants).toHaveLength(3);
+      expect(await findProductDetails("updated-phone")).toMatchObject({
+        id: 1,
+        slug: "updated-phone",
+      });
       expect(liveUpdated.snapshot.variants.find((row) => row.id === selected.id)).toMatchObject({
         price: "11.90",
         stocks: 2,
@@ -229,14 +266,12 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(
         (await getEditor(1)).snapshot.variants.find((row) => row.id === selected.id)?.stocks,
       ).toBe(1);
-      expect((await changePublication({ productId: 1, expected: true })).ok).toBe(true);
-      expect(cartIssue((await readCart(db, 8))[0])).toBe("商品已下架");
-      expect(await readCheckout(db, 8)).toBeNull();
       const beforeAttribute = await getEditor(1);
       await client.query(
         "INSERT INTO order_items(order_id,sku_id,sku_name,sku_attributes) VALUES(99,?,?,?)",
         [selected.id, selected.name, JSON.stringify(selected.attributes)],
       );
+      await client.query("INSERT INTO product_categories(id,name,parent_id) VALUES(2,'平板',0)");
       const editedVariants = beforeAttribute.snapshot.variants.map((row) =>
         row.id === selected.id
           ? {
@@ -250,8 +285,8 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
           await saveCatalog(
             1,
             beforeAttribute.version,
-            { ...beforeAttribute.snapshot, variants: editedVariants },
-            [1],
+            { ...beforeAttribute.snapshot, categoryId: 2, variants: editedVariants },
+            [2],
           )
         ).ok,
       ).toBe(true);
@@ -268,24 +303,281 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         selected.attributes,
       );
       expect(cartIssue((await readCart(db, 8))[0])).toContain("规格已变化");
-      expect((await publish(edited.version)).ok).toBe(true);
+      expect(edited.snapshot.enabled).toBe(true);
+      expect(edited.snapshot.categoryId).toBe(2);
+      expect(edited.snapshot.labelIds).toEqual([2]);
       expect(await readCheckout(db, 8)).toBeNull();
-      expect((await changePublication({ productId: 1, expected: true })).ok).toBe(true);
+      const removedRow = edited.snapshot.variants.find((row) => row.id === selected.id)!;
+      const activeVariants = edited.snapshot.variants.filter((row) => row.id !== selected.id);
+      await client.query(
+        "ALTER TABLE catalog_edit_events ADD COLUMN archive_forced_failure INT NOT NULL",
+      );
+      await expect(
+        saveCatalog(1, edited.version, { ...edited.snapshot, variants: activeVariants }, [2]),
+      ).rejects.toThrow();
+      expect((await getEditor(1)).version).toBe(edited.version);
+      expect((await readCart(db, 8))[0]).toMatchObject({ skuId: selected.id, checked: true });
+      await client.query("ALTER TABLE catalog_edit_events DROP COLUMN archive_forced_failure");
+      expect(
+        await saveCatalog(1, edited.version, { ...edited.snapshot, variants: activeVariants }, [2]),
+      ).toMatchObject({ ok: true });
+      const afterRemoval = await getEditor(1);
+      expect(afterRemoval.snapshot.enabled).toBe(true);
+      expect(afterRemoval.snapshot.variants.map((row) => row.id)).toEqual(
+        activeVariants.map((row) => row.id),
+      );
+      expect((await findProductDetails("updated-phone"))?.skus.map((row) => row.id)).toEqual(
+        activeVariants.map((row) => row.id),
+      );
+      const [archived] = await db
+        .select()
+        .from(schema.productSkus)
+        .where(eq(schema.productSkus.id, selected.id));
+      expect(archived).toMatchObject({
+        id: selected.id,
+        stocks: removedRow.stocks,
+        name: removedRow.name,
+        price: removedRow.price,
+      });
+      expect(archived.deletedAt).not.toBeNull();
+      expect((await readCart(db, 8))[0]).toMatchObject({
+        skuId: selected.id,
+        skuDeleted: true,
+        checked: false,
+        enabled: false,
+      });
+      expect((await db.select().from(schema.orderItems))[0].skuAttributes).toEqual(
+        selected.attributes,
+      );
+      expect(
+        await saveCatalog(
+          1,
+          afterRemoval.version,
+          { ...afterRemoval.snapshot, variants: [...activeVariants, removedRow] },
+          [2],
+        ),
+      ).toMatchObject({ ok: false, error: "规格编号无效或已移除，请刷新后重新核对" });
+      expect(
+        await changePublication({ productId: 1, expected: true, version: edited.version }),
+      ).toMatchObject({ ok: false });
+      const unpublished = await changePublication({
+        productId: 1,
+        expected: true,
+        version: afterRemoval.version,
+      });
+      expect(unpublished).toMatchObject({ ok: true, data: { enabled: false } });
+      if (!unpublished.ok) throw Error("Expected publication result");
+      expect(unpublished.data.version).toBe((await getEditor(1)).version);
+      expect(
+        await saveCatalog(
+          1,
+          unpublished.data.version,
+          { ...afterRemoval.snapshot, description: "saved after unpublish" },
+          [2],
+        ),
+      ).toMatchObject({ ok: true });
+
       const fresh = await getEditor(1);
       await client.query("UPDATE product_skus SET stocks=0");
-      expect((await saveCatalog(1, fresh.version, fresh.snapshot, [1])).ok).toBe(false);
+      expect((await saveCatalog(1, fresh.version, fresh.snapshot, [2])).ok).toBe(false);
       const empty = await getEditor(1);
       expect((await publish(empty.version)).ok).toBe(false);
       await client.query("ALTER TABLE catalog_edit_events ADD COLUMN forced_failure INT NOT NULL");
       await expect(
-        saveCatalog(1, empty.version, { ...empty.snapshot, name: "不应写入" }, [1]),
+        saveCatalog(1, empty.version, { ...empty.snapshot, name: "不应写入" }, [2]),
       ).rejects.toThrow();
       expect((await getEditor(1)).snapshot.name).toBe("测试商品");
       expect((await client.query("SELECT actor_id FROM catalog_edit_events"))[0]).toEqual([
+        { actor_id: 7 }, // Includes the template-only edit that retained the static backup.
+        { actor_id: 7 },
+        { actor_id: 7 },
         { actor_id: 7 },
         { actor_id: 7 },
         { actor_id: 7 },
       ]);
+    } finally {
+      await client.end();
+    }
+  },
+);
+
+it.skipIf(!process.env.TEST_DYNAMIC_PAGE_DATABASE_URL)(
+  "多标签商品保存原子替换、未发布阻止、移除不删资源",
+  async () => {
+    const url = new URL(process.env.TEST_DYNAMIC_PAGE_DATABASE_URL!);
+    if (
+      url.hostname !== "127.0.0.1" ||
+      !url.port ||
+      url.port === "3306" ||
+      url.pathname !== "/mishop_dynamic_page_fixture"
+    )
+      throw Error("Isolated fixture required");
+    const client = await mysql.createConnection(url.toString());
+    try {
+      const db = drizzle({ client, schema, mode: "default" });
+      vi.mocked(getDatabase).mockReturnValue(db as unknown as ReturnType<typeof getDatabase>);
+      await temporaryTables(
+        client,
+        schema.products,
+        schema.productSkus,
+        schema.productSkuCosts,
+        schema.productCategories,
+        schema.productLabels,
+        schema.productLabelRelations,
+        schema.adminReaders,
+        schema.catalogEditEvents,
+      );
+      await client.query(
+        "CREATE TEMPORARY TABLE dynamic_product_pages (id INT AUTO_INCREMENT PRIMARY KEY,published_data JSON NULL)",
+      );
+      await client.query(
+        "CREATE TEMPORARY TABLE dynamic_product_page_bindings(product_id INT NOT NULL,slot VARCHAR(64) NOT NULL,label VARCHAR(50) NOT NULL,translations JSON NULL,sort_no INT NOT NULL,page_id INT NOT NULL,updated_by INT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(product_id,slot))",
+      );
+      await client.query(
+        "INSERT INTO products(id,name,category_id,enabled,picture_url,price,detail_mode) VALUES (1,'合成商品',1,0,'/sample.png',0,'static')",
+      );
+      await client.query("INSERT INTO product_categories(id,name,parent_id) VALUES(1,'手机',0)");
+      await client.query(
+        "INSERT INTO admin_readers(user_id,can_publish,can_edit_catalog,can_read_catalog) VALUES(7,1,1,1)",
+      );
+      const overview = 318,
+        specs = 319;
+      await client.query("INSERT INTO dynamic_product_pages VALUES(?,JSON_OBJECT()),(?,NULL)", [
+        overview,
+        specs,
+      ]);
+      const first = await getEditor(1);
+      const tabs = [
+        {
+          slug: "overview",
+          label: "概述",
+          pageId: overview,
+          translations: { en: { label: "Overview" }, ar: { label: "نظرة عامة" } },
+        },
+        { slug: "specs", label: "参数", pageId: specs },
+      ];
+      const input = {
+        ...first.snapshot,
+        translations: { en: { name: "Synthetic product", description: "Catalog description" } },
+        attributeTranslations: {
+          en: {
+            颜色: { name: "Color", values: { 白色: "White", 蓝色: "Blue" } },
+            版本: { name: "Version", values: { 小: "Small", 大: "Large" } },
+          },
+        },
+        staticDetails: [
+          {
+            name: "规格参数",
+            children: ["/test.png"],
+            translations: { en: { name: "Specifications" } },
+          },
+        ],
+        variantMedia: {
+          axis: "颜色",
+          groups: [
+            { value: "白色", pictureUrl: "/white.png", gallery: ["/white-angle.png"] },
+            { value: "蓝色", pictureUrl: "/blue.png", gallery: [] },
+          ],
+        },
+        variants: draft.variants.map((v, i) => ({
+          ...v,
+          pictureUrl: "/test.png",
+          gallery: ["/old.png"],
+          mediaOverride: i === 1,
+          translations: { en: { name: i === 0 ? "White Small" : "Blue Large" } },
+        })),
+        detailMode: "dynamic",
+        detailTemplate: "dynamic:" + overview,
+        dynamicTabs: tabs,
+      };
+      expect(await saveCatalog(1, first.version, input, [])).toMatchObject({ ok: false });
+      expect((await getEditor(1)).snapshot.detailMode).toBe("static");
+      await client.query(
+        "UPDATE dynamic_product_pages SET published_data=JSON_OBJECT() WHERE id=?",
+        [specs],
+      );
+      expect(await saveCatalog(1, first.version, input, [])).toMatchObject({ ok: true });
+      let second = await getEditor(1);
+      expect(second.snapshot.dynamicTabs).toEqual(tabs);
+      expect(second.snapshot.variantMedia).toEqual(input.variantMedia);
+      expect(
+        second.snapshot.variants.map((v) => ({
+          gallery: v.gallery,
+          mediaOverride: v.mediaOverride,
+        })),
+      ).toEqual([
+        { gallery: ["/old.png"], mediaOverride: false },
+        { gallery: ["/old.png"], mediaOverride: true },
+      ]);
+      expect(second.snapshot.translations?.en?.name).toBe("Synthetic product");
+      expect(second.snapshot.attributeTranslations?.en?.颜色?.values?.白色).toBe("White");
+      expect(second.snapshot.variants[0].translations?.en?.name).toBe("White Small");
+      expect(second.snapshot.variants[0].attributes[0]).toEqual({ name: "颜色", value: "白色" });
+      expect(second.snapshot.staticDetails?.[0].translations?.en?.name).toBe("Specifications");
+      // A duplicate label is allowed; duplicate URL paths cannot mutate
+      // stored bindings. Custom slugs can be changed independently.
+      expect(
+        await saveCatalog(
+          1,
+          second.version,
+          { ...second.snapshot, dynamicTabs: [...tabs, { ...tabs[0], pageId: specs }] },
+          [],
+        ),
+      ).toMatchObject({ ok: false });
+      expect((await getEditor(1)).snapshot.dynamicTabs).toEqual(tabs);
+      const extended = [...tabs, { slug: "camera", label: "概述", pageId: specs }];
+      expect(
+        await saveCatalog(1, second.version, { ...second.snapshot, dynamicTabs: extended }, []),
+      ).toMatchObject({ ok: true });
+      second = await getEditor(1);
+      expect(second.snapshot.dynamicTabs).toEqual(extended);
+      const renamed = extended.with(2, { ...extended[2], slug: "camera-two" });
+      expect(
+        await saveCatalog(1, second.version, { ...second.snapshot, dynamicTabs: renamed }, []),
+      ).toMatchObject({ ok: true });
+      second = await getEditor(1);
+      expect(second.snapshot.dynamicTabs).toEqual(renamed);
+      expect(
+        await saveCatalog(
+          1,
+          second.version,
+          { ...second.snapshot, dynamicTabs: [tabs[1], tabs[0]] },
+          [],
+        ),
+      ).toMatchObject({ ok: true });
+      const third = await getEditor(1);
+      expect(third.snapshot.dynamicTabs).toEqual([tabs[1], tabs[0]]);
+      expect(
+        await saveCatalog(1, third.version, { ...third.snapshot, dynamicTabs: [tabs[0]] }, []),
+      ).toMatchObject({ ok: true });
+      expect((await getEditor(1)).snapshot.dynamicTabs).toEqual([tabs[0]]);
+      const fourth = await getEditor(1);
+      expect(
+        await saveCatalog(
+          1,
+          fourth.version,
+          { ...fourth.snapshot, detailTemplate: "dynamic:" + specs, dynamicTabs: [tabs[1]] },
+          [],
+        ),
+      ).toMatchObject({ ok: true });
+      const fifth = await getEditor(1);
+      expect(fifth.snapshot.dynamicTabs).toEqual([tabs[1]]);
+      expect(fifth.snapshot.detailTemplate).toBe("dynamic:" + specs);
+      expect(
+        await saveCatalog(
+          1,
+          fifth.version,
+          { ...fifth.snapshot, detailMode: "static", detailTemplate: null, dynamicTabs: [] },
+          [],
+        ),
+      ).toMatchObject({ ok: true });
+      expect((await getEditor(1)).snapshot.dynamicTabs).toEqual([]);
+
+      const [rows] = await client.query<mysql.RowDataPacket[]>(
+        "SELECT count(*) AS n FROM dynamic_product_pages WHERE id=?",
+        [specs],
+      );
+      expect(Number(rows[0].n)).toBe(1);
     } finally {
       await client.end();
     }

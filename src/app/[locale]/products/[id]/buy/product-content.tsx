@@ -24,6 +24,7 @@ import dynamic from "next/dynamic";
 import styles from "./styles.module.css";
 import ProductGallery from "./product-gallery";
 import useSkus from "./useSkus";
+import ProductSkus from "./product-skus";
 import ProductFlashOffer, { useProductFlashOffer } from "./flash-offer";
 import { parseFlashBuyQuery } from "@/modules/flash-sale/inline-purchase";
 import { LaunchCountdown } from "@/app/(shop)/(home)/product-launch-section";
@@ -76,10 +77,14 @@ export default function ProductContent({
   const localize = usePublicHref();
   const { price } = useShopFormats();
   const { product } = useProduct();
-  const viewer = useUserInfo();
   const query = useSearchParams();
   const hint = parseFlashBuyQuery(query);
-  const selection = useSkus(product.skus, hint.skuId, query.toString());
+  const selection = useSkus(
+    product.skus,
+    hint.skuId,
+    query.toString(),
+    product.attributeTranslations,
+  );
   const sku = selection.activeSku;
   const favorite = useFavoriteToggle(sku);
   const skuKey = sku ? product.id + ":" + sku.id + ":" + (sku.attributeRevision ?? 1) : "";
@@ -225,7 +230,7 @@ export default function ProductContent({
         </div>
       </>
     );
-  const fullName = [product.name, sku.name].join(" ");
+  const fullName = [product.name, sku.displayName ?? sku.name].join(" ");
   const effectivePrice = activeFlash?.price ?? sku.price;
   const comparison = activeFlash ? sku.price : sku.originalPrice;
   const originalPrice =
@@ -302,12 +307,6 @@ export default function ProductContent({
               canBuy: maxQuantity > 0,
               checkoutReason: native?.checkoutReason,
               estimate: estimatedFee,
-              signinHref: viewer?.id
-                ? undefined
-                : "/auth/signin?callback=" +
-                  encodeURIComponent(
-                    localize(`/products/${product.slug ?? product.id}/buy?sku=${sku.id}`),
-                  ),
               onEstimate,
               onQuote,
               getPreviewSelection,
@@ -376,47 +375,6 @@ export default function ProductContent({
         )}
       </div>
     </>
-  );
-}
-function ProductSkus({ categories, activeSkus, switchSku, notice }: ReturnType<typeof useSkus>) {
-  const t = useShopT();
-  return (
-    <div>
-      {categories.map((item) => (
-        <div key={item.name} className={"mt-[26]"}>
-          <div className={"mb-3 shop-section-heading"}>
-            {t("shop.selectVariant", { name: item.name })}
-          </div>
-          <div className={"grid grid-cols-2 gap-3"}>
-            {item.values.map((item1) => (
-              <button
-                type="button"
-                key={item1}
-                disabled={item.unavailable.includes(item1)}
-                title={item.unavailable.includes(item1) ? t("shop.skuUnsupported") : undefined}
-                aria-pressed={activeSkus[item.name] === item1}
-                className={clsx(
-                  "shop-option flex min-h-[44px] px-3 py-2 cursor-pointer items-center justify-center border-1 text-base duration-200 ease-in-out select-none",
-                  "enabled:hover:text-primary enabled:hover:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:border-[var(--color-border)] disabled:text-[var(--control-disabled-text)]",
-                  activeSkus[item.name] === item1
-                    ? "text-primary border-[var(--color-primary)]"
-                    : "border-primary text-[var(--color-text-muted)]",
-                )}
-                onClick={() => switchSku(item.name, item1)}
-              >
-                {item1}
-                {item.soldOut.includes(item1) && (
-                  <span className="ms-2 text-xs">{t("shop.outOfStock")}</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-      <p role="status" className="mt-2 text-sm text-[var(--color-text-secondary)] empty:hidden">
-        {notice}
-      </p>
-    </div>
   );
 }
 
@@ -509,7 +467,7 @@ function AddToCartButton({
               fullName: name,
               skuId: sku.id,
               attributeRevision: sku.attributeRevision,
-              skuName: sku.name,
+              skuName: sku.displayName ?? sku.name,
               price: flash?.price ?? sku.price,
               flashItemId: flash?.id ?? null,
               flashUnitPrice: flash?.price ?? null,

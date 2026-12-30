@@ -36,6 +36,7 @@ export default function RecommendProducts({
   categoryId,
 }: Props) {
   const t = useShopT();
+  const locale = useLocale();
   const [result, setResult] = useState<{ key: string; rows: RecommendedProduct[] } | null>(null);
   const viewer = useUserInfo(),
     viewerStatus = useUserInfoStatus();
@@ -51,7 +52,7 @@ export default function RecommendProducts({
     cartStyle: true,
   });
   // The identity is local to the request key; never sent to the recommendation API.
-  const key = JSON.stringify([size, contextKey, viewerStatus, viewer?.id ?? null]);
+  const key = JSON.stringify([size, contextKey, viewerStatus, viewer?.id ?? null, locale]);
   const isPending = cartLoading || viewerStatus === "pending" || result?.key !== key;
   const products = !isPending && result ? result.rows : [];
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function RecommendProducts({
     let live = true;
     const timer = setTimeout(async () => {
       try {
-        const rows = await findRecommendedProducts(size, JSON.parse(contextKey));
+        const rows = await findRecommendedProducts(size, JSON.parse(contextKey), locale);
         if (live)
           setResult({
             key,
@@ -77,7 +78,7 @@ export default function RecommendProducts({
       live = false;
       clearTimeout(timer);
     };
-  }, [size, contextKey, key, cartLoading, viewerStatus, result?.key]);
+  }, [size, contextKey, key, cartLoading, viewerStatus, result?.key, locale]);
   if (!isPending && !products.length) return null;
 
   return (

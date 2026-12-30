@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FitNumeric } from "@/components/ui/fit-numeric";
 import type { ReactNode, PointerEvent, MouseEvent, FocusEvent } from "react";
 import { useId, useState, useLayoutEffect, useRef } from "react";
-import { chartTickIndices } from "./ticks";
+import { completeHourlyAxis, calendarTickIndices, chartTickIndices } from "./ticks";
 import styles from "./styles.module.css";
 import { formatQuantity, type QuantityUnit } from "@/i18n/admin/quantity";
 import { createAdminT } from "@/i18n/admin/messages";
@@ -16,6 +16,7 @@ export type ChartDatum = {
   value: number;
   valueLabel?: string;
   href?: string;
+  newTab?: boolean;
   color?: string;
   detail?: string;
   portion?: number;
@@ -177,7 +178,7 @@ function Readout({
       }
       className={
         active
-          ? "pointer-events-none fixed z-50 max-w-[min(85vw,300px)] rounded-lg border border-neutral-200 px-3 py-2.5 text-xs text-neutral-600 shadow-lg backdrop-blur-sm " +
+          ? "pointer-events-none fixed z-50 w-max max-w-[min(85vw,300px)] rounded-lg border border-neutral-200 px-3 py-2.5 text-xs text-neutral-600 shadow-lg backdrop-blur-sm " +
             styles.readout
           : "sr-only"
       }
@@ -186,12 +187,15 @@ function Readout({
         <div
           key={active.key}
           className={
-            "grid grid-cols-[minmax(0,1fr)_minmax(0,55%)] items-center gap-x-2 gap-y-1 " +
+            "grid grid-cols-[minmax(0,max-content)_minmax(0,max-content)] items-center justify-between gap-x-2 gap-y-1 " +
             styles.readoutContent
           }
         >
           <span
-            className={"truncate font-medium text-neutral-800 " + styles.readoutLabel}
+            className={
+              "min-w-0 whitespace-normal font-medium text-neutral-800 [overflow-wrap:anywhere] " +
+              styles.readoutLabel
+            }
             title={active.label}
           >
             {active.label}
@@ -484,67 +488,84 @@ export function HorizontalBarChart({
     >
       {data.length ? (
         <div className="mt-5 space-y-2">
-          {data.map((item, i) => (
-            <button
-              key={item.key}
-              {...chart.control(item, unit)}
-              className={`grid w-full items-center rounded-lg p-2 text-left transition-colors hover:bg-neutral-50 aria-pressed:bg-neutral-100 ${unit === "cny" ? "grid-cols-1 gap-y-1" : "grid-cols-[minmax(0,1fr)_minmax(0,45%)] gap-3"}`}
-            >
-              <span className="min-w-0">
-                <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-xs font-medium">
-                    <span
-                      className={
-                        ranked
-                          ? "grid size-5 shrink-0 place-items-center rounded-md bg-neutral-100 text-xs"
-                          : "hidden"
-                      }
-                      style={{ color: color(item, i) }}
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.detail && (
-                    <span className="min-w-0 break-words text-[10px] text-neutral-500 [overflow-wrap:anywhere]">
-                      {item.detail}
-                    </span>
-                  )}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="mt-2 block h-2 overflow-hidden rounded-full bg-neutral-100"
-                >
-                  <span
-                    className="block h-full rounded-full"
-                    style={{
-                      width: (item.value / max) * 100 + "%",
-                      background: item.portion === undefined ? color(item, i) : "#d4d4d4",
-                      opacity: chart.dim(item),
-                    }}
-                  >
-                    {item.portion !== undefined && (
+          {data.map((item, i) => {
+            const className = `grid w-full items-center rounded-lg p-2 text-left transition-colors hover:bg-neutral-50 aria-pressed:bg-neutral-100 ${unit === "cny" ? "grid-cols-1 gap-y-1" : "grid-cols-[minmax(0,1fr)_minmax(0,45%)] gap-3"}`;
+            const controls = chart.control(item, unit);
+            const content = (
+              <>
+                <span className="min-w-0">
+                  <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 text-xs font-medium">
                       <span
-                        className="block h-full rounded-full"
-                        style={{
-                          width: item.value
-                            ? Math.min(100, (item.portion / item.value) * 100) + "%"
-                            : "0%",
-                          background: color(item, i),
-                        }}
-                      />
+                        className={
+                          ranked
+                            ? "grid size-5 shrink-0 place-items-center rounded-md bg-neutral-100 text-xs"
+                            : "hidden"
+                        }
+                        style={{ color: color(item, i) }}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.detail && (
+                      <span className="min-w-0 break-words text-[10px] text-neutral-500 [overflow-wrap:anywhere]">
+                        {item.detail}
+                      </span>
                     )}
                   </span>
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 block h-2 overflow-hidden rounded-full bg-neutral-100"
+                  >
+                    <span
+                      className="block h-full rounded-full"
+                      style={{
+                        width: (item.value / max) * 100 + "%",
+                        background: item.portion === undefined ? color(item, i) : "#d4d4d4",
+                        opacity: chart.dim(item),
+                      }}
+                    >
+                      {item.portion !== undefined && (
+                        <span
+                          className="block h-full rounded-full"
+                          style={{
+                            width: item.value
+                              ? Math.min(100, (item.portion / item.value) * 100) + "%"
+                              : "0%",
+                            background: color(item, i),
+                          }}
+                        />
+                      )}
+                    </span>
+                  </span>
                 </span>
-              </span>
-              <span className="min-w-0 max-w-full break-words text-end text-sm font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]">
-                <FitNumeric
-                  value={item.valueLabel ?? formatQuantity(locale, item.value, unit)}
-                  minSize={12}
-                />
-              </span>
-            </button>
-          ))}
+                <span className="min-w-0 max-w-full break-words text-end text-sm font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]">
+                  <FitNumeric
+                    value={item.valueLabel ?? formatQuantity(locale, item.value, unit)}
+                    minSize={12}
+                  />
+                </span>
+              </>
+            );
+            return item.href ? (
+              <Link
+                key={item.key}
+                href={item.href}
+                prefetch={false}
+                target={item.newTab ? "_blank" : undefined}
+                rel={item.newTab ? "noopener noreferrer" : undefined}
+                aria-label={controls["aria-label"]}
+                className={className + " focus-visible:outline-2 hover:underline"}
+              >
+                {content}
+              </Link>
+            ) : (
+              <button key={item.key} {...controls} className={className}>
+                {content}
+              </button>
+            );
+          })}
         </div>
       ) : (
         <p role="status" className="py-12 text-center text-sm text-neutral-500">
@@ -613,40 +634,75 @@ export function StackedChart({
 export function LineChart({
   title,
   subtitle,
-  data,
+  data: series,
   unit = "item",
   locale = "zh-CN",
   stroke = "#ff6700",
   comparison,
   totalLabel,
-}: ChartProps & { stroke?: string; comparison?: number[]; totalLabel?: string }) {
+  observedCount = series.length,
+  calendarAxis = false,
+}: ChartProps & {
+  stroke?: string;
+  comparison?: (number | null)[];
+  totalLabel?: string;
+  observedCount?: number;
+  calendarAxis?: boolean;
+}) {
+  // The database stops at the current shop hour. Reserve the remaining
+  // positions for inspection without adding samples to either line or total.
+  const data = calendarAxis
+    ? completeHourlyAxis(series, createAdminT(locale)("ops.future"))
+    : series;
   const chart = useChart(data, locale),
     gradient = useId(),
-    total = data.reduce((sum, item) => sum + item.value, 0);
-  const width = comparison || data.length > 12 ? 640 : 360,
-    height = comparison || data.length > 12 ? 190 : 150,
-    left = comparison || data.length > 12 ? 50 : 28,
-    right = 14,
+    total = series.reduce((sum, item) => sum + item.value, 0);
+  const plot = useChartWidth();
+  // A fixed SVG viewBox scales text with the whole card. Calendar charts
+  // use CSS-pixel coordinates so the measured spacing and rendered type agree.
+  const labelWidth = calendarAxis
+    ? Math.max(5, ...data.map((d) => (d.axisLabel ?? d.label).length)) * 8
+    : 0;
+  const width = calendarAxis
+      ? Math.max(200, plot.width)
+      : comparison || data.length > 12
+        ? 640
+        : 360,
+    height = calendarAxis
+      ? Math.max(184, Math.min(280, width * 0.36))
+      : comparison || data.length > 12
+        ? 190
+        : 150,
+    left = calendarAxis
+      ? Math.max(58, labelWidth / 2 + 5)
+      : comparison || data.length > 12
+        ? 50
+        : 28,
+    right = calendarAxis ? labelWidth / 2 + 5 : 14,
     top = 16,
-    baseline = height - 24;
+    baseline = height - (calendarAxis ? 32 : 24);
   const max = Math.max(
     4,
-    Math.ceil(Math.max(0, ...data.map((item) => item.value), ...(comparison ?? [])) / 4) * 4,
+    Math.ceil(
+      Math.max(0, ...data.map((item) => item.value), ...(comparison?.map((v) => v ?? 0) ?? [])) / 4,
+    ) * 4,
   );
   const points = data.map((item, i) => ({
     ...item,
     x: left + (i * (width - left - right)) / Math.max(1, data.length - 1),
     y: baseline - (item.value / max) * (baseline - top),
   }));
-  const path = points.map((p, i) => (i === 0 ? "M" : "L") + p.x + "," + p.y).join(" ");
+  const observed = points.slice(0, observedCount);
+  const path = observed.map((p, i) => (i === 0 ? "M" : "L") + p.x + "," + p.y).join(" ");
   const earlierPath = comparison
     ? points
-        .map(
-          (p, i) =>
-            (i === 0 ? "M" : "L") +
-            p.x +
-            "," +
-            (baseline - ((comparison[i] ?? 0) / max) * (baseline - top)),
+        .map((p, i) =>
+          comparison[i] == null
+            ? ""
+            : (comparison[i - 1] == null ? "M" : "L") +
+              p.x +
+              "," +
+              (baseline - ((comparison[i] ?? 0) / max) * (baseline - top)),
         )
         .join(" ")
     : "";
@@ -655,10 +711,10 @@ export function LineChart({
       notation: value >= 10000 ? "compact" : "standard",
       maximumFractionDigits: 2,
     }).format(value);
-  const area = points.length
+  const area = observed.length
     ? path +
       " L " +
-      points[points.length - 1].x +
+      observed[observed.length - 1].x +
       "," +
       baseline +
       " L " +
@@ -668,8 +724,9 @@ export function LineChart({
       " Z"
     : "";
   const active = points.find((p) => p.key === chart.active?.key);
-  const plot = useChartWidth(),
-    ticks = chartTickIndices(points.length, plot.width, 68);
+  const ticks = calendarAxis
+    ? calendarTickIndices(points.length, width - left - right, labelWidth + 12)
+    : chartTickIndices(points.length, plot.width, 68);
   return (
     <ChartCard
       title={title}
@@ -695,6 +752,7 @@ export function LineChart({
       <div ref={plot.ref} className="relative mt-4" style={{ aspectRatio: width + "/" + height }}>
         <svg
           className="absolute inset-0 size-full"
+          direction={calendarAxis ? "ltr" : undefined}
           viewBox={"0 0 " + width + " " + height}
           aria-hidden="true"
         >
@@ -716,7 +774,13 @@ export function LineChart({
                   stroke="#e5e7eb"
                   strokeDasharray="4 4"
                 />
-                <text x={left - 6} y={y + 3} fontSize="9" fill="#737373" textAnchor="end">
+                <text
+                  x={left - 6}
+                  y={y + 3}
+                  fontSize={calendarAxis ? 12 : 9}
+                  fill="#737373"
+                  textAnchor="end"
+                >
                   {formatAxis((max * (4 - i)) / 4)}
                 </text>
               </g>
@@ -755,20 +819,28 @@ export function LineChart({
           )}
           {points.map((p, i) => (
             <g key={p.key}>
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={p.key === active?.key ? 5 : 3.5}
-                fill="white"
-                stroke={stroke}
-                strokeWidth="2"
-              />
+              {i < observedCount && (
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={p.key === active?.key ? 5 : 3.5}
+                  fill="white"
+                  stroke={stroke}
+                  strokeWidth="2"
+                />
+              )}
               {ticks.has(i) && (
-                <text x={p.x} y={height - 7} textAnchor="middle" fontSize="9" fill="#737373">
+                <text
+                  x={p.x}
+                  y={height - (calendarAxis ? 9 : 7)}
+                  textAnchor="middle"
+                  fontSize={calendarAxis ? 12 : 9}
+                  fill="#737373"
+                >
                   {p.axisLabel ?? p.label}
                 </text>
               )}
-              {comparison && p.key === active?.key && (
+              {comparison?.[i] != null && p.key === active?.key && (
                 <circle
                   cx={p.x}
                   cy={baseline - ((comparison[i] ?? 0) / max) * (baseline - top)}

@@ -321,11 +321,13 @@ async function ProductActions({ result }: Data) {
   return (
     <>
       {canImport && (
-        <AdminCollectionAction kind="import" href="/admin/products/import">
+        <AdminCollectionAction kind="import" href="/admin/products/import" documentNavigation>
           {t("common.import")}
         </AdminCollectionAction>
       )}
-      {canCreate && <AdminCollectionAction kind="create" href="/admin/products/new" />}
+      {canCreate && (
+        <AdminCollectionAction kind="create" href="/admin/products/new" documentNavigation />
+      )}
     </>
   );
 }
@@ -351,12 +353,24 @@ async function ProductRows({ result }: Data) {
               className="min-w-[210px] max-w-[250px] px-3 py-4 text-start font-normal"
             >
               <div className="flex items-center gap-3">
-                <ProductThumbnail key={item.pictureUrl} src={item.pictureUrl} />
+                <Link
+                  href={actions.detailHref}
+                  scroll={false}
+                  className="shrink-0 cursor-pointer rounded-lg"
+                  aria-label={t("catalog.viewProduct", { name: item.name })}
+                >
+                  <ProductThumbnail
+                    key={item.pictureUrl}
+                    src={item.pictureUrl}
+                    transitionProductId={item.id}
+                    rememberTransitionSource
+                  />
+                </Link>
                 <div className="min-w-0">
                   <Link
                     href={actions.detailHref}
                     scroll={false}
-                    className="line-clamp-2 wrap-anywhere font-semibold text-neutral-900 hover:text-primary"
+                    className="line-clamp-2 cursor-pointer wrap-anywhere font-semibold text-neutral-900 hover:text-primary"
                     title={item.name}
                   >
                     {item.name}
@@ -437,10 +451,15 @@ async function ProductCards({ result }: Data) {
                 <Link
                   href={actions.detailHref}
                   scroll={false}
-                  className={collectionViewClasses.cardImage}
+                  className={`${collectionViewClasses.cardImage} cursor-pointer`}
                   aria-label={t("catalog.viewProduct", { name: item.name })}
                 >
-                  <ProductThumbnail src={item.pictureUrl} large />
+                  <ProductThumbnail
+                    src={item.pictureUrl}
+                    large
+                    transitionProductId={item.id}
+                    rememberTransitionSource
+                  />
                 </Link>
                 <div className={collectionViewClasses.cardBody}>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
@@ -453,7 +472,7 @@ async function ProductCards({ result }: Data) {
                     href={actions.detailHref}
                     scroll={false}
                     title={item.name}
-                    className="my-2 block line-clamp-2 wrap-anywhere text-[15px] font-semibold text-neutral-900 hover:text-primary"
+                    className="my-2 block line-clamp-2 cursor-pointer wrap-anywhere text-[15px] font-semibold text-neutral-900 hover:text-primary"
                   >
                     {item.name}
                   </Link>

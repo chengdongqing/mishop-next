@@ -642,7 +642,7 @@ function mapLayer(
       priceOn: false,
       category: { value: cat?.id || null, valueDefault: selected?.id || null },
     };
-    // Legacy hidden selector has an explicit valid source default; keep it
+    // A hidden source selector has an explicit valid source default; keep it
     // internal and permit only the matching visual branch, never a buyer form.
     if (
       l.visible === false &&
@@ -796,7 +796,7 @@ function mapLayer(
       ...geometry(l, width, height),
       // Single-line source text without box bounds stores its anchor point,
       // not a left box edge. Width is estimated for controls; it must not
-      // shift the anchor during native legacy position normalization.
+      // shift the anchor during native position normalization.
       ...(type === "text" && l.width === undefined ? { originX: "center", originY: "center" } : {}),
       fontSize: size,
       fontFamily,
@@ -895,7 +895,7 @@ export function importArtworks(
       ];
       const formOrder = sourceFormOrder(config.field_positions, ordered);
       // Source layers are in painting order (bottom to top); positions is
-      // the buyer-field order, not the stacking order. Keep the historical
+      // the buyer-field order, not the stacking order. Keep stable
       // ID allocation independent from both native stacking and form order.
       const painterOrder = new Map(layers.map((layer, index) => [id(layer.id), index + 1]));
       ordered.forEach((k, j) => ids.set(k, j + 1));
@@ -1260,7 +1260,7 @@ export function repairImportedArtworks(
             layer.tools.left === expect.tools.left &&
             layer.tools.top === expect.tools.top
           ) {
-            // Only the untouched old import anchor changes, never its
+            // Only the untouched import anchor changes, never its
             // coordinates or an explicit source text box.
             layer.tools.originX = expect.tools.originX;
             layer.tools.originY = expect.tools.originY;

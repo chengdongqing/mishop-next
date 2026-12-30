@@ -1,7 +1,7 @@
 "use server";
 import { getDatabase, type Database } from "@/infrastructure/database";
 import { products, productSkus } from "@/lib/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { availability, type Availability } from "@/modules/products/discovery";
 import { createLiveCommerceBatcher } from "@/modules/storefront/live-commerce-batcher";
 export type LiveCommerce = {
@@ -25,7 +25,10 @@ async function readDisplayRows(db: Database, ids: number[]): Promise<LiveCommerc
       maxStock: sql<number | null>`max(${productSkus.stocks})`,
     })
     .from(products)
-    .leftJoin(productSkus, eq(productSkus.productId, products.id))
+    .leftJoin(
+      productSkus,
+      and(eq(productSkus.productId, products.id), isNull(productSkus.deletedAt)),
+    )
     .where(and(inArray(products.id, ids), eq(products.enabled, true)))
     .groupBy(products.id, products.price, products.originalPrice, products.hasMultipleSkus);
   return rows.map(({ maxStock, ...row }) => ({ ...row, availability: availability(maxStock) }));

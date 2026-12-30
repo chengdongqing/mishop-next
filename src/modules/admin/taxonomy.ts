@@ -1,5 +1,4 @@
 import { hasLabelOrder, labelOrder } from "@/modules/products/label-order";
-import { invalidateCatalogSearch } from "@/modules/products/search-revision";
 import { z } from "zod";
 import { getDatabase } from "@/infrastructure/database";
 import {
@@ -17,6 +16,7 @@ import { requireCatalogReader } from "./catalog";
 import { forbidden } from "next/navigation";
 import { Result } from "@/lib/result";
 import { LayoutHeroCategoryItemType } from "@/enums/layout";
+import { translationSchema, equalTranslations } from "./content-translations";
 
 const taxonomyAction = z.discriminatedUnion("action", [
   z.object({
@@ -229,6 +229,9 @@ const input = z.discriminatedUnion("kind", [
     kind: z.literal("category"),
     id: id.optional(),
     name: z.string().trim().min(1).max(32),
+    translations: translationSchema(["name"] as const, { name: 32 }),
+    expectedTranslations: translationSchema(["name"] as const, { name: 32 }),
+    expectedLocalizedBase: z.object({ name: z.string().optional() }).optional(),
     parentId: z.number().int().nonnegative().safe(),
     sortNo: z.number().int().nonnegative().max(99999),
     pictureUrl: path(200),
@@ -237,6 +240,9 @@ const input = z.discriminatedUnion("kind", [
     kind: z.literal("label"),
     id: id.optional(),
     name: z.string().trim().min(1).max(100),
+    translations: translationSchema(["name"] as const, { name: 100 }),
+    expectedTranslations: translationSchema(["name"] as const, { name: 100 }),
+    expectedLocalizedBase: z.object({ name: z.string().optional() }).optional(),
     categoryId: id,
     pictureUrl: path(255),
   }),
@@ -247,7 +253,6 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
   if (raw && typeof raw === "object" && "action" in raw) {
     try {
       const result = await changeTaxonomy(raw, actorId);
-      if (result.ok) await invalidateCatalogSearch();
       return result;
     } catch {
       return Result.fail("操作失败，请刷新后重试");
@@ -272,9 +277,23 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
         .for("update");
       let resourceId = data.id,
         before: unknown = null;
+      let persistedTranslations = data.translations;
       if (data.kind === "category") {
         const existing = categories.find((row) => row.id === data.id);
         if (data.id && !existing) return Result.fail("分类不存在");
+        if (
+          existing &&
+          data.expectedLocalizedBase?.name !== undefined &&
+          existing.name !== data.expectedLocalizedBase.name
+        )
+          return Result.fail("内容已变更，请刷新");
+        if (
+          existing &&
+          data.expectedTranslations !== undefined &&
+          !equalTranslations(existing.translations, data.expectedTranslations)
+        )
+          return Result.fail("内容已变更，请刷新");
+        persistedTranslations = data.translations ?? existing?.translations ?? undefined;
         if (data.parentId) {
           const parent = categories.find((row) => row.id === data.parentId);
           if (!parent || parent.parentId !== 0 || parent.id === data.id)
@@ -284,6 +303,7 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
         }
         const value = {
           name: data.name,
+          ...(data.translations !== undefined ? { translations: data.translations } : {}),
           parentId: data.parentId,
           sortNo: data.sortNo,
           pictureUrl: data.pictureUrl || null,
@@ -302,6 +322,19 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
           ? await tx.select().from(productLabels).where(eq(productLabels.id, data.id)).for("update")
           : [undefined];
         if (data.id && !existing) return Result.fail("标签不存在");
+        if (
+          existing &&
+          data.expectedLocalizedBase?.name !== undefined &&
+          existing.name !== data.expectedLocalizedBase.name
+        )
+          return Result.fail("内容已变更，请刷新");
+        if (
+          existing &&
+          data.expectedTranslations !== undefined &&
+          !equalTranslations(existing.translations, data.expectedTranslations)
+        )
+          return Result.fail("内容已变更，请刷新");
+        persistedTranslations = data.translations ?? existing?.translations ?? undefined;
         if (existing && existing.categoryId !== data.categoryId) {
           const references = await tx
             .select({ id: productLabelRelations.productId })
@@ -326,6 +359,7 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
         }
         const value = {
           name: data.name,
+          ...(data.translations !== undefined ? { translations: data.translations } : {}),
           categoryId: data.categoryId,
           pictureUrl: data.pictureUrl || null,
         };
@@ -353,12 +387,15 @@ export async function saveTaxonomy(raw: unknown): Promise<Result<void>> {
         }
       }
       if (!resourceId) throw Error("未生成分类编号");
-      await tx
-        .insert(contentEditEvents)
-        .values({ actorId, resource: data.kind, resourceId, beforeData: before, afterData: data });
+      await tx.insert(contentEditEvents).values({
+        actorId,
+        resource: data.kind,
+        resourceId,
+        beforeData: before,
+        afterData: { ...data, translations: persistedTranslations ?? null },
+      });
       return Result.ok<void>();
     });
-    if (committed.ok) await invalidateCatalogSearch();
     return committed;
   } catch {
     return Result.fail("保存失败，请核对分类或标签名称是否重复");

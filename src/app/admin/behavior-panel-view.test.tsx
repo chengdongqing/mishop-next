@@ -21,6 +21,8 @@ const report: Awaited<ReturnType<typeof readBehaviorReport>> = {
     checkout: 0,
   },
   pages: [],
+  trend: [],
+  clicks: [],
   recent: [],
   recentTotal: 0,
   recentPage: 1,

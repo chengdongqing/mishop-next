@@ -18,7 +18,11 @@ export async function updateContent(input: unknown) {
     revalidatePath("/(shop)", "layout");
     revalidatePath("/[locale]", "page");
     // Product presentation HTML embeds the shared navigation configuration.
-    if (kind === "nav" || kind === "navDraft") revalidateProductPresentation();
+    if (kind === "nav" || kind === "navDraft") {
+      revalidateProductPresentation();
+      revalidatePath("/[locale]/category/[id]", "page");
+      revalidatePath("/[locale]/videos", "page");
+    }
     if (kind === "video") revalidatePath("/[locale]/videos", "page");
     revalidatePath("/");
     await publishRealtime({ topic: "storefront" });

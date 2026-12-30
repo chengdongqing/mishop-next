@@ -17,7 +17,7 @@ import { InlineNativePurchaseContext } from "@pod/features/native-product-previe
 import buyerStyles from "@pod/features/(front)/styles.module.css";
 const choiceTile =
   "mb-2.5 me-2.5 flex cursor-pointer items-center justify-center rounded-[3px] border border-transparent shadow-[0_0_3px_rgba(0,0,0,0.2)] [&_img]:size-full [&_img]:object-contain";
-// This is an artwork preview backing, not a themed UI panel. The legacy
+// This is an artwork preview backing, not a themed UI panel. The
 // admin dark-mode rule rewrites bg-white, making transparent dark artwork unreadable.
 const imageTile = choiceTile + " size-[60px] overflow-hidden bg-[#fff] p-[3px] text-[#262626]";
 const namedTile =

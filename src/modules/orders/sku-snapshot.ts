@@ -1,6 +1,6 @@
 import type { SkuAttribute } from "@/types/product";
 
-/** Never consult today's catalog for an historical order. Null predates the snapshot migration. */
+/** Read attributes from the order snapshot only. Null means no attributes were recorded. */
 export function orderSkuAttributes(attributes?: SkuAttribute[] | null) {
   if (!Array.isArray(attributes)) return "";
   return attributes

@@ -116,7 +116,7 @@ it("only fulfillment-authorized staff receive independently validated, deduplica
   );
   expect(denied.querySelectorAll("[data-customization-summary] a")).toHaveLength(0);
 
-  // Historical display rows with missing labels never guess a photo field:
+  // Stored display rows with missing labels never guess a photo field:
   // each valid original remains directly attached to its own thumbnail.
   const fallback = new DOMParser().parseFromString(
     renderToStaticMarkup(

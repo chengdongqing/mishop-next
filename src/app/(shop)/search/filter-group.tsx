@@ -1,6 +1,4 @@
 "use client";
-import { useLocale } from "next-intl";
-import { localizeDefaultLayoutName } from "@/i18n/shop/default-layout";
 import { useShopT } from "@/i18n/shop/client";
 
 import { productQuery } from "@/modules/products/query";
@@ -18,13 +16,7 @@ export default function FilterGroup({
 }: {
   filtersPromise: Promise<[SearchFacet[], SearchFacet[], SearchFacet[]]>;
 }) {
-  const t = useShopT(),
-    locale = useLocale();
-  const displayCategories = (items: SearchFacet[]) =>
-    items.map((item) => ({
-      ...item,
-      name: localizeDefaultLayoutName("category", item.id, item.name, locale),
-    }));
+  const t = useShopT();
   const [categories, subCategories, labels] = use(filtersPromise);
 
   const pathname = usePathname();
@@ -66,7 +58,7 @@ export default function FilterGroup({
       <div className={"w-primary shop-panel my-3 px-5 py-3"}>
         <FilterBar
           label={t("shop.category")}
-          options={displayCategories(categories)}
+          options={categories}
           value={categoryId}
           onChange={(id) => handleSearch("categoryId", id)}
         />
@@ -75,7 +67,7 @@ export default function FilterGroup({
             <div className={"w-full border-b-1 border-[var(--color-border)]"} />
             <FilterBar
               label={t("shop.subcategory")}
-              options={displayCategories(subCategories)}
+              options={subCategories}
               value={subCategoryId}
               onChange={(id) => handleSearch("subCategoryId", id)}
             />

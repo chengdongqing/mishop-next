@@ -146,7 +146,7 @@ it.skipIf(
         asset: { mime: "image/png", bytes: data },
       });
       // Real portable ZIP transaction over the isolated MySQL storage. The
-      // legacy design category is an obsolete payload field, not a resource category.
+      // design category payload field is not a resource category.
       const imageBytes = Buffer.from(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2E0AAAAASUVORK5CYII=",
         "base64",

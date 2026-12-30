@@ -13,6 +13,8 @@ import {
   type RecommendationContext,
   type SignalRow,
 } from "./model";
+import { localizedContent } from "@/i18n/localized-content";
+import type { Locale } from "@/types/common";
 import type { RecommendedProduct } from "@/types/product";
 import { eligibleRecommendationCandidates } from "./eligibility";
 
@@ -81,7 +83,7 @@ async function categoryPool(db: Database, ids: number[]): Promise<CategoryPool[]
  SELECT categories.id,p.id productId FROM JSON_TABLE(${JSON.stringify(ids)},'$[*]' COLUMNS(id INT PATH '$')) categories
  JOIN LATERAL (SELECT id FROM products WHERE category_id=categories.id AND enabled=1
  AND (launch_status IS NULL OR (launch_status='scheduled' AND launch_starts_at<=UTC_TIMESTAMP(3)))
- AND EXISTS (SELECT 1 FROM product_skus sku WHERE sku.product_id=products.id AND sku.stocks>0)
+ AND EXISTS (SELECT 1 FROM product_skus sku WHERE sku.product_id=products.id AND sku.deleted_at IS NULL AND sku.stocks>0)
  ORDER BY sales DESC,id DESC LIMIT 16) p ON TRUE`);
   const grouped = new Map(ids.map((id) => [id, [] as number[]]));
   for (const row of rows as unknown as { id: number; productId: number }[])
@@ -101,13 +103,13 @@ async function categoryChildren(db: Database, ids: number[]): Promise<CategoryCh
  * per product, deterministic tie-break, no protected native product direct-add. */
 export function liveCandidateQuery(ids: number[]) {
   return sql`
- SELECT p.id,p.id productId,p.slug productSlug,p.name productName,CONCAT_WS(' ',p.name,s.name) fullName,
- s.id skuId,s.name skuName,s.picture_url pictureUrl,s.price,s.original_price originalPrice,s.limits,s.stocks,s.attribute_revision attributeRevision,
+ SELECT p.id,p.id productId,p.slug productSlug,p.name productName,p.translations productTranslations,CONCAT_WS(' ',p.name,s.name) fullName,
+ s.id skuId,s.name skuName,s.translations skuTranslations,s.picture_url pictureUrl,s.price,s.original_price originalPrice,s.limits,s.stocks,s.attribute_revision attributeRevision,
  p.category_id categoryId,COALESCE(NULLIF(c.parent_id,0),p.category_id) rootId,p.sales,
  TIMESTAMPDIFF(DAY,p.created_at,UTC_TIMESTAMP()) ageDays
  FROM products p LEFT JOIN product_categories c ON c.id=p.category_id
- JOIN LATERAL (SELECT id,name,picture_url,price,original_price,limits,stocks,attribute_revision FROM product_skus
- WHERE product_id=p.id AND stocks>0 ORDER BY price,id LIMIT 1) s ON TRUE
+ JOIN LATERAL (SELECT id,name,translations,picture_url,price,original_price,limits,stocks,attribute_revision FROM product_skus
+ WHERE product_id=p.id AND deleted_at IS NULL AND stocks>0 ORDER BY price,id LIMIT 1) s ON TRUE
  WHERE p.id IN (${idsSql(ids)}) AND p.enabled=1
  AND (p.launch_status IS NULL OR (p.launch_status='scheduled' AND p.launch_starts_at<=UTC_TIMESTAMP(3)))
  AND NOT EXISTS (SELECT 1 FROM product_customization_configs config WHERE config.product_id=p.id AND config.published_revision IS NOT NULL)`;
@@ -192,7 +194,7 @@ function makeEngine(db: Database) {
       const [hot] = await db.execute(
         sql`SELECT id FROM products WHERE enabled=1
  AND (launch_status IS NULL OR (launch_status='scheduled' AND launch_starts_at<=UTC_TIMESTAMP(3)))
- AND EXISTS(SELECT 1 FROM product_skus sku WHERE sku.product_id=products.id AND sku.stocks>0)
+ AND EXISTS(SELECT 1 FROM product_skus sku WHERE sku.product_id=products.id AND sku.deleted_at IS NULL AND sku.stocks>0)
  AND NOT EXISTS(SELECT 1 FROM product_customization_configs pc WHERE pc.product_id=products.id AND pc.published_revision IS NOT NULL)
  ORDER BY sales DESC,id DESC LIMIT 80`,
       );
@@ -246,6 +248,7 @@ export async function recommendProducts(
   limits = 10,
   input?: RecommendationContext,
   viewerId?: number,
+  locale: Locale = "zh-CN",
 ): Promise<RecommendedProduct[]> {
   const limit = recommendationLimit(limits);
   if (!limit) return [];
@@ -304,27 +307,31 @@ export async function recommendProducts(
   const reviews = new Map(
     (await e.reviews.read(ranked.map((p) => p.id))).map((r) => [r.id, r.reviews]),
   );
-  return ranked.map((row) => ({
-    productId: row.productId,
-    productSlug: row.productSlug,
-    productName: row.productName,
-    fullName: row.fullName,
-    skuId: row.skuId,
-    skuName: row.skuName,
-    pictureUrl: row.pictureUrl,
-    price: row.price,
-    originalPrice: row.originalPrice,
-    ...(viewerId === undefined
-      ? {}
-      : {
-          ordinaryPrice: row.ordinaryPrice,
-          flashItemId: row.flashItemId,
-          flashUnitPrice: row.flashUnitPrice,
-          flashTiming: row.flashTiming,
-        }),
-    stocks: row.stocks,
-    limits: row.limits,
-    attributeRevision: row.attributeRevision,
-    reviews: reviews.get(row.id) ?? 0,
-  }));
+  return ranked.map((row) => {
+    const productName = localizedContent(row.productName, row.productTranslations, "name", locale);
+    const skuName = localizedContent(row.skuName, row.skuTranslations, "name", locale);
+    return {
+      productId: row.productId,
+      productSlug: row.productSlug,
+      productName,
+      fullName: [productName, skuName].filter(Boolean).join(" "),
+      skuId: row.skuId,
+      skuName,
+      pictureUrl: row.pictureUrl,
+      price: row.price,
+      originalPrice: row.originalPrice,
+      ...(viewerId === undefined
+        ? {}
+        : {
+            ordinaryPrice: row.ordinaryPrice,
+            flashItemId: row.flashItemId,
+            flashUnitPrice: row.flashUnitPrice,
+            flashTiming: row.flashTiming,
+          }),
+      stocks: row.stocks,
+      limits: row.limits,
+      attributeRevision: row.attributeRevision,
+      reviews: reviews.get(row.id) ?? 0,
+    };
+  });
 }

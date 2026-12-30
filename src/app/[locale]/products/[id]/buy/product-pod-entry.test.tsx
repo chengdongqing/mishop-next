@@ -8,7 +8,7 @@ import { beforeEach, afterEach, expect, it, vi } from "vite-plus/test";
 import { ProductProvider } from "@/contexts/product-context";
 import type { PublicLaunch } from "@/modules/product-launch/read";
 import type { DetailProduct, ProductSku } from "@/types/product";
-vi.mock("next-intl", () => ({ useLocale: () => "zh-CN" }));
+vi.mock("next-intl", () => ({ useLocale: () => mocks.locale }));
 import ProductContent from "./product-content";
 import buttonStyles from "@/components/ui/button/styles.module.css";
 
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   readNativePurchase: vi.fn(),
   push: vi.fn(),
   query: "",
+  locale: "zh-CN",
   user: null as { id: number } | null,
   addFavorite: vi.fn(),
   removeFavorite: vi.fn(),
@@ -115,6 +116,7 @@ beforeEach(() => {
     checkout: skuId === 2,
   }));
   mocks.query = "";
+  mocks.locale = "zh-CN";
   mocks.offers = [];
   mocks.user = null;
   mocks.addFavorite.mockResolvedValue({ ok: true });
@@ -468,4 +470,34 @@ it("pending published customization shows an accessible skeleton instead of a te
   expect(gate.querySelector("[data-native-action-skeleton]")).toBeNull();
   expect(button("加入购物车")?.disabled).toBe(true);
   expect(host.querySelector('[role="alert"]')).not.toBeNull();
+});
+
+it("translated SKU labels select the canonical SKU ID without changing option identity", async () => {
+  mocks.locale = "en";
+  const localized: DetailProduct = {
+    ...product,
+    name: "English product",
+    attributeTranslations: {
+      en: { 颜色: { name: "Color", values: { 红色: "Red", 蓝色: "Blue" } } },
+    },
+    skus: [
+      { ...product.skus[0], displayName: "Red option" },
+      { ...product.skus[1], displayName: "Blue option" },
+    ],
+  };
+  await act(async () =>
+    root.render(
+      <ProductProvider product={localized}>
+        <ProductContent />
+      </ProductProvider>,
+    ),
+  );
+  expect(host.textContent).toContain("Choose Color");
+  expect(button("Red")?.getAttribute("aria-pressed")).toBe("true");
+  await act(async () => button("Blue")!.click());
+  expect(button("Blue")?.getAttribute("aria-pressed")).toBe("true");
+  await act(async () => button("Add to cart")!.click());
+  expect(mocks.addToCart).toHaveBeenCalledWith(
+    expect.objectContaining({ productId: 1, skuId: 3, skuName: "Blue option" }),
+  );
 });

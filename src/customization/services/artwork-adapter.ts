@@ -5,9 +5,8 @@ function epoch(value: string | null) {
   return value ? Math.floor(new Date(value).getTime() / 1000) : 0;
 }
 
-/** Keep the existing editor's in-memory renderer and component contract
- * during its Zustand refactor. New server DTOs never depend on this legacy
- * shape. Remove these adapters when callers accept the canonical contract. */
+/** Adapt canonical server DTOs to the editor's in-memory renderer and
+ * component contract. Server DTOs remain independent of renderer shape. */
 export function legacyArtworkSummary(value: ArtworkSummary): IBasicArtwork {
   const status =
     value.status === "needsUpdate" ? "to_be_updated" : value.status === "active" ? "1" : "0";

@@ -104,6 +104,26 @@ it("cart recommendations use consistent cards, only show valid comparison and pr
     vi.unstubAllGlobals();
   }
 });
+it("only keyword-result cards receive the search attribution marker; category cards do not", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ProductList products={[s]} />));
+    expect(host.querySelector("a[data-keyword-search-result]")).toBeNull();
+    await act(async () => root.render(<ProductList products={[s]} fromKeywordSearch />));
+    expect(
+      host
+        .querySelector("a[data-keyword-search-result]")
+        ?.getAttribute("data-keyword-search-result"),
+    ).toBe("true");
+    expect(host.querySelector("button[data-keyword-search-result]")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
 it("search result retains links, thumbnails and selected state, shares visual class and truthful price comparison", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.body.appendChild(document.createElement("div"));

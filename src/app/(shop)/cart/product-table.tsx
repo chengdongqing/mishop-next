@@ -41,7 +41,9 @@ function TableHeader() {
   const t = useShopT();
   const locale = useLocale();
   const { products, selectedProducts, setAllChecked } = useCart();
-  const allChecked = products.length > 0 && selectedProducts.length === products.length;
+  const eligible = products.filter((product) => !product.skuDeleted);
+  const selectedEligible = selectedProducts.filter((product) => !product.skuDeleted);
+  const allChecked = eligible.length > 0 && selectedEligible.length === eligible.length;
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -50,8 +52,8 @@ function TableHeader() {
         <th className={"w-[110px] ps-6 font-medium text-[var(--color-text-primary)]"}>
           <Checkbox
             checked={allChecked}
-            disabled={isPending}
-            indeterminate={!allChecked && selectedProducts.length > 0}
+            disabled={isPending || !eligible.length}
+            indeterminate={!allChecked && selectedEligible.length > 0}
             onChange={(checked) => {
               startTransition(async () => {
                 try {
@@ -99,7 +101,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
     id: product.productId,
     slug: product.productSlug,
   });
-  const issue = cartIssue(product);
+  const issue = product.skuDeleted ? "规格已失效，请移除" : cartIssue(product);
   const subtotal = new Decimal(product.price).mul(product.quantity).toString();
 
   return (
@@ -108,7 +110,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
         <ProductCheckbox product={product} />
       </td>
       <td className={"w-[120px]"}>
-        <Link href={linkUrl}>
+        {product.skuDeleted ? (
           <ProductImage
             src={product.pictureUrl}
             alt={product.fullName}
@@ -116,7 +118,17 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
             width={80}
             height={80}
           />
-        </Link>
+        ) : (
+          <Link href={linkUrl}>
+            <ProductImage
+              src={product.pictureUrl}
+              alt={product.fullName}
+              loading={first ? "eager" : "lazy"}
+              width={80}
+              height={80}
+            />
+          </Link>
+        )}
       </td>
       <td
         data-cart-product-name
@@ -124,7 +136,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
           "w-[380px] max-w-[380px] py-4 text-base font-medium [overflow-wrap:anywhere] text-[var(--color-text-primary)]"
         }
       >
-        {product.enabled === false ? (
+        {product.skuDeleted || product.enabled === false ? (
           <span
             className="line-clamp-2 whitespace-normal [text-overflow:ellipsis] [overflow-wrap:anywhere]"
             title={product.fullName}
@@ -150,7 +162,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
             locale={locale}
           />
         )}
-        {product.flashReprice && (
+        {!product.skuDeleted && product.flashReprice && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" role="status">
             <span className="text-[var(--color-error)]">
               {f(
@@ -181,7 +193,7 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
             </button>
           </div>
         )}
-        {issue && !product.flashReprice && (
+        {issue && (product.skuDeleted || !product.flashReprice) && (
           <p className="mt-1 text-sm text-[var(--color-error)]">
             {localizeShopError(t, issue, locale)}
           </p>
@@ -189,17 +201,21 @@ function ProductRow({ product, first }: { product: CartProduct; first: boolean }
       </td>
       <td className={"w-[140px] text-center text-base text-[var(--color-text-primary)]"}>
         {price(product.price)}
-        {product.ordinaryPrice &&
+        {!product.skuDeleted &&
+          product.ordinaryPrice &&
           product.flashItemId &&
           new Decimal(product.ordinaryPrice).gt(product.price) && (
             <del className="block text-xs text-[var(--color-text-muted)]">
               {price(product.ordinaryPrice)}
             </del>
           )}
-        <CartFlashCountdown product={product} />
+        {!product.skuDeleted && <CartFlashCountdown product={product} />}
       </td>
       <td className={"w-[150px] text-center"}>
-        {product.enabled === false || product.stocks === 0 || product.flashReprice ? (
+        {product.skuDeleted ||
+        product.enabled === false ||
+        product.stocks === 0 ||
+        product.flashReprice ? (
           product.quantity
         ) : (
           <ProductQuantity product={product} />
@@ -225,8 +241,10 @@ function ProductCheckbox({ product }: { product: CartProduct }) {
   return (
     <Checkbox
       checked={product.checked}
+      disabled={product.skuDeleted && !product.checked}
       aria-label={t("shop.selectProduct", { name: product.fullName })}
       onChange={(checked) => {
+        if (product.skuDeleted && checked) return;
         startTransition(async () => {
           try {
             await setChecked(product, checked);
