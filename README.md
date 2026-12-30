@@ -1,66 +1,71 @@
 <div align="center">
 
-<img src="public/logo.png" alt="小米 Logo" width="64" height="64" />
+<img src="public/logo.png" alt="小米商城项目标识" width="72" height="72" />
 
 # 小米商城
 
-个人开发演示项目，非小米官方商城。基于 Next.js，包含商品个性化定制、设计编辑器和运营管理后台。
+**融合商品交易、个性化设计与内容运营的全栈商城实践。**
 
-**Next.js 16 · React 19 · Ant Design 6 · TypeScript 6 · Vite+**
+Next.js 16 · React 19 · TypeScript 6 · Ant Design 6 · Vite+
 
-[English](./README.en.md) · [快速开始](#-快速开始) · [功能](#-功能一览) · [开发文档](#-开发文档)
-
-<img src="docs/readme/home.png" alt="商城首页" width="430" /> <img src="docs/readme/buy.png" alt="商品购买页与规格选择" width="430" />
+[English](./README.en.md) · [快速开始](#快速开始) · [技术亮点](#技术亮点) · [界面预览](#界面预览) · [开发文档](#开发文档)
 
 </div>
 
-## ✨ 功能一览
+|                           商城首页 · 浅色模式                            |                                  商品购买页 · 深色模式                                  |
+| :----------------------------------------------------------------------: | :-------------------------------------------------------------------------------------: |
+| <img src="docs/readme/home.png" alt="商城首页 · 浅色模式" width="440" /> | <img src="docs/readme/product-dark-mode.png" alt="商品购买页 · 深色模式" width="440" /> |
 
-小米商城是一个完整的全栈电商实践，涵盖消费者商城、可视化商品定制、运营管理与系统管理。既关注用户体验，也关注服务端架构、实时数据与安全边界。
+> 本项目为个人学习与开源演示，非小米官方商城。代码采用 MIT 许可证，真实商户支付默认关闭。
 
-### 🛍️ 商城与运营管理
+## 技术亮点
 
-- **商城业务**：首页导航及商品楼层可视化配置、商品分类、SPU/SKU、规格库存、闪购、新品首发、收藏、购物车、订单支付、售后退款、商品评价与视频管理。
-- **运营后台**：商品、分类、客户、订单、评价、首发/闪购与首页内容管理；可视化统计图、访问行为、销售及订单趋势，结合 Socket.IO 实时更新。
-- **动态商品介绍**：共享商品介绍资源库支持 TSX、JSX、HTML、CSS 构建和预览；保存后可复用于不同商品的自定义标签，商城通过 Shadow DOM 展示，后台预览保持隔离。
-- **视觉化配置**：首页首屏分类、顶部导航、快捷入口与商品楼层预览；草稿统一保存/取消、拖拽排序、双击原地编辑。商品图片与分组支持层级式拖拽排序。
-- **系统管理**：管理员、可分配角色权限、操作审计、日志诊断与异常追踪（时间、状态、耗时、关联请求、已验证用户和连接 IP）；敏感信息脱敏，权限在服务端校验。
+| 亮点                     | 实现                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **事件驱动 ISR**         | Next.js App Router、RSC、Server Actions 与 SSR/SSG/ISR；商品或运营内容变更按依赖失效，价格、库存、身份实时独立校验。                   |
+| **动态商品介绍**         | 共享 TSX、JSX、HTML、CSS 资源库，支持构建、预览、列表/卡片视图和自定义商品标签；Shadow DOM 隔离商城样式，后台预览独立沙箱。            |
+| **React 19 交互**        | Activity 与拦截路由保留滚动、分页和筛选，ViewTransition 实现商品图共享元素转场，Suspense 骨架屏降低布局闪烁，React Compiler 优化渲染。 |
+| **原生商品定制**         | SVG/Canvas 图层编辑、WebGL 样机透视、条件表单、实时预览、设计 ZIP 导入导出、SKU 印刷区域和服务端费用校验。                             |
+| **Redis Search**         | 四语名称与属性检索、拼音、简繁、同义词、前缀、模糊及纠错，目录变更增量更新索引；MySQL 为库存及交易权威，故障明确降级。                 |
+| **国际化与视觉**         | 简体中文、繁体中文、英语、阿拉伯语与 RTL；运营字段缺失翻译回退原文。Liquid Glass 风格、深浅主题、响应式布局、Motion 动效及键盘操作。   |
+| **统一数据与一键初始化** | MySQL 单一数据库基线，开发和正式空库有明确初始化入口；本地演示数据可选。Socket.IO、Redis 和 BullMQ 支撑授权状态刷新与异步任务。        |
 
-### 🎨 商品定制与设计编辑器
+## 功能一览
 
-- **内置可视化设计工作台**：SVG/Canvas 图层编辑、文字与字体、图片/剪贴画、模板、分组、条件可见性、图层顺序、旋转/缩放、裁剪和定位；Zustand 与响应式表单联动。
-- **高级图像处理**：WebGL（glfx）样机透视变换、叠加图层、实时效果图、买家图片上传与裁剪；Sharp、浏览器渲染实现图片生成与转换，支持 PNG/WebP 输出。
-- **素材与设计包**：素材、字体、颜色、选项等资源管理；授权私有文件存储、设计 ZIP 导入/导出、商品链接导入、资源完整性校验与去重，便于跨环境迁移设计。
-- **商品个性化**：每个 SKU 可关联设计与印刷区域，动态表单、必填/条件校验、定制附加费、真实规格/库存和订单冻结快照；后台可下载授权原图，并在满足条件时手动生成高清平面 PNG 用于人工加工（不等同自动印刷履约）。
+### 消费者商城
 
-### ⚡ 全栈技术与体验亮点
+- 商品分类与搜索、SKU 规格、库存、闪购、新品首发、收藏、购物车、结算、订单、售后退款、评价及视频浏览。
+- 个性化商品设计：动态条件表单、买家上传与裁剪、样机效果、定制费用、实际规格库存及不可变订单快照。
+- 邮箱密码/验证码、账号绑定、找回密码、设备管理及可选 GitHub、Google、微信、支付宝授权登录；多语言协议、隐私政策与帮助中心。
 
-- **Next.js 混合渲染**：App Router、React Server Components、Server Actions、SSR/SSG/ISR；商品与内容更新驱动缓存失效，价格、库存及账户等动态数据独立校验。
-- **React 19 深度使用**：React Compiler、Activity 保留列表状态，配合拦截路由恢复原滚动位置、分页及筛选，商品缩略图通过 ViewTransition 共享元素转场；Suspense 区域骨架屏，减少整页闪烁和重复加载。
-- **智能商品搜索**：Redis Search 索引、拼音、同义词、简繁转换、前缀/模糊匹配、纠错、相关度排序；分类、标签、库存、价格/销量/评分排序和分页，MySQL 为权威数据源，故障时明确降级。
-- **Liquid Glass 风格**：统一前后台设计语言、半透明导航与胶囊交互、深浅色主题、实色浮层、响应式布局、Motion 动效和可访问键盘操作；不改变真实商品/设计的媒体色彩。
-- **国际化与内容**：next-intl 支持简体中文、繁体中文、英语、阿拉伯语及 RTL；运营字段按语言维护，缺失时回退原文；动态介绍源码中的自定义文字由作者维护，不自动翻译；React Markdown 实现多语言协议、隐私政策、帮助中心的后台编辑、预览、发布与审计。
-- **认证与通信**：Auth.js、邮箱验证码及密码、账号绑定、设备会话与找回密码、GitHub/Google OAuth 第三方登录、SMTP 邮件；微信/支付宝授权依赖相应资质和配置。Socket.IO、Redis、BullMQ 处理实时刷新、状态通知、订单超时和后台任务。
-- **支付与 API**：微信 Native 与支付宝网站支付适配器、金额校验、回调验签、幂等账本及整单退款；真实商户渠道默认关闭，需独立联调验收；本地模拟模式不是真实扣款。标准 `/api/v1` REST 接口供移动端使用，复用商城业务规则。
+### 运营后台
 
-## 🧱 技术栈
+- 商品、分类、标签、客户、订单、评价、首发、闪购、视频与首页内容管理；共享商品介绍可复用、编辑、构建和预览。
+- 首页导航、首屏分类、快捷入口及楼层可视化配置，支持草稿保存/取消、拖拽排序、原地编辑和商品分组图片排序。
+- 商品规格、单商品与 SKU 分析，访问行为、用户、订单及销售趋势；时间维度与同比分析，实时库存和订单信息独立校验。
+- 定制设计与素材管理：文字、字体、剪贴画、分组、变换、裁剪、条件可见性与 WebGL 样机；ZIP 导入导出、授权私有素材、资源完整性和去重。满足条件时可授权下载原图、生成 PNG/WebP 及高清生产图稿供人工加工，不自动印刷或履约。
+- 管理员、角色及独立权限、操作审计和敏感日志诊断；服务端核实会话、权限与数据归属。
 
-| 层             | 技术与用途                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| 全栈应用       | Next.js 16、React 19、TypeScript 6、React Compiler、App Router、Server Actions                    |
-| UI 与交互      | Ant Design 6、Tailwind CSS 4、Liquid Glass 风格、Motion 12、Heroicons、dnd-kit、ahooks、clsx      |
-| 设计编辑与图像 | SVG、Canvas、WebGL/glfx、Zustand 5、Sharp、Playwright、fflate（ZIP）、可选 Google Fonts 与 Mapbox |
-| 数据与搜索     | MySQL 8.4+、Drizzle ORM、Redis 8、Redis Search、ioredis、pinyin-pro、OpenCC、Zod 4、Decimal.js    |
-| 内容与国际化   | React Markdown、next-intl、RTL、Day.js、自研 SVG 统计图表                                         |
-| 认证与邮件     | Auth.js 5（beta）、OAuth 2.0、bcryptjs、Nodemailer 11、SMTP                                       |
-| 实时与异步任务 | Socket.IO 4、Redis Pub/Sub、BullMQ 5                                                              |
-| 测试与工程化   | Node.js 24、pnpm 11、Vite+ 1（Oxc / Vitest）、Playwright、单一数据库基线                          |
+### 工程与业务安全
 
-深入了解：[渲染与缓存](./docs/storefront-rendering.md) · [高级搜索](./docs/storefront-product-search.md) · [定制编辑器](./docs/customization.md) · [移动端 API](./docs/mobile-api.md) · [日志诊断](./docs/diagnostics.md)。
+- Auth.js 设备会话与 Redis 撤销机制、Socket.IO 授权失效推送、BullMQ 超时订单处理，标准 `/api/v1` REST 接口复用商城业务规则。
+- 微信 Native、支付宝网站支付适配器及整单退款：验签、金额核对、账本幂等和库存事务。真实商户渠道需单独联调验收，本地模拟不是真实扣款。
+- 多语言运营字段独立管理；动态介绍源码中的自定义文字由作者维护，不自动翻译。
 
-## 🚀 快速开始
+## 技术栈
 
-以下流程用于**新电脑的全新本地开发库**。基础本地配置即可使用邮箱密码账号和后台。
+| 层           | 技术                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 应用与 UI    | Next.js 16、React 19、TypeScript 6、React Compiler、Ant Design 6、Tailwind CSS 4、Motion、Heroicons、dnd-kit、ahooks、clsx |
+| 设计与图像   | SVG、Canvas、WebGL/glfx、Zustand 5、Sharp、Playwright、fflate、可选 Google Fonts 与 Mapbox                                 |
+| 数据与搜索   | MySQL 8.4+、Drizzle ORM、Redis 8、Redis Search、ioredis、pinyin-pro、OpenCC、Zod 4、Decimal.js                             |
+| 国际化与内容 | next-intl、React Markdown、RTL、Day.js、自研 SVG 统计图表                                                                  |
+| 认证与任务   | Auth.js 5（beta）、OAuth 2.0、bcryptjs、Nodemailer、SMTP、Socket.IO 4、BullMQ 5                                            |
+| 工程工具     | Node.js 24、pnpm 11、Vite+（Oxc / Vitest）、Playwright                                                                     |
+
+## 快速开始
+
+以下流程用于全新本地开发库。基础配置即可使用邮箱密码账号和后台；正式部署空库初始化见第 4 步。
 
 ### 1. 安装工具与依赖
 
@@ -120,10 +125,18 @@ vp run db:init
 
 等待 MySQL 就绪再执行。初始化器只执行一份完整基础表结构 `migrations/000-base-schema.sql`，建立商品与 SKU、导航与内容、管理员角色、法律文档、定制设计/素材/印刷、订单、支付账本、OAuth、闪购、新品首发、评价等完整表结构。Redis 的索引、缓存和队列由正常服务按需建立，无需手工初始化或清空 Redis。
 
-默认初始化基础商品、首页内容、系统配置和管理员。`MISHOP_SEED_DEMO_DATA=true` 可选生成本地合成演示数据，包括购物车、历史订单、促销和待配置的定制商品；默认关闭。演示数据不可用于真实经营、支付或生产履约。
+默认仅初始化四语基础类别和标签、站内导航、必要配置、初始管理员，以及四种语言的协议、隐私政策和帮助中心（共 12 份）。不写入示例商品、SKU 库存、广告、视频、外部链接或首页商品楼层。`MISHOP_SEED_DEMO_DATA=true` 仅在本地开发时显式启用四语演示内容，包括示例商品、库存、广告、视频、商城楼层、购物车、订单、促销和待配置定制商品。默认关闭，正式模式禁止演示数据。演示数据不得用于真实经营、支付或生产履约。
 
-- 重复执行已完成的相同基线不会修改数据；非空或不兼容的数据库拒绝初始化。
+- 相同且完整的已初始化基线重复执行时返回 `already_initialized`，不覆盖数据；未完整初始化、版本不兼容、缺少必要表/索引或非空未知库拒绝执行。
 - 初始化管理员邮箱、密码由操作者提供；完成后从 `.env.local` 移除 `MISHOP_SEED_ADMIN_PASSWORD`。
+
+**正式部署首次初始化**：先明确创建空 MySQL 数据库（不会自动建库），为初始化账号授予创建基线结构所需权限，配置 `DATABASE_URL`、`MISHOP_SEED_ADMIN_EMAIL`、`MISHOP_SEED_ADMIN_PASSWORD`（12–20 位字母数字组合）与 `MISHOP_SEED_DEMO_DATA=false`。在项目根执行：
+
+```bash
+NODE_ENV=production pnpm run db:init --production
+```
+
+`--production` 和 `NODE_ENV=production` 必须同时指定；禁止向现有业务库重放基线。完成后移除初始密码环境变量，正式运行使用独立最小权限账号。初始化不启用真实支付或外部服务。
 
 ### 5. 启动服务
 
@@ -139,7 +152,7 @@ pnpm run dev:all
 
 `dev:all` 同时启动 Next.js、BullMQ Worker 和 Socket.IO 服务，以支持超时订单及状态通知。按 `Ctrl+C` 停止。所有服务需共享同一数据库和 Redis 配置；修改环境变量后须重启。
 
-## 🔐 可选服务配置
+## 可选服务配置
 
 完整字段及说明以 [`.env.local.example`](./.env.local.example) 为准。默认不连接真实支付或邮件，只需基础本地环境即可启动。
 
@@ -158,7 +171,7 @@ GitHub 与 Google 在本地开发通常可使用 `http://localhost:3000` 作为�
 
 若只想在自己的电脑测试个性化下单与模拟付款，可以同时开启 `MISHOP_NATIVE_CHECKOUT_LOCAL=1` 与 `MISHOP_PAYMENT_SIMULATION_ENABLED=true`，保持所有真实支付渠道关闭。此模式仅限回环数据库及同源本机请求（`dev` 与 `start` 都可使用），模拟账本留有独立标记，不会成为真实收款。正式使用个性化业务时改为 `MISHOP_NATIVE_CHECKOUT_ENABLED=true`，配置商城 HTTPS `AUTH_URL`；支付与人工图稿生成分别配置，详见[定制业务与图稿边界](./docs/customization.md#正式商城人工加工)。
 
-## 🛠️ 开发与验证
+## 开发与验证
 
 ```bash
 pnpm exec vp fmt                  # 格式化
@@ -170,7 +183,7 @@ pnpm run start:all                # 启动构建后的 Web、队列和 Socket.IO
 
 Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis 集成测试使用独立的一次性测试实例和 `TEST_DATABASE_URL`、`TEST_REDIS_URL`；不得复用业务数据。业务边界参考 [架构说明](./docs/architecture.md)。
 
-## 📦 部署与安全
+## 部署与安全
 
 - 使用完整锁定依赖执行 `pnpm run build` 并保留构建产物。商品介绍的运行时构建校验与代码格式化使用 `typescript`、`tailwindcss`、`vite-plus/fmt`，部署需保留可用依赖及 `scripts/dist/dynamic-page-editor/assets.json`；仅安装生产依赖的裁剪式部署须先核实这些运行时工具是否齐全，尚不能保证适用。Web、Worker 和 Socket.IO 启动命令也依赖项目工具链。
 
@@ -178,7 +191,7 @@ Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis
 - Redis Search 索引按目录变更更新；Search 模块不可用时只提供有限的降级匹配，不能代替完整搜索。
 - 邮件服务、第三方授权资格和真实商户支付需要操作者提供凭据并验收；全链路的本地模拟不是真实资金交易或生产履约。高级定制能力与上线边界见 [定制与生产边界](./docs/customization.md#正式商城人工加工)。
 
-## 📚 开发文档
+## 开发文档
 
 | 文档                                                                              | 内容                              |
 | --------------------------------------------------------------------------------- | --------------------------------- |
@@ -190,19 +203,68 @@ Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis
 | [商城渲染](./docs/storefront-rendering.md) / [实时通信](./docs/realtime.md)       | ISR、SSR、状态刷新                |
 | [移动 API](./docs/mobile-api.md) / [移动会话](./docs/mobile-session.md)           | 接口与鉴权合同                    |
 
-## 🖼️ 界面预览
+## 界面预览
 
-界面示例包括商城首页、购买页及账户流程。
+### 动态商品介绍与设计
+
+<div align="center">
+
+<img src="docs/readme/admin-product-dynamic-editor.png" alt="动态商品介绍编辑器：TSX 与 CSS 源码和实时效果预览" width="880" />
+
+<sub>商品介绍编辑器 · 概念商品示例</sub>
+
+</div>
+
+|                                买家个性化定制                                |                                   可视化设计编辑器                                    |
+| :--------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: |
+| <img src="docs/readme/customization.png" alt="买家个性化定制" width="440" /> | <img src="docs/readme/admin-artwork-editor.jpg" alt="可视化设计编辑器" width="440" /> |
 
 <details>
-<summary>更多页面（搜索、购物车、订单、认证和个人中心）</summary>
+<summary><strong>更多商城界面</strong></summary>
 
-<img src="docs/readme/search.png" alt="搜索页" width="190" /> <img src="docs/readme/cart.png" alt="购物车" width="190" /> <img src="docs/readme/orders.png" alt="订单列表" width="190" /> <img src="docs/readme/auth.png" alt="认证页" width="190" />
+|                            商品搜索与建议                             |                           购物车                            |
+| :-------------------------------------------------------------------: | :---------------------------------------------------------: |
+| <img src="docs/readme/search.png" alt="商品搜索与建议" width="440" /> | <img src="docs/readme/cart.png" alt="购物车" width="440" /> |
 
-<img src="docs/readme/account.png" alt="个人中心" width="190" />
+|                            订单管理                             |                           认证登录                            |
+| :-------------------------------------------------------------: | :-----------------------------------------------------------: |
+| <img src="docs/readme/orders.png" alt="订单管理" width="440" /> | <img src="docs/readme/auth.png" alt="认证登录" width="440" /> |
+
+<div align="center">
+
+<img src="docs/readme/home-gray-mode.png" alt="英语商城界面 · 灰度模式" width="880" />
+
+<sub>英语界面 · 灰度模式</sub>
+
+</div>
 
 </details>
 
-## 📄 许可证与声明
+<details>
+<summary><strong>更多运营管理界面</strong></summary>
+
+|                                    订单分析与成交趋势                                    |                                     商品统计与销售趋势                                     |
+| :--------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------: |
+| <img src="docs/readme/admin-overview-orders.png" alt="订单分析与成交趋势" width="440" /> | <img src="docs/readme/admin-overview-products.jpg" alt="商品统计与销售趋势" width="440" /> |
+
+|                                  商品规格与图库                                  |                                    首页分类管理                                    |
+| :------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------: |
+| <img src="docs/readme/admin-product-sku.png" alt="商品规格与图库" width="440" /> | <img src="docs/readme/admin-home-categories.jpg" alt="首页分类管理" width="440" /> |
+
+|                                 多语言文档管理                                 |                                共享设计库                                 |
+| :----------------------------------------------------------------------------: | :-----------------------------------------------------------------------: |
+| <img src="docs/readme/admin-documents.jpg" alt="多语言文档管理" width="440" /> | <img src="docs/readme/admin-artworks.png" alt="共享设计库" width="440" /> |
+
+<div align="center">
+
+<img src="docs/readme/admin-logs.png" alt="日志诊断 · 演示数据" width="880" />
+
+</div>
+
+</details>
+
+以上截图展示演示环境中的界面及示例数据，不代表真实成交或生产验收结果。
+
+## 许可证与声明
 
 项目代码使用 [MIT License](./LICENSE)。本项目是个人学习与开源演示，非小米官方产品；小米及第三方品牌标识、图片、字体等素材的权利归原权利人所有，代码许可证不代表对这些素材的再分发授权。公开发布前请核实所使用素材的授权。

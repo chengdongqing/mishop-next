@@ -710,7 +710,7 @@
 :root [data-quick-links-content]:is(:hover, :focus-visible, [aria-pressed="true"]) {
   opacity: 1;
 }
-:root [data-shop-hero-sub] > ul:nth-child(2) > li {
+:root [data-shop-hero-promotions] > li {
   border-radius: 23px;
 }
 /* Topbar controls remain readable on the pale material, and the

@@ -1,63 +1,71 @@
 <div align="center">
 
-<img src="public/logo.png" alt="Xiaomi logo" width="64" height="64" />
+<img src="public/logo.png" alt="MiShop project logo" width="72" height="72" />
 
-# 小米商城 · Xiaomi Storefront
+# Mi Shop
 
-An independent open-source storefront learning project with an integrated product design editor and operations dashboard. Not an official Xiaomi store.
+**A full-stack storefront combining commerce, product personalization and content operations.**
 
-**Next.js 16 · React 19 · Ant Design 6 · TypeScript 6 · Vite+**
+Next.js 16 · React 19 · TypeScript 6 · Ant Design 6 · Vite+
 
-[简体中文](./README.md) · [Quick start](#-quick-start) · [Features](#-features) · [Developer docs](#-developer-docs)
-
-<img src="docs/readme/home.png" alt="Storefront home" width="430" /> <img src="docs/readme/buy.png" alt="Product purchase page" width="430" />
+[简体中文](./README.md) · [Quick start](#quick-start) · [Technical highlights](#technical-highlights) · [Screenshots](#screenshots) · [Developer docs](#developer-docs)
 
 </div>
 
-## ✨ Features
+|                           Storefront home · Light mode                            |                                  Product purchase page · Dark mode                                  |
+| :-------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
+| <img src="docs/readme/home.png" alt="Storefront home · Light mode" width="440" /> | <img src="docs/readme/product-dark-mode.png" alt="Product purchase page · Dark mode" width="440" /> |
 
-### Commerce and operations
+> An independent learning and open-source demonstration, not an official Xiaomi store. The source code is MIT-licensed; live merchant payments are disabled by default.
 
-- Storefront, categories, SPU/SKU variants, inventory, flash sales, product launches, cart, checkout, orders, after-sales, reviews, favorites and videos.
-- Shared dynamic product introduction library with TSX, JSX, HTML and CSS editing, build and preview. Reusable resources can be selected for custom product tabs; the storefront uses Shadow DOM, and administration previews are isolated.
-- Visual merchandising of navigation, shortcuts, home-page categories and product floors; editable drafts, save/cancel, inline renaming and hierarchical drag-and-drop product image sorting.
-- Operational charts, sales/order trends and user behavior analytics with real-time updates; administrators, granular role permissions, audit records, masked diagnostics, request latency and error tracking.
+## Technical highlights
 
-### Product customization and design editor
+| Highlight                           | Implementation                                                                                                                                                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Event-driven ISR**                | Next.js App Router, RSC, Server Actions and SSR/SSG/ISR. Catalog and content updates invalidate dependent caches; price, availability and identity are independently validated in real time.                                                                |
+| **Dynamic product introductions**   | Shared TSX, JSX, HTML and CSS resources with build, preview, list/grid views and custom product tabs; Shadow DOM isolates storefront styles and admin previews use a separate sandbox.                                                                      |
+| **React 19 interactions**           | Activity and intercepted routes preserve scroll, pagination and filters; ViewTransition animates shared product images; Suspense skeletons minimize layout flicker, and React Compiler optimizes rendering.                                                 |
+| **Integrated personalization**      | SVG/Canvas layer editing, WebGL mockup perspective, conditional forms, live previews, portable design ZIP import/export, SKU print regions and server-validated customization fees.                                                                         |
+| **Redis Search**                    | Four-language names and attributes, Pinyin, traditional/simplified Chinese, synonyms, prefixes, fuzzy matches and typo correction. Catalog changes update the index incrementally; MySQL remains authoritative and failures have an explicit degraded mode. |
+| **Localization and design**         | Simplified Chinese, Traditional Chinese, English, Arabic and RTL; translated catalog fields fall back to the source text. Liquid Glass-inspired UI, light/dark themes, responsive layouts, Motion animations and keyboard controls.                         |
+| **Unified data and initialization** | A single MySQL schema baseline, explicit development and production empty-database setup, optional local demo content. Socket.IO, Redis and BullMQ support authorized refresh and background tasks.                                                         |
 
-- Integrated SVG/Canvas design workspace: editable text, fonts, photos, clipart, templates, layer ordering, conditional visibility, grouping, rotation, scaling, positioning and crop controls.
-- WebGL/glfx perspective warping and composited mockups, live personalization forms, buyer image upload/crop, Sharp and browser-based rendering with PNG/WebP output.
-- Private media and resource management, portable ZIP import/export, product-link import, integrity validation and deduplication; designs and physical print regions can be associated with individual SKUs.
-- Server-validated selections, customization fees and immutable order snapshots; authorized original-image downloads and manual high-resolution flat PNG generation for eligible orders, not automatic fulfillment.
+## Features
 
-### Full-stack highlights
+### Consumer storefront
 
-- Next.js App Router, React Server Components, Server Actions, SSR/SSG/ISR, event-driven revalidation and independent real-time validation of price, inventory and account data.
-- React 19 Activity with intercepted routes preserves lists, filters, pagination and scroll positions on detail navigation; Shared-element thumbnail ViewTransition, React Compiler and localized Suspense skeletons reduce unnecessary rendering and flashing.
-- Redis Search: Pinyin, synonyms, simplified/traditional Chinese, prefix/fuzzy matching, typo correction, relevance, category/tag/stock facets, price/sales/rating sorting and bounded pagination; explicit degraded mode with authoritative MySQL data.
-- Liquid Glass-inspired navigational surfaces, light/dark themes, solid overlays, responsive layouts, accessible keyboard controls, compact pill controls and Motion animations.
-- Simplified and traditional Chinese, English and Arabic with RTL; localized catalog content with source-language fallback; authors maintain custom dynamic-introduction text in source code; React Markdown document editing, preview, publishing and audit for agreements, privacy policies and help content.
-- Auth.js email/password and verification-code flow, account linking and devices, GitHub/Google OAuth, SMTP mail; WeChat/Alipay authorization requires eligible credentials. Socket.IO with Redis Pub/Sub, BullMQ order expiry and background jobs.
-- WeChat Native and Alipay web payment adapters, signed callbacks, amount checks, idempotent ledger and refunds; Live merchant channels are disabled by default and require separate integration acceptance; local simulation is not a real payment. Shared `/api/v1` REST API for mobile clients.
+- Categories and search, SKU variants, inventory, flash sales, product launches, favorites, carts, checkout, orders, after-sales/refunds, reviews and videos.
+- Product personalization with conditional forms, buyer upload and crop, mockups, customization fees, real SKU availability and immutable order snapshots.
+- Email/password and verification codes, account linking, recovery, device sessions and optional GitHub, Google, WeChat and Alipay authentication; multilingual agreements, privacy policies and help center.
 
-## 🧱 Technology stack
+### Operations dashboard
 
-| Layer                            | Technologies                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Application                      | Next.js 16, React 19, TypeScript 6, React Compiler, Server Actions                                  |
-| Interface                        | Ant Design 6, Tailwind CSS 4, Liquid Glass-inspired UI, Motion 12, dnd-kit, Heroicons, ahooks, clsx |
-| Design and imaging               | SVG, Canvas, WebGL/glfx, Zustand 5, Sharp, Playwright, fflate ZIP, optional Google Fonts and Mapbox |
-| Data and search                  | MySQL 8.4+, Drizzle ORM, Redis 8, Redis Search, ioredis, pinyin-pro, OpenCC, Zod 4, Decimal.js      |
-| Internationalization and content | React Markdown, next-intl, RTL, Day.js, SVG charts                                                  |
-| Authentication and mail          | Auth.js 5 (beta), OAuth 2.0, bcryptjs, Nodemailer 11, SMTP                                          |
-| Real-time and jobs               | Socket.IO 4, Redis Pub/Sub, BullMQ 5                                                                |
-| Toolchain and testing            | Node.js 24, pnpm 11, Vite+ 1 (Oxc / Vitest), Playwright, single database baseline                   |
+- Products, categories, labels, customers, orders, reviews, launches, flash sales, videos and home-page content management; reusable product introductions with editing, building and previews.
+- Visual navigation, hero categories, shortcuts and product floors with save/cancel, drag-and-drop ordering, inline editing and grouped product image sorting.
+- SKU and individual-product analytics, browsing behavior, user, order and sales trends with time filters and year-over-year comparisons; independently validated current inventory and orders.
+- Personalization design and asset management: text, fonts, clipart, groups, transforms, crops, conditional visibility and WebGL mockups, ZIP import/export, authorized private media, integrity checks and deduplication. Eligible orders allow authorized original-image download and PNG/WebP or high-resolution production artwork for manual work, not automatic printing or fulfillment.
+- Administrators, roles, granular permissions, operation audits and sensitive diagnostics; sessions, authorization and ownership are enforced server-side.
 
-Explore [rendering](./docs/storefront-rendering.md), [search](./docs/storefront-product-search.md), [customization](./docs/customization.md), [mobile API](./docs/mobile-api.md) and [diagnostics](./docs/diagnostics.md).
+### Engineering and business safety
 
-## 🚀 Quick start
+- Auth.js device sessions, Redis revocation, authorized Socket.IO invalidation, BullMQ order expiry and shared `/api/v1` REST business rules.
+- WeChat Native and Alipay website payment adapters with whole-order refunds, signature and amount checks, idempotent ledger and inventory transactions. Live merchant channels require separate acceptance; simulation does not move real funds.
+- Independently maintained translated catalog fields; authors maintain custom dynamic-introduction text in source code, without automatic translation.
 
-This workflow is for a **new, empty local development database** on a fresh computer. A locally provisioned email/password account and the dashboard work without third-party keys.
+## Technology stack
+
+| Layer                    | Technologies                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Application and UI       | Next.js 16, React 19, TypeScript 6, React Compiler, Ant Design 6, Tailwind CSS 4, Motion, Heroicons, dnd-kit, ahooks, clsx |
+| Design and imaging       | SVG, Canvas, WebGL/glfx, Zustand 5, Sharp, Playwright, fflate, optional Google Fonts and Mapbox                            |
+| Data and search          | MySQL 8.4+, Drizzle ORM, Redis 8, Redis Search, ioredis, pinyin-pro, OpenCC, Zod 4, Decimal.js                             |
+| Localization and content | next-intl, React Markdown, RTL, Day.js, SVG analytics charts                                                               |
+| Authentication and jobs  | Auth.js 5 (beta), OAuth 2.0, bcryptjs, Nodemailer, SMTP, Socket.IO 4, BullMQ 5                                             |
+| Toolchain                | Node.js 24, pnpm 11, Vite+ (Oxc / Vitest), Playwright                                                                      |
+
+## Quick start
+
+This workflow starts with a new, empty local development database. A locally provisioned email/password account and the dashboard work without third-party keys. Step 4 also covers initial production database setup.
 
 ### 1. Install tools and dependencies
 
@@ -117,10 +125,18 @@ vp run db:init
 
 Wait until MySQL is ready. The initializer applies the single complete baseline `migrations/000-base-schema.sql`. It prepares products and SKUs, menus and content, administrator roles, legal documents, customization design/media/print schema, orders, payment ledger, OAuth, flash sales, product launches and reviews. Redis indexes, caches and queues are created on demand by the normal services; no manual Redis initialization is required.
 
-The initializer creates base catalog data, home-page content, system configuration and the administrator. Set `MISHOP_SEED_DEMO_DATA=true` to opt into local synthetic shopping-cart, order, promotion and customization examples. Demo data is disabled by default and must never be used for real sales, payments or fulfillment.
+By default, initialization creates four-language basic categories and tags, internal navigation, essential configuration, the initial administrator, and 12 legal documents (agreements, privacy policies and help content across four languages). It adds no sample products, SKU inventory, advertisements, videos, external links or home-page product floors. Set `MISHOP_SEED_DEMO_DATA=true` explicitly in local development to generate four-language demonstration content, including products, inventory, advertisements, videos, home-page floors, carts, orders, promotions and customization examples. Demo data is disabled by default, prohibited in production mode, and must never be used for real sales, payments or fulfillment.
 
-- Repeating an initialized baseline preserves existing data; nonempty or incompatible databases are rejected.
+- Repeating the same completed, structurally complete baseline returns `already_initialized` without overwriting data; unknown nonempty databases, incompatible versions, incomplete initialization or missing required tables/indexes are rejected.
 - Supply the initial administrator email and password yourself. Remove `MISHOP_SEED_ADMIN_PASSWORD` from `.env.local` after initialization.
+
+**First production database initialization:** explicitly create an empty MySQL database (production mode does not create it for you). Grant the initialization account the permissions needed to create the baseline schema; configure `DATABASE_URL`, `MISHOP_SEED_ADMIN_EMAIL`, `MISHOP_SEED_ADMIN_PASSWORD` (12–20 letters and digits), and `MISHOP_SEED_DEMO_DATA=false`. Run from the repository root:
+
+```bash
+NODE_ENV=production pnpm run db:init --production
+```
+
+Both `--production` and `NODE_ENV=production` are required. Never replay the baseline into an existing business database. Remove the initial password environment variable after successful initialization and run the deployed application with a dedicated least-privilege database account. Initialization does not enable real payments or external services.
 
 ### 5. Start the services
 
@@ -136,7 +152,7 @@ vp run dev:all
 
 `dev:all` starts Next.js, the BullMQ worker and Socket.IO for expiry processing and status notifications. Stop with `Ctrl+C`. All services must share the same database and Redis; restart them after changing environment variables.
 
-## 🔐 Optional integrations
+## Optional integrations
 
 See [`.env.local.example`](./.env.local.example) for the complete configuration. Real payment and mail providers are not contacted by default; the base local environment is enough to start the application.
 
@@ -155,7 +171,7 @@ GitHub and Google generally accept `http://localhost:3000` as a local callback p
 
 For local personalization checkout and simulated payments, enable `MISHOP_NATIVE_CHECKOUT_LOCAL=1` and `MISHOP_PAYMENT_SIMULATION_ENABLED=true`, keeping all actual payment channels off. The mode accepts `dev` and `start` only for a loopback database and same-origin local requests; simulated ledger records are never genuine payments. For deployed customization, enable `MISHOP_NATIVE_CHECKOUT_ENABLED=true` and configure the storefront HTTPS `AUTH_URL`; payment and manual print rendering remain independently configured. See [customization and print boundaries](./docs/customization.md#正式商城人工加工).
 
-## 🛠️ Development and verification
+## Development and verification
 
 ```bash
 vp fmt               # formatting
@@ -167,7 +183,7 @@ vp run start:all     # start built Web, queue and Socket.IO services
 
 VP checks staged files before Git commits; do not bypass the hook. Database/Redis integration tests use independent disposable services and `TEST_DATABASE_URL`, `TEST_REDIS_URL`, never an existing business database. See [architecture](./docs/architecture.md) for architecture and business boundaries.
 
-## 📦 Deployment and security
+## Deployment and security
 
 - Keep the complete locked dependencies for `pnpm run build` and retain the build artifacts. Runtime product-introduction validation and formatting use `typescript`, `tailwindcss` and `vite-plus/fmt`; the deployment must make these tools and `scripts/dist/dynamic-page-editor/assets.json` available. A production-dependencies-only deployment needs separate verification and is not guaranteed to work. The Web, Worker and Socket.IO startup scripts also use the project toolchain.
 
@@ -175,7 +191,7 @@ VP checks staged files before Git commits; do not bypass the hook. Database/Redi
 - The application updates the Redis Search index from authoritative data. Redis without the Search module only provides limited fallback matching, not full search.
 - Real mail, third-party authorization, and merchant payment credentials require operator configuration and acceptance. Local simulations do not represent real monetary transactions or production fulfillment. See [customization and production boundaries](./docs/customization.md#正式商城人工加工) for advanced capabilities and launch boundaries.
 
-## 📚 Developer docs
+## Developer docs
 
 | Document                                                                                              | Contents                                                  |
 | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -187,10 +203,68 @@ VP checks staged files before Git commits; do not bypass the hook. Database/Redi
 | [Storefront rendering](./docs/storefront-rendering.md) / [Realtime](./docs/realtime.md)               | ISR, SSR and state refresh                                |
 | [Mobile API](./docs/mobile-api.md) / [Mobile sessions](./docs/mobile-session.md)                      | Interface and authentication contracts                    |
 
-## 🖼️ Screenshots
+## Screenshots
 
-<img src="docs/readme/search.png" alt="Search" width="190" /> <img src="docs/readme/cart.png" alt="Cart" width="190" /> <img src="docs/readme/orders.png" alt="Orders" width="190" /> <img src="docs/readme/auth.png" alt="Authentication" width="190" />
+### Product introductions and design
 
-## 📄 License and disclaimer
+<div align="center">
+
+<img src="docs/readme/admin-product-dynamic-editor.png" alt="Dynamic product introduction editor: TSX and CSS source with live preview" width="880" />
+
+<sub>Product introduction editor · concept product example</sub>
+
+</div>
+
+|                                Buyer personalization                                |                                   Visual design editor                                    |
+| :---------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: |
+| <img src="docs/readme/customization.png" alt="Buyer personalization" width="440" /> | <img src="docs/readme/admin-artwork-editor.jpg" alt="Visual design editor" width="440" /> |
+
+<details>
+<summary><strong>More storefront interfaces</strong></summary>
+
+|                            Product search and suggestions                             |                           Shopping cart                            |
+| :-----------------------------------------------------------------------------------: | :----------------------------------------------------------------: |
+| <img src="docs/readme/search.png" alt="Product search and suggestions" width="440" /> | <img src="docs/readme/cart.png" alt="Shopping cart" width="440" /> |
+
+|                            Order management                             |                           Authentication                            |
+| :---------------------------------------------------------------------: | :-----------------------------------------------------------------: |
+| <img src="docs/readme/orders.png" alt="Order management" width="440" /> | <img src="docs/readme/auth.png" alt="Authentication" width="440" /> |
+
+<div align="center">
+
+<img src="docs/readme/home-gray-mode.png" alt="English storefront · Grayscale mode" width="880" />
+
+<sub>English interface · Grayscale mode</sub>
+
+</div>
+
+</details>
+
+<details>
+<summary><strong>More operations interfaces</strong></summary>
+
+|                                    Order analytics and revenue trends                                    |                                     Product analytics and sales trends                                     |
+| :------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------: |
+| <img src="docs/readme/admin-overview-orders.png" alt="Order analytics and revenue trends" width="440" /> | <img src="docs/readme/admin-overview-products.jpg" alt="Product analytics and sales trends" width="440" /> |
+
+|                                  Product variants and galleries                                  |                                    Home-page category management                                    |
+| :----------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
+| <img src="docs/readme/admin-product-sku.png" alt="Product variants and galleries" width="440" /> | <img src="docs/readme/admin-home-categories.jpg" alt="Home-page category management" width="440" /> |
+
+|                                 Multilingual document management                                 |                                Shared design library                                 |
+| :----------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------: |
+| <img src="docs/readme/admin-documents.jpg" alt="Multilingual document management" width="440" /> | <img src="docs/readme/admin-artworks.png" alt="Shared design library" width="440" /> |
+
+<div align="center">
+
+<img src="docs/readme/admin-logs.png" alt="Log diagnostics · demonstration data" width="880" />
+
+</div>
+
+</details>
+
+These screenshots show a demonstration environment and sample data, not actual sales or production acceptance results.
+
+## License and disclaimer
 
 The project code is provided under the [MIT License](./LICENSE). This is an independent learning and open-source demonstration, not an official Xiaomi product. Third-party brand marks, images, fonts and assets remain the property of their respective owners; the code license does not grant rights to redistribute those assets. Review asset permissions before public release.

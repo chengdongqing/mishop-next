@@ -11,5 +11,5 @@
 
 ## 数据库操作
 
-新空库：`db:init` 使用唯一的 `migrations/000-base-schema.sql` 建立包括五个权限字段的完整表结构，再创建全部权限的初始超级管理员及模板；不会重置已有数据库。重复执行相同已完成基线返回 already_initialized。
+新空库：本地 `db:init`、正式预先创建空库并以 `NODE_ENV=production pnpm run db:init --production` 初始化；两者使用唯一的 `migrations/000-base-schema.sql` 建立包括五个权限字段的完整表结构，再创建全部权限的初始超级管理员及模板；不会重置已有数据库。重复执行相同且结构完整的已完成基线返回 `already_initialized`，不覆盖管理员账号或角色配置。
 已有数据库：禁止执行 base 或 db:init；备份后审核实际缺失列和授权映射，再经批准单独应用必要增量。已有业务数据和初始化标记不得由种子或初始化过程覆盖。

@@ -3,26 +3,27 @@ import { PublicAnchor } from "@/contexts/public-route-locale";
 import { BannerType } from "@/enums/banner";
 import { findBannersByType, findQuickLinks } from "@/modules/storefront/content";
 import Image from "next/image";
-import { Suspense } from "react";
 
-export default function HeroSub() {
+export default async function HeroSub() {
+  const locale = await getLocale();
+  const [channels, promotions] = await Promise.all([
+    findQuickLinks(locale),
+    findBannersByType(BannerType.HOME_HERO_SUB, 3),
+  ]);
+  if (!channels.length && !promotions.length) return null;
+
   return (
     <section
       data-shop-hero-sub
       className={"w-primary mb-5 flex gap-[var(--grid-gap)] mt-4 h-[170px]"}
     >
-      <Suspense fallback={<div data-quick-links-panel />}>
-        <Channels />
-      </Suspense>
-      <Suspense fallback={<PromotionsSkeleton />}>
-        <Promotions />
-      </Suspense>
+      {channels.length > 0 && <Channels channels={channels} />}
+      {promotions.length > 0 && <Promotions promotions={promotions} />}
     </section>
   );
 }
 
-async function Channels() {
-  const channels = await findQuickLinks(await getLocale());
+function Channels({ channels }: { channels: Awaited<ReturnType<typeof findQuickLinks>> }) {
   return (
     <ul data-quick-links-panel data-columns={channels.length > 4 ? 3 : channels.length > 1 ? 2 : 1}>
       {channels.map((channel) => (
@@ -42,11 +43,9 @@ async function Channels() {
   );
 }
 
-async function Promotions() {
-  const promotions = await findBannersByType(BannerType.HOME_HERO_SUB, 3);
-
+function Promotions({ promotions }: { promotions: Awaited<ReturnType<typeof findBannersByType>> }) {
   return (
-    <ul className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
+    <ul data-shop-hero-promotions className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
       {promotions.map((promo) => (
         <li
           key={promo.src}
@@ -58,21 +57,6 @@ async function Promotions() {
             <Image src={promo.src} alt={""} width={317} height={170} unoptimized />
           </PublicAnchor>
         </li>
-      ))}
-    </ul>
-  );
-}
-
-function PromotionsSkeleton() {
-  return (
-    <ul className={"flex min-w-0 flex-1 gap-[var(--grid-gap)]"}>
-      {[...Array(3)].map((_, index) => (
-        <li
-          key={index}
-          className={
-            "h-[170px] w-[317px] rounded-xl animate-pulse bg-[var(--color-border)] motion-reduce:animate-none"
-          }
-        />
       ))}
     </ul>
   );
