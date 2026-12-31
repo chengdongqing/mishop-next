@@ -1,3 +1,5 @@
+import { catalogSeo } from "@/modules/storefront/seo";
+import { createShopT } from "@/i18n/shop/messages";
 import { createProductUrl } from "@/lib/utils";
 import { supportedLocales } from "@/i18n/locales";
 import DynamicProductShadow from "../dynamic-product-shadow";
@@ -23,8 +25,13 @@ export async function generateMetadata(props: Props) {
   const { product, tab, locale } = await selected(props);
   const path = createProductUrl(product) + "/" + encodeURIComponent(tab.slug);
   return {
-    title: product.name + " · " + tab.label,
-    description: product.description ?? product.name,
+    ...(await catalogSeo(
+      "product:" + product.id,
+      createShopT(locale)("shop.store"),
+      product.name,
+      product.description,
+      tab.label,
+    )),
     alternates: {
       canonical: "/" + locale + path,
       languages: Object.fromEntries(supportedLocales.map((l) => [l, "/" + l + path])),

@@ -156,7 +156,6 @@ function VariantRow({
           value={r.stocks}
           label={t("catalog.availableStock")}
           required
-          readOnly={importing}
           update={update}
         />
         <VariantNumberField

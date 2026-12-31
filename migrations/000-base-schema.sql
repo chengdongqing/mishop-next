@@ -1024,6 +1024,15 @@ CREATE TABLE `videos` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='视频表';
 
+CREATE TABLE `storefront_seo_settings` (
+  scope VARCHAR(40) NOT NULL PRIMARY KEY,
+  site_title VARCHAR(120) NOT NULL,
+  meta_title VARCHAR(200) NOT NULL,
+  meta_description VARCHAR(500) NOT NULL,
+  updated_by INT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `storefront_appearance_settings` (
   id INT NOT NULL PRIMARY KEY,
   mode ENUM('off','on','scheduled') NOT NULL DEFAULT 'off',

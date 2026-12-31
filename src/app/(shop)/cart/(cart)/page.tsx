@@ -1,10 +1,11 @@
+import { siteTitle } from "@/modules/storefront/seo";
 import { getShopT } from "@/i18n/shop/server";
 import { Metadata } from "next";
 import Cart from "../cart";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getShopT();
-  return { title: t("shop.cartTitle") + " · " + t("shop.store") };
+  return { title: t("shop.cartTitle") + " · " + (await siteTitle(t("shop.store"))) };
 }
 
 export default async function CartPage({

@@ -113,6 +113,10 @@ it.each(["链接", "JSON"])("粘贴官网%s，自动映射后进入现有编辑�
     );
     expect(option).toBeDefined();
     await act(async () => option!.click());
+    const stock = host.querySelector<HTMLInputElement>('input[type="number"][min="0"]')!;
+    expect(stock.readOnly).toBe(false);
+    expect(stock.value).toBe("0");
+    set(stock, "7");
     set(name, "审核后的名称");
     await submit();
     expect(importCatalogDraft).toHaveBeenCalledWith(
@@ -121,7 +125,13 @@ it.each(["链接", "JSON"])("粘贴官网%s，自动映射后进入现有编辑�
         categoryId: 3,
         source,
         variants: [
-          expect.objectContaining({ name: "黑色", price: "199.00", stocks: 0, costPrice: null }),
+          expect.objectContaining({
+            name: "黑色",
+            price: "199.00",
+            stocks: 7,
+            initialStock: 7,
+            costPrice: null,
+          }),
         ],
       }),
     );

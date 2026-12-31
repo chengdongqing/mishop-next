@@ -1,3 +1,4 @@
+import { catalogSeo } from "@/modules/storefront/seo";
 import "server-only";
 import { createProductUrl } from "@/lib/utils";
 import { cache } from "react";
@@ -43,9 +44,13 @@ export async function publicProductMetadata(
     dynamicLabel ??
     t(kind === "overview" ? "shop.overview" : kind === "specs" ? "shop.specs" : "shop.userReviews");
   return {
-    title: product.name + " · " + label + " · " + t("shop.store"),
-    description:
-      kind === "reviews" ? product.name + " · " + label : (product.description ?? product.name),
+    ...(await catalogSeo(
+      "product:" + product.id,
+      t("shop.store"),
+      product.name,
+      product.description,
+      kind === "overview" ? undefined : label,
+    )),
     alternates: {
       canonical: "/" + locale + base + suffix,
       languages: Object.fromEntries(supportedLocales.map((l) => [l, "/" + l + base + suffix])),

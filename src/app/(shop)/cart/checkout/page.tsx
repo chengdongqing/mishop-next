@@ -1,3 +1,4 @@
+import { siteTitle } from "@/modules/storefront/seo";
 import { getShopT } from "@/i18n/shop/server";
 import { CheckoutFrame } from "../cart-frame";
 import { getCheckoutData } from "@/services/cart";
@@ -9,7 +10,7 @@ import { getLocale } from "next-intl/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getShopT();
-  return { title: t("shop.confirmOrder") + " · " + t("shop.store") };
+  return { title: t("shop.confirmOrder") + " · " + (await siteTitle(t("shop.store"))) };
 }
 
 export default async function CheckoutPage() {

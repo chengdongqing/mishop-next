@@ -67,6 +67,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
               { name: "容量", value: "128" },
             ],
             price: "99.9",
+            initialStock: 7,
             pictureUrl: "/uploads/black.png",
           },
           {
@@ -105,7 +106,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         ],
       });
       expect(await db.select().from(schema.productSkus)).toMatchObject([
-        { stocks: 0, price: "99.90", pictureUrl: "/uploads/black.png" },
+        { stocks: 7, price: "99.90", pictureUrl: "/uploads/black.png" },
         { stocks: 0, price: "89.99", pictureUrl: "/uploads/test.jpg" },
       ]);
       expect((await importProductDraft({ ...imported, name: "新名字", source })).ok).toBe(false);

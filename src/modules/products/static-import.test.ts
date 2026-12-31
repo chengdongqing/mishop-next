@@ -36,3 +36,23 @@ it("审核时可使用后台已上传的图片，并且不导入来源库存或�
     expect(result.data.variants[0].costPrice).toBeUndefined();
   }
 });
+it("首次保存只使用审核填写的初始库存，外部预览忽略库存", () => {
+  const input = (initialStock: number) => ({
+    source: "mi:1234",
+    categoryId: 1,
+    name: "测试",
+    variants: [
+      { name: "黑色", attributes: [{ name: "颜色", value: "黑色" }], price: "99", initialStock },
+    ],
+  });
+  for (const n of [0, 7])
+    expect(parseStaticImport(input(n))).toMatchObject({
+      ok: true,
+      data: { variants: [{ stocks: n }] },
+    });
+  expect(parseStaticImport(input(7), true)).toMatchObject({
+    ok: true,
+    data: { variants: [{ stocks: 0 }] },
+  });
+  for (const n of [-1, 1.1, 2147483648]) expect(parseStaticImport(input(n)).ok).toBe(false);
+});

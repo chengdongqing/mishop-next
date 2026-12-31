@@ -1,5 +1,53 @@
 import type { AdminPhrase } from "./core";
 export const systemMessages = {
+  "settings.missing": [
+    "未找到对应商品或分类，请核对 ID。",
+    "找不到對應商品或分類，請核對 ID。",
+    "Product or category not found. Check the ID.",
+    "لم يتم العثور على المنتج أو الفئة. تحقق من المعرّف.",
+  ],
+  "settings.global": ["全站与首页", "全站與首頁", "Site and homepage", "الموقع والرئيسية"],
+  "settings.product": ["商品", "商品", "Product", "المنتج"],
+  "settings.category": ["分类", "分類", "Category", "الفئة"],
+  "settings.load": ["读取设置", "讀取設定", "Load settings", "تحميل الإعدادات"],
+  "settings.pageTitle": ["页面 SEO 标题", "頁面 SEO 標題", "Page meta title", "عنوان الصفحة"],
+  "settings.pageDescription": [
+    "页面 SEO 描述",
+    "頁面 SEO 描述",
+    "Page meta description",
+    "وصف الصفحة",
+  ],
+  "settings.pageHelp": [
+    "标题会自动追加网站名。留空时使用商品或分类名称，描述优先使用商品简介，其次使用全站描述。",
+    "標題自動附加網站名。留空時使用商品或分類名稱，描述優先使用商品簡介，其次使用全站描述。",
+    "The site name is appended automatically. Blank fields use the item name and product summary or global description.",
+    "يضاف اسم الموقع تلقائيًا. تستخدم الحقول الفارغة اسم المنتج أو الفئة وملخص المنتج أو وصف الموقع.",
+  ],
+  "settings.seo": [
+    "网站标题与 SEO",
+    "網站標題與 SEO",
+    "Site title and SEO",
+    "عنوان الموقع وتحسين محركات البحث",
+  ],
+  "settings.siteTitle": ["网站标题", "網站標題", "Site title", "عنوان الموقع"],
+  "settings.metaTitle": [
+    "首页 SEO 标题",
+    "首頁 SEO 標題",
+    "Homepage meta title",
+    "عنوان الصفحة الرئيسية",
+  ],
+  "settings.metaDescription": [
+    "全站默认描述",
+    "全站預設描述",
+    "Default meta description",
+    "وصف الصفحة الرئيسية",
+  ],
+  "settings.seoHelp": [
+    "所有语言共用。网站标题用于商品和分类页标题后缀。首页标题和描述留空时使用网站标题，网站标题留空时使用各语言默认值。",
+    "所有語言共用。網站標題用於商品和分類頁標題後綴。首頁標題和描述留空時使用網站標題，網站標題留空時使用各語言預設值。",
+    "Applies to all languages. Product and category titles use the site title as a suffix. Blank homepage fields use the site title, which defaults to the localized store name.",
+    "تسري على جميع اللغات. يُضاف عنوان الموقع إلى عناوين المنتجات والفئات. تستخدم الحقول الفارغة عنوان الموقع أو اسم المتجر المحلي افتراضيًا.",
+  ],
   "settings.appearance": ["商城外观", "商城外觀", "Storefront appearance", "مظهر المتجر"],
   "settings.grayscale": ["黑白模式", "黑白模式", "Black and white", "أبيض وأسود"],
   "settings.normal": ["关闭", "關閉", "Off", "إيقاف"],

@@ -1,3 +1,5 @@
+import { readSeo } from "@/modules/storefront/seo";
+import { homeSeo } from "@/modules/storefront/seo-model";
 import Image from "next/image";
 import { PublicLink } from "@/contexts/public-route-locale";
 import { Suspense } from "react";
@@ -27,8 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const t = createShopT(locale);
   return {
-    title: t("shop.store"),
-    description: t("shop.store"),
+    ...homeSeo(await readSeo(), t("shop.store")),
     alternates: {
       canonical: "/" + locale,
       languages: Object.fromEntries(supportedLocales.map((l) => [l, "/" + l])),

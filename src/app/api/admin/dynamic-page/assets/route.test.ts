@@ -24,7 +24,7 @@ it("only returns JSON assets, not a separate executable HTML editor", async () =
     canEditCatalog: true,
   } as Awaited<ReturnType<typeof requireCatalogReader>>);
   vi.mocked(readFile).mockResolvedValue(
-    '{"compiler":"fixed","runtime":"fixed","sample":"fixed","theme":"fixed"}' as never,
+    '{"compiler":"fixed","runtime":"fixed","samples":{"watch":"fixed","speaker":"fixed","fragrance":"fixed","xiaomi":"fixed","iphone":"fixed","yu7":"fixed"},"theme":"fixed"}' as never,
   );
   const result = await GET();
   expect(result.status).toBe(200);

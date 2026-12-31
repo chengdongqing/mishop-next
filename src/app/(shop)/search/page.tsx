@@ -1,3 +1,4 @@
+import { siteTitle } from "@/modules/storefront/seo";
 import { getLocale } from "next-intl/server";
 import { parseLocale } from "@/i18n/locales";
 import { getShopT } from "@/i18n/shop/server";
@@ -15,7 +16,7 @@ import SearchResult from "./search-result";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getShopT();
-  const title = t("shop.allResults") + " · " + t("shop.store");
+  const title = t("shop.allResults") + " · " + (await siteTitle(t("shop.store")));
   return { title, description: title, keywords: [t("shop.store"), t("shop.searchProducts")] };
 }
 

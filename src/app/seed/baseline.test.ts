@@ -43,7 +43,8 @@ it("uses one complete fresh baseline including refresh protection, appearance, R
     );
   const tables = [...sql.matchAll(/CREATE TABLE `([^`]+)`/g)].map((match) => match[1]);
   expect(new Set(tables).size).toBe(tables.length);
-  expect(tables.length).toBe(70);
+  expect(tables).toContain("storefront_seo_settings");
+  expect(tables.length).toBe(71);
   expect(sql).toContain("SET FOREIGN_KEY_CHECKS = @mishop_previous_fk_checks");
 });
 

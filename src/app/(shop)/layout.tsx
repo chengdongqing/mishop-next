@@ -1,3 +1,4 @@
+import { readSeo } from "@/modules/storefront/seo";
 import DynamicRootDocument, {
   rootMetadata,
   rootViewport,
@@ -42,7 +43,15 @@ async function ShopLayout({ children }: PropsWithChildren) {
   );
 }
 
-export const metadata = rootMetadata;
+export async function generateMetadata() {
+  const settings = await readSeo();
+  return {
+    ...rootMetadata,
+    title: settings.siteTitle || rootMetadata.title,
+    description: settings.metaDescription || rootMetadata.description,
+    applicationName: settings.siteTitle || undefined,
+  };
+}
 export const viewport = rootViewport;
 export default function Root({ children }: { children: React.ReactNode }) {
   return (

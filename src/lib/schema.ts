@@ -884,6 +884,15 @@ export const roleEvents = mysqlTable("admin_role_events", {
 
 export { paymentAttempts, paymentRefunds, paymentNotifications } from "@/modules/payments/schema";
 
+export const storefrontSeoSettings = mysqlTable("storefront_seo_settings", {
+  scope: varchar("scope", { length: 40 }).primaryKey(),
+  siteTitle: varchar("site_title", { length: 120 }).notNull(),
+  metaTitle: varchar("meta_title", { length: 200 }).notNull(),
+  metaDescription: varchar("meta_description", { length: 500 }).notNull(),
+  updatedBy: int("updated_by").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
 export const storefrontAppearanceSettings = mysqlTable("storefront_appearance_settings", {
   id: int("id").primaryKey(),
   mode: mysqlEnum("mode", ["off", "on", "scheduled"]).default("off").notNull(),

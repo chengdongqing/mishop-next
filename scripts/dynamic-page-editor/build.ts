@@ -25,7 +25,14 @@ writeFileSync(
   JSON.stringify({
     compiler: bundle("compiler.ts"),
     runtime: bundle("runtime.tsx"),
-    sample: readFileSync(resolve(dir, "aurora.tsx"), "utf8"),
+    samples: {
+      watch: readFileSync(resolve(dir, "aurora.tsx"), "utf8"),
+      speaker: readFileSync(resolve(dir, "pulse.tsx"), "utf8"),
+      xiaomi: readFileSync(resolve(dir, "xiaomi.tsx"), "utf8"),
+      iphone: readFileSync(resolve(dir, "iphone.tsx"), "utf8"),
+      yu7: readFileSync(resolve(dir, "yu7.tsx"), "utf8"),
+      fragrance: readFileSync(resolve(dir, "folio.tsx"), "utf8"),
+    },
     theme: readFileSync("node_modules/tailwindcss/theme.css", "utf8"),
   }),
 );

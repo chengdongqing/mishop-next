@@ -51,7 +51,19 @@ it("独立非弹窗编辑路由保存后返回商品详情并自动关联，直�
     vi.fn(
       async () =>
         new Response(
-          JSON.stringify({ compiler: "worker", runtime: "runtime", theme: "", sample: "example" }),
+          JSON.stringify({
+            compiler: "worker",
+            runtime: "runtime",
+            theme: "",
+            samples: {
+              watch: "example",
+              speaker: "example",
+              fragrance: "example",
+              xiaomi: "example",
+              iphone: "example",
+              yu7: "example",
+            },
+          }),
         ),
     ),
   );
@@ -171,7 +183,19 @@ it("配置数据库时保存走授权服务端操作，直接选中新记录，�
     vi.fn(
       async () =>
         new Response(
-          JSON.stringify({ compiler: "worker", runtime: "runtime", theme: "", sample: "example" }),
+          JSON.stringify({
+            compiler: "worker",
+            runtime: "runtime",
+            theme: "",
+            samples: {
+              watch: "example",
+              speaker: "example",
+              fragrance: "example",
+              xiaomi: "example",
+              iphone: "example",
+              yu7: "example",
+            },
+          }),
         ),
     ),
   );

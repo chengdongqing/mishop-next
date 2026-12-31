@@ -1,3 +1,4 @@
+import { siteTitle } from "@/modules/storefront/seo";
 import { orderSkuAttributes } from "@/modules/orders/sku-snapshot";
 import { getLocale } from "next-intl/server";
 import { shopPrice } from "@/i18n/shop/messages";
@@ -21,7 +22,7 @@ import { Fragment, PropsWithChildren } from "react";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getShopT();
-  return { title: t("shop.paymentSuccessTitle") + " · " + t("shop.store") };
+  return { title: t("shop.paymentSuccessTitle") + " · " + (await siteTitle(t("shop.store"))) };
 }
 
 export default async function PaySuccessPage({ params }: { params: Promise<{ id: string }> }) {

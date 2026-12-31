@@ -1,3 +1,4 @@
+import { catalogSeo } from "@/modules/storefront/seo";
 import { createProductUrl } from "@/lib/utils";
 import { Suspense } from "react";
 import { setRequestLocale } from "next-intl/server";
@@ -27,8 +28,13 @@ export async function generateMetadata({ params }: Props) {
   const t = createShopT(locale),
     path = createProductUrl(intro) + "/buy";
   return {
-    title: `${intro.name} · ${t("shop.buyNow")} · ${t("shop.store")}`,
-    description: intro.description ?? intro.name,
+    ...(await catalogSeo(
+      "product:" + intro.id,
+      t("shop.store"),
+      intro.name,
+      intro.description,
+      t("shop.buyNow"),
+    )),
     alternates: {
       canonical: `/${locale}${path}`,
       languages: Object.fromEntries(supportedLocales.map((l) => [l, `/${l}${path}`])),

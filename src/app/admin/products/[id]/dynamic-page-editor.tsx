@@ -54,6 +54,7 @@ import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
 import { dynamicEditorChrome as layout } from "./dynamic-editor-chrome";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { artworkEditorTheme, darkArtworkEditorTheme } from "@pod/features/standalone/admin-theme";
+import ExamplePicker from "./example-picker";
 import DynamicPreviewViewport from "./dynamic-preview-viewport";
 
 import {
@@ -99,7 +100,10 @@ async function readAssets(signal: AbortSignal): Promise<DynamicCompilerAssets> {
   const assets = await res.json();
   if (
     !assets ||
-    ["compiler", "runtime", "theme", "sample"].some((key) => typeof assets[key] !== "string")
+    ["watch", "speaker", "fragrance", "xiaomi", "iphone", "yu7"].some(
+      (key) => typeof assets.samples?.[key] !== "string" || !assets.samples[key].trim(),
+    ) ||
+    ["compiler", "runtime", "theme"].some((key) => typeof assets[key] !== "string")
   )
     throw Error("Invalid compiler assets");
   return assets;
@@ -179,6 +183,7 @@ function Workspace({ adminUserId, initial, references = 0, onSaved, onClose }: P
   const [buildQueue] = useState(() => new LatestBuildQueue());
   const [saving, setSaving] = useState(false);
   const [saveRequested, setSaveRequested] = useState<DynamicPageDraft>();
+  const [picking, setPicking] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [formatting, setFormatting] = useState(false);
   const adminAppearance = useResolvedAdminAppearance();
@@ -654,15 +659,6 @@ function Workspace({ adminUserId, initial, references = 0, onSaved, onClose }: P
             </div>
           </div>
           <div style={{ display: expanded ? "none" : undefined }} className={layout.sourceTools}>
-            <Button
-              htmlType="button"
-              type="link"
-              className="mr-auto px-0!"
-              disabled={!assets || building}
-              onClick={() => assets && change({ format: "tsx", source: assets.sample })}
-            >
-              {t("catalog.dynamicTemplateExample")}
-            </Button>
             <input
               ref={file}
               type="file"
@@ -705,16 +701,73 @@ function Workspace({ adminUserId, initial, references = 0, onSaved, onClose }: P
                 }
               }}
             />
-            <Tooltip title={t("catalog.dynamicImportFormats")}>
+            {picking && assets && (
+              <ExamplePicker
+                assets={assets}
+                onCancel={() => setPicking(false)}
+                onImport={(name, source) => {
+                  setPicking(false);
+                  if (saving || building) return;
+                  const apply = () => {
+                    change({
+                      name: draft.name || name,
+                      format: "tsx",
+                      source,
+                      customCss: "",
+                      tailwind: true,
+                    });
+                    setCodeTab("source");
+                  };
+                  if (
+                    draft.customCss.trim() ||
+                    (draft.source.trim() &&
+                      draft.source !== initialSource &&
+                      draft.source !== initialHtml)
+                  ) {
+                    modal.confirm({
+                      title: t("catalog.dynamicReplaceExample"),
+                      okText: t("catalog.dynamicTemplateExample"),
+                      cancelText: t("common.cancel"),
+                      onOk: apply,
+                    });
+                  } else apply();
+                }}
+              />
+            )}
+            <Dropdown
+              trigger={["hover", "click"]}
+              mouseEnterDelay={0.08}
+              mouseLeaveDelay={0.18}
+              placement="bottomLeft"
+              autoFocus
+              menu={{
+                items: [
+                  {
+                    key: "local",
+                    label: t("catalog.dynamicLocalImport"),
+                    title: t("catalog.dynamicImportFormats"),
+                  },
+                  { key: "sample", label: t("catalog.dynamicTemplateExample"), disabled: !assets },
+                ],
+                onClick: ({ key }) => {
+                  if (key === "local") {
+                    file.current?.click();
+                    return;
+                  }
+                  if (!assets || saving || building) return;
+                  setPicking(true);
+                },
+              }}
+            >
               <Button
                 htmlType="button"
+                aria-haspopup="menu"
                 icon={<ArrowDownLeftIcon className={icon} />}
-                disabled={building}
-                onClick={() => file.current?.click()}
+                disabled={saving || building}
               >
                 {t("catalog.dynamicImport")}
               </Button>
-            </Tooltip>
+            </Dropdown>
             <Button
               htmlType="button"
               icon={<WrenchScrewdriverIcon className={icon} />}

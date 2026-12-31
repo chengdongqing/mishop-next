@@ -49,6 +49,7 @@ const record = z.object({
         name: z.string(),
         translations: skuTranslationsSchema,
         attributes: z.array(z.object({ name: z.string(), value: z.string() })).max(12),
+        initialStock: z.number().int().min(0).max(2147483647).optional(),
         price: z.string(),
         originalPrice: z.string().nullable().default(null),
         pictureUrl: photo.default(""),
@@ -73,7 +74,7 @@ export function parseStaticImport(input: unknown, preview = false) {
   const { source: importSource, labelIds, categoryId, ...fields } = parsed.data;
   const variants = fields.variants.map((v) => ({
     ...v,
-    stocks: 0,
+    stocks: preview ? 0 : (v.initialStock ?? 0),
     gallery: [...new Set(v.gallery)],
     pictureUrl: v.pictureUrl || v.gallery[0] || fields.pictureUrl,
   }));

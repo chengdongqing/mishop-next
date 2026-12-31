@@ -1,3 +1,4 @@
+import { catalogSeo } from "@/modules/storefront/seo";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { parseLocale, supportedLocales } from "@/i18n/locales";
@@ -22,7 +23,11 @@ export async function generateMetadata({ params }: Props) {
   if (!category) notFound();
   const name = category.selected.name;
   return {
-    title: name + " · " + createShopT(locale)("shop.store"),
+    ...(await catalogSeo(
+      "category:" + category.selected.id,
+      createShopT(locale)("shop.store"),
+      name,
+    )),
     alternates: {
       canonical: `/${locale}/category/${id}`,
       languages: Object.fromEntries(supportedLocales.map((l) => [l, `/${l}/category/${id}`])),

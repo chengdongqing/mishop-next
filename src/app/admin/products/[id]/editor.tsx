@@ -649,6 +649,7 @@ export default function Editor({
           const saved = await importCatalogDraft({
             ...parsed.data,
             source: model.source,
+            variants: parsed.data.variants.map((v) => ({ ...v, initialStock: v.stocks })),
             labelIds,
           });
           if (!saved.ok) {

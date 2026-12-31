@@ -101,7 +101,7 @@ async function saveDraft(data: z.infer<typeof draft> | Imported): Promise<Result
             pictureUrl: v.pictureUrl || data.pictureUrl,
             gallery: v.gallery ?? [],
             mediaOverride: v.mediaOverride,
-            stocks: 0,
+            stocks: v.stocks,
           })),
         );
       if (labelIds.length)

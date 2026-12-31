@@ -31,7 +31,12 @@ it("aborting a build terminates its worker and ignores stale results", async () 
   const controller = new AbortController();
   try {
     const build = buildDynamicPreview(
-      { compiler: "", runtime: "", theme: "", sample: "" },
+      {
+        compiler: "",
+        runtime: "",
+        theme: "",
+        samples: { watch: "", speaker: "", fragrance: "", xiaomi: "", iphone: "", yu7: "" },
+      },
       {
         name: "test",
         format: "html",

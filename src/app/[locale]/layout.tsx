@@ -1,3 +1,4 @@
+import { readSeo } from "@/modules/storefront/seo";
 import { readStorefrontAppearance } from "@/modules/storefront/appearance";
 import StorefrontAppearanceController from "@/components/layout/storefront-appearance";
 import {
@@ -18,6 +19,14 @@ import { ThemeProvider } from "@/contexts/theme-context";
 import { ADMIN_APPEARANCE_BOOTSTRAP } from "@/modules/admin/appearance/model";
 import { rootViewport } from "@/components/layout/dynamic-root-document";
 export const viewport = rootViewport;
+
+export async function generateMetadata() {
+  const settings = await readSeo();
+  return {
+    applicationName: settings.siteTitle || undefined,
+    description: settings.metaDescription || undefined,
+  };
+}
 // Supported locales are validated below; allow long-tail product and category ISR.
 export const dynamicParams = true;
 
