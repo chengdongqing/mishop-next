@@ -20,8 +20,6 @@
 
   .point_item {
     position: absolute;
-    width: 14px;
-    height: 14px;
     border-radius: 100%;
     background-color: var(--editor-handle-surface, #fff);
     box-shadow: var(
@@ -29,33 +27,5 @@
       0 0 5px 1px rgba(57, 76, 96, 0.15),
       0 0 0 1px rgba(53, 71, 90, 0.2)
     );
-
-    &:nth-child(1) {
-      right: 0;
-      top: 0;
-      transform: translate(50%, -50%);
-      cursor: nesw-resize;
-    }
-
-    &:nth-child(2) {
-      right: 0;
-      bottom: 0;
-      transform: translate(50%, 50%);
-      cursor: nwse-resize;
-    }
-
-    &:nth-child(3) {
-      left: 0;
-      bottom: 0;
-      transform: translate(-50%, 50%);
-      cursor: nesw-resize;
-    }
-
-    &:nth-child(4) {
-      left: 0;
-      top: 0;
-      transform: translate(-50%, -50%);
-      cursor: nwse-resize;
-    }
   }
 }

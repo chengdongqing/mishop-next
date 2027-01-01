@@ -161,7 +161,7 @@ function BasicSettings() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={1}>
               {editorT("创建一个新选项")}{" "}
               <Tooltip title={editorT("在表单中添加一个新的选项，不与其它图层关联")}>

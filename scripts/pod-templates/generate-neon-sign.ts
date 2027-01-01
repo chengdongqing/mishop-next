@@ -34,15 +34,24 @@ try {
   ]);
   const page = await browser.newPage();
   await page.addScriptTag({ path: js });
-  const { artwork, background, preview, changed, animated, svgNodes } = await page.evaluate(() =>
-    window.renderNeonSign(),
-  );
+  const { artwork, background, preview, changed, animated, svgNodes, flowChanged, svgFlowChanged } =
+    await page.evaluate(() => window.renderNeonSign());
   assert.equal(svgNodes, 0, "preview used an SVG node");
-  assert.ok(changed && animated.length === 1, "RGB badge didn't animate");
+  assert.ok(changed && animated.length === 2, "RGB badge and Neon Flow title must animate");
+  assert.ok(
+    animated.some((title) => title.includes("HOURS")) &&
+      animated.some((title) => title.includes("OPEN LATE")),
+  );
+  assert.ok(flowChanged && svgFlowChanged, "Neon Flow must visibly advance in Canvas and SVG");
   const sources = [
     { ref: backdropRef, mime: "image/webp", bytes: fromDataUrl(background) },
     { ref: previewRef, mime: "image/webp", bytes: fromDataUrl(preview) },
     { ref: rgbRef, mime: "image/png", bytes: readFileSync("public" + rgbRef) },
+    {
+      ref: "/pod-assets/neon/spectrum.svg",
+      mime: "image/svg+xml",
+      bytes: readFileSync("public/pod-assets/neon/spectrum.svg"),
+    },
   ];
   // Manifest contains only the actual portable design fields. No DB IDs or
   // buyer data, private media paths or remote network assets.
@@ -99,6 +108,8 @@ try {
     previewBytes: fromDataUrl(preview).length,
     animated,
     svgNodes,
+    flowChanged,
+    svgFlowChanged,
   });
 } finally {
   await browser.close();

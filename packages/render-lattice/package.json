@@ -1,0 +1,37 @@
+{
+  "name": "render-lattice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-neutral artwork and mockup rendering engine",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/core/index.ts",
+      "import": "./src/core/index.ts"
+    },
+    "./core": {
+      "types": "./src/core/index.ts",
+      "import": "./src/core/index.ts"
+    },
+    "./canvas": {
+      "types": "./src/canvas/index.ts",
+      "import": "./src/canvas/index.ts"
+    },
+    "./svg": {
+      "types": "./src/svg/index.ts",
+      "import": "./src/svg/index.ts"
+    },
+    "./webgl": {
+      "types": "./src/webgl/index.ts",
+      "import": "./src/webgl/index.ts"
+    },
+    "./editor": {
+      "types": "./src/editor/index.ts",
+      "import": "./src/editor/index.ts"
+    }
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json --noEmit"
+  }
+}

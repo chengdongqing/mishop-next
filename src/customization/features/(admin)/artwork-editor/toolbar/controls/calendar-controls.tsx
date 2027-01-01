@@ -7,7 +7,7 @@ import TextStrokeControl from "./text-stroke-control";
 
 export default function CalendarControls() {
   return (
-    <Space size={0} split={<VerticalDividingLine />}>
+    <Space size={0} separator={<VerticalDividingLine />}>
       <FontFamilyControl />
       <FontColorControl />
       <TextStrokeControl />

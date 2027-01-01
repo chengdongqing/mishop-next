@@ -11,7 +11,7 @@ import {
   SceneOrder,
   useSceneLayer,
 } from "@pod/components/ArtworkCanvas/NativeCanvasSurface";
-import { CalendarSceneSvg } from "@pod/components/ArtworkCanvas/CalendarSceneSvg";
+import { CalendarSceneSvg } from "./legacy-rendering/CalendarSceneSvg";
 import {
   describeCalendarScene,
   prepareCalendarPaint,

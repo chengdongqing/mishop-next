@@ -263,7 +263,7 @@ function ConditionItem({
             overflow: "hidden",
           }}
         >
-          <Space direction={"vertical"} style={{ flex: 1, overflow: "hidden" }}>
+          <Space orientation={"vertical"} style={{ flex: 1, overflow: "hidden" }}>
             <Space className={styles.advancedCondition}>
               <div style={{ whiteSpace: "nowrap" }}>{editorT("当图层")}</div>
               <Select
@@ -311,7 +311,7 @@ function ConditionItem({
               ) ? (
                 <Space className={styles.advancedCondition}>
                   <div style={{ whiteSpace: "nowrap" }}>{editorT("选择了")}</div>
-                  <Space direction={"vertical"} style={{ width: "100%" }}>
+                  <Space orientation={"vertical"} style={{ width: "100%" }}>
                     {Array.isArray(condition.desired_value) &&
                       condition.desired_value[0] !== -1 && (
                         <>

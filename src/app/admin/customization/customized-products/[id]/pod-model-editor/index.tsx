@@ -106,7 +106,7 @@ function Header({
         {t("binding.mockupEditor")}
       </div>
       <div className="justify-self-center">
-        <EngineControl gpuComparison htmlControlComparison />
+        <EngineControl />
       </div>
       <Space className="min-w-0 justify-self-end">
         <Button type={"text"} onClick={onCancel}>

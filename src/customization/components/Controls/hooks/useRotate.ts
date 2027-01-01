@@ -2,7 +2,6 @@ import { NullableRef } from "@pod/types/common";
 import { getEventCoordinates } from "@pod/utils/document.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DeltaPos,
   DeltaRot,
   OnRotateEndHandler,
   OnRotateHandler,
@@ -12,7 +11,8 @@ import {
   StyleRot,
   StyleSize,
 } from "../types";
-import { captureClick, topLeft2Center, vectorAngle } from "../utils";
+import { captureClick } from "../utils";
+import { rotateFromPointer } from "render-lattice/editor";
 
 interface UseRotateProps {
   styles: StylePos & StyleSize & StyleRot;
@@ -65,18 +65,14 @@ const useRotate = (props: UseRotateProps): [OnRotateMouseDown, boolean] => {
 
       if (center) resizableCenter.current = center;
       else if (clientRect)
-        resizableCenter.current = topLeft2Center(
-          clientRect.y,
-          clientRect.x,
-          clientRect.width,
-          clientRect.height,
-        );
+        resizableCenter.current = {
+          x: clientRect.x + clientRect.width / 2,
+          y: clientRect.y + clientRect.height / 2,
+        };
 
       const onMouseMove = (e: MouseEvent | TouchEvent) => {
         if (!isMouseDown.current) return;
-        if (e instanceof MouseEvent) {
-          e.preventDefault();
-        }
+        if (e.cancelable) e.preventDefault();
         e.stopImmediatePropagation();
         const { x: clientX, y: clientY } = getEventCoordinates(e);
 
@@ -87,16 +83,11 @@ const useRotate = (props: UseRotateProps): [OnRotateMouseDown, boolean] => {
         isRotating.current = true;
         setIsRotating(true);
 
-        const mouseDelta = {
-          x: clientX - startMousePos.current.x,
-          y: clientY - startMousePos.current.y,
-        };
-
-        newRotation.current = getNewRotation(
+        newRotation.current = rotateFromPointer(
+          startStyles.current.rotationDeg,
           startMousePos.current,
           resizableCenter.current,
-          mouseDelta,
-          startStyles.current,
+          { x: clientX, y: clientY },
           e.shiftKey ? snapAngle : undefined,
         );
 
@@ -146,41 +137,12 @@ const useRotate = (props: UseRotateProps): [OnRotateMouseDown, boolean] => {
       document.addEventListener("mousemove", onMouseMove);
       document.addEventListener("touchend", onMouseUp);
       document.addEventListener("touchcancel", onMouseUp);
-      document.addEventListener("touchmove", onMouseMove);
+      document.addEventListener("touchmove", onMouseMove, { passive: false });
     },
     [props, styles, snapAngle],
   );
 
   return [onMouseDown, _isRotating];
-};
-
-const getNewRotation = (
-  startMousePos: DeltaPos,
-  rotationCenter: DeltaPos,
-  mouseDelta: DeltaPos,
-  startStyles: StyleRot,
-  snapAngle?: number,
-) => {
-  const startVector = {
-    x: startMousePos.x - rotationCenter.x,
-    y: startMousePos.y - rotationCenter.y,
-  };
-  const endVector = {
-    x: startVector.x + mouseDelta.x,
-    y: startVector.y + mouseDelta.y,
-  };
-
-  const startVectorAngle = vectorAngle(startVector.x, startVector.y);
-  const endVectorAngle = vectorAngle(endVector.x, endVector.y);
-  const deltaAngle = ((endVectorAngle - startVectorAngle) * 180) / Math.PI;
-
-  let newAngle = Math.round(startStyles.rotationDeg + deltaAngle);
-
-  if (snapAngle != null) {
-    newAngle = Math.round(newAngle / snapAngle) * snapAngle;
-  }
-
-  return newAngle;
 };
 
 export default useRotate;

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArtworkMockup } from "@pod/components";
+import createArtworkSvg from "@pod/utils/artwork/createArtworkSvg";
 import { fitWrappedText } from "@pod/utils/artwork/text-resize-layout";
 import type { PrintPlan } from "@pod/server/production/plan";
 
@@ -15,7 +15,11 @@ declare global {
 export default function ProductionRenderer({ plan }: { plan: PrintPlan }) {
   "use no memo";
   const root = useRef<HTMLDivElement>(null);
-  const [prepared, setPrepared] = useState<{ source: PrintPlan; plan: PrintPlan } | null>(null);
+  const [prepared, setPrepared] = useState<{
+    source: PrintPlan;
+    plan: PrintPlan;
+    sources: Record<number, string>;
+  } | null>(null);
   const [preparationError, setPreparationError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +60,16 @@ export default function ProductionRenderer({ plan }: { plan: PrintPlan }) {
             }
           }
       }
-      if (!cancelled) setPrepared({ source: plan, plan: clone });
+      const sources: Record<number, string> = {};
+      for (const region of clone.regions)
+        sources[region.printAreaId] = await createArtworkSvg({
+          artwork: region.artwork,
+          layers: region.layers,
+          formGroups: [],
+          isApplyRenderToCanvas: true,
+          strictAssets: true,
+        });
+      if (!cancelled) setPrepared({ source: plan, plan: clone, sources });
     })().catch(() => {
       if (!cancelled) setPreparationError("approved print font or paragraph layout failed");
     });
@@ -184,15 +197,11 @@ export default function ProductionRenderer({ plan }: { plan: PrintPlan }) {
   return (
     <div ref={root}>
       {renderPlan?.regions.map((region) => (
-        <div key={region.printAreaId} data-print-area={region.printAreaId}>
-          <ArtworkMockup
-            artwork={region.artwork}
-            layers={region.layers}
-            formGroups={[]}
-            builtin
-            isApplyRenderToCanvas
-          />
-        </div>
+        <div
+          key={region.printAreaId}
+          data-print-area={region.printAreaId}
+          dangerouslySetInnerHTML={{ __html: prepared?.sources[region.printAreaId] ?? "" }}
+        />
       ))}
     </div>
   );

@@ -4,20 +4,21 @@ MiShop 是基于 Next.js App Router 的模块化单体电商应用。商城、�
 
 ## 目录与职责
 
-| 路径                                                           | 职责                                                                                                         |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `src/app/`                                                     | 页面、布局与 HTTP 请求入口；`[locale]` 为商城，`admin` 为后台，`api/v1` 为移动 API                           |
-| `src/services/`                                                | 具名 Server Actions 与跨领域用例编排，负责入口认证和输入验证                                                 |
-| `src/modules/products/`                                        | 商品、SKU、分类、图库、介绍页关联、搜索与发布规则                                                            |
-| `src/modules/{cart,orders,payments,auth,after-sales,reviews}/` | 交易与账户领域规则、事务及持久化                                                                             |
-| `src/modules/{storefront,admin,analytics}/`                    | 公共内容缓存、运营读写及分析                                                                                 |
-| `src/modules/customization/`                                   | 商城定制绑定与快照                                                                                           |
-| `src/customization/`                                           | 商品设计编辑器、素材、渲染、定制服务及界面适配                                                               |
-| `src/infrastructure/`                                          | MySQL、Redis、队列和运行配置                                                                                 |
-| `src/lib/schema.ts`                                            | Drizzle ORM 共享数据结构                                                                                     |
-| `src/jobs/`                                                    | 异步任务及后台维护                                                                                           |
-| `src/components/`                                              | 共享 UI 与布局；`src/styles/` 管理设计规则                                                                   |
-| `public/`、`migrations/`、`scripts/`、`tests/`、`docs/`        | 静态资源、数据库基线、工程工具、测试（独立验证入口位于 tests/scripts，性能基准位于 tests/performance）、文档 |
+| 路径                                                           | 职责                                                                                                                          |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                                                     | 页面、布局与 HTTP 请求入口；`[locale]` 为商城，`admin` 为后台，`api/v1` 为移动 API                                            |
+| `src/services/`                                                | 具名 Server Actions 与跨领域用例编排，负责入口认证和输入验证                                                                  |
+| `src/modules/products/`                                        | 商品、SKU、分类、图库、介绍页关联、搜索与发布规则                                                                             |
+| `src/modules/{cart,orders,payments,auth,after-sales,reviews}/` | 交易与账户领域规则、事务及持久化                                                                                              |
+| `src/modules/{storefront,admin,analytics}/`                    | 公共内容缓存、运营读写及分析                                                                                                  |
+| `src/modules/customization/`                                   | 商城定制绑定与快照                                                                                                            |
+| `src/customization/`                                           | 商品设计编辑器、素材、渲染、定制服务及界面适配                                                                                |
+| packages/render-lattice/                                       | 私有 workspace 原生渲染核心（SVG、Canvas、WebGL、共享控制几何）；应用通过 render-lattice/* 子路径直接引用源码，无外部项目依赖 |
+| `src/infrastructure/`                                          | MySQL、Redis、队列和运行配置                                                                                                  |
+| `src/lib/schema.ts`                                            | Drizzle ORM 共享数据结构                                                                                                      |
+| `src/jobs/`                                                    | 异步任务及后台维护                                                                                                            |
+| `src/components/`                                              | 共享 UI 与布局；`src/styles/` 管理设计规则                                                                                    |
+| `public/`、`migrations/`、`scripts/`、`tests/`、`docs/`        | 静态资源、数据库基线、工程工具、测试（独立验证入口位于 tests/scripts，性能基准位于 tests/performance）、文档                  |
 
 依赖由页面与 HTTP 适配器流向服务、领域和基础设施。跨领域事务由单个用例编排，复用已有业务规则。业务模块不得反向引用 app 或 services；基础设施不依赖界面。订单和认证不得反向依赖支付，支付验证渠道结果后通过既有交易合同推进状态。业务入口见[商城路径地图](storefront-map.md)。
 

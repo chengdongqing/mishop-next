@@ -1,9 +1,11 @@
 "use client";
-import { useEngineAdapter } from "@pod/rendering/engines";
+import { useEngineAdapter, useRenderer } from "@pod/rendering/engines";
 import { defineEngineAdapters } from "@pod/rendering/engine-contract";
 import type { ComponentType } from "react";
 import { CanvasMockup } from "./CanvasMockup";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { SvgCompositeSurface } from "@/modules/customization/SvgCompositeSurface";
+import { nativeMockupSvgCompositeLayer } from "@/modules/customization/native-mockup-composite";
 import {
   nativeMockupPlacement,
   type NativeMockupComposition,
@@ -18,68 +20,18 @@ import {
 import { observeNativeArtworkReadiness } from "./native-artwork-readiness";
 import { NativeMockupSkeleton } from "./NativePersonalizationSkeleton";
 
-function Mask({ layer, id }: { layer: NativeMockupLayer; id: string }) {
-  return layer.mask ? (
-    <clipPath id={id} clipPathUnits="userSpaceOnUse">
-      <rect
-        x={layer.mask.left}
-        y={layer.mask.top}
-        width={layer.mask.width}
-        height={layer.mask.height}
-      />
-    </clipPath>
-  ) : null;
-}
-function Content({ layer }: { layer: NativeMockupLayer }) {
-  return layer.type === "image" ? (
-    <image
-      href={layer.imageUrl}
-      x={0}
-      y={0}
-      width={layer.width}
-      height={layer.height}
-      preserveAspectRatio="none"
-    />
-  ) : (
-    <use
-      href={`#artwork_${layer.artworkId}`}
-      x={0}
-      y={0}
-      width={layer.width}
-      height={layer.height}
-    />
-  );
-}
 type OverlayProps = { layers: NativeMockupLayer[]; width: number; height: number; local?: boolean };
 function SvgMockupOverlay({ layers, width, height, local }: OverlayProps) {
-  const instance = useId();
   return (
-    <svg
-      aria-hidden="true"
+    <SvgCompositeSurface
+      width={width}
+      height={height}
+      layers={layers.map((layer) => nativeMockupSvgCompositeLayer(layer, local))}
       className={
         local ? undefined : "pointer-events-none absolute! inset-0 h-full w-full object-contain"
       }
-      width={local ? width : undefined}
-      height={local ? height : undefined}
-      viewBox={`0 0 ${width} ${height}`}
       style={local ? { display: "block" } : undefined}
-    >
-      <defs>
-        {layers.map((layer) => (
-          <Mask key={layer.id} layer={layer} id={`${instance}-mask-${layer.id}`} />
-        ))}
-      </defs>
-      {layers.map((layer) => (
-        <g
-          key={layer.id}
-          transform={local ? undefined : nativeMockupPlacement(layer).transform}
-          opacity={local ? undefined : layer.visible === false ? 0 : layer.opacity}
-          clipPath={layer.mask ? `url(#${instance}-mask-${layer.id})` : undefined}
-        >
-          <Content layer={layer} />
-        </g>
-      ))}
-    </svg>
+    />
   );
 }
 const overlayAdapters = defineEngineAdapters<ComponentType<OverlayProps>>({
@@ -87,8 +39,8 @@ const overlayAdapters = defineEngineAdapters<ComponentType<OverlayProps>>({
   canvas: CanvasMockup,
 });
 /** Composes the existing live native artwork SVG, not a second rendering session.
- * Flat compositions share a single SVG; projective layers use the exact
- * homography in a scaled pixel stage, with the same local mask/rotation. */
+ * Native Canvas uses one composited surface even for perspective layers.
+ * SVG keeps vector references and the library's native homography transform. */
 export default function NativeMockup({
   composition,
   skuId,
@@ -110,6 +62,7 @@ export default function NativeMockup({
   };
 }) {
   const Overlay = useEngineAdapter(overlayAdapters);
+  const nativeCanvas = useRenderer().id === "canvas";
   const canvasRef = useRef<HTMLDivElement>(null);
   const artworkIds = useMemo(
     () => [
@@ -180,7 +133,7 @@ export default function NativeMockup({
     if (!node) return;
     const update = () => {
       setPerspectiveSupported(
-        CSS.supports("transform", "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)"),
+        nativeCanvas || CSS.supports("transform", "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)"),
       );
       setScale(positiveMockupScale(node.getBoundingClientRect().width, composition.width));
     };
@@ -192,7 +145,7 @@ export default function NativeMockup({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [hasPerspective, composition.width, skuId, applies]);
+  }, [hasPerspective, composition.width, skuId, applies, nativeCanvas]);
   if (!applies) return null;
   const readiness = mockupReadiness({
     artworkReady: ready,
@@ -229,14 +182,14 @@ export default function NativeMockup({
           src={composition.imageUrl}
           alt=""
         />
-        {show && !hasPerspective && (
+        {show && (!hasPerspective || nativeCanvas) && (
           <Overlay
             layers={composition.layers}
             width={composition.width}
             height={composition.height}
           />
         )}
-        {show && hasPerspective && (
+        {show && hasPerspective && !nativeCanvas && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute! top-0 left-0 origin-top-left"

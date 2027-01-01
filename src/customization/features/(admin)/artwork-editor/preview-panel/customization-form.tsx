@@ -83,7 +83,7 @@ const FormGroup = memo(function PreviewFormGroup({
   const view = usePreviewSnapshot(session, () => session.getFieldView(formGroup.key)) ?? formGroup;
   return (
     <Form.Item label={<FormItemLabel formGroup={view} />}>
-      <Space direction={"vertical"} style={{ width: "100%" }}>
+      <Space orientation={"vertical"} style={{ width: "100%" }}>
         {view.children.map((formItem) => (
           <PreviewFormItem
             key={formItem.key}

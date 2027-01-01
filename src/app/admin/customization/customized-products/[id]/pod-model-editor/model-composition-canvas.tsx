@@ -1,17 +1,28 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { useHTMLControls } from "@pod/features/(admin)/artwork-editor/engine-control";
+import { useEditorControlMode } from "@/contexts/artwork-engine";
+import { releaseViewportPresentation } from "@pod/components/ArtworkCanvas/interactive-raster-viewport";
+import { CanvasControlOverlay } from "@pod/components/ArtworkCanvas/CanvasControlOverlay";
 import LayerControl from "./layer-control";
 import { useArtworkMaterial2D } from "@/contexts/artwork-engine";
 import { CanvasContext } from "@pod/components/ArtworkCanvas/interaction";
+import { StaticLayerRasterCache } from "@pod/components/ArtworkCanvas/raster-cache";
+import type { LayerPaint } from "@pod/components/ArtworkCanvas/paint";
 import { ModelCanvasInteraction } from "./model-canvas-interaction";
 import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
 import { paintEditorGrid } from "@pod/components/EditorWorkspace/editor-grid-paint";
-import { paintCanvasFrame, watchFrames } from "@pod/components/ArtworkCanvas/frames";
+import {
+  artworkFrameRevision,
+  paintCanvasFrame,
+  watchFrames,
+} from "@pod/components/ArtworkCanvas/frames";
 import type { ICampaignLayer, IPerspectiveTransform } from "@pod/types/campaign";
 import type { BoundingRect, Position, Size } from "@pod/types/common";
 import { modelArtworkSourceId } from "./campaign-source";
-import { NativePerspectivePainter } from "@/modules/customization/native-mockup-perspective-paint";
+import { CompositePainter, type CompositeLayer } from "render-lattice/canvas";
+import { nativeMockupArtworkFrame } from "@/modules/customization/native-mockup-composite";
+import { modelLayerPresentation } from "./model-layer-presentation";
 
 export interface ModelCompositionProps {
   imageUrl?: string;
@@ -30,175 +41,73 @@ export interface ModelCompositionProps {
   guides?: AlignmentGuide[];
   onSelect?: (id: number) => void;
 }
-type Source = HTMLImageElement | HTMLCanvasElement;
-function sourceSize(source: Source) {
-  return source instanceof HTMLImageElement
-    ? { width: source.naturalWidth, height: source.naturalHeight }
-    : source;
-}
-function paintImage(
-  ctx: CanvasRenderingContext2D,
-  source: Source,
-  w: number,
-  h: number,
-  stretch = false,
-) {
-  const dimensions = sourceSize(source);
-  if (!dimensions.width || !dimensions.height) return;
-  const ratio = Math.min(w / dimensions.width, h / dimensions.height);
-  const width = stretch ? w : dimensions.width * ratio,
-    height = stretch ? h : dimensions.height * ratio;
-  ctx.drawImage(source, (w - width) / 2, (h - height) / 2, width, height);
-}
-function artworkSource(id: number): HTMLCanvasElement | undefined {
-  const element = document.getElementById(modelArtworkSourceId(id));
-  if (element instanceof HTMLCanvasElement && element.dataset.ready) return element;
-}
-function drawContent(
-  ctx: CanvasRenderingContext2D,
-  layer: ICampaignLayer,
-  rect: BoundingRect,
-  mask: Position | undefined,
-  preview: boolean,
-  image?: Source,
-  viewZoom = 1,
-) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, rect.width, rect.height);
-  ctx.clip();
-  if (mask) {
-    ctx.beginPath();
-    ctx.rect(mask.left, mask.top, mask.width, mask.height);
-    ctx.clip();
-  }
-  if (layer.mask_enabled || (layer.type === "print" && !preview)) {
-    ctx.fillStyle = layer.mask_enabled ? "rgba(76,194,73,.5)" : "rgba(13,38,143,.5)";
-    ctx.fillRect(0, 0, rect.width, rect.height);
-  }
-  if (layer.type === "print" && !preview) {
-    ctx.fillStyle = "#fff";
-    ctx.font = `500 ${Math.max(rect.width * 0.08, 12 / viewZoom)}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(layer.title, rect.width / 2, rect.height / 2);
-  } else if (image) paintImage(ctx, image, rect.width, rect.height);
-  ctx.restore();
-}
-class ModelPainter {
-  private local?: HTMLCanvasElement;
-  private perspective?: NativePerspectivePainter;
-  private force2D = false;
-  setForce2D(value: boolean) {
-    this.force2D = value;
-    this.perspective?.setForce2D(value);
-  }
-  paint(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    props: ModelCompositionProps,
-    images: Map<string, HTMLImageElement>,
-  ) {
-    const {
-      imageSize,
-      layers,
-      currentLayerId,
+/** Editor-only decoration and authored business state mapped to the same
+ * native compositor used by preview/export. Nothing here paints pixels. */
+function modelCompositeLayers(
+  props: ModelCompositionProps,
+  images: Map<string, HTMLImageElement>,
+  viewZoom: number,
+): CompositeLayer[] {
+  const {
+    imageSize,
+    layers,
+    currentLayerId,
+    previewArtwork,
+    cachedRect,
+    cachedMask,
+    cachedPerspective,
+  } = props;
+  const result: CompositeLayer[] = [
+    {
+      x: 0,
+      y: 0,
+      width: imageSize.width,
+      height: imageSize.height,
+      fit: "stretch",
+      source: props.imageUrl ? images.get(props.imageUrl) : undefined,
+      overlay: props.backgroundColor ? { fill: props.backgroundColor } : undefined,
+    },
+  ];
+  // MiShop stores the front layer first; active editing raises that layer.
+  const ordered = [...layers].reverse().filter((l) => l.id !== currentLayerId);
+  const active = layers.find((l) => l.id === currentLayerId);
+  if (active) ordered.push(active);
+  for (const layer of ordered) {
+    if (!layer.visible || (layer.opacity ?? 1) <= 0) continue;
+    const selected = layer.id === currentLayerId;
+    const presentation = modelLayerPresentation(
+      layer,
+      selected ? { rect: cachedRect, mask: cachedMask, perspective: cachedPerspective } : {},
       previewArtwork,
-      cachedRect,
-      cachedMask,
-      cachedPerspective,
-    } = props;
-    if (!(imageSize.width > 0 && imageSize.height > 0)) return;
-    ctx.save();
-    ctx.scale(w / imageSize.width, h / imageSize.height);
-    if (props.backgroundColor) {
-      ctx.fillStyle = props.backgroundColor;
-      ctx.fillRect(0, 0, imageSize.width, imageSize.height);
-    }
-    const background = props.imageUrl && images.get(props.imageUrl);
-    if (background) paintImage(ctx, background, imageSize.width, imageSize.height, true);
-    // Match the original model layer stacking: first item on top, selected
-    // layer raised above the remaining stack while editing.
-    const ordered = [...layers].reverse().filter((l) => l.id !== currentLayerId);
-    const active = layers.find((l) => l.id === currentLayerId);
-    if (active) ordered.push(active);
-    for (const layer of ordered) {
-      const opacity = layer.opacity ?? 1;
-      if (!layer.visible || opacity <= 0) continue;
-      const selected = layer.id === currentLayerId;
-      const rect = selected && cachedRect ? cachedRect : layer.rect;
-      if (!(rect.width > 0 && rect.height > 0)) continue;
-      const mask = layer.mask_enabled
-        ? selected && cachedMask
-          ? cachedMask
-          : (layer.mask_position ?? { left: 0, top: 0, width: rect.width, height: rect.height })
-        : undefined;
-      const perspective = layer.perspective_enabled
-        ? selected && cachedPerspective
-          ? cachedPerspective
-          : layer.perspective_transform
-        : undefined;
-      const image = layer.url
-        ? images.get(layer.url)
-        : layer.artwork_id
-          ? artworkSource(layer.artwork_id)
+      viewZoom,
+    );
+    const { rect, mask, perspective, overlay } = presentation;
+    if (!(rect.width > 0 && rect.height > 0)) continue;
+    const frame = presentation.source;
+    const source =
+      frame?.kind === "image"
+        ? images.get(frame.url)
+        : frame?.kind === "artwork"
+          ? nativeMockupArtworkFrame(modelArtworkSourceId(frame.id))
           : undefined;
-      ctx.save();
-      try {
-        ctx.globalAlpha = opacity;
-        ctx.translate(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        ctx.rotate((rect.angle * Math.PI) / 180);
-        ctx.translate(-rect.width / 2, -rect.height / 2);
-        const needsTexture =
-          !!perspective || (opacity < 1 && (!!mask || (layer.type === "print" && !previewArtwork)));
-        if (!needsTexture) {
-          drawContent(ctx, layer, rect, mask, previewArtwork, image, w / imageSize.width);
-          continue;
-        }
-        const matrix = ctx.getTransform();
-        const scale = Math.min(
-          Math.max(Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d)),
-          4096 / Math.max(rect.width, rect.height),
-          Math.sqrt(4_000_000 / (rect.width * rect.height)),
-        );
-        const local = (this.local ??= document.createElement("canvas"));
-        const lw = Math.max(1, Math.ceil(rect.width * scale)),
-          lh = Math.max(1, Math.ceil(rect.height * scale));
-        if (local.width !== lw) local.width = lw;
-        if (local.height !== lh) local.height = lh;
-        const localCtx = local.getContext("2d")!;
-        localCtx.resetTransform();
-        localCtx.clearRect(0, 0, lw, lh);
-        localCtx.setTransform(lw / rect.width, 0, 0, lh / rect.height, 0, 0);
-        drawContent(localCtx, layer, rect, mask, previewArtwork, image, w / imageSize.width);
-        if (perspective) {
-          try {
-            const raster = (this.perspective ??= new NativePerspectivePainter(this.force2D)).draw(
-              local,
-              perspective,
-              rect.width,
-              rect.height,
-              scale,
-            );
-            ctx.drawImage(raster.canvas, raster.left, raster.top, raster.width, raster.height);
-          } catch {
-            // Invalid transient quad never blanks the entire model.
-            ctx.drawImage(local, 0, 0, rect.width, rect.height);
-          }
-        } else ctx.drawImage(local, 0, 0, rect.width, rect.height);
-      } finally {
-        ctx.restore();
-      }
-    }
-    ctx.restore();
+    result.push({
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height,
+      rotation: rect.angle,
+      opacity: layer.opacity ?? 1,
+      fit: "contain",
+      source,
+      cacheKey: String(layer.id),
+      sourceRevision:
+        source instanceof HTMLCanvasElement ? artworkFrameRevision(source) : undefined,
+      mask,
+      perspective,
+      overlay,
+    });
   }
-  dispose() {
-    if (this.local) this.local.width = this.local.height = 0;
-    this.local = undefined;
-    this.perspective?.dispose();
-    this.perspective = undefined;
-  }
+  return result;
 }
 function drawGrid(
   ctx: CanvasRenderingContext2D,
@@ -234,11 +143,20 @@ function drawGrid(
 export function ModelCompositionCanvas(props: ModelCompositionProps) {
   "use no memo";
   const htmlControls = useHTMLControls();
+  const controlMode = useEditorControlMode();
   const force2D = useArtworkMaterial2D();
   const ref = useRef<HTMLCanvasElement>(null);
   const current = useRef(props);
   const images = useRef(new Map<string, HTMLImageElement>());
-  const painter = useRef<ModelPainter>(new ModelPainter());
+  const failedImages = useRef(new Set<string>());
+  const painter = useRef<CompositePainter | null>(null);
+  const staticRaster = useRef<StaticLayerRasterCache | null>(null);
+  const staticPlan = useRef<{
+    signature: string;
+    sources: (CanvasImageSource | undefined)[];
+    command: LayerPaint;
+  } | null>(null);
+  const force2DRef = useRef(force2D);
   const [interaction] = useState(() => new ModelCanvasInteraction());
   const activeLayer = props.layers.find((layer) => layer.id === props.currentLayerId);
   const pad = interaction.padding;
@@ -274,16 +192,100 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
       ctx.beginPath();
       ctx.rect(0, 0, width, height);
       ctx.clip();
-      painter.current.paint(ctx, width, height, props, images.current);
+      ctx.save();
+      try {
+        ctx.scale(width / props.imageSize.width, height / props.imageSize.height);
+        const composite = (painter.current ??= new CompositePainter(
+          ctx.canvas.ownerDocument,
+          force2DRef.current,
+        ));
+        const layers = modelCompositeLayers(props, images.current, zoom);
+        // The app raises the selected layer to the front. Cache the static
+        // model/background as one screen-resolution viewport composite, then
+        // place the retained selected local perspective separately.
+        const active =
+          props.currentLayerId !== null && layers.at(-1)?.cacheKey === String(props.currentLayerId)
+            ? layers.pop()
+            : undefined;
+        const sources = layers.map((layer) => layer.source);
+        const signature = JSON.stringify([
+          force2DRef.current,
+          layers.map(({ source: _source, ...geometry }) => geometry),
+        ]);
+        if (
+          !staticPlan.current ||
+          staticPlan.current.signature !== signature ||
+          staticPlan.current.sources.length !== sources.length ||
+          staticPlan.current.sources.some((source, index) => source !== sources[index])
+        ) {
+          const snapshot = layers;
+          staticPlan.current = {
+            signature,
+            sources,
+            command: {
+              animated: false,
+              draw(target) {
+                composite.draw(target, snapshot, {
+                  invalidPerspective: "flat",
+                  retainRasters: true,
+                });
+              },
+            },
+          };
+        }
+        const cache = (staticRaster.current ??= new StaticLayerRasterCache());
+        const command = staticPlan.current.command;
+        cache.retain(new Set([command]));
+        // A live artwork frame may update again on the very next tick;
+        // wait one frame before allocating the aggregate if it does.
+        cache.draw(ctx, command, !sources.some((source) => source instanceof HTMLCanvasElement));
+        if (active)
+          composite.draw(ctx, [active], { invalidPerspective: "flat", retainRasters: true });
+      } finally {
+        ctx.restore();
+      }
       drawGrid(ctx, width, height, props, zoom);
       ctx.restore();
       ctx.save();
       ctx.scale(zoom, height / props.imageSize.height);
-      interaction.draw(ctx);
+      interaction.drawInline(ctx);
       ctx.restore();
       ctx.restore();
+      // The transition must not reveal a partial frame while newly mounted
+      // image/reference sources are still decoding.
+      const loaded = (url: string) => images.current.has(url) || failedImages.current.has(url);
+      const ready =
+        (!props.imageUrl || loaded(props.imageUrl)) &&
+        props.layers.every((layer) => {
+          if (!layer.visible || (layer.opacity ?? 1) <= 0) return true;
+          const source = modelLayerPresentation(layer, {}, props.previewArtwork, zoom).source;
+          return (
+            !source ||
+            (source.kind === "image"
+              ? loaded(source.url)
+              : !!nativeMockupArtworkFrame(modelArtworkSourceId(source.id)))
+          );
+        });
+      if (ready && ref.current) ref.current.dataset.ready = "true";
     },
     [interaction, pad],
+  );
+  const paintZoomPreview = useCallback(
+    (ctx: CanvasRenderingContext2D, width: number, height: number) => {
+      ctx.scale(ctx.canvas.width / width, ctx.canvas.height / height);
+      const composite = (painter.current ??= new CompositePainter(
+        ctx.canvas.ownerDocument,
+        force2DRef.current,
+      ));
+      composite.draw(
+        ctx,
+        modelCompositeLayers(current.current, images.current, interaction.scale),
+        {
+          invalidPerspective: "flat",
+        },
+      );
+    },
+    [interaction],
   );
   const redraw = useCallback(() => {
     if (frame.current) return;
@@ -292,12 +294,13 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
       const canvas = ref.current,
         ctx = canvas?.getContext("2d");
       if (!canvas || !ctx) return;
-      paintCanvasFrame(canvas, ctx, paintFrame, interaction);
+      paintCanvasFrame(canvas, ctx, paintFrame, interaction, paintZoomPreview);
     });
-  }, [paintFrame, interaction]);
+  }, [paintFrame, interaction, paintZoomPreview]);
   useLayoutEffect(() => {
     current.current = props;
-    painter.current.setForce2D(force2D);
+    force2DRef.current = force2D;
+    painter.current?.setForce2D(force2D);
     const active = props.layers.find((x) => x.id === props.currentLayerId);
     const ordered = props.layers.filter((x) => x.id !== props.currentLayerId);
     if (active) ordered.unshift(active);
@@ -331,6 +334,12 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
           redraw();
         }
       };
+      image.onerror = () => {
+        if (alive) {
+          failedImages.current.add(url);
+          redraw();
+        }
+      };
       image.src = url;
     }
     return () => {
@@ -339,22 +348,33 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
   }, [urlKey, redraw]);
   useLayoutEffect(() => {
     if (ref.current)
-      return watchFrames(ref.current, JSON.parse(artKey) as string[], paintFrame, interaction);
-  }, [artKey, paintFrame, interaction]);
+      return watchFrames(
+        ref.current,
+        JSON.parse(artKey) as string[],
+        paintFrame,
+        interaction,
+        paintZoomPreview,
+      );
+  }, [artKey, paintFrame, interaction, paintZoomPreview]);
   useLayoutEffect(() => {
     interaction.invalidate = redraw;
     if (ref.current) return interaction.bind(ref.current);
   }, [interaction, redraw]);
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    return () => {
+      if (canvas) releaseViewportPresentation(canvas);
       cancelAnimationFrame(frame.current);
       // StrictMode/Fast Refresh replay effects without discarding refs.
       // A cancelled request must not keep the redraw queue permanently busy.
       frame.current = 0;
-      painter.current.dispose();
-    },
-    [],
-  );
+      staticRaster.current?.clear();
+      staticRaster.current = null;
+      staticPlan.current = null;
+      painter.current?.dispose();
+      painter.current = null;
+    };
+  }, []);
   return (
     <>
       <canvas
@@ -385,6 +405,9 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
             />
           ))}
       </CanvasContext.Provider>
+      {controlMode === "canvas-overlay" && (
+        <CanvasControlOverlay interaction={interaction} surfaceRef={ref} />
+      )}
     </>
   );
 }

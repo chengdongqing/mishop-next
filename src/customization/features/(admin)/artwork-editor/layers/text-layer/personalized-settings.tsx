@@ -57,7 +57,7 @@ export default function PersonalizedSettings() {
   return (
     <Form layout={"vertical"} size={"large"}>
       <Form.Item>
-        <Space direction={"vertical"} size={5}>
+        <Space orientation={"vertical"} size={5}>
           <Switch
             checked={individuation_text?.layerToggleOn}
             onChange={(value) => {
@@ -110,7 +110,7 @@ export default function PersonalizedSettings() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={0}>{editorT("关闭个性化")}</Radio>
             <Radio value={1}>{editorT("启用个性化")}</Radio>
           </Space>
@@ -166,7 +166,7 @@ function PersonalizedItems() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={TextInputType.NORMAL}>{editorT("普通输入框")}</Radio>
             <Radio value={TextInputType.NUMBER}>{editorT("数字输入框")}</Radio>
             <Radio value={TextInputType.DATE}>{editorT("日期选择器")}</Radio>
@@ -196,7 +196,7 @@ function PersonalizedItems() {
                 });
               }}
             >
-              <Space direction={"vertical"} size={4}>
+              <Space orientation={"vertical"} size={4}>
                 <Radio value={1}>{editorT("不限")}</Radio>
                 <Radio value={2}>{editorT("小写")}</Radio>
                 <Radio value={3}>{editorT("大写")}</Radio>
@@ -268,7 +268,7 @@ function PersonalizedItems() {
               });
             }}
           >
-            <Space direction={"vertical"} size={4}>
+            <Space orientation={"vertical"} size={4}>
               <Radio value={true}>{editorT("允许输入表情")}</Radio>
               <Radio value={false}>{editorT("不允许输入表情")}</Radio>
             </Space>
@@ -310,7 +310,7 @@ function PersonalizedItems() {
                 });
               }}
             >
-              <Space direction={"vertical"} size={4}>
+              <Space orientation={"vertical"} size={4}>
                 {TEXT_DATE_FORMATS.map((format) => (
                   <Radio key={format} value={format}>
                     {format}
@@ -567,7 +567,7 @@ function ColorControl() {
                 });
               }}
             >
-              <Space direction={"vertical"} size={4}>
+              <Space orientation={"vertical"} size={4}>
                 <Radio value={ColorOption.COLOR_CATEGORY}>{editorT("从颜色类别中选择")}</Radio>
                 <Radio value={ColorOption.MULTICOLOR_CATEGORY}>{editorT("从彩色类别中选择")}</Radio>
                 <Radio value={ColorOption.COLOR_PICKER}>

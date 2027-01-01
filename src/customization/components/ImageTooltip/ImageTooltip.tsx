@@ -26,7 +26,7 @@ export function ImageTooltip({
       }}
       arrow={false}
       title={
-        <Space direction={"vertical"}>
+        <Space orientation={"vertical"}>
           <img style={{ width: "100%" }} src={src} alt={""} />
           {tips}
         </Space>

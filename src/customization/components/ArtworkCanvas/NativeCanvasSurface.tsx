@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { CanvasContext, CanvasInteraction } from "./interaction";
+import { CanvasControlOverlay } from "./CanvasControlOverlay";
+import { useEditorControlMode } from "@/contexts/artwork-engine";
 import { mountNativeCanvas } from "./native-renderer";
 import { NativeScene, type SceneLayer } from "./native-scene";
 import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
@@ -60,6 +62,7 @@ export function NativeCanvasSurface({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const controlMode = useEditorControlMode();
   const [scene] = useState(() => new NativeScene());
   const [interaction] = useState(() => (interactive ? new CanvasInteraction() : null));
   const t = useEditorT();
@@ -96,6 +99,9 @@ export function NativeCanvasSurface({
         />
         {children}
         {controls}
+        {interaction && controlMode === "canvas-overlay" && (
+          <CanvasControlOverlay interaction={interaction} surfaceRef={ref} />
+        )}
       </CanvasContext.Provider>
     </NativeSceneContext.Provider>
   );

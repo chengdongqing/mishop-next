@@ -30,13 +30,15 @@ try {
   const result = await page.evaluate(() => Reflect.get(window, "nativeNeonResult"));
   console.log(result);
   assert.deepEqual(errors, []);
-  assert.deepEqual(result.animated, [false, true, true]);
+  assert.deepEqual(result.animated, [false, true, true, true]);
   assert.ok(result.visible.every((n: number) => n > 100000));
   assert.equal(result.final.svg, 0);
   assert.equal(result.final.blob, 0);
   assert.ok(result.fixedDiff < 10000, "Fixed still changed beyond premultiplied rounding");
   assert.ok(result.pulseDiff > 100000);
   assert.ok(result.flowDiff > 100000);
+  assert.ok(result.spectrumDiff > 100000);
+  assert.equal(result.spectrumCycle, 0);
   assert.ok(result.pulseAlpha[0] > result.pulseAlpha[1] * 1.1);
   assert.ok(result.pulseAlpha[2] > result.pulseAlpha[1] * 1.1);
   assert.equal(result.continuingClock, 0);

@@ -88,7 +88,7 @@ export default function PresentationEditor({
     });
   }
   return (
-    <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+    <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
       {section === "regions" && (
         <>
           <Alert type="info" title={t("binding.printHint")} />
@@ -192,7 +192,7 @@ export default function PresentationEditor({
           })}
           {available.length > 0 && (
             <Card size="small" title={t("binding.addRegion")}>
-              <Space direction="vertical" style={{ width: "100%" }}>
+              <Space orientation="vertical" style={{ width: "100%" }}>
                 <Select
                   aria-label={t("binding.choosePrintDesign")}
                   placeholder={t("binding.choosePrintDesign")}
@@ -287,7 +287,7 @@ export default function PresentationEditor({
                     </Button>
                   }
                 >
-                  <Space direction="vertical" style={{ width: "100%" }}>
+                  <Space orientation="vertical" style={{ width: "100%" }}>
                     <Select
                       mode="multiple"
                       aria-label={t("binding.chooseSkuDesign")}

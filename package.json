@@ -50,6 +50,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
+    "render-lattice": "workspace:*",
     "rtl-detect": "^1.1.2",
     "server-only": "0.0.1",
     "sharp": "0.35.6",

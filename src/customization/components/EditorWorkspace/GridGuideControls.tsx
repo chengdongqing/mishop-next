@@ -23,7 +23,7 @@ export function GridGuideControls({
       open={open}
       onOpenChange={setOpen}
       content={
-        <Space direction="vertical" style={{ fontSize: "12px" }}>
+        <Space orientation="vertical" style={{ fontSize: "12px" }}>
           <Space size={4}>
             <Switch
               size="small"

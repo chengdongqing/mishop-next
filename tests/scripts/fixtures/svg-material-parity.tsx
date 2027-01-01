@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { MaterialPaint, paint } from "@pod/components/ArtworkMockup/components/MaterialPaint";
-import { createMaterialPainter } from "@pod/components/ArtworkCanvas/material-webgl";
+import { MaterialPaint, paint } from "./legacy-rendering/MaterialPaint";
+import { createMaterialPainter } from "./legacy-rendering/material-webgl";
 import { finishes, newMaterial, type Material } from "@pod/utils/artwork/material";
 
 const variants = [

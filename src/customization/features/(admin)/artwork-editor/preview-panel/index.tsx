@@ -44,7 +44,7 @@ export default function PreviewPanel() {
   });
 
   return (
-    <Spin spinning={refreshing} wrapperClassName={`overflow-hidden ${overrides.spin}`}>
+    <Spin spinning={refreshing} classNames={{ root: `overflow-hidden ${overrides.spin}` }}>
       <div className={overrides.previewScroll}>
         <div className={styles.remark}>
           {editorT("*编辑器上显示的不是最终效果，预览实际效果可开启【实时预览】或点击【预览效果】")}

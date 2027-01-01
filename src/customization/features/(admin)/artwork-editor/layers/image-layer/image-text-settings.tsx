@@ -120,7 +120,7 @@ export default function ImageTextSettings() {
             });
           }}
         >
-          <Space direction={"vertical"}>
+          <Space orientation={"vertical"}>
             <Radio value={ImageTextDirection.LTR}>{editorT("从左到右")}</Radio>
             <Radio value={ImageTextDirection.RTL}>{editorT("从右到左")}</Radio>
             <Radio value={ImageTextDirection.TTB}>{editorT("从上到下")}</Radio>

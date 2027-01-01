@@ -205,7 +205,7 @@ export async function runCapture() {
   const counters = { svgCreates, svgBlobs };
   const unchanged = before === JSON.stringify(layers);
   // Explicit SVG remains a supported distinct mode (no native-only fallback).
-  const svg = await createArtworkCanvas({ ...props, engine: "svg", layers: layers.slice(0, 2) });
+  const svg = await createArtworkCanvas({ ...props, engine: "svg", layers: layers.slice(0, 3) });
   const svgMode = {
     svgCreates: svgCreates - counters.svgCreates,
     svgBlobs: svgBlobs - counters.svgBlobs,

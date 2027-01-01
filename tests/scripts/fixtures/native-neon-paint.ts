@@ -87,17 +87,21 @@ const diff = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
 const alpha = (pixels: Uint8ClampedArray) =>
   pixels.reduce((sum, v, i) => sum + (i % 4 === 3 ? v : 0), 0);
 void (async () => {
-  const clocks = [{}, {}, {}];
+  const clocks = [{}, {}, {}, {}];
   const fixed = await prepareNativeNeonPaint(layer(2), { clockKey: clocks[0] });
   const pulse = await prepareNativeNeonPaint(layer(18), { clockKey: clocks[1] });
   const flow = await prepareNativeNeonPaint(layer(19), { clockKey: clocks[2] });
+  const spectrum = await prepareNativeNeonPaint(layer(20), { clockKey: clocks[3] });
   const f0 = frame(fixed, 0),
     p0 = frame(pulse, 0),
-    r0 = frame(flow, 0);
+    r0 = frame(flow, 0),
+    s0 = frame(spectrum, 0);
   const first = { ...calls };
   const f1 = frame(fixed, 1000),
     p1 = frame(pulse, 1000),
-    r1 = frame(flow, 250);
+    r1 = frame(flow, 250),
+    s1 = frame(spectrum, 900),
+    s2 = frame(spectrum, 1800);
   const p2 = frame(pulse, 2000);
   const next = { ...calls };
   // Reprepare an immutable snapshot without resetting the pulse epoch.
@@ -121,11 +125,13 @@ void (async () => {
       first,
       next,
       final: { ...calls },
-      animated: [fixed.animated, pulse.animated, flow.animated],
-      visible: [alpha(f0), alpha(p0), alpha(r0), alpha(movedPixels)],
+      animated: [fixed.animated, pulse.animated, flow.animated, spectrum.animated],
+      visible: [alpha(f0), alpha(p0), alpha(r0), alpha(s0), alpha(movedPixels)],
       fixedDiff: diff(f0, f1),
       pulseDiff: diff(p0, p1),
       flowDiff: diff(r0, r1),
+      spectrumDiff: diff(s0, s1),
+      spectrumCycle: diff(s0, s2),
       pulseAlpha: [alpha(p0), alpha(p1), alpha(p2)],
       continuingClock: diff(continued, p1),
       restartedClock: diff(start, p0),
@@ -133,5 +139,7 @@ void (async () => {
       emptyAlpha: alpha(emptyPixels),
     },
   });
-  [fixed, pulse, flow, replacement, restarted, moved, empty].forEach((paint) => paint.dispose?.());
+  [fixed, pulse, flow, spectrum, replacement, restarted, moved, empty].forEach((paint) =>
+    paint.dispose?.(),
+  );
 })();

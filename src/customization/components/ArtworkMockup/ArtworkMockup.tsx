@@ -1,3 +1,4 @@
+import { MishopSvgLayer } from "@pod/rendering/mishop-adapter/svg-layer";
 import { useRenderer, getRenderer } from "@pod/rendering/engines";
 import { defineEngineAdapters, resolveEngineAdapter } from "@pod/rendering/engine-contract";
 import { SceneOrder } from "../ArtworkCanvas/NativeCanvasSurface";
@@ -6,24 +7,15 @@ import {
   ArtworkMockupProvider,
   useArtworkMockupContext,
 } from "@pod/contexts/artwork/ArtworkMockupContext";
-import { ImageLayerOption } from "@pod/enums/layer";
 import { IArtwork, IArtworkLayer } from "@pod/types/artwork";
 import { IFormGroup } from "@pod/types/preview";
 import filterLayers from "@pod/utils/artwork/filterLayers";
 import clsx from "clsx";
-import { memo, type ComponentType, type ReactNode } from "react";
+import { memo, useMemo, type ComponentType, type ReactNode } from "react";
 import type { ArtworkEngine } from "@/contexts/artwork-engine";
 import type { PreviewSession } from "@pod/stores/preview/preview-session";
 import { usePreviewSnapshot } from "@pod/hooks/artwork/usePreviewSession";
 import styles from "./ArtworkMockup.module.css";
-import {
-  CalendarLayer,
-  ColorLayer,
-  ImageLayer,
-  NeonLayer,
-  SharedImageLayer,
-  TextLayer,
-} from "./components";
 
 interface ArtworkMockupProps {
   artwork: IArtwork;
@@ -51,15 +43,18 @@ const mockupLayers = defineEngineAdapters<MockupLayerAdapter>({
   canvas: { Layer: CanvasMockupLayer, Order: SceneOrder },
 });
 function SvgMockupLayer({ layer, isApplyRenderToCanvas }: MockupLayerProps) {
-  const { builtin } = useArtworkMockupContext();
+  const { builtin, layers, materialLight, borderedLayerId } = useArtworkMockupContext();
+  const options = useMemo(
+    () => ({ layers, light: materialLight, borderedLayerId, isApplyRenderToCanvas }),
+    [layers, materialLight, borderedLayerId, isApplyRenderToCanvas],
+  );
   return (
     <g
       data-font-url={!builtin ? layer.tools.fontUrl || undefined : undefined}
       data-font-family={layer.tools.fontUrl ? layer.tools.fontFamily : undefined}
       data-layer={layer.id + "-" + layer.title}
-      opacity={layer.type === "image" ? layer.tools.opacity : undefined}
     >
-      {renderLayer(layer, isApplyRenderToCanvas)}
+      <MishopSvgLayer layer={layer} options={options} builtin={builtin} />
     </g>
   );
 }
@@ -165,61 +160,4 @@ function StaticArtworkMockup({
       ))}
     </>
   );
-}
-
-/**
- * 渲染图层
- */
-function renderLayer(layer: IArtworkLayer, isApplyRenderToCanvas?: boolean) {
-  const { tools, property } = layer;
-
-  switch (layer.type) {
-    case "image":
-      if (isApplyRenderToCanvas && property.individuation_image?.renderToCanvas === false) {
-        return null;
-      }
-
-      if (
-        property.individuation_image?.option === ImageLayerOption.SHARE_LAYER &&
-        property.anotherLayer?.layer
-      ) {
-        return <SharedImageLayer layer={layer} />;
-      }
-      return (
-        <ImageLayer
-          layer={layer}
-          url={
-            property.individuation_image?.option === ImageLayerOption.MAP
-              ? property.map?.snapshot
-              : layer.url
-          }
-          reposition={tools.__reposition}
-          width={tools.__width}
-          height={tools.__height}
-          left={tools.__left}
-          top={tools.__top}
-          angle={tools.__angle}
-          markerPixelPos={property.map?.__place?.markerPixelPos}
-          char_urls={property.imageText?.__char_urls}
-        />
-      );
-    case "paragraph":
-    case "text":
-      return <TextLayer layer={layer} />;
-    case "color":
-      return <ColorLayer layer={layer} />;
-    case "calendar":
-      return (
-        <CalendarLayer
-          layer={layer}
-          left={layer.tools.left}
-          top={layer.tools.top}
-          angle={layer.tools.angle}
-        />
-      );
-    case "neon":
-      return <NeonLayer layer={layer} />;
-    default:
-      return null;
-  }
 }

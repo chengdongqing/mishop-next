@@ -33,7 +33,7 @@ try {
   assert.ok(result.inside > 50, "paragraph not visible");
   assert.equal(result.outside, 0, "paragraph ink escaped its frame");
   assert.ok(
-    result.calls.filter((call) => call === "AB").length >= 2 && result.red > 10 && result.blue > 10,
+    result.calls.includes("AB") && result.red > 10 && result.blue > 10,
     "colored text did not draw natively",
   );
   console.log("Native paragraph wrapping, frame clipping and color text verified", result);

@@ -9,7 +9,13 @@ export default defineConfig({
   staged: {
     "*": "vp check --fix",
   },
-  fmt: {},
+  // Preserve the vendored engine source; it has its own strict type check.
+  fmt: {
+    ignorePatterns: [
+      "packages/render-lattice/src/**",
+      "packages/render-lattice/turbopack-esm-ts.cjs",
+    ],
+  },
   lint: {
     plugins: ["oxc", "typescript", "unicorn", "react", "nextjs"],
     categories: {
@@ -18,7 +24,14 @@ export default defineConfig({
     env: {
       builtin: true,
     },
-    ignorePatterns: [".next/**", "out/**", "build/**", "next-env.d.ts"],
+    ignorePatterns: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "next-env.d.ts",
+      "packages/render-lattice/src/**",
+      "packages/render-lattice/turbopack-esm-ts.cjs",
+    ],
     rules: {
       "no-array-constructor": "error",
       "no-unused-expressions": "error",

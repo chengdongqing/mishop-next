@@ -11,20 +11,17 @@ import {
 import { EditorGrid, SmartGuideLines } from "@pod/components/EditorWorkspace/EditorGridGuides";
 import type { ICampaignLayer } from "@pod/types/campaign";
 import type { BoundingRect } from "@pod/types/common";
+import { layerBounds } from "render-lattice/core";
+import { modelControlLayer } from "./model-control-paint";
 export function modelBounds(layer: ICampaignLayer, rect = layer.rect): AlignmentBounds {
   if (!layer.perspective_enabled || !layer.perspective_transform) return getAlignmentBounds(rect);
-  const cx = rect.width / 2,
-    cy = rect.height / 2,
-    angle = (rect.angle * Math.PI) / 180;
-  const points = Object.values(layer.perspective_transform).map((p) => ({
-    x: rect.left + cx + (p.x - cx) * Math.cos(angle) - (p.y - cy) * Math.sin(angle),
-    y: rect.top + cy + (p.x - cx) * Math.sin(angle) + (p.y - cy) * Math.cos(angle),
-  }));
+  const bounds = layerBounds(modelControlLayer(rect, layer.perspective_transform));
+  // Snap math consumes extents, not a separate independently rotated quad.
   return {
-    left: Math.min(...points.map((p) => p.x)),
-    right: Math.max(...points.map((p) => p.x)),
-    top: Math.min(...points.map((p) => p.y)),
-    bottom: Math.max(...points.map((p) => p.y)),
+    left: bounds.left,
+    right: bounds.left + bounds.width,
+    top: bounds.top,
+    bottom: bounds.top + bounds.height,
   };
 }
 export function useModelSmartGuides(layer: ICampaignLayer) {

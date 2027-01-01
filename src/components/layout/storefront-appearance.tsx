@@ -1,6 +1,5 @@
 "use client";
 
-import { ArtworkEngineContext, type ArtworkEngine } from "@/contexts/artwork-engine";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
 import {
@@ -12,32 +11,27 @@ import {
 
 export default function StorefrontAppearanceController({
   initial,
-  initialEngine,
   children,
 }: {
   initial?: StorefrontAppearance;
-  initialEngine: ArtworkEngine;
   children: ReactNode;
 }) {
-  const [engine, setEngine] = useState(initialEngine);
   const [setting, setSetting] = useState(initial);
   const [offset, setOffset] = useState(0);
 
   useRealtimeInvalidation(
     "storefront",
     async () => {
+      if (!initial) return;
       const response = await fetch("/api/storefront/appearance", { cache: "no-store" });
       if (!response.ok) return;
       const data = await response.json();
-      if (data.artworkEngine === "svg" || data.artworkEngine === "canvas")
-        setEngine(data.artworkEngine);
-      if (!initial) return;
       const next = parseAppearance(data.appearance);
       if (!next || typeof data.serverNow !== "number" || !Number.isFinite(data.serverNow)) return;
       setSetting(next);
       setOffset(data.serverNow - Date.now());
     },
-    { fallbackMs: 30000, connectedMs: 300000 },
+    { enabled: !!initial, fallbackMs: 30000, connectedMs: 300000 },
   );
 
   useEffect(() => {
@@ -63,5 +57,5 @@ export default function StorefrontAppearanceController({
   }, [setting, offset]);
 
   useEffect(() => () => document.documentElement.removeAttribute("data-storefront-grayscale"), []);
-  return <ArtworkEngineContext.Provider value={engine}>{children}</ArtworkEngineContext.Provider>;
+  return children;
 }

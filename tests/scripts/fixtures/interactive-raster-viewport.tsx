@@ -7,9 +7,10 @@ import {
   SceneOrder,
   useSceneLayer,
 } from "@pod/components/ArtworkCanvas/NativeCanvasSurface";
-import { CanvasContext, boxFor } from "@pod/components/ArtworkCanvas/interaction";
+import { CanvasContext, boxFor, useCanvasControl } from "@pod/components/ArtworkCanvas/interaction";
 import { EditorGrid } from "@pod/components/EditorWorkspace/EditorGridGuides";
 import { ModelCompositionCanvas } from "../../../src/app/admin/customization/customized-products/[id]/pod-model-editor/model-composition-canvas";
+import { EditorControlModeContext } from "@/contexts/artwork-engine";
 import type { ICampaignLayer } from "@pod/types/campaign";
 const width = 1440,
   height = 1000;
@@ -53,6 +54,19 @@ function Content({ select }: { select: () => void }) {
     </>
   );
 }
+function FixtureControl({ onRotate }: { onRotate: () => void }) {
+  useCanvasControl({
+    rect,
+    resizeable: true,
+    rotatable: true,
+    showSize: true,
+    showDegrees: true,
+    drag: () => {},
+    resize: () => {},
+    rotate: onRotate,
+  });
+  return null;
+}
 function Host({ name, zoom, children }: { name: string; zoom: number; children: ReactNode }) {
   return (
     <div
@@ -81,9 +95,12 @@ function Host({ name, zoom, children }: { name: string; zoom: number; children: 
 function Fixture() {
   const [zoom, setZoom] = useState(5);
   const [selected, setSelected] = useState("");
+  const [separate, setSeparate] = useState(false);
   return (
-    <>
+    <EditorControlModeContext.Provider value={separate ? "canvas-overlay" : "canvas-inline"}>
       <button onClick={() => setZoom(1)}>Reset zoom</button>
+      <button onClick={() => setZoom(0.2)}>Fit small artwork</button>
+      <button onClick={() => setSeparate(true)}>Separate Canvas</button>
       <output id="selected">{selected}</output>
       <div style={{ display: "flex", gap: 10 }}>
         <Host name="svg" zoom={zoom}>
@@ -104,7 +121,17 @@ function Fixture() {
           </svg>
         </Host>
         <Host name="design" zoom={zoom}>
-          <NativeCanvasSurface width={width} height={height} controls={<span />}>
+          <NativeCanvasSurface
+            width={width}
+            height={height}
+            controls={
+              separate ? (
+                <FixtureControl onRotate={() => setSelected("design-rotation")} />
+              ) : (
+                <span />
+              )
+            }
+          >
             <Content select={() => setSelected("design")} />
           </NativeCanvasSurface>
         </Host>
@@ -121,10 +148,15 @@ function Fixture() {
             zoom={zoom}
             showGrid
             onSelect={() => setSelected("model")}
+            controls={
+              separate ? (
+                <FixtureControl onRotate={() => setSelected("model-rotation")} />
+              ) : undefined
+            }
           />
         </Host>
       </div>
-    </>
+    </EditorControlModeContext.Provider>
   );
 }
 createRoot(document.querySelector("#app")!).render(

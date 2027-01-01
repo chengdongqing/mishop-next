@@ -50,7 +50,7 @@ export default function PersonalizedSettings() {
   return (
     <Form layout={"vertical"} size={"large"}>
       <Form.Item>
-        <Space direction={"vertical"} size={5}>
+        <Space orientation={"vertical"} size={5}>
           <Switch
             checked={ivp?.layerToggleOn}
             onChange={(value) => {
@@ -110,7 +110,7 @@ export default function PersonalizedSettings() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={0}>{editorT("关闭个性化")}</Radio>
             <Radio value={1}>{editorT("启用个性化")}</Radio>
           </Space>
@@ -150,7 +150,7 @@ function PersonalizationItems() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={1}>{editorT("不限")}</Radio>
             <Radio value={2}>{editorT("小写")}</Radio>
             <Radio value={3}>{editorT("大写")}</Radio>
@@ -169,7 +169,7 @@ function PersonalizationItems() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={true}>{editorT("允许输入表情")}</Radio>
             <Radio value={false}>{editorT("不允许输入表情")}</Radio>
           </Space>
@@ -373,7 +373,7 @@ function ColorControl() {
                 });
               }}
             >
-              <Space direction={"vertical"} size={4}>
+              <Space orientation={"vertical"} size={4}>
                 <Radio value={1}>{editorT("从颜色类别中选择")}</Radio>
                 <Radio value={2}>
                   {editorT("显示颜色选择器")}{" "}

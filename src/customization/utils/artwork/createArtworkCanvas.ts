@@ -6,7 +6,7 @@ import { canvasToBlob, createCanvas } from "@pod/utils/file";
 import type { ArtworkRasterProps } from "./createNativeArtworkCanvas";
 
 export interface ArtworkCaptureProps extends ArtworkRasterProps {
-  /** Explicit capture mode. Legacy callers default to the vector exporter. */
+  /** Explicit capture mode. Canvas is the default; callers may request SVG explicitly. */
   engine?: ArtworkEngine;
 }
 
@@ -55,18 +55,21 @@ const rasterAdapters = defineEngineAdapters<RasterAdapter>({
 });
 /** Rasterize the selected backend at authored resolution, not screen size. */
 export default async function createArtworkCanvas(
-  { engine = "svg", ...props }: ArtworkCaptureProps,
+  { engine = "canvas", ...props }: ArtworkCaptureProps,
   sourceImage?: HTMLImageElement,
 ) {
   return sourceImage
     ? imageRaster(sourceImage, props)
     : resolveEngineAdapter(rasterAdapters, engine).canvas(props);
 }
-export async function createArtworkImage({ engine = "svg", ...props }: ArtworkCaptureProps) {
+export async function createArtworkImage({ engine = "canvas", ...props }: ArtworkCaptureProps) {
   return resolveEngineAdapter(rasterAdapters, engine).image(props);
 }
 /** Native composition may use its canvas directly, without PNG encode/decode. */
-export async function createArtworkPaintSource({ engine = "svg", ...props }: ArtworkCaptureProps) {
+export async function createArtworkPaintSource({
+  engine = "canvas",
+  ...props
+}: ArtworkCaptureProps) {
   return resolveEngineAdapter(rasterAdapters, engine).source(props);
 }
 

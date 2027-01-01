@@ -86,7 +86,7 @@ function PersonalizationSettings() {
         />
       </Form.Item>
       <Form.Item>
-        <Space direction={"vertical"}>
+        <Space orientation={"vertical"}>
           <Switch
             checked={im?.playerEnabled}
             onChange={(value) => {

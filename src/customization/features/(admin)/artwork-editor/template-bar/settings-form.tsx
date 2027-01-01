@@ -50,7 +50,7 @@ const SettingsForm = memo(function SettingsForm({
           extra={editorT("注：如果模板包含缩略图，则会显示为图片单选框，此处的设置不会生效")}
         >
           <Radio.Group style={{ marginBottom: "10px" }}>
-            <Space direction={"vertical"} size={0}>
+            <Space orientation={"vertical"} size={0}>
               <Radio value={1}>{editorT("下拉列表")}</Radio>
               <Radio value={0}>{editorT("单选按钮")}</Radio>
             </Space>

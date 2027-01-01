@@ -11,7 +11,7 @@ const canvas = {
   textAlign: "left",
   textBaseline: "alphabetic",
   measureText(value: string) {
-    const font = parseFloat(this.font);
+    const font = Number(this.font.match(/[\d.]+(?=px)/)?.[0] ?? 10);
     const width = Array.from(value).length * (font * 0.5 + parseFloat(this.letterSpacing));
     const offset = this.textAlign === "center" ? width / 2 : this.textAlign === "right" ? width : 0;
     return {

@@ -82,7 +82,7 @@ const FormGroup = memo(function FormGroup({
           },
         ]}
       >
-        <Space direction={"vertical"} size={6} style={{ width: "100%" }}>
+        <Space orientation={"vertical"} size={6} style={{ width: "100%" }}>
           {view.children.map((formItem) => (
             <PreviewFormItem
               key={formItem.key}

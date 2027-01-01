@@ -245,7 +245,7 @@ function PersonalizationSettings() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={ImageLayerOption.NO}>{editorT("不显示")}</Radio>
             <Radio value={ImageLayerOption.CLIPART}>
               {editorT("剪贴画")}{" "}
@@ -276,7 +276,7 @@ function PersonalizationSettings() {
       </Form.Item>
       {imageOptions?.option !== ImageLayerOption.SHARE_LAYER && (
         <Form.Item>
-          <Space direction={"vertical"} size={5}>
+          <Space orientation={"vertical"} size={5}>
             <Switch
               checked={imageOptions?.layerToggle}
               onChange={(value) => {

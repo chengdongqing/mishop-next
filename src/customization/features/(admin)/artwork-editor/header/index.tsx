@@ -35,7 +35,7 @@ export default function Header({ onSaved }: { onSaved?: (artwork: IBasicArtwork)
         <HeaderLeft />
       </div>
       <div className="justify-self-center">
-        <EngineControl gpuComparison htmlControlComparison />
+        <EngineControl />
       </div>
       <div className="min-w-0 justify-self-end">
         <HeaderRight onSaved={onSaved} />

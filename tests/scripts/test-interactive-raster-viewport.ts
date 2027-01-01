@@ -109,13 +109,72 @@ try {
       id,
     );
   }
+  await page.getByText("Separate Canvas").click();
+  await page.waitForFunction(
+    () => document.querySelectorAll("canvas[data-editor-controls-canvas][data-ready]").length === 2,
+  );
+  const assertOverlayHit = async (id: string) => {
+    const overlay = page.locator(`#${id} canvas[data-editor-controls-canvas]`);
+    const spot = await overlay.evaluate((el) => {
+      const c = el as HTMLCanvasElement,
+        r = c.getBoundingClientRect(),
+        vp = c.closest<HTMLElement>("[data-editor-viewport]")!;
+      const x = vp.getBoundingClientRect().left + 340 * 5 - vp.scrollLeft;
+      const y = vp.getBoundingClientRect().top + 150 * 5 - vp.scrollTop - 19;
+      const px = Math.round(((x - r.x) * c.width) / r.width),
+        py = Math.round(((y - r.y) * c.height) / r.height);
+      return {
+        x,
+        y,
+        dpr: c.width / r.width,
+        cssWidth: r.width,
+        viewportWidth: vp.clientWidth,
+        alpha: c.getContext("2d")!.getImageData(px, py, 1, 1).data[3],
+        hit: document.elementFromPoint(x, y) === el,
+      };
+    });
+    assert.ok(
+      spot.hit && spot.alpha > 200 && Math.abs(spot.dpr - 2) < 0.01,
+      "high-DPR separate controls are painted and hit at whole-scene coordinate",
+    );
+    assert.equal(
+      spot.cssWidth,
+      spot.viewportWidth,
+      "overlay cost is bounded by workspace not 7200px artboard",
+    );
+    await page.mouse.click(spot.x, spot.y);
+    await page.waitForFunction(
+      (value) => document.querySelector("#selected")?.textContent === value,
+      id + "-rotation",
+    );
+  };
+  for (const id of ["design", "model"]) await assertOverlayHit(id);
+  await page.locator("[data-editor-viewport]").evaluateAll((els) =>
+    els.forEach((el) => {
+      el.scrollLeft = 1427;
+      el.scrollTop = 693;
+    }),
+  );
+  await page.waitForTimeout(160);
+  for (const id of ["design", "model"]) await assertOverlayHit(id);
   await page.getByText("Reset zoom").click();
-  // Reset to a small enough complete drawing, then wait for the whole canvas
-  // layout to be restored (the full artwork fits the backing budget at 1x).
+  // 100% is still larger than the 360×240 viewport. Do not draw the
+  // entire artboard just because its complete backing fits the GPU budget.
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("canvas[data-viewport-raster]").count(), 2);
+  assert.equal(await page.locator("canvas[data-editor-zoom-preview]").count(), 0);
+  await page.getByText("Fit small artwork").click();
+  await page.locator("[data-editor-viewport]").evaluateAll((els) =>
+    els.forEach((el) => {
+      el.scrollLeft = 0;
+      el.scrollTop = 0;
+    }),
+  );
   await page.waitForFunction(() => !document.querySelector("canvas[data-viewport-raster]"));
+  await page.waitForFunction(() => !document.querySelector("canvas[data-editor-zoom-preview]"));
   assert.deepEqual(errors, []);
   console.log(
-    "High zoom viewport: actual screen-resolution grids, scroll and hit tests, restore full raster passed.",
+    "High zoom viewport: actual screen-resolution grids, scroll, separate controls DPR2 and hit tests, restore full raster passed.",
   );
 } finally {
   await browser.close();

@@ -1,3 +1,4 @@
+import { spectrumOptionName } from "@pod/layers/neon/spectrum";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useLayerEdit } from "../use-layer-edit";
 import { NeonLayer } from "@pod/layers";
@@ -180,11 +181,11 @@ function BuiltinColorSelect({
 
   const selectedIds = useMemo(() => {
     return colors.map((item) => item.id);
-  }, [colors.length]);
+  }, [colors]);
 
   return (
     <div className={"max-h-[300px] overflow-y-auto"}>
-      <Space direction={"vertical"}>
+      <Space orientation={"vertical"}>
         {NeonLayer.Colors.map((color) => (
           <ColorSelectItem
             key={color.id}
@@ -239,7 +240,7 @@ function ColorSelectItem({
         ) : (
           <img src={color.thumb_image_url} alt={""} className={"h-7 w-7 rounded-sm"} />
         )}
-        {color.name}
+        {spectrumOptionName(color)}
       </div>
     </Checkbox>
   );
@@ -295,7 +296,7 @@ function ColorList({ neon }: { neon: IArtworkLayerProperty["neon"] }) {
                 }}
               >
                 <div className="flex w-full pr-10 pl-2">
-                  <Space direction={"vertical"} className={"overflow-hidden"}>
+                  <Space orientation={"vertical"} className={"overflow-hidden"}>
                     <OptionName option={color} />
                     <OptionColor option={color} />
                   </Space>
@@ -362,6 +363,7 @@ function OptionName({ option }: { option: BaseImageProps<number> }) {
 
   const editLayerDraft = useLayerEdit();
   const name = option.name;
+  const displayName = spectrumOptionName(option);
   const [isOpen, setIsOpen] = useState(false);
   const [currentName, setCurrentName] = useState(name);
 
@@ -377,7 +379,7 @@ function OptionName({ option }: { option: BaseImageProps<number> }) {
 
   const editForm = (
     <form onSubmit={handleSubmit}>
-      <Space direction={"vertical"}>
+      <Space orientation={"vertical"}>
         <Input.TextArea
           required
           value={currentName}
@@ -413,7 +415,7 @@ function OptionName({ option }: { option: BaseImageProps<number> }) {
             setIsOpen(true);
           }}
         >
-          {name || "--"}
+          {displayName || "--"}
         </div>
       </Popover>
     </div>

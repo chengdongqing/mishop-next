@@ -23,7 +23,7 @@ it("uses one complete fresh baseline including refresh protection, appearance, R
   expect(refresh).toContain("mobile_refresh_session_fk");
   expect(refresh).toContain("REFERENCES auth_sessions(id) ON DELETE CASCADE");
   expect(refresh).toContain("PRIMARY KEY");
-  expect(appearance).toContain("artwork_engine ENUM('svg','canvas') NOT NULL DEFAULT 'svg'");
+  expect(appearance).not.toContain("artwork_engine");
   expect(appearance).toContain("enum".toUpperCase());
   const [grants] = baselineStatements("admin_readers");
   for (const field of Object.values(permissionFields)) {

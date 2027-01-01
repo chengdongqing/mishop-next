@@ -46,6 +46,13 @@ try {
       readFileSync(join(work, "demo.css"), "utf8") + "\n#model [data-id]>div{position:absolute;}",
   });
   await page.addScriptTag({ path: js });
+  await page.locator("#model canvas[data-model-composition-canvas]").waitFor();
+  assert(
+    await page.locator('[data-editor-engine-segment] input[value="canvas"]').first().isChecked(),
+    "new model editor defaults to Canvas",
+  );
+  console.log("Default actual model engine: Canvas");
+  await page.getByText("SVG", { exact: true }).first().click();
   const svgRef = page.locator("#model svg use");
   await svgRef.waitFor();
   assert.equal(await svgRef.getAttribute("href"), "#artwork_42_model");
@@ -389,6 +396,68 @@ try {
   const actualState = async () =>
     JSON.parse((await actual.locator("#actual-state").textContent())!);
   const actualSelected = async () => await actual.locator("#actual-selected").textContent();
+  // Genuine backend switches must retain either the previous valid image or
+  // newly completed target on every display frame, with no lingering clone.
+  for (const target of ["SVG", "Canvas", "SVG", "Canvas"]) {
+    const observations = await actual
+      .getByText(target, { exact: true })
+      .evaluate(async (button) => {
+        const host = document.querySelector<HTMLElement>("#actual-model [data-editor-viewport]")!;
+
+        const frames: { snapshot: boolean; visible: boolean; canvasReady: boolean }[] = [];
+        let stop = false;
+        const frame = () => {
+          const snapshot = host.querySelector<HTMLElement>("[data-renderlattice-transition]");
+          const roots = Array.from(host.children).filter(
+            (el) => !el.hasAttribute("data-renderlattice-transition"),
+          ) as HTMLElement[];
+          const visible = roots.some(
+            (el) =>
+              Number(getComputedStyle(el).opacity) !== 0 && !!el.querySelector("svg,canvas,img"),
+          );
+          const canvas = host.querySelector<HTMLCanvasElement>(
+            "canvas[data-model-composition-canvas]",
+          );
+          const snapshotCanvas = snapshot?.querySelector<HTMLCanvasElement>("canvas");
+          const oldPixels =
+            !snapshotCanvas ||
+            snapshotCanvas
+              .getContext("2d")!
+              .getImageData(
+                Math.floor(snapshotCanvas.width / 2),
+                Math.floor(snapshotCanvas.height / 2),
+                1,
+                1,
+              ).data[3] > 0;
+          frames.push({
+            snapshot: !!snapshot && oldPixels,
+            visible,
+            canvasReady: !!canvas?.dataset.ready,
+          });
+          if (!stop) requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+        (button as HTMLElement).click();
+        await new Promise((r) => setTimeout(r, 400));
+        stop = true;
+        return frames;
+      });
+    assert(observations.length > 1);
+    assert(
+      observations.every((f) => f.snapshot || f.visible),
+      target + " no visual gap",
+    );
+    await actual.waitForFunction(
+      () => !document.querySelector("#actual-model [data-renderlattice-transition]"),
+    );
+    console.log(
+      "model atomic switch",
+      target,
+      observations.length,
+      observations.filter((f) => f.snapshot).length,
+    );
+  }
+
   const board = actual.locator("#actual-model [data-editor-canvas-surface]");
   const dragOnActual = async (x: number, y: number, dx: number, dy: number) => {
     await actual.mouse.move(x, y);
@@ -403,19 +472,59 @@ try {
     );
     await actual.waitForTimeout(100);
   };
-  for (const engine of ["SVG", "Canvas", "Canvas DOM"]) {
-    const dom = engine !== "Canvas";
+  for (const engine of ["SVG", "Canvas", "Canvas DOM", "Canvas overlay"]) {
+    const dom = engine === "SVG" || engine === "Canvas DOM";
     if (engine === "Canvas DOM") {
       const before = await actualState();
       const surface = await actualCanvas.elementHandle();
       await actual.getByRole("button", { name: /GPU/ }).click();
-      await actual
-        .getByRole("menuitem", { name: /独立图层控件|Independent layer controls/ })
-        .click();
+      await actual.getByRole("menuitem", { name: /HTML 控件层|HTML Control Layer/ }).click();
       assert.equal(await surface!.evaluate((el) => el.isConnected), true);
       assert.deepEqual(await actualState(), before);
+    } else if (engine === "Canvas overlay") {
+      const before = await actualState();
+      const surface = await actualCanvas.elementHandle();
+      await actual.getByRole("button", { name: /GPU/ }).click();
+      await actual.getByRole("menuitem", { name: /Canvas 控件层|Canvas Control Layer/ }).click();
+      const overlay = actual.locator(
+        "#actual-model canvas[data-editor-controls-canvas][data-ready]",
+      );
+      await overlay.waitFor();
+      assert.equal(await surface!.evaluate((el) => el.isConnected), true);
+      assert.deepEqual(await actualState(), before);
+      assert.equal(await actual.locator("#actual-model [data-editor-rect-control]").count(), 0);
+      assert.equal(await actual.locator("#actual-model canvas").count(), 2);
+      await actual.getByRole("button", { name: /GPU/ }).click();
+      const checked = async (name: RegExp) =>
+        (await actual.getByRole("menuitem", { name }).getAttribute("class"))?.includes(
+          "ant-dropdown-menu-item-selected",
+        );
+      assert.ok(await checked(/Canvas 控件层|Canvas Control Layer/));
+      assert.ok(!(await checked(/HTML 控件层|HTML Control Layer/)));
+      assert.ok(await checked(/GPU/));
+      await actual.keyboard.press("Escape");
     } else await actual.getByText(engine, { exact: true }).click();
     await resetActual("rectangle");
+    if (engine === "Canvas overlay") {
+      await actual.waitForTimeout(160);
+      assert.equal(
+        await selectionPixels(),
+        0,
+        "model content does not contain separate control chrome",
+      );
+      const painted = await actual
+        .locator("#actual-model canvas[data-editor-controls-canvas]")
+        .evaluate((el) => {
+          const canvas = el as HTMLCanvasElement,
+            data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] === 190 && data[i + 1] === 73 && data[i + 2] === 0 && data[i + 3] === 255)
+              count++;
+          return count;
+        });
+      assert.ok(painted > 20, "model separate canvas contains selection chrome");
+    }
     const s = (await board.boundingBox())!;
     const zoom = s.width / 210;
     const blank = { x: s.x - 25, y: s.y + 90 * zoom };
@@ -481,6 +590,31 @@ try {
       await dragOnActual(x, y, x - 15, y - 10);
       assert.notEqual((await actualState()).perspective.tl.x, before, "regrab outside perspective");
     }
+    if (engine === "Canvas overlay") {
+      const p = (await actualState()).perspective.tl;
+      const x = s.x + (30 + p.x) * zoom,
+        y = s.y + (30 + p.y) * zoom;
+      assert.ok(x < s.x && y < s.y, "outside perspective control on separate Canvas");
+      const overlay = actual.locator("#actual-model canvas[data-editor-controls-canvas]");
+      const hit = await overlay.evaluate((el, { x, y }) => document.elementFromPoint(x, y) === el, {
+        x,
+        y,
+      });
+      assert.ok(hit);
+      await actual.mouse.move(x, y);
+      await actual.waitForFunction(
+        () =>
+          document.querySelector<HTMLCanvasElement>(
+            "#actual-model canvas[data-editor-controls-canvas]",
+          )?.style.cursor === "grab",
+      );
+      await dragOnActual(x, y, x + 12, y + 9);
+      assert.notEqual(
+        (await actualState()).perspective.tl.x,
+        p.x,
+        "separate-surface perspective regrab",
+      );
+    }
     await actual.mouse.click(blank.x, blank.y);
     assert.equal(await actualSelected(), "");
     assert.equal((await actualState()).perspectiveEditing, false);
@@ -521,7 +655,16 @@ try {
     await actual.mouse.click(blank.x, blank.y);
     assert.equal(await actualSelected(), "");
     await actual.mouse.click(s.x + 90 * zoom, s.y + 80 * zoom);
-    assert.equal(await actualSelected(), "1", engine + " reselect content");
+    assert.equal(
+      await actualSelected(),
+      "1",
+      engine +
+        " reselect content: " +
+        (await actual.evaluate(
+          ({ x, y }) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 400),
+          { x: s.x + 90 * zoom, y: s.y + 80 * zoom },
+        )),
+    );
     console.log(
       engine,
       "actual model viewport blank / controls / mask / perspective / fold-back gestures verified",
@@ -531,14 +674,67 @@ try {
   await actual.getByText("SVG", { exact: true }).click();
   assert.equal(await actual.getByRole("button", { name: /GPU/ }).count(), 0);
   await actual.getByText("Canvas", { exact: true }).click();
-  await rect.waitFor();
+  const overlay = actual.locator("#actual-model canvas[data-editor-controls-canvas]");
+  await overlay.waitFor();
   await actual.getByRole("button", { name: /GPU/ }).click();
-  await actual.getByRole("menuitem", { name: /独立图层控件|Independent layer controls/ }).click();
+  await actual.getByRole("menuitem", { name: /Canvas 控件层|Canvas Control Layer/ }).click();
+  await overlay.waitFor({ state: "detached" });
   await rect.waitFor({ state: "detached" });
   assert.equal(await actualSelected(), "1");
   await actualCanvas.waitFor();
   assert.deepEqual(actualErrors, []);
   await actual.close();
+  // The real production provider exposes only the engine selector; independent
+  // controls are the default without any diagnostic context or menu.
+  const prod = await browser.newPage({ deviceScaleFactor: 2 });
+  const prodErrors: string[] = [];
+  prod.on("pageerror", (e) => prodErrors.push(e.message));
+  await prod.route("http://localhost/?production-default", (route) =>
+    route.fulfill({ contentType: "text/html", body: '<!doctype html><div id="app"></div>' }),
+  );
+  await prod.goto("http://localhost/?production-default");
+  await prod.addStyleTag({
+    content:
+      readFileSync(join(work, "demo.css"), "utf8") +
+      "#actual-model [data-editor-viewport]{position:relative;flex:1;overflow:auto;padding:50px;box-sizing:border-box;} #actual-model [data-editor-canvas-surface]{z-index:1;overflow:hidden} :root{--editor-selection:#be4900;}",
+  });
+  await prod.addScriptTag({ path: js });
+  const prodMain = prod.locator("#actual-model canvas[data-model-composition-canvas]");
+  const prodControls = prod.locator(
+    "#actual-model canvas[data-editor-controls-canvas][data-ready]",
+  );
+  await prodMain.waitFor();
+  await prodControls.waitFor();
+  assert.equal(await prod.getByRole("button", { name: /GPU/ }).count(), 0);
+  assert.equal(
+    await prod.locator('[data-editor-engine-segment] input[value="canvas"]').isChecked(),
+    true,
+  );
+  assert.equal(await prod.locator("#actual-model canvas").count(), 2);
+  await prod.getByText("Select print layer", { exact: true }).click();
+  await prod.waitForFunction(() => {
+    const c = document.querySelector<HTMLCanvasElement>(
+      "#actual-model canvas[data-editor-controls-canvas]",
+    );
+    return (
+      !!c &&
+      c
+        .getContext("2d")!
+        .getImageData(0, 0, c.width, c.height)
+        .data.some((v, i) => i % 4 === 3 && v > 0)
+    );
+  });
+  await prod.getByText("SVG", { exact: true }).click();
+  await prod.locator("#actual-model [data-editor-rect-control]").waitFor();
+  await prod.getByText("Canvas", { exact: true }).click();
+  await prodControls.waitFor();
+  assert.equal(await prod.locator("#actual-model canvas").count(), 2);
+  assert.deepEqual(prodErrors, []);
+  await prod.close();
+  console.log(
+    "Production default model: independent Canvas controls, no GPU/menu selector, SVG switch preserved",
+  );
+
   console.log(
     "Actual MockupCanvas: initial unselected, sidebar reactive print selection, mask/perspective handles and clearing selection verified",
   );

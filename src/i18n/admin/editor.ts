@@ -8,19 +8,6 @@ export const editorMessages = {
     "Switch rendering engines for this editor and its previews only",
     "تبديل محرك العرض مؤقتًا لهذا المحرر ومعايناته فقط",
   ],
-  独立图层控件: [
-    "独立图层控件",
-    "獨立圖層控制項",
-    "Independent layer controls",
-    "عناصر تحكم مستقلة في الطبقة",
-  ],
-  "GPU 加速": ["GPU 加速", "GPU 加速", "GPU acceleration", "تسريع وحدة معالجة الرسومات"],
-  "开启时优先使用 GPU 加速材质和透视，关闭时使用 Canvas 2D，仅影响当前编辑器和预览": [
-    "开启时优先使用 GPU 加速材质和透视，关闭时使用 Canvas 2D，仅影响当前编辑器和预览",
-    "開啟時優先使用 GPU 加速材質和透視，關閉時使用 Canvas 2D，僅影響目前編輯器和預覽",
-    "Prefer GPU acceleration for materials and perspective when enabled; use Canvas 2D when disabled. Affects only this editor and its previews.",
-    "استخدم تسريع وحدة معالجة الرسومات للمواد والمنظور عند التمكين وCanvas 2D عند التعطيل. يؤثر على هذا المحرر ومعايناته فقط.",
-  ],
   部分图层加载失败: [
     "部分图层加载失败",
     "部分圖層載入失敗",
@@ -640,6 +627,13 @@ export const editorMessages = {
   继承全局光照: ["继承全局光照", "繼承全域光照", "Use global lighting", "استخدام الإضاءة العامة"],
   光源方向: ["光源方向", "光源方向", "Light direction", "اتجاه الضوء"],
   光源高度: ["光源高度", "光源高度", "Light elevation", "ارتفاع مصدر الضوء"],
+  拖动调整光源: ["拖动调整光源", "拖曳調整光源", "Drag to aim the light", "اسحب لتوجيه الضوء"],
+  "越靠中心，光源越高": [
+    "越靠中心，光源越高",
+    "越靠中心，光源越高",
+    "Closer to center = higher light",
+    "كلما اقتربت من المركز ارتفع الضوء",
+  ],
   光照强度: ["光照强度", "光照強度", "Light intensity", "شدة الضوء"],
   工艺强度: ["工艺强度", "工藝強度", "Finish intensity", "شدة التشطيب"],
   纹理保留: ["纹理保留", "紋理保留", "Texture visibility", "وضوح الملمس"],

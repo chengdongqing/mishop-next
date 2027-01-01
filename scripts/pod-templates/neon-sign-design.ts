@@ -1,6 +1,7 @@
 import type { IArtwork, IArtworkLayer, IArtworkLayerTools } from "@pod/types/artwork";
 import { LayerType } from "@pod/enums/layer";
 import { NeonLayer } from "@pod/layers/neon/NeonLayer";
+import { spectrumId } from "@pod/layers/neon/spectrum";
 import { newMaterial } from "@pod/utils/artwork/material";
 
 export const backdropRef = "/api/customization/media/template-neon-sign-backdrop";
@@ -203,7 +204,7 @@ export function neonSignDesign(): IArtwork {
   rect("左侧细线", 94, 469, 72, 2, "#6b5d60");
   rect("右侧细线", 834, 469, 72, 2, "#6b5d60");
   neon("霓虹主标题 · AFTER", "AFTER", 270, 180, 160, 16, "#fff4fb", 10);
-  neon("霓虹主标题 · HOURS", "HOURS", 450, 180, 160, 6, "#eefffd", 10);
+  neon("流光霓虹 · HOURS", "HOURS", 450, 180, 160, spectrumId, "#eefffd", 10);
   // Animated badge: selected RGB mode has no fixed outline color by design.
   rect("徽标左线", 150, 721, 105, 2, "#6b6667");
   rect("徽标右线", 745, 721, 105, 2, "#6b6667");

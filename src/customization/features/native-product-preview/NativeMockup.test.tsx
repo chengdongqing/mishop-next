@@ -72,8 +72,15 @@ it("large and thumbnail render one artwork SVG source via use, each mask has its
       "#artwork_51",
     ]);
     expect(document.querySelectorAll("#artwork_51")).toHaveLength(1);
-    const masks = [...host.querySelectorAll("clipPath")].map((n) => n.id);
-    expect(new Set(masks).size).toBe(2);
+    // RenderLattice adds an explicit layer-boundary clip as well as the
+    // authored local mask, both uniquely scoped to each live SVG surface.
+    const clips = [...host.querySelectorAll("clipPath")];
+    const masks = clips.filter((n) =>
+      n.querySelector('rect[x="2"][y="2"][width="30"][height="40"]'),
+    );
+    expect(masks).toHaveLength(2);
+    expect(new Set(clips.map((n) => n.id)).size).toBe(clips.length);
+    expect(clips).toHaveLength(4);
     expect(observerConstructor).toHaveBeenCalledOnce();
     expect(observe).toHaveBeenCalledOnce();
   } finally {

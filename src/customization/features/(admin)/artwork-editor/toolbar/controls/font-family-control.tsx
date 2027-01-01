@@ -268,7 +268,7 @@ function FontPanel({ tools, layerId }: { tools: FontFields; layerId: number | nu
             )}
 
             <Radio.Group value={provider} onChange={(e) => handleFontTypeChange(e.target.value)}>
-              <Space direction={"vertical"}>
+              <Space orientation={"vertical"}>
                 <Radio value={FontType.GOOGLE_FONT}>{editorT("谷歌字体")}</Radio>
                 <Radio value={FontType.CUSTOM_FONT}>{editorT("自定义字体")}</Radio>
               </Space>

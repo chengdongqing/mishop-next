@@ -1,13 +1,10 @@
-import { readArtworkEngine, readStorefrontAppearance } from "@/modules/storefront/appearance";
+import { readStorefrontAppearance } from "@/modules/storefront/appearance";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [appearance, artworkEngine] = await Promise.all([
-    readStorefrontAppearance(),
-    readArtworkEngine(),
-  ]);
+  const appearance = await readStorefrontAppearance();
   return Response.json(
-    { appearance, artworkEngine, serverNow: Date.now() },
+    { appearance, serverNow: Date.now() },
     {
       headers: { "Cache-Control": "no-store" },
     },

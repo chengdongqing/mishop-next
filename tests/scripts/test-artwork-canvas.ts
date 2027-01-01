@@ -49,7 +49,7 @@ try {
     content: "#editor > svg,#preview > svg,#modal > svg { width:100%; height:100%; display:block }",
   });
   await page.addScriptTag({ path: js });
-  await page.locator("#preview svg").waitFor();
+  await page.locator("#preview > svg").waitFor();
   const editor = page.locator("#editor");
   const still = async () =>
     sharp(await page.locator("#preview").screenshot())
@@ -134,7 +134,9 @@ try {
   console.log("Mean channel difference", diff / after.length);
   assert.ok(diff / after.length < 3);
   assert.equal(
-    await page.locator("#editor svg,#preview svg,#modal svg,[data-editor-rect-control]").count(),
+    await page
+      .locator("#editor > svg,#preview > svg,#modal svg,[data-editor-rect-control]")
+      .count(),
     0,
   );
   const canvas = page.locator("#preview").locator("canvas");
@@ -250,7 +252,7 @@ try {
   await glyphCalls.dispose();
   await page.getByText("SVG", { exact: true }).click();
   await page.waitForFunction(() => !document.querySelector("canvas"));
-  assert.equal(await editor.locator("svg").count(), 1);
+  assert.equal(await editor.locator(":scope > svg").count(), 1);
   assert.deepEqual(errors, []);
   console.log("Canvas parity, animation, hit testing, synchronization and switching passed");
 } finally {

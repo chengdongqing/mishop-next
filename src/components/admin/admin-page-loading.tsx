@@ -51,7 +51,7 @@ export default function AdminPageLoading({
         }
       >
         {fonts ? (
-          <Space direction="vertical" size="large" style={{ width: "100%" }}>
+          <Space orientation="vertical" size="large" style={{ width: "100%" }}>
             {search}
             <AdminSkeleton variant="fonts" contentOnly />
           </Space>

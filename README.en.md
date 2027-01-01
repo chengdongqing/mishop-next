@@ -12,9 +12,9 @@ Next.js 16 · React 19 · TypeScript 6 · Ant Design 6 · Vite+
 
 </div>
 
-|                           Storefront home · Light mode                            |                                  Product purchase page · Dark mode                                  |
-| :-------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="docs/readme/home.png" alt="Storefront home · Light mode" width="440" /> | <img src="docs/readme/product-dark-mode.png" alt="Product purchase page · Dark mode" width="440" /> |
+|                              Storefront home · Light mode                              |                                    Product purchase page · Dark mode                                     |
+| :------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/home.png" alt="Storefront home · Light mode" width="440" /> | <img src="docs/screenshots/product-dark-mode.png" alt="Product purchase page · Dark mode" width="440" /> |
 
 > An independent learning and open-source demonstration, not an official Xiaomi store. The source code is MIT-licensed; live merchant payments are disabled by default.
 
@@ -209,30 +209,30 @@ VP checks staged files before Git commits; do not bypass the hook. Database/Redi
 
 <div align="center">
 
-<img src="docs/readme/admin-product-dynamic-editor.png" alt="Dynamic product introduction editor: TSX and CSS source with live preview" width="880" />
+<img src="docs/screenshots/admin-product-dynamic-editor.png" alt="Dynamic product introduction editor: TSX and CSS source with live preview" width="880" />
 
 <sub>Product introduction editor · concept product example</sub>
 
 </div>
 
-|                                Buyer personalization                                |                                   Visual design editor                                    |
-| :---------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: |
-| <img src="docs/readme/customization.png" alt="Buyer personalization" width="440" /> | <img src="docs/readme/admin-artwork-editor.jpg" alt="Visual design editor" width="440" /> |
+|                                  Buyer personalization                                   |                                      Visual design editor                                      |
+| :--------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/customization.png" alt="Buyer personalization" width="440" /> | <img src="docs/screenshots/admin-artwork-editor.jpg" alt="Visual design editor" width="440" /> |
 
 <details>
 <summary><strong>More storefront interfaces</strong></summary>
 
-|                            Product search and suggestions                             |                           Shopping cart                            |
-| :-----------------------------------------------------------------------------------: | :----------------------------------------------------------------: |
-| <img src="docs/readme/search.png" alt="Product search and suggestions" width="440" /> | <img src="docs/readme/cart.png" alt="Shopping cart" width="440" /> |
+|                               Product search and suggestions                               |                              Shopping cart                              |
+| :----------------------------------------------------------------------------------------: | :---------------------------------------------------------------------: |
+| <img src="docs/screenshots/search.png" alt="Product search and suggestions" width="440" /> | <img src="docs/screenshots/cart.png" alt="Shopping cart" width="440" /> |
 
-|                            Order management                             |                           Authentication                            |
-| :---------------------------------------------------------------------: | :-----------------------------------------------------------------: |
-| <img src="docs/readme/orders.png" alt="Order management" width="440" /> | <img src="docs/readme/auth.png" alt="Authentication" width="440" /> |
+|                               Order management                               |                              Authentication                              |
+| :--------------------------------------------------------------------------: | :----------------------------------------------------------------------: |
+| <img src="docs/screenshots/orders.png" alt="Order management" width="440" /> | <img src="docs/screenshots/auth.png" alt="Authentication" width="440" /> |
 
 <div align="center">
 
-<img src="docs/readme/home-gray-mode.png" alt="English storefront · Grayscale mode" width="880" />
+<img src="docs/screenshots/home-gray-mode.png" alt="English storefront · Grayscale mode" width="880" />
 
 <sub>English interface · Grayscale mode</sub>
 
@@ -243,21 +243,21 @@ VP checks staged files before Git commits; do not bypass the hook. Database/Redi
 <details>
 <summary><strong>More operations interfaces</strong></summary>
 
-|                                    Order analytics and revenue trends                                    |                                     Product analytics and sales trends                                     |
-| :------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------: |
-| <img src="docs/readme/admin-overview-orders.png" alt="Order analytics and revenue trends" width="440" /> | <img src="docs/readme/admin-overview-products.jpg" alt="Product analytics and sales trends" width="440" /> |
+|                                      Order analytics and revenue trends                                       |                                       Product analytics and sales trends                                        |
+| :-----------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/admin-overview-orders.png" alt="Order analytics and revenue trends" width="440" /> | <img src="docs/screenshots/admin-overview-products.jpg" alt="Product analytics and sales trends" width="440" /> |
 
-|                                  Product variants and galleries                                  |                                    Home-page category management                                    |
-| :----------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="docs/readme/admin-product-sku.png" alt="Product variants and galleries" width="440" /> | <img src="docs/readme/admin-home-categories.jpg" alt="Home-page category management" width="440" /> |
+|                                    Product variants and galleries                                     |                                      Home-page category management                                       |
+| :---------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/admin-product-sku.png" alt="Product variants and galleries" width="440" /> | <img src="docs/screenshots/admin-home-categories.jpg" alt="Home-page category management" width="440" /> |
 
-|                                 Multilingual document management                                 |                                Shared design library                                 |
-| :----------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------: |
-| <img src="docs/readme/admin-documents.jpg" alt="Multilingual document management" width="440" /> | <img src="docs/readme/admin-artworks.png" alt="Shared design library" width="440" /> |
+|                                   Multilingual document management                                    |                                   Shared design library                                   |
+| :---------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/admin-documents.jpg" alt="Multilingual document management" width="440" /> | <img src="docs/screenshots/admin-artworks.png" alt="Shared design library" width="440" /> |
 
 <div align="center">
 
-<img src="docs/readme/admin-logs.png" alt="Log diagnostics · demonstration data" width="880" />
+<img src="docs/screenshots/admin-logs.png" alt="Log diagnostics · demonstration data" width="880" />
 
 </div>
 

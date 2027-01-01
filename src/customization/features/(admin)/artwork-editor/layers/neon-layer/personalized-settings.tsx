@@ -1,3 +1,4 @@
+import { spectrumOptionName } from "@pod/layers/neon/spectrum";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useResourceEdit } from "../use-layer-edit";
 import { recomputeTextLayout } from "@pod/hooks/useTextChange";
@@ -404,7 +405,7 @@ function ColorControl({ layer }: { layer: IArtworkLayer }) {
       >
         <ImageGroup
           selectable
-          options={colors}
+          options={colors?.map((item) => ({ ...item, name: spectrumOptionName(item) }))}
           value={neon.colorCategory}
           onChange={(_, item) => {
             handleDefaultSelect(item);
@@ -448,7 +449,12 @@ function ColorControl({ layer }: { layer: IArtworkLayer }) {
           onClose={() => {
             setIsOpenModal(false);
 
-            handleDefaultSelect(neon.colors![0]);
+            // Closing the presets editor must not reset a still-selected effect.
+            if (
+              neon.colors?.length &&
+              !neon.colors.some((color) => color.id === neon.colorCategory)
+            )
+              handleDefaultSelect(neon.colors[0]);
           }}
         />
       </LazyContainer>
@@ -557,7 +563,7 @@ function PriceControl({ property }: { property: Partial<IArtworkLayerProperty> }
               <InlineFormItem
                 key={item.id}
                 label={
-                  <Tooltip title={item.name}>
+                  <Tooltip title={spectrumOptionName(item)}>
                     <div className={"h-[30px] w-[30px] overflow-hidden rounded"}>
                       {item.thumb_image_url ? (
                         <img alt={""} src={item.thumb_image_url} className={"h-full w-full"} />

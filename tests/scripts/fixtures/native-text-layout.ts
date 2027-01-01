@@ -19,10 +19,12 @@ window.runNativeTextLayout = async () => {
   canvas.height = 200;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const calls: string[] = [];
-  const native = ctx.fillText.bind(ctx);
-  ctx.fillText = (text, x, y) => {
+  const native = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
     calls.push(text);
-    native(text, x, y);
+    return maxWidth === undefined
+      ? native.call(this, text, x, y)
+      : native.call(this, text, x, y, maxWidth);
   };
   const paragraph = {
     id: 1,
@@ -82,6 +84,7 @@ window.runNativeTextLayout = async () => {
     }
   } finally {
     document.createElementNS = create;
+    CanvasRenderingContext2D.prototype.fillText = native;
   }
   let inside = 0,
     outside = 0,

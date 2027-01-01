@@ -13,8 +13,6 @@
 
   .point_item {
     position: absolute;
-    width: 14px;
-    height: 14px;
     border-radius: 100%;
     background-color: var(--editor-handle-surface, #fff);
     box-shadow: var(
@@ -23,6 +21,5 @@
       0 0 0 1px rgba(53, 71, 90, 0.2)
     );
     transform: translate(-50%, -50%);
-    cursor: grab;
   }
 }

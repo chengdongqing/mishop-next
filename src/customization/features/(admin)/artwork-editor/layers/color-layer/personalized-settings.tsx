@@ -44,7 +44,7 @@ export default function PersonalizedSettings() {
   return (
     <Form layout={"vertical"} size={"large"}>
       <Form.Item>
-        <Space direction={"vertical"} size={5}>
+        <Space orientation={"vertical"} size={5}>
           <Switch
             checked={base_color?.layerToggleOn}
             onChange={(value) => {
@@ -93,7 +93,7 @@ export default function PersonalizedSettings() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={0}>{editorT("关闭个性化")}</Radio>
             <Radio value={1}>{editorT("启用个性化")}</Radio>
           </Space>
@@ -260,7 +260,7 @@ function ColorControl({ property }: { property: Partial<IArtworkLayerProperty> }
               });
             }}
           >
-            <Space direction={"vertical"} size={4}>
+            <Space orientation={"vertical"} size={4}>
               <Radio value={ColorOption.COLOR_CATEGORY}>{editorT("从颜色类别中选择")}</Radio>
               <Radio value={ColorOption.COLOR_PICKER}>
                 {editorT("显示颜色选择器")}{" "}

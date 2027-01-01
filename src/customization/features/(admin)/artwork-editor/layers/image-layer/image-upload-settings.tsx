@@ -89,7 +89,7 @@ function UploadType({ imageUpload }: { imageUpload: Partial<ImageUploadOption> |
             e.target.blur();
           }}
         >
-          <Space direction={"vertical"}>
+          <Space orientation={"vertical"}>
             <Radio value={1}>
               {editorT("直接上传，不裁剪")}{" "}
               <Tooltip

@@ -9,6 +9,7 @@ import {
   type TouchEvent,
 } from "react";
 import clsx from "clsx";
+import { captureVisualFrame, holdVisualFrame } from "render-lattice/editor";
 import { editorChromeClasses as chrome } from "./editor-chrome-classes";
 type Props = {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -19,12 +20,15 @@ type Props = {
   /** Anchor only deliberate zoom changes, not layer edits or viewport resize. */
   zoom?: number;
   artboardKey?: string | number;
+  engineKey?: string;
+  engineReady?: (viewport: HTMLElement) => boolean;
   children: ReactNode;
   controls?: ReactNode;
   /** Opt-in: a click that starts and ends in the empty work area (not artwork/controls). */
   onEmptyWorkspaceClick?: () => void;
 };
 type Anchor = { x: number; y: number };
+type ViewSnapshot = { anchor: Anchor | null; snapshot?: HTMLElement };
 function viewportCenter(viewport: HTMLElement) {
   const rect = viewport.getBoundingClientRect();
   return {
@@ -36,10 +40,18 @@ function viewportCenter(viewport: HTMLElement) {
  * browsers may already clamp scroll positions (especially when zooming out).
  * The class lifecycle captures the actual pre-update viewport, rather than a
  * stale scroll event, and corrects both scroll axes in the same commit. */
-export class EditorCanvasViewport extends Component<Props, Record<string, never>, Anchor | null> {
+export class EditorCanvasViewport extends Component<
+  Props,
+  Record<string, never>,
+  ViewSnapshot | null
+> {
   private surfaceRef = createRef<HTMLDivElement>();
   private spacerRef = createRef<HTMLDivElement>();
   private blankStart: Anchor | null = null;
+  private releaseTransition?: () => void;
+  componentWillUnmount() {
+    this.releaseTransition?.();
+  }
 
   private clearBlankStart = () => {
     this.blankStart = null;
@@ -64,7 +76,8 @@ export class EditorCanvasViewport extends Component<Props, Record<string, never>
       !(
         target instanceof HTMLCanvasElement &&
         ((target.hasAttribute("data-artwork-canvas") && surface.contains(target)) ||
-          (target.hasAttribute("data-model-composition-canvas") && viewport.contains(target)))
+          (target.hasAttribute("data-model-composition-canvas") && viewport.contains(target)) ||
+          (target.hasAttribute("data-editor-controls-canvas") && viewport.contains(target)))
       )
     )
       return false;
@@ -102,32 +115,52 @@ export class EditorCanvasViewport extends Component<Props, Record<string, never>
     this.props.onEmptyWorkspaceClick?.();
   };
 
-  getSnapshotBeforeUpdate(previous: Readonly<Props>): Anchor | null {
-    const { containerRef, zoom, artboardKey } = this.props;
+  getSnapshotBeforeUpdate(previous: Readonly<Props>): ViewSnapshot | null {
+    const { containerRef, zoom, artboardKey, engineKey } = this.props;
+    const snapshot =
+      previous.engineKey !== undefined &&
+      engineKey !== previous.engineKey &&
+      artboardKey === previous.artboardKey &&
+      containerRef.current
+        ? captureVisualFrame(containerRef.current)
+        : undefined;
+    const result: ViewSnapshot = { anchor: null, snapshot };
     if (
       !Number.isFinite(zoom) ||
       !Number.isFinite(previous.zoom) ||
       previous.zoom === zoom ||
       previous.artboardKey !== artboardKey
     )
-      return null;
+      return result;
     const viewport = containerRef.current,
       surface = this.surfaceRef.current;
-    if (!viewport || !surface || !viewport.clientWidth || !viewport.clientHeight) return null;
+    if (!viewport || !surface || !viewport.clientWidth || !viewport.clientHeight) return result;
     const rect = surface.getBoundingClientRect();
-    if (!(rect.width > 0 && rect.height > 0)) return null;
+    if (!(rect.width > 0 && rect.height > 0)) return result;
     const center = viewportCenter(viewport);
-    return { x: (center.x - rect.left) / rect.width, y: (center.y - rect.top) / rect.height };
+    return {
+      ...result,
+      anchor: { x: (center.x - rect.left) / rect.width, y: (center.y - rect.top) / rect.height },
+    };
   }
 
   componentDidUpdate(
     previous: Readonly<Props>,
     _state: Readonly<Record<string, never>>,
-    anchor: Anchor | null,
+    state: ViewSnapshot | null,
   ) {
     const viewport = this.props.containerRef.current,
       surface = this.surfaceRef.current;
     if (!viewport || !surface) return;
+    if (state?.snapshot) {
+      this.releaseTransition?.();
+      this.releaseTransition = holdVisualFrame(
+        viewport,
+        state.snapshot,
+        () => this.props.engineReady?.(viewport) ?? true,
+      );
+    }
+    const anchor = state?.anchor;
     if (previous.artboardKey !== this.props.artboardKey) {
       viewport.scrollLeft = viewport.scrollTop = 0;
       return;

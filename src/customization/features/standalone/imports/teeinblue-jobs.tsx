@@ -297,7 +297,7 @@ export function TeeinblueJobsProvider({
             key: "teeinblue-job-" + key(job),
             title: t("nativeLibrary.importComplete"),
             description: (
-              <Space direction="vertical">
+              <Space orientation="vertical">
                 <span>
                   {job.result?.reused
                     ? t("nativeLibrary.reusedNotDuplicated")
@@ -320,7 +320,7 @@ export function TeeinblueJobsProvider({
             key: "teeinblue-job-" + key(job),
             title: t("nativeLibrary.importFailed"),
             description: (
-              <Space direction="vertical">
+              <Space orientation="vertical">
                 <span>{job.error || t("nativeLibrary.checkJob")}</span>
                 <Button
                   type="link"
@@ -445,7 +445,7 @@ function ImportJobsDrawer() {
         </Space>
       }
     >
-      <Space direction="vertical" style={{ width: "100%" }} size="middle">
+      <Space orientation="vertical" style={{ width: "100%" }} size="middle">
         <Alert type="info" showIcon title={t("nativeLibrary.continues")} />
         {error && <Alert type="warning" showIcon title={t(error)} />}
         {!jobs.length && !loading && <Empty description={t("nativeLibrary.historyEmpty")} />}
@@ -455,7 +455,7 @@ function ImportJobsDrawer() {
             aria-label={t("nativeLibrary.jobLabel", { n: job.id })}
             className="rounded border border-slate-300 p-4"
           >
-            <Space direction="vertical" style={{ width: "100%" }}>
+            <Space orientation="vertical" style={{ width: "100%" }}>
               <div data-import-job-header className="flex w-full items-start justify-between gap-3">
                 <Space wrap className="min-w-0 flex-1">
                   <Tag

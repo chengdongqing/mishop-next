@@ -175,7 +175,7 @@ function ColorControl() {
                 });
               }}
             >
-              <Space direction={"vertical"} size={4}>
+              <Space orientation={"vertical"} size={4}>
                 <Radio value={ColorOption.COLOR_CATEGORY}>{editorT("从颜色类别中选择")}</Radio>
                 <Radio value={ColorOption.COLOR_PICKER}>
                   {editorT("显示颜色选择器")}{" "}
@@ -617,7 +617,7 @@ export function CalendarLayerCollapse() {
                 });
               }}
             >
-              <Space direction="vertical" size={4}>
+              <Space orientation="vertical" size={4}>
                 <Radio value={1}>
                   {editorT("创建一个新选项")}{" "}
                   <Tooltip title={editorT("在表单中添加一个新的选项，不与其它图层关联")}>
@@ -657,7 +657,7 @@ export function CalendarLayerCollapse() {
                   }}
                   value={currentLayer?.property.calendar!.firstDayOfWeek}
                 >
-                  <Space direction="vertical" size={4}>
+                  <Space orientation="vertical" size={4}>
                     <Radio value={0}>{editorT("星期一")}</Radio>
                     <Radio value={1}>{editorT("星期日")}</Radio>
                   </Space>
@@ -674,7 +674,7 @@ export function CalendarLayerCollapse() {
                     });
                   }}
                 >
-                  <Space direction="vertical" size={4}>
+                  <Space orientation="vertical" size={4}>
                     <Radio value={0}>{editorT('缩写 (如: "日")')}</Radio>
                     <Radio value={1}>{editorT('短格式(如: "周日")')}</Radio>
                   </Space>
@@ -691,7 +691,7 @@ export function CalendarLayerCollapse() {
                     });
                   }}
                 >
-                  <Space direction="vertical" size={4}>
+                  <Space orientation="vertical" size={4}>
                     <Radio value={0}>{editorT("大写")}</Radio>
                     <Radio value={2}>{editorT("小写")}</Radio>
                     <Radio value={1}>{editorT("单词首字母大写")}</Radio>
@@ -715,11 +715,11 @@ export function CalendarLayerCollapse() {
     ),
     children: (
       <Form layout={"vertical"} size={"large"}>
-        <Space direction="vertical" style={{ width: "100%" }} size="small">
+        <Space orientation="vertical" style={{ width: "100%" }} size="small">
           {calendar.option !== 2 && (
             <>
               <Form.Item>
-                <Space direction="vertical" size={5}>
+                <Space orientation="vertical" size={5}>
                   <Switch
                     checked={calendar.layerToggleOn}
                     onChange={(value) => {
@@ -764,7 +764,7 @@ export function CalendarLayerCollapse() {
                     });
                   }}
                 >
-                  <Space direction="vertical" size={4}>
+                  <Space orientation="vertical" size={4}>
                     <Radio value={0}>{editorT("关闭个性化")}</Radio>
                     <Radio value={1}>{editorT("启用个性化")}</Radio>
                   </Space>

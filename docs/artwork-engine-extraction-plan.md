@@ -2,7 +2,7 @@
 
 > 状态：规划 / 待 James 审阅。依据当前 MiShop 工作树和已有测试、实现进行静态审计，不代表本轮重新执行过所有测试。本文只规划，不移动源代码、不修改数据库、不发布仓库、不注册名称、不上传任何资产。正式开源须另行获得 James 对代码、资产、许可证和发布目标的明确批准。
 >
-> 工作代号 RenderLattice（渲染晶格）及候选 npm 包名 `renderlattice`，尚未确认商标、GitHub 组织/仓库名和 npm 包名/可选 scope 的可用性。初步名称搜索未发现同名编辑器库，但存在通用 RenderLattice 方法名；不能据此推断可注册、可用或无商标风险。
+> 工作代号 RenderLattice（渲染晶格）及候选 npm 包名 `render-lattice`，尚未确认商标、GitHub 组织/仓库名和 npm 包名/可选 scope 的可用性。初步名称搜索未发现同名编辑器库，但存在通用 RenderLattice 方法名；不能据此推断可注册、可用或无商标风险。
 
 ## 1. 结论与目标
 
@@ -122,22 +122,22 @@ createArtworkCanvas 选择捕获 adapter
 
 先在 MiShop 私有工作树中建本地 packages（pnpm workspace），通过 workspace 依赖验证真实应用；边界稳定后才将**明确允许公开的文件清单**复制到新的、全新 Git 历史的独立仓库。不要 fork/push 现有 MiShop 整库。工作区目前已有 pnpm catalog/overrides 和 Vite Plus；新增 package globs 需保留现有配置、锁文件和 Next 编译设置，迁移以小提交为单位。独立库不绑定较新的 TypeScript 7 或 Next 转译器：发布 ESM、声明文件与公开 exports；声明与示例用所支持的 TS 稳定版本另行跑 CI。
 
-**推荐首版只公开一个 npm 包 `renderlattice`（候选名），通过子路径 exports 按需使用 core、canvas、svg、webgl、react。** 代码维护上仍按内部 workspace 模块拆分，由一个分发包汇聚，不把模块做成多个公开产品。只有确有独立消费者、不同版本/发布节奏或依赖需求时，才重新评估是否对外拆包：
+**推荐首版只公开一个 npm 包 `render-lattice`（候选名），通过子路径 exports 按需使用 core、canvas、svg、webgl、react。** 代码维护上仍按内部 workspace 模块拆分，由一个分发包汇聚，不把模块做成多个公开产品。只有确有独立消费者、不同版本/发布节奏或依赖需求时，才重新评估是否对外拆包：
 
 ```text
-renderlattice/                 # 仅在开源批准后由白名单创建
+render-lattice/                 # 仅在开源批准后由白名单创建
   packages/
-    core/                      # 内部 workspace 模块，导出 renderlattice/core
+    core/                      # 内部 workspace 模块，导出 render-lattice/core
       scene/ geometry/ text/ composition/ interaction/ viewport/
       registry/ assets/ frame/ capture/ history/
-    canvas/                    # 内部 workspace 模块，导出 renderlattice/canvas
+    canvas/                    # 内部 workspace 模块，导出 render-lattice/canvas
       browser/ renderer/ cache/ layers/ projection/ material/
-      webgl/                   # 可选加速模块，导出 renderlattice/webgl
-    svg/                       # 内部 workspace 模块，导出 renderlattice/svg
+      webgl/                   # 可选加速模块，导出 render-lattice/webgl
+    svg/                       # 内部 workspace 模块，导出 render-lattice/svg
       renderer/ layers/ projection/ serialization/
-    react/                     # 内部 workspace 模块，导出 renderlattice/react
+    react/                     # 内部 workspace 模块，导出 render-lattice/react
       surface/ reference/ crop/ interaction-hooks/
-    renderlattice/             # 唯一 public 分发包（package.json exports）
+    render-lattice/             # 唯一 public 分发包（package.json exports）
   examples/
     vanilla/                   # 无 React，仅 core + 后端，浏览器 ESM
     react/                     # 可编辑图层、控制点和双引擎切换
@@ -158,17 +158,17 @@ renderlattice/                 # 仅在开源批准后由白名单创建
 ```text
         MiShop 私有 adapter（业务、React、Next、权限、存储）
                  ↓                 ↓
-    renderlattice/react        renderlattice/core
+    render-lattice/react        render-lattice/core
           ↓ 选择插件             ↑     ↑
-    renderlattice/canvas     ────┘     └──── renderlattice/svg
+    render-lattice/canvas     ────┘     └──── render-lattice/svg
          ↑ 可选 backend
-    renderlattice/webgl
+    render-lattice/webgl
 ```
 
 - core 不依赖 React/Next/Zustand/AntD/商城、不得 import 浏览器 DOM 运行时或读取 URL；类型可声明描述能力，实际 platform 在后端注入。目的是框架无关，而不是不合理地模拟浏览器字体。
 - canvas/svg 都依赖 core；canvas 不依赖 svg；svg 不依赖 canvas。允许两者复用由 core 输出的中立排版几何、Path 数据/字体 metrics；不会为了兼容创建另一个后端。
 - react 只依赖 core（peerDependency React、ReactDOM 以及可选注入后端）；示例通过 composition root 注册后端，不默认打包全部后端。
-- webgl 是 Canvas 的可选加速插件；不主动申请全局 WebGL 设备，2D 默认可运行；主引擎 WebGL 失效可继续使用同参数 2D，而不切换到 SVG。以显式子路径 `renderlattice/webgl` 注入可选实现，首版不拆成第二个 npm 包。
+- webgl 是 Canvas 的可选加速插件；不主动申请全局 WebGL 设备，2D 默认可运行；主引擎 WebGL 失效可继续使用同参数 2D，而不切换到 SVG。以显式子路径 `render-lattice/webgl` 注入可选实现，首版不拆成第二个 npm 包。
 - 几何、裁剪、hit testing、viewport 和文字参数等优先放 core 子模块导出，而不增加大量很薄的 npm 包。controls DOM/绘制、observer、浏览器事件绑定放后端 adapter，通用 React wrapper 放 react。
 - 单包使用 package.json exports 为各子路径提供 ESM/类型；标明准确的 sideEffects、可选 React peerDependencies，import core 不加载 React/DOM 或 GPU 模块。单次 npm pack 必须包含所有声明的子路径实现及依赖而不留内部 workspace/private alias，独立消费项目逐入口检查 tree-shaking 和实际产物；内部包设 private，只发布汇聚分发包。
 - 禁止新增 public→private import（包括 type-only），也禁止 public 通过传递依赖访问 `@pod/*`、`@/app/*`、Next server-only。用依赖图/AST 校验、独立 tarball 消费测试证明隔离。
@@ -255,9 +255,9 @@ interface RenderSession {
 ### 3.3 最小使用示例（目标）
 
 ```ts
-import { RendererRegistry } from "renderlattice/core";
-import { canvasPlugin } from "renderlattice/canvas";
-import { svgPlugin } from "renderlattice/svg";
+import { RendererRegistry } from "render-lattice/core";
+import { canvasPlugin } from "render-lattice/canvas";
+import { svgPlugin } from "render-lattice/svg";
 
 const registry = new RendererRegistry();
 registry.register(canvasPlugin({ effects: "auto" }));
@@ -337,7 +337,7 @@ Vanilla JS 直接使用上述合同即可做预览/编辑；React 仅封装 moun
 ### 5.2 迁移期间的关键约束
 
 - 独立库的内部模块与唯一分发包在私有 workspace 中开发，MiShop 按 `workspace:*`（开发）/锁定版本（发布前后）消费。建议 CI 增加纯 Node core test、browser backend test、React adapter test、MiShop integration test 四层，避免整个业务 app 成为公共包测试依赖。
-- 对现有 DB `artwork_engine` 选项不扩展/迁移；global setting 语义保持 svg/canvas，局部 2D/GPU 对比不进入持久化。新后端在技术试验入口配置，确认后才考虑新增租户字段。
+- 后续决定：移除原有 DB 引擎全局选项，统一 Canvas 默认；SVG/Canvas 及局部 2D/GPU 对照仅当前编辑器有效，不持久化。
 - 未达到严格 capture parity 之前，不动 `ProductionRenderer.tsx`、`PrintPlan`、`native-print-jobs.ts`、`server/production/browser-renderer.ts`、`app/production-render/[eventId]/page.tsx` 及订单下载。现有生产输出留旧版本可复现。未来若引擎公开 SVG 支持打印输出，可私有新增版本化 renderProfile，双生成对照并由专人确认，绝不把过往订单无意迁到新算法。
 - 严格导出资产、像素额度、授权验证仍由私有服务持有；不能因抽离把既有图片/字体安全检查删掉。公开示例只在浏览器本地输出。
 
@@ -349,7 +349,7 @@ Vanilla JS 直接使用上述合同即可做预览/编辑；React 仅封装 moun
 
 以下文件已存在，作为后续 P0 的回归入口；本规划未重跑这些测试，不把文件存在视为本次通过。执行环境以项目当前命令与 Chrome 位置为准（可用 `CHROME_EXECUTABLE` 指定其他路径）：
 
-- 通用项目基线：`vp check`；`vp test src/customization src/modules/customization`，补充 `src/components/layout/artwork-engine.test.tsx`、`src/app/admin/system/settings/engine.test.ts`、`src/components/ui/canvas-crop-editor/geometry.test.ts`。
+- 通用项目基线：`vp check`；`vp test src/customization src/modules/customization`，补充 `src/components/layout/artwork-engine.test.tsx`、`src/app/admin/system/settings/page.test.tsx`、`src/components/ui/canvas-crop-editor/geometry.test.ts`。
 - 文字：`vpx tests/scripts/test-native-text-direct.ts`、`test-native-text-layout.ts`、`test-paragraph-production-layout.ts`、`test-text-resize-canvas-metrics.ts`、`test-native-text-resize-browser.ts`。用户确认过的 598×225 段落 fixture 继续以真实字形基线、上下边距与零越界作关键检查。
 - 图片/裁剪：`test-native-image-paint.ts`、`test-canvas-crop-editor.ts`、`test-canvas-crop-crossing.ts`、`test-form-canvas-crop.ts`、`test-avatar-crop.ts`、RepositionModal 及 mask geometry 单测。
 - 日历、霓虹、材质：`test-native-calendar.ts`、`test-native-neon-paint.ts`、`test-artwork-canvas-neon.ts`、`test-material-webgl.ts`、`test-material-gpu-control.ts`、`test-svg-material-parity.ts`。钱包真实素材对照测试 `test-wallet-material-parity.ts` 仅留私有，不公开其图像。
@@ -434,7 +434,7 @@ Vanilla JS 直接使用上述合同即可做预览/编辑；React 仅封装 moun
 
 ## 9. 构建、版本与最终发布策略
 
-- 独立仓库候选方案只有一个对外 npm 包：`renderlattice`，通过 `renderlattice/core`、`renderlattice/canvas`、`renderlattice/svg`、`renderlattice/webgl`、`renderlattice/react` 的子路径 exports 按需导入。WebGL 与 React 均可选。内部 workspace 拆分不等于多个公共包；只有确有独立版本/依赖需求再评估拆包。候选名、import path 仍为规划，不在此阶段注册或发布。
+- 独立仓库候选方案只有一个对外 npm 包：`render-lattice`，通过 `render-lattice/core`、`render-lattice/canvas`、`render-lattice/svg`、`render-lattice/webgl`、`render-lattice/react` 的子路径 exports 按需导入。WebGL 与 React 均可选。内部 workspace 拆分不等于多个公共包；只有确有独立版本/依赖需求再评估拆包。候选名、import path 仍为规划，不在此阶段注册或发布。
 - package build 发布 tree-shakable ESM + typings，`exports` 只含公开入口；pre-release 可提供 CJS 但需实测有需要，不为兼容无证声明。核心及浏览器 package 不在 import 时调用 window/document、SSR 可安全加载声明/模块；mount 时检查所需平台能力。
 - 独立 CI 固定锁文件：格式/类型/lint、纯 TS tests、Canvas/SVG/React browser tests、截图/性能、dependency boundary、license + secret + output 检查、pack 后在全新临时工程（无 MiShop alias、环境变量或 DB）安装并运行示例。验收 docs API 示例也需要编译/运行。公开 CI 不引用私有 URL、Secrets、商户账号或截图。
 - 版本先私有 `0.1.0-alpha`，经过独立消费者与 MiShop 迁移评审后才考虑 `0.1.0-beta` 对外测试。正式 SemVer：公共 API/场景 schema 版本化，破坏变更提供 migration helper/release notes，实验 backend 用独立 experimental export 明示。一个公开版本同时包含 core/后端/React 子路径；内部合同统一校验，禁止后端 silently mismatch core schema。

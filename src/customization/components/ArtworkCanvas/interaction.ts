@@ -1,12 +1,15 @@
 import { createContext, useContext, useLayoutEffect } from "react";
 import type { BoundingRect, OriginX } from "@pod/types/common";
-import type {
-  OnDragMouseDown,
-  OnResizeMouseDown,
-  OnRotateMouseDown,
-  ResizeHandlerType,
-} from "../Controls/types";
-import { RESIZE_CURSOR_MAP } from "../Controls/utils";
+import type { OnDragMouseDown, OnResizeMouseDown, OnRotateMouseDown } from "../Controls/types";
+import { sceneToLayer } from "render-lattice/core";
+import {
+  controlCursor,
+  controlLayerFromRect,
+  rectControlGeometry,
+  hitRectControl,
+  drawLayerHover,
+  drawRectControl,
+} from "render-lattice/editor";
 
 type Control = {
   rect: BoundingRect;
@@ -22,54 +25,16 @@ type Control = {
   rotate: OnRotateMouseDown;
 };
 type Target = { cursor: string; start: OnDragMouseDown; click?: (event: MouseEvent) => void };
-type Box = { transform: DOMMatrix; width: number; height: number };
+type Box = ReturnType<typeof controlLayerFromRect>;
 type Layer = Target & { box: Box };
-const corners: ResizeHandlerType[] = ["ne", "se", "sw", "nw"];
-// Geometry matches RectControl.module.css (CSS pixels, independent of zoom).
-const rotationOffset = 19;
-const rotationRadius = 9;
-const resizeRadius = 7;
-const borderWidth = 2;
-const rotationIcon =
-  "M15.25 18.48V15a.75.75 0 10-1.5 0v4c0 .97.78 1.75 1.75 1.75h4a.75.75 0 100-1.5h-2.6a8.75 8.75 0 00-2.07-15.53.75.75 0 10-.49 1.42 7.25 7.25 0 01.91 13.34zM8.75 5.52V9a.75.75 0 001.5 0V5c0-.97-.78-1.75-1.75-1.75h-4a.75.75 0 000 1.5h2.6a8.75 8.75 0 002.18 15.57.75.75 0 00.47-1.43 7.25 7.25 0 01-1-13.37z"; // RectControl/rotation.svg
 
+/** Host-authored layer bounds have already consumed their imported scale. */
 export function boxFor(rect: BoundingRect, align?: OriginX): Box {
-  const { width, height, left, top, angle } = rect;
-  const x = align
-    ? align === "left"
-      ? 0
-      : align === "right"
-        ? width
-        : width / 2
-    : rect.originX === "center"
-      ? width / 2
-      : 0;
-  const y = align || rect.originY === "center" ? height / 2 : 0;
-  const transform = new DOMMatrix().translate(left - x + width / 2, top - y + height / 2);
-  if (align)
-    transform
-      .translateSelf(x - width / 2, 0)
-      .rotateSelf(angle)
-      .translateSelf(width / 2 - x, 0);
-  else transform.rotateSelf(angle);
-  return { width, height, transform };
+  return controlLayerFromRect({ ...rect, scaleX: 1, scaleY: 1 }, align);
 }
-
-function local(box: Box, point: DOMPoint) {
-  return point.matrixTransform(box.transform.inverse());
-}
-function inside(box: Box, p: DOMPoint) {
-  return Math.abs(p.x) <= box.width / 2 && Math.abs(p.y) <= box.height / 2;
-}
-function points(box: Box, scale: number) {
-  const w = Math.max(0, (box.width * scale) / 2 - borderWidth),
-    h = Math.max(0, (box.height * scale) / 2 - borderWidth);
-  return [
-    [w, -h],
-    [w, h],
-    [-w, h],
-    [-w, -h],
-  ];
+function inside(box: Box, point: DOMPoint) {
+  const local = sceneToLayer(point, box);
+  return local.x >= 0 && local.x <= box.width && local.y >= 0 && local.y <= box.height;
 }
 
 export class CanvasInteraction {
@@ -81,46 +46,72 @@ export class CanvasInteraction {
   viewportOffsetX = 0;
   viewportOffsetY = 0;
   invalidate = () => {};
+  private overlayInvalidate?: () => void;
+  private overlayPaintNow?: () => void;
+  private overlayScale = NaN;
+  /** Selection/hover changes never need to rerasterize artwork when controls
+   * are on a separate Canvas. Main content still owns scene invalidation. */
+  invalidateControls() {
+    if (this.overlayInvalidate) this.overlayInvalidate();
+    else this.invalidate();
+  }
+  attachOverlay(invalidate: () => void, paintNow?: () => void) {
+    this.overlayInvalidate = invalidate;
+    this.overlayPaintNow = paintNow;
+    this.overlayScale = this.scale;
+    // Remove previously inlined selection chrome from the content frame.
+    this.invalidate();
+    invalidate();
+    return () => {
+      if (this.overlayInvalidate !== invalidate) return;
+      this.overlayInvalidate = undefined;
+      this.overlayPaintNow = undefined;
+      this.invalidate();
+    };
+  }
+  setPresentationScale(scale: number, force = false) {
+    if (this.scale === scale && !force) return;
+    this.scale = scale;
+    this.overlayScale = scale;
+    // During a held camera update the separate control canvas must share the
+    // exact same presentation frame, not lag one RAF behind the artwork.
+    (this.overlayPaintNow ?? this.overlayInvalidate)?.();
+  }
+  drawInline(ctx: CanvasRenderingContext2D) {
+    if (!this.overlayInvalidate) this.draw(ctx);
+    else if (this.hover && ![...this.layers.values()].includes(this.hover)) {
+      this.hover = undefined;
+      this.overlayInvalidate();
+    } else if (this.overlayScale !== this.scale) {
+      this.overlayScale = this.scale;
+      this.overlayInvalidate();
+    }
+  }
   center?: DOMPoint;
   hover?: Layer;
 
   registerControl(control: Control) {
     this.control = control;
-    this.invalidate();
+    this.invalidateControls();
     return () => {
       if (this.control === control) {
         this.control = undefined;
-        this.invalidate();
+        this.invalidateControls();
       }
     };
   }
   hit(point: DOMPoint): Target | undefined {
     const c = this.control;
     if (c) {
-      const box = boxFor(c.rect, c.textAlign);
-      const p = local(box, point);
-      const x = p.x * this.scale,
-        y = p.y * this.scale;
-      if (
-        c.rotatable &&
-        Math.hypot(x, y + (box.height * this.scale) / 2 + rotationOffset) <= rotationRadius + 3
-      )
-        return { cursor: "ew-resize", start: c.rotate };
-      if (c.resizeable) {
-        const index = points(box, this.scale).findIndex(
-          ([a, b]) => Math.hypot(x - a, y - b) <= resizeRadius + 3,
-        );
-        if (index >= 0)
-          return {
-            cursor: RESIZE_CURSOR_MAP[corners[index]],
-            start: (e) => c.resize(e, corners[index]),
-          };
-      }
-      if (inside(box, p)) return { cursor: "pointer", start: c.drag };
+      const geometry = rectControlGeometry(boxFor(c.rect, c.textAlign), this.scale);
+      const target = hitRectControl(geometry, point, this.scale, c);
+      if (target === "rotate") return { cursor: controlCursor(target), start: c.rotate };
+      if (target === "move") return { cursor: controlCursor(target), start: c.drag };
+      if (target) return { cursor: controlCursor(target), start: (e) => c.resize(e, target) };
     }
     for (const id of this.order) {
       const layer = this.layers.get(id);
-      if (layer && inside(layer.box, local(layer.box, point))) return layer;
+      if (layer && inside(layer.box, point)) return layer;
     }
   }
 
@@ -132,20 +123,29 @@ export class CanvasInteraction {
     };
   }
   bind(canvas: HTMLCanvasElement) {
+    return this.bindTarget(canvas, canvas);
+  }
+  bindOverlay(overlay: HTMLCanvasElement, artboard: HTMLCanvasElement) {
+    return this.bindTarget(overlay, artboard);
+  }
+  private bindTarget(canvas: HTMLCanvasElement, artboard: HTMLCanvasElement) {
     const locate = (e: MouseEvent | Touch) => {
-      const origin = this.canvasOrigin(canvas);
+      const origin = this.canvasOrigin(artboard);
       const p = new DOMPoint(
         (e.clientX - origin.x) / this.scale,
         (e.clientY - origin.y) / this.scale,
       );
       if (this.control) {
-        const { e: x, f: y } = boxFor(this.control.rect, this.control.textAlign).transform;
+        const {
+          center: { x, y },
+        } = rectControlGeometry(boxFor(this.control.rect, this.control.textAlign), this.scale);
         this.center = new DOMPoint(origin.x + x * this.scale, origin.y + y * this.scale);
       }
       return this.hit(p);
     };
     const down = (e: MouseEvent | TouchEvent) => {
       if ("button" in e && e.button !== 0) return;
+      if ("touches" in e && e.touches.length !== 1) return;
       const target = locate("touches" in e ? e.touches[0] : e);
       if (!target) return;
       if ("button" in e || !target.click) e.preventDefault();
@@ -165,7 +165,7 @@ export class CanvasInteraction {
       const layer = target && "box" in target ? (target as Layer) : undefined;
       if (this.hover !== layer) {
         this.hover = layer;
-        this.invalidate();
+        this.invalidateControls();
       }
     };
     const leave = () => hover();
@@ -180,123 +180,25 @@ export class CanvasInteraction {
       canvas.removeEventListener("click", click);
       canvas.removeEventListener("mousemove", hover);
       canvas.removeEventListener("mouseleave", leave);
+      if (canvas !== artboard) {
+        this.hover = undefined;
+        this.invalidateControls();
+      }
     };
   }
 
   draw(ctx: CanvasRenderingContext2D) {
-    const c = this.control;
-    const theme = getComputedStyle(ctx.canvas);
-    const token = (name: string, fallback: string) =>
-      theme.getPropertyValue(name).trim() || fallback;
-    const color = token("--editor-selection", "#00c4cc");
-    const handleSurface = token("--editor-handle-surface", "#fff");
-    const angleSurface = token("--editor-angle-surface", "rgba(0,0,0,.6)");
-    const sizeSurface = token("--editor-size-surface", color);
-    const sizeText = token("--editor-size-text", token("--editor-selection-text", "#103438"));
-    const labelRadius = parseFloat(token("--editor-label-radius", "0")) || 0;
-    const themedShadow = !!theme.getPropertyValue("--editor-handle-shadow").trim();
-    const outline = (box: Box, stroke: string, inset = 0) => {
-      const { a, b, c, d, e, f } = box.transform;
-      ctx.transform(a, b, c, d, e, f);
-      ctx.scale(1 / this.scale, 1 / this.scale);
-      const w = (box.width * this.scale) / 2,
-        h = (box.height * this.scale) / 2;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = borderWidth;
-      ctx.strokeRect(
-        -w + inset,
-        -h + inset,
-        Math.max(0, 2 * (w - inset)),
-        Math.max(0, 2 * (h - inset)),
-      );
-      return { w, h };
-    };
     if (this.hover && [...this.layers.values()].includes(this.hover)) {
-      ctx.save();
-      outline(this.hover.box, color);
-      ctx.restore();
+      drawLayerHover(ctx, this.hover.box, this.scale);
     }
-    if (!c) return;
-    const box = boxFor(c.rect, c.textAlign);
-    const stroke = c.borderColor || color;
-    const { w, h } = outline(box, stroke, borderWidth / 2);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([1, 1]);
-    ctx.beginPath();
-    ctx.moveTo(-w + borderWidth, 0);
-    ctx.lineTo(w - borderWidth, 0);
-    ctx.moveTo(0, -h + borderWidth);
-    ctx.lineTo(0, h - borderWidth);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    const disk = (x: number, y: number, r: number, fill: string) => {
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    const handle = (x: number, y: number, r: number) => {
-      ctx.save();
-      ctx.shadowColor = themedShadow ? "rgba(0,0,0,.24)" : "rgba(57,76,96,.15)";
-      ctx.shadowBlur = themedShadow ? 6 : 5;
-      ctx.shadowOffsetY = themedShadow ? 2 : 0;
-      disk(x, y, r + (themedShadow ? 2 : 1), themedShadow ? "#fff" : "rgba(53,71,90,.2)");
-      ctx.restore();
-      if (themedShadow) disk(x, y, r + 1, color);
-      disk(x, y, r, handleSurface);
-    };
-    ctx.font = "12px " + (theme.fontFamily || "sans-serif");
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    if (c.rotatable) {
-      ctx.fillStyle = stroke;
-      ctx.fillRect(-1, -h - 10, 2, 12);
-      handle(0, -h - rotationOffset, rotationRadius);
-      ctx.save();
-      ctx.translate(-6, -h - rotationOffset - 6);
-      ctx.scale(0.5, 0.5);
-      ctx.fillStyle = "#000";
-      ctx.fill(new Path2D(rotationIcon));
-      ctx.restore();
-    }
-    const badge = (
-      s: string,
-      x: number,
-      y: number,
-      padding: number,
-      height: number,
-      background: string,
-      foreground: string,
-      align: "left" | "center" = "center",
-    ) => {
-      const width = ctx.measureText(s).width + padding * 2;
-      const left = align === "left" ? x : x - width / 2;
-      ctx.fillStyle = background;
-      ctx.beginPath();
-      ctx.roundRect(left, y, width, height, Math.min(labelRadius, width / 2, height / 2));
-      ctx.fill();
-      ctx.fillStyle = foreground;
-      ctx.fillText(s, left + width / 2, y + height / 2);
-    };
-    if (c.showSize)
-      badge(
-        Math.round(box.width) + "x" + Math.round(box.height),
-        0,
-        h + 1,
-        3,
-        18,
-        sizeSurface,
-        sizeText,
-      );
-    if (c.showDegrees && c.rotatable)
-      badge(Math.round(c.rect.angle) + "deg", 8, -h - 10, 6, 24, angleSurface, "#fff", "left");
-    if (c.label) {
-      ctx.font = "bold 18px " + (theme.fontFamily || "sans-serif");
-      ctx.fillStyle = color;
-      ctx.fillText(c.label, 0, 0, Math.max(1, w * 1.8));
-    }
-    if (c.resizeable) for (const [x, y] of points(box, this.scale)) handle(x, y, resizeRadius);
+    const control = this.control;
+    if (!control) return;
+    drawRectControl(
+      ctx,
+      rectControlGeometry(boxFor(control.rect, control.textAlign), this.scale),
+      this.scale,
+      control,
+    );
   }
 }
 

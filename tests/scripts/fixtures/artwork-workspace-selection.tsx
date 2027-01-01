@@ -3,10 +3,7 @@ import { useEffect, useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import { App } from "antd";
 import ArtworkCanvas from "@pod/features/(admin)/artwork-editor/artwork-canvas";
-import {
-  EngineControl,
-  EditorEngineProvider,
-} from "@pod/features/(admin)/artwork-editor/engine-control";
+import { EngineControl, EditorEngineProvider } from "./editor-comparison-controls";
 import {
   ArtworkEditorContext,
   useEditor,

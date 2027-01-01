@@ -10,7 +10,7 @@ import {
 } from "@pod/contexts/artwork/ArtworkEditorContext";
 import type { IArtwork } from "@pod/types/artwork";
 import { MaterialSettings } from "./material-settings";
-import { MaterialPaint } from "@pod/components/ArtworkMockup/components/MaterialPaint";
+import { MaterialPaint } from "../../../../../../../tests/scripts/fixtures/legacy-rendering/MaterialPaint";
 import { newMaterial, material } from "@pod/utils/artwork/material";
 
 vi.mock("@/i18n/admin/editor-client", () => ({ useEditorT: () => (phrase: string) => phrase }));

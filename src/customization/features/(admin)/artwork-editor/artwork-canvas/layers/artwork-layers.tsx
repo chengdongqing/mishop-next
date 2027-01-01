@@ -1,3 +1,6 @@
+import { MishopSvgLayer, NeutralSvgLayer } from "@pod/rendering/mishop-adapter/svg-layer";
+import { LayerPlaceholder } from "../controls/layer-placeholder";
+import { moveMishopLayer } from "@pod/rendering/mishop-adapter/geometry";
 import { useEngineAdapter } from "@pod/rendering/engines";
 import { defineEngineAdapters } from "@pod/rendering/engine-contract";
 import type { ComponentType, ReactNode } from "react";
@@ -27,11 +30,10 @@ import { IArtworkLayer } from "@pod/types/artwork";
 import { useMemoizedFn } from "ahooks";
 import React, { memo } from "react";
 import { useNavigate, useParams } from "@pod/routing/navigation";
-import CalendarLayer from "./calendar-layer";
-import ColorLayer from "./color-layer";
-import ImageLayer, { RepositioningLayer } from "./image-layer";
-import NeonLayer from "./neon-layer";
-import TextLayer from "./text-layer";
+import { MishopAssetProvider } from "@pod/rendering/mishop-adapter/scene";
+import { useMemo } from "react";
+import type { ImageLayer } from "render-lattice/core";
+import { createCurvePath } from "@pod/utils/geometry";
 import { useClearSmartGuides, useArtworkSmartGuides } from "../smart-guides";
 
 export default function ArtworkLayers() {
@@ -84,7 +86,7 @@ const ArtworkLayer = memo(function ArtworkLayer({
 }) {
   const { tools } = layer;
   const api = useEditorApi();
-  const { setSelection, editLayer } = useEditorActions();
+  const { setSelection, editLayer, setRect, updateRect } = useEditorActions();
   const zoom = useEditor((state) => state.zoom);
   const { layerId: detailLayerId } = useParams();
   const navigate = useNavigate();
@@ -111,12 +113,35 @@ const ArtworkLayer = memo(function ArtworkLayer({
         if (detailLayerId && Number(detailLayerId) !== layer.id)
           navigate(layer.id.toString(), { replace: true });
       }
+      setRect({
+        left: tools.left,
+        top: tools.top,
+        width: tools.width,
+        height: tools.height,
+        angle: tools.angle,
+        originX: tools.originX,
+        originY: tools.originY,
+      });
     },
     onDrag(e) {
       const next = snap({ ...tools, ...e.style }, [layer.id], layer);
-      editLayer(layer.id, (draft) => Object.assign(draft.tools, next));
+      // Direct image drags use the same temporary geometry as selected
+      // controls. Updating the artwork here rebuilt the live buyer preview
+      // and form groups every pointer frame.
+      updateRect({ left: next.left, top: next.top });
     },
-    onDragEnd: clearSmartGuides,
+    onDragEnd() {
+      const state = api.getState();
+      const rect = state.currentLayerId === layer.id ? state.rect : null;
+      if (rect) {
+        editLayer(layer.id, (draft) => {
+          const moved = moveMishopLayer(draft, rect.left, rect.top);
+          if (moved) Object.assign(draft.tools, moved);
+        });
+        setRect(null);
+      }
+      clearSmartGuides();
+    },
   });
 
   return <Layer {...input} hitLayer={layer} onDragStart={handleDragStart} />;
@@ -275,111 +300,93 @@ function renderSvgContent({
   layer,
   isActive,
   cacheRect,
+  light,
+  hoverFinish,
   sharedLayer,
+  linkedCalendar,
   handleClick,
 }: EditorLayerProps) {
-  const zoom = 1;
-  const { tools, property } = layer;
-
-  const property1 = sharedLayer?.property;
-  const currentProperty = property1 || property;
-
-  switch (layer.type) {
-    case "image":
-      const imageUrl = layer.url;
-      const map = currentProperty.map;
-
-      return (
-        <ImageLayer
-          layer={layer}
-          zoom={zoom}
-          cachedRect={cacheRect}
-          isActive={isActive}
-          onClick={handleClick}
-          left={tools.left}
-          top={tools.top}
-          width={tools.width}
-          height={tools.height}
-          angle={tools.angle}
-          flipX={tools.flipX}
-          flipY={tools.flipY}
-          url={imageUrl}
-          snapshot={
-            property.individuation_image?.option === ImageLayerOption.MAP
-              ? property.map?.snapshot
-              : undefined
-          }
-          imageUploadType={currentProperty.imageUpload?.type}
-          customShapeEnabled={currentProperty.imageUpload?.customShape?.enabled}
-          customShapeUrl={
-            currentProperty.imageUpload?.customShape?.type === 1
-              ? currentProperty.imageUpload?.customShape?.libraryShapeUrl
-              : currentProperty.imageUpload?.customShape?.uploadShapeUrl
-          }
-          option={property.individuation_image?.option}
-          shadowEnabled={tools.shadowEnabled}
-          shadowFollowLight={tools.shadowFollowLight}
-          shadowDistance={tools.shadowDistance}
-          shadowLighting={tools.shadowLighting}
-          shadowBlur={tools.shadowBlur}
-          shadowColor={tools.shadowColor}
-          sharedLayer={sharedLayer}
-          mapShowMarker={map?.showMarker}
-          mapMarkerIcon={map?.markerIcon}
-          mapMarkerWidth={map?.markerWidth}
-          mapMarkerHeight={map?.markerHeight}
-        />
-      );
-    case "paragraph":
-    case "text":
-      return (
-        <TextLayer
-          layer={layer}
-          zoom={zoom}
-          cachedRect={cacheRect}
-          isActive={isActive}
-          onClick={handleClick}
-        />
-      );
-    case "color":
-      return (
-        <ColorLayer
-          layer={layer}
-          zoom={zoom}
-          cachedRect={cacheRect}
-          isActive={isActive}
-          onClick={handleClick}
-          left={tools.left}
-          top={tools.top}
-          angle={tools.angle}
-          width={tools.width}
-          height={tools.height}
-          fill={tools.fill}
-        />
-      );
-    case "calendar":
-      return (
-        <CalendarLayer
-          layer={layer}
-          zoom={zoom}
-          cachedRect={cacheRect}
-          isActive={isActive}
-          onClick={handleClick}
-        />
-      );
-    case "neon":
-      return (
-        <NeonLayer
-          layer={layer}
-          zoom={zoom}
-          cachedRect={cacheRect}
-          isActive={isActive}
-          onClick={handleClick}
-        />
-      );
-  }
+  if (!["text", "paragraph", "image", "color", "calendar", "neon"].includes(layer.type))
+    return null;
+  if (layer.type === "image" && !layer.url) return null;
+  const tools = layer.tools;
+  const width = cacheRect?.width ?? tools.width,
+    height = cacheRect?.height ?? tools.height;
+  const angle = cacheRect?.angle ?? tools.angle;
+  const left = cacheRect?.left ?? tools.left,
+    top = cacheRect?.top ?? tools.top;
+  const fixed = layer.property.base_text?.scaleOn ? layer.property.base_text.fixedWidth : undefined;
+  return (
+    <>
+      <MishopSvgLayer
+        layer={layer}
+        options={{
+          editor: true,
+          cachedRect: cacheRect,
+          light,
+          hoverFinish,
+          sharedLayer,
+          linkedCalendar,
+          isActive,
+        }}
+      />
+      {layer.type === "text" && (
+        <g transform={`translate(${left} ${top}) rotate(${angle})`} pointerEvents="none">
+          {isActive && tools.curveEnable && tools.curveRadius && (
+            <path
+              d={
+                createCurvePath(tools.curveRadius, tools.fontSize!, tools.textAlign === "center") ??
+                undefined
+              }
+              fill="none"
+              stroke="#00c4cc"
+            />
+          )}
+          {fixed && (
+            <rect
+              x={tools.textAlign === "left" ? 0 : tools.textAlign === "right" ? -fixed : -fixed / 2}
+              y={-height / 2}
+              width={fixed}
+              height={height}
+              fill="none"
+              stroke="#32aafb"
+            />
+          )}
+        </g>
+      )}
+      <LayerPlaceholder
+        layer={layer}
+        isActive={isActive}
+        width={width}
+        height={height}
+        zoom={1}
+        cachedRect={cacheRect}
+        onClick={(e) => handleClick(layer, e)}
+      />
+    </>
+  );
 }
 
+export function SvgRepositioningLayer({ reposition, cachedRect }: RepositionProps) {
+  const projected = useMemo(() => {
+    if (!cachedRect || !reposition.clipartUrl) return undefined;
+    const assets = new MishopAssetProvider();
+    const { width, height } = cachedRect;
+    const layer: ImageLayer = {
+      id: String(reposition.layerId),
+      type: "image",
+      assetId: assets.register(reposition.clipartUrl),
+      x: cachedRect.left - (cachedRect.originX === "center" ? width / 2 : 0),
+      y: cachedRect.top - (cachedRect.originY === "center" ? height / 2 : 0),
+      width,
+      height,
+      rotation: cachedRect.angle,
+      fit: "stretch",
+    };
+    return { assets, layer };
+  }, [reposition, cachedRect]);
+  return projected ? <NeutralSvgLayer {...projected} /> : null;
+}
 type StackProps = { ids: readonly number[]; children: ReactNode };
 type RepositionProps = {
   reposition: NonNullable<import("@pod/types/artwork").IEditorClipartReposition>;
@@ -396,7 +403,7 @@ const editorLayerAdapters = defineEngineAdapters<EditorLayerAdapter>({
     Layer: SvgEditorLayer,
     Reposition: ({ reposition, cachedRect }) => (
       <g>
-        <RepositioningLayer reposition={reposition} cachedRect={cachedRect} zoom={1} />
+        <SvgRepositioningLayer reposition={reposition} cachedRect={cachedRect} />
       </g>
     ),
   },

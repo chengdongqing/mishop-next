@@ -132,6 +132,19 @@ function darkTheme(light: ThemeConfig): ThemeConfig {
         borderColor: "#434851",
       },
       Tree: { nodeSelectedBg: "#37291e", nodeHoverBg: "#30343b" },
+      // Keep the compact slider dimensions; improve both the idle rail and
+      // draggable thumb against dark panels without changing the brand palette.
+      Slider: {
+        railBg: "#646a75",
+        railHoverBg: "#777e89",
+        trackBg: "#dc824d",
+        trackHoverBg: "#ffb47d",
+        handleColor: "#ffb47d",
+        handleActiveColor: "#ffcb9e",
+        handleActiveOutlineColor: "rgba(255, 180, 125, .38)",
+        dotBorderColor: "#858a94",
+        dotActiveBorderColor: "#ffb47d",
+      },
       Pagination: { itemActiveColor: "#ffb47d", itemActiveColorHover: "#ffcb9e" },
       Radio: { buttonSolidCheckedBg: "#be4900", buttonSolidCheckedHoverBg: "#a33e00" },
     },

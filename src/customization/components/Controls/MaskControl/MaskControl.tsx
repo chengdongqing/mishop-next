@@ -5,6 +5,12 @@ import { normalizeMask, updateMaskGeometry } from "./mask-geometry";
 import { createLayerPointerMapper } from "../layer-pointer-geometry";
 import React from "react";
 import styles from "./MaskControl.module.css";
+import {
+  projectionDirections,
+  rectCorners,
+  controlTokens,
+  projectionCursor,
+} from "render-lattice/editor";
 
 interface MaskControlProps {
   // 缩放系数
@@ -41,6 +47,7 @@ export function MaskControl({
   onChange,
 }: MaskControlProps) {
   const mask = normalizeMask(position, containerRect);
+  const corners = rectCorners({ left: 0, top: 0, width: mask.width, height: mask.height });
 
   function handleGesture(e: React.MouseEvent<HTMLElement>, direction?: string) {
     if (e.button !== 0) return;
@@ -98,11 +105,19 @@ export function MaskControl({
         onMouseDown={(e) => handleGesture(e)}
       >
         <div className={styles.points}>
-          {["tr", "br", "bl", "tl"].map((direction) => (
+          {projectionDirections.map((direction, index) => (
             <span
               key={direction}
               data-editor-mask-resize={direction}
               className={styles.point_item}
+              style={{
+                left: corners[index].x * zoom - controlTokens.border,
+                top: corners[index].y * zoom - controlTokens.border,
+                width: controlTokens.corner * 2,
+                height: controlTokens.corner * 2,
+                transform: "translate(-50%, -50%)",
+                cursor: projectionCursor("mask", direction),
+              }}
               onMouseDown={(e) => {
                 handleGesture(e, direction);
               }}

@@ -6,6 +6,7 @@ import filterLayers from "./filterLayers";
 import { convertLayerAssets } from "./artwork-raster-assets";
 import { findSharedLayer } from "./imageLayerUtils";
 import { describeNativeArtworkLayer } from "@pod/components/ArtworkCanvas/native-artwork-layer";
+import { MishopCanvasSession } from "@pod/rendering/mishop-adapter/canvas-session";
 import type { LayerPaint } from "@pod/components/ArtworkCanvas/paint";
 import { fetchFileAsBase64 } from "@pod/utils/file";
 import { loadFont } from "@pod/utils/text";
@@ -77,6 +78,7 @@ export async function createNativeArtworkCanvas({
     return pending;
   };
   const commands: LayerPaint[] = [];
+  const engineSession = new MishopCanvasSession();
   try {
     await Promise.all(
       Array.from(required, async (layer) => {
@@ -96,6 +98,8 @@ export async function createNativeArtworkCanvas({
         isApplyRenderToCanvas,
         clockKey: {},
         loadImage: decode,
+        canvasSession: () => engineSession,
+        sceneSize: { width: artwork.width, height: artwork.high },
       });
       return spec ? [spec] : [];
     });
@@ -147,6 +151,7 @@ export async function createNativeArtworkCanvas({
     return canvas;
   } finally {
     for (const command of commands) command.dispose?.();
+    engineSession.dispose();
     controller.abort();
   }
 }

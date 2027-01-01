@@ -1,7 +1,6 @@
 /* Copyright https://github.com/DanteCoder/react-resizableBox */
 
 import { getEventCoordinates } from "@pod/utils/document.ts";
-import { degreesToRadians } from "@pod/utils/geometry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DeltaPos,
@@ -15,7 +14,8 @@ import {
   StyleRot,
   StyleSize,
 } from "../types";
-import { captureClick, center2TopLeft, topLeft2Center, vectorAngle, vectorLength } from "../utils";
+import { captureClick } from "../utils";
+import { resizeRectByDelta } from "render-lattice/editor";
 
 interface UseResizeProps {
   styles: StylePos & StyleSize & StyleRot;
@@ -73,9 +73,7 @@ const useResize = (props: UseResizeProps): [OnResizeMouseDown, boolean] => {
 
       const onMouseMove = (e: MouseEvent | TouchEvent) => {
         if (!isMouseDown.current) return;
-        if (e instanceof MouseEvent) {
-          e.preventDefault();
-        }
+        if (e.cancelable) e.preventDefault();
         e.stopImmediatePropagation();
         const { x: clientX, y: clientY } = getEventCoordinates(e);
 
@@ -153,7 +151,7 @@ const useResize = (props: UseResizeProps): [OnResizeMouseDown, boolean] => {
       document.addEventListener("mousemove", onMouseMove);
       document.addEventListener("touchend", onMouseUp);
       document.addEventListener("touchcancel", onMouseUp);
-      document.addEventListener("touchmove", onMouseMove);
+      document.addEventListener("touchmove", onMouseMove, { passive: false });
     },
     [aspectRatio, minHeight, minWidth, props, scale, styles],
   );
@@ -170,116 +168,13 @@ const getNewStyle = (
   aspectRatio: number | boolean,
   symmetrical: boolean,
 ): StylePos & StyleSize => {
-  const deltaL = vectorLength(mouseDelta.x, mouseDelta.y);
-  const alpha = vectorAngle(mouseDelta.x, mouseDelta.y);
-  const rotationRad = degreesToRadians(initStyle.rotationDeg);
-  const relativeAngle = alpha - rotationRad;
-
-  // Calculate deltaWidth and deltaHeight on cursor displacement
-  let [deltaWidth, deltaHeight] = (() => {
-    let deltaWidth = 0;
-    let deltaHeight = 0;
-
-    if (type.match("w")) deltaWidth = -deltaL * Math.cos(relativeAngle);
-    if (type.match("e")) deltaWidth = deltaL * Math.cos(relativeAngle);
-    if (type.match("n")) deltaHeight = -deltaL * Math.sin(relativeAngle);
-    if (type.match("s")) deltaHeight = deltaL * Math.sin(relativeAngle);
-
-    return [deltaWidth, deltaHeight];
-  })();
-
-  // Apply symmetry
-  (() => {
-    if (!symmetrical) return;
-    if (type.match(/[we]/)) deltaWidth *= 2;
-    if (type.match(/[ns]/)) deltaHeight *= 2;
-  })();
-
-  const resizeRatio = (() => {
-    if (typeof aspectRatio === "number") return aspectRatio;
-    return initStyle.width / initStyle.height;
-  })();
-
-  // Apply resize aspect ratio
-  (() => {
-    if (!aspectRatio) return;
-
-    if (type.match(/[we]/)) deltaHeight = deltaWidth / resizeRatio;
-    if (type.match(/[ns]/)) deltaWidth = deltaHeight * resizeRatio;
-  })();
-
-  let newWidth = Math.abs(initStyle.width + deltaWidth);
-  let newHeight = Math.abs(initStyle.height + deltaHeight);
-
-  // Apply size aspect ratio
-  (() => {
-    if (!aspectRatio) return;
-
-    if (type.match(/[we]/)) newHeight = newWidth / resizeRatio;
-    if (type.match(/[ns]/)) newWidth = newHeight * resizeRatio;
-  })();
-
-  // Constrain new size to minWidth and minHeight
-  (() => {
-    if (newWidth >= minWidth) return;
-    newWidth = minWidth;
-    deltaWidth = minWidth - initStyle.width;
-    if (!aspectRatio) return;
-    newHeight = minWidth / resizeRatio;
-    deltaHeight = deltaWidth / resizeRatio;
-  })();
-  (() => {
-    if (newHeight >= minHeight) return;
-    newHeight = minHeight;
-    deltaHeight = minHeight - initStyle.height;
-    if (!aspectRatio) return;
-    newWidth = minHeight * resizeRatio;
-    deltaWidth = deltaHeight * resizeRatio;
-  })();
-
-  const { x: centerX, y: centerY } = topLeft2Center(
-    initStyle.top,
-    initStyle.left,
-    initStyle.width,
-    initStyle.height,
+  const { left, top, width, height } = resizeRectByDelta(
+    { ...initStyle, angle: initStyle.rotationDeg },
+    type,
+    mouseDelta,
+    { minWidth, minHeight, aspectRatio, symmetric: symmetrical },
   );
-
-  // Calculates the center displacement
-  const [centerDX, centerDY] = (() => {
-    if (symmetrical) return [0, 0];
-    let centerDY = 0;
-    let centerDX = 0;
-
-    if (type.match("w")) {
-      centerDX += -(deltaWidth / 2) * Math.cos(rotationRad);
-      centerDY += -(deltaWidth / 2) * Math.sin(rotationRad);
-    }
-    if (type.match("e")) {
-      centerDX += (deltaWidth / 2) * Math.cos(rotationRad);
-      centerDY += (deltaWidth / 2) * Math.sin(rotationRad);
-    }
-    if (type.match("n")) {
-      centerDX += (deltaHeight / 2) * Math.sin(rotationRad);
-      centerDY += -(deltaHeight / 2) * Math.cos(rotationRad);
-    }
-    if (type.match("s")) {
-      centerDX += -(deltaHeight / 2) * Math.sin(rotationRad);
-      centerDY += (deltaHeight / 2) * Math.cos(rotationRad);
-    }
-
-    return [centerDX, centerDY];
-  })();
-
-  const newCenterX = centerX + centerDX;
-  const newCenterY = centerY + centerDY;
-  const newPos = center2TopLeft(newCenterX, newCenterY, newWidth, newHeight);
-
-  return {
-    left: Math.round(newPos.left),
-    top: Math.round(newPos.top),
-    width: Math.round(newWidth),
-    height: Math.round(newHeight),
-  };
+  return { left, top, width, height };
 };
 
 export default useResize;

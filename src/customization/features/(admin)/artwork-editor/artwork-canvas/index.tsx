@@ -64,6 +64,22 @@ export default function ArtworkCanvas() {
       containerRef={containerRef}
       zoom={zoom}
       artboardKey={artworkId}
+      engineKey={renderer.id}
+      engineReady={(viewport) => {
+        const board = viewport.querySelector("[data-editor-canvas-surface]");
+        if (!board) return false;
+        if (renderer.id === "canvas")
+          return !!board.querySelector("canvas[data-artwork-canvas][data-ready]");
+        const svg = board.querySelector("svg[data-artwork-canvas]");
+        if (!svg) return false;
+        return [
+          ...svg.querySelectorAll("[data-renderlattice-layer],[data-renderlattice-auxiliary]"),
+        ].every(
+          (layer) =>
+            layer.hasAttribute("data-renderlattice-ready") ||
+            layer.hasAttribute("data-renderlattice-error"),
+        );
+      }}
       size={size}
       margin={margin}
       onEmptyWorkspaceClick={clearSelection}

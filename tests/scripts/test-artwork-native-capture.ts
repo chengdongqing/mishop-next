@@ -44,6 +44,7 @@ try {
   assert.ok(result.campaignMode.pixels.green[1] > 180 && result.campaignMode.pixels.green[0] < 40);
   assert.ok(result.svgMode.svgCreates > 0 && result.svgMode.svgBlobs > 0);
   assert.deepEqual(result.svgMode.pixels.green, result.inspected.green);
+  assert.ok(result.svgMode.pixels.texturePixels > 100, "Migrated SVG text texture is blank");
   console.log(
     "Native snapshot, save thumbnail, image export, strict assets and explicit SVG mode passed",
   );

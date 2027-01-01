@@ -5,6 +5,7 @@ import { IFormGroup, IFormItem, IFormItemType, ILayerForm } from "@pod/types/pre
 import { IResource, IResourceCategory } from "@pod/types/resource";
 import { getShowType, loadResourceCategory } from "@pod/utils/resource";
 import { autoFitFontSize, loadFont } from "@pod/utils/text";
+import { spectrumOptionName } from "./spectrum";
 import Decimal from "decimal.js";
 
 export class NeonLayerForm implements ILayerForm {
@@ -328,7 +329,7 @@ class NeonColorForm {
           : "";
       }
 
-      const name = item.name;
+      const name = spectrumOptionName(item);
 
       return {
         ...item,

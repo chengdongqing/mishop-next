@@ -148,7 +148,7 @@ function ColorOptionItem({
   return (
     <OptionItem option={option} onRemove={onRemove}>
       <div className="flex w-full pr-10 pl-2">
-        <Space direction={"vertical"} className={"overflow-hidden"}>
+        <Space orientation={"vertical"} className={"overflow-hidden"}>
           <OptionItem.Name option={option} onChange={onChange} />
           <OptionItem.Color option={option} onChange={onChange} />
         </Space>

@@ -1,4 +1,6 @@
 import { describeNativeArtworkLayer } from "@pod/components/ArtworkCanvas/native-artwork-layer";
+import { createSvgRenderer } from "render-lattice/svg";
+import { projectMishopArtwork } from "@pod/rendering/mishop-adapter/scene";
 import { backdropRef, neonSignDesign, designWidth, designHeight } from "./neon-sign-design";
 
 /** Procedural matte texture: seeded independent luminance grain on transparent
@@ -95,11 +97,49 @@ async function renderNeonSign() {
   };
   render(0);
   const frame0 = canvas.toDataURL("image/webp", 0.94);
+  const flow0 = ctx.getImageData(105, 450, 790, 180).data;
+  render(600);
+  const flow1 = ctx.getImageData(105, 450, 790, 180).data;
+  const flowChanged = flow0.some((value, index) => value !== flow1[index]);
   render(1850);
   const preview = canvas.toDataURL("image/webp", 0.94);
   const animated = commands.filter(({ paint }) => paint.animated).map(({ layer }) => layer.title);
   commands.forEach(({ paint }) => paint.dispose?.());
-  return { artwork, background, preview, changed: frame0 !== preview, animated, svgNodes };
+  // Keep the Canvas-native check isolated from the following actual SVG render.
+  const canvasSvgNodes = svgNodes;
+  document.createElementNS = create;
+  const projected = await projectMishopArtwork(
+    artwork,
+    layers.filter((layer) => layer.tools.text === "HOURS"),
+  );
+  if (projected.unsupported.length) throw Error("Flow layer could not be projected");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  document.body.append(svg);
+  const renderer = createSvgRenderer();
+  const drawSvg = async (time: number) => {
+    await renderer.render(
+      { surface: svg, width: designWidth, height: designHeight },
+      { ...projected, time },
+    );
+    return [...svg.querySelectorAll("linearGradient[spreadMethod=repeat]")].map((gradient) =>
+      gradient.getAttribute("x1"),
+    );
+  };
+  const svgFrame0 = await drawSvg(0);
+  const svgFrame1 = await drawSvg(600);
+  renderer.dispose();
+  const svgFlowChanged =
+    svgFrame0.length > 0 && JSON.stringify(svgFrame0) !== JSON.stringify(svgFrame1);
+  return {
+    artwork,
+    background,
+    preview,
+    changed: frame0 !== preview,
+    animated,
+    svgNodes: canvasSvgNodes,
+    flowChanged,
+    svgFlowChanged,
+  };
 }
 
 declare global {

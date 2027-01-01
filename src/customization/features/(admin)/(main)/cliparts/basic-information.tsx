@@ -250,7 +250,7 @@ export default function BasicInformation({
               </Form.Item>
               <Form.Item label={t("nativeLibrary.dropdownThumb")} name={["json", "showThumbnails"]}>
                 <Radio.Group>
-                  <Space direction={"vertical"}>
+                  <Space orientation={"vertical"}>
                     <Radio value={"1"}>{t("nativeLibrary.show")}</Radio>
                     <Radio value={"0"}>{t("nativeLibrary.hide")}</Radio>
                   </Space>
@@ -261,7 +261,7 @@ export default function BasicInformation({
           {type === ResourceDisplayType.THUMBNAIL && (
             <Form.Item label={t("nativeLibrary.hoverStyle")} name={["json", "switch"]}>
               <Radio.Group>
-                <Space direction={"vertical"}>
+                <Space orientation={"vertical"}>
                   <Radio value={"1"}>{t("nativeLibrary.showName")}</Radio>
                   <Radio value={"2"}>{t("nativeLibrary.showOriginal")}</Radio>
                   <Radio value={"0"}>{t("nativeLibrary.hide")}</Radio>
@@ -296,7 +296,7 @@ export default function BasicInformation({
 function ShowTypeRadios() {
   const t = useAdminT();
   return (
-    <Space direction={"vertical"}>
+    <Space orientation={"vertical"}>
       <Radio value={ResourceDisplayType.THUMBNAIL}>
         {t("nativeLibrary.thumbnail")} <ImageTooltip src={ClipartThumbnailJpeg} placement={"top"} />
       </Radio>

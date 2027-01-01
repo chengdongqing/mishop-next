@@ -48,18 +48,6 @@ export const systemMessages = {
     "Applies to all languages. Product and category titles use the site title as a suffix. Blank homepage fields use the site title, which defaults to the localized store name.",
     "تسري على جميع اللغات. يُضاف عنوان الموقع إلى عناوين المنتجات والفئات. تستخدم الحقول الفارغة عنوان الموقع أو اسم المتجر المحلي افتراضيًا.",
   ],
-  "settings.engine": [
-    "定制设计渲染引擎",
-    "客製設計渲染引擎",
-    "Artwork rendering engine",
-    "محرك عرض التصاميم",
-  ],
-  "settings.engineScope": [
-    "统一应用于后台设计编辑器、商品样机和前台定制预览。生产文件导出保持原有格式。",
-    "統一套用於後台設計編輯器、商品樣機和前台客製預覽。生產檔案匯出維持原格式。",
-    "Applies to the design editor, mockups and storefront previews. Production exports keep their original format.",
-    "يُطبق على محرر التصميم ونماذج المنتجات ومعاينات المتجر. تظل صيغة ملفات الإنتاج كما هي.",
-  ],
   "settings.appearance": ["商城外观", "商城外觀", "Storefront appearance", "مظهر المتجر"],
   "settings.grayscale": ["黑白模式", "黑白模式", "Black and white", "أبيض وأسود"],
   "settings.normal": ["关闭", "關閉", "Off", "إيقاف"],

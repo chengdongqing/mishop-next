@@ -1,21 +1,18 @@
 import { useContext, useLayoutEffect } from "react";
-import {
-  CanvasContext,
-  CanvasInteraction,
-  boxFor,
-} from "@pod/components/ArtworkCanvas/interaction";
+import { CanvasContext, CanvasInteraction } from "@pod/components/ArtworkCanvas/interaction";
 import { createLayerPointerMapper } from "@pod/components/Controls/layer-pointer-geometry";
 import { updateMaskGeometry } from "@pod/components/Controls/MaskControl/mask-geometry";
-import { mockupHomography } from "@/modules/customization/native-mockup-perspective";
+import { sceneToLayer } from "render-lattice/core";
+import {
+  hitProjectionControl,
+  projectionCursor,
+  updatePerspectiveCorner,
+  drawProjectionControls,
+  drawLayerHover,
+} from "render-lattice/editor";
 import type { BoundingRect, Point } from "@pod/types/common";
 import type { IPerspectiveTransform } from "@pod/types/campaign";
-import {
-  modelCorners,
-  modelProject,
-  modelPolygon,
-  drawProjectionControl,
-  type ProjectionControl,
-} from "./model-control-paint";
+import { modelControlLayer, type ProjectionControl } from "./model-control-paint";
 
 type HitLayer = {
   id: number;
@@ -38,21 +35,22 @@ export class ModelCanvasInteraction extends CanvasInteraction {
     this.layers.clear();
     for (const layer of layers)
       this.layers.set(layer.id, {
-        box: boxFor(layer.rect),
+        box: modelControlLayer(layer.rect, layer.perspective),
         cursor: "pointer",
         start: () => {},
         click: () => layer.select(),
       });
     // Handle layer hits with the inverse homography, never an unwarped AABB.
     this.order = [];
+    this.invalidateControls();
   }
   registerProjection(control: ProjectionControl) {
     this.projection = control;
-    this.invalidate();
+    this.invalidateControls();
     return () => {
       if (this.projection === control) {
         this.projection = undefined;
-        this.invalidate();
+        this.invalidateControls();
       }
     };
   }
@@ -86,17 +84,8 @@ export class ModelCanvasInteraction extends CanvasInteraction {
       if (control.mode === "mask")
         control.onChange(updateMaskGeometry(control.mask, control.rect, delta, direction));
       else if (direction) {
-        const initial = control.perspective[direction];
-        const next = {
-          ...control.perspective,
-          [direction]: { x: initial.x + delta.x, y: initial.y + delta.y },
-        };
-        try {
-          mockupHomography(control.rect.width, control.rect.height, next);
-        } catch {
-          return;
-        }
-        control.onChange(next);
+        const next = updatePerspectiveCorner(control.perspective, control.rect, direction, delta);
+        if (next) control.onChange(next);
       }
     };
     const finish = () => {
@@ -118,73 +107,43 @@ export class ModelCanvasInteraction extends CanvasInteraction {
   override hit(point: DOMPoint) {
     const control = this.projection;
     if (control) {
-      const project = modelProject(
-        control.rect,
-        control.mode === "mask" ? control.perspective : undefined,
+      const model = modelControlLayer(control.rect, control.perspective);
+      const target = hitProjectionControl(
+        model,
+        control.mode,
+        point,
+        this.scale,
+        control.mode === "mask" ? control.mask : undefined,
       );
-      const directions = ["tr", "br", "bl", "tl"] as const;
-      const points =
-        control.mode === "mask"
-          ? modelCorners(control.mask)
-          : directions.map((key) => control.perspective[key]);
-      for (let i = 0; i < points.length; i++) {
-        const p = project(points[i]);
-        if (Math.hypot(p.x - point.x, p.y - point.y) * this.scale <= 11)
-          return {
-            cursor:
-              control.mode === "mask" ? (i % 2 === 0 ? "nesw-resize" : "nwse-resize") : "grab",
-            start: (e: Input) => this.gesture(e, control, directions[i]),
-          };
-      }
-      if (control.mode === "mask") {
-        const p = createLayerPointerMapper(
-          control.rect,
-          1,
-          { x: 0, y: 0 },
-          control.perspective,
-        )(point);
-        const m = control.mask;
-        if (p.x >= m.left && p.x <= m.left + m.width && p.y >= m.top && p.y <= m.top + m.height)
-          return { cursor: "move", start: (e: Input) => this.gesture(e, control) };
-      }
+      if (target)
+        return {
+          cursor: projectionCursor(control.mode, target),
+          start: (e: Input) => this.gesture(e, control, target === "move" ? undefined : target),
+        };
     } else {
       const rectTarget = super.hit(point);
       if (rectTarget) return rectTarget;
     }
     for (const layer of this.modelLayers) {
-      const p = createLayerPointerMapper(layer.rect, 1, { x: 0, y: 0 }, layer.perspective)(point);
+      const p = sceneToLayer(point, modelControlLayer(layer.rect, layer.perspective));
       if (p.x >= 0 && p.y >= 0 && p.x <= layer.rect.width && p.y <= layer.rect.height)
         return this.layers.get(layer.id);
     }
     return undefined;
   }
   override draw(ctx: CanvasRenderingContext2D) {
-    const hover = this.hover;
-    if (hover) {
-      const layer = this.modelLayers.find((l) => this.layers.get(l.id) === hover);
-      if (layer) {
-        ctx.save();
-        const project = modelProject(layer.rect, layer.perspective);
-        modelPolygon(
-          ctx,
-          modelCorners({ left: 0, top: 0, width: layer.rect.width, height: layer.rect.height }).map(
-            project,
-          ),
-        );
-        ctx.strokeStyle =
-          getComputedStyle(ctx.canvas).getPropertyValue("--editor-selection").trim() || "#00c4cc";
-        ctx.lineWidth = 2 / this.scale;
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-    this.hover = undefined; // Draw projected hover above instead of affine fallback.
-    try {
-      if (this.projection) drawProjectionControl(ctx, this.scale, this.projection);
-      else super.draw(ctx);
-    } finally {
-      this.hover = hover;
-    }
+    if (!this.projection) return super.draw(ctx);
+    // Projected native controls and hover share RenderLattice homography geometry.
+    if (this.hover && [...this.layers.values()].includes(this.hover))
+      drawLayerHover(ctx, this.hover.box, this.scale);
+    const control = this.projection;
+    drawProjectionControls(
+      ctx,
+      modelControlLayer(control.rect, control.perspective),
+      control.mode,
+      this.scale,
+      control.mode === "mask" ? control.mask : undefined,
+    );
   }
 }
 export function ModelProjectionRegistration({ control }: { control: ProjectionControl }) {

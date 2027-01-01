@@ -1,4 +1,4 @@
-import { readArtworkEngine, readStorefrontAppearance } from "@/modules/storefront/appearance";
+import { readStorefrontAppearance } from "@/modules/storefront/appearance";
 import StorefrontAppearanceController from "./storefront-appearance";
 import {
   StorefrontAppearanceBootstrap,
@@ -38,12 +38,11 @@ export default async function DynamicRootDocument({
   children,
   storefront = false,
 }: PropsWithChildren<{ storefront?: boolean }>) {
-  const [locale, theme, preference, appearance, engine] = await Promise.all([
+  const [locale, theme, preference, appearance] = await Promise.all([
     getLocale(),
     getUserTheme(),
     getUserLocalePreference(),
     storefront ? readStorefrontAppearance() : undefined,
-    readArtworkEngine(),
   ]);
   const dir = getLangDir(locale);
   const explicit = (await headers()).get("x-mishop-shop-locale");
@@ -75,11 +74,15 @@ export default async function DynamicRootDocument({
               </Suspense>
               <AdminAntdStyleRegistry>
                 <AdminAntdProvider>
-                  <StorefrontAppearanceController initial={appearance} initialEngine={engine}>
-                    <PublicRouteLocaleProvider locale={publicLocale}>
-                      {children}
-                    </PublicRouteLocaleProvider>
-                  </StorefrontAppearanceController>
+                  <PublicRouteLocaleProvider locale={publicLocale}>
+                    {appearance ? (
+                      <StorefrontAppearanceController initial={appearance}>
+                        {children}
+                      </StorefrontAppearanceController>
+                    ) : (
+                      children
+                    )}
+                  </PublicRouteLocaleProvider>
                 </AdminAntdProvider>
               </AdminAntdStyleRegistry>
             </ThemeProvider>

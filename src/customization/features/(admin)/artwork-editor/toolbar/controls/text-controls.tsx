@@ -15,7 +15,7 @@ import TextStrokeControl from "./text-stroke-control";
 
 const TextControls = function TextControls({ layerType }: { layerType: IArtworkLayer["type"] }) {
   return (
-    <Space size={0} split={<VerticalDividingLine />}>
+    <Space size={0} separator={<VerticalDividingLine />}>
       <FontFamilyControl />
       <FontSizeControl />
       {layerType === "text" && <AutoScaleControl />}

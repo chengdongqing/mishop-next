@@ -9,6 +9,7 @@ import {
   StylePos,
 } from "../types";
 import { captureClick } from "../utils";
+import { moveRectByDelta } from "render-lattice/editor";
 
 interface UseDragProps {
   styles: StylePos;
@@ -50,51 +51,63 @@ const useDrag = (props: UseDragProps): [OnDragMouseDown, boolean] => {
 
       totalPosDelta.current = { x: 0, y: 0 };
 
-      const onMouseMove = (e: MouseEvent | TouchEvent) => {
-        if (!isMouseDown.current) return;
-        if (e instanceof MouseEvent) {
-          e.preventDefault();
-        }
-        e.stopImmediatePropagation();
+      let frame = 0;
+      let pending: MouseEvent | TouchEvent | null = null;
+      const applyMove = (e: MouseEvent | TouchEvent) => {
         const { x: clientX, y: clientY } = getEventCoordinates(e);
-
-        if (!isDragging.current) {
-          captureClick();
-          props.onDragStart?.();
-        }
-        isDragging.current = true;
-        setIsDragging(true);
-
         const mouseDelta = {
           x: (clientX - prevMousePos.current.x) / scale,
           y: (clientY - prevMousePos.current.y) / scale,
         };
-
-        prevMousePos.current = {
-          x: clientX,
-          y: clientY,
-        };
-
+        prevMousePos.current = { x: clientX, y: clientY };
         totalPosDelta.current = {
           x: (clientX - startMousePos.current.x) / scale,
           y: (clientY - startMousePos.current.y) / scale,
         };
-
-        newStyle.current = {
-          left: Math.round(startStyles.current.left + totalPosDelta.current.x),
-          top: Math.round(startStyles.current.top + totalPosDelta.current.y),
-        };
-
+        const next = moveRectByDelta(startStyles.current, totalPosDelta.current);
+        if (next.left === newStyle.current.left && next.top === newStyle.current.top) return;
+        newStyle.current = next;
         props.onDrag?.({
-          style: newStyle.current,
+          style: next,
           delta: mouseDelta,
           totalDelta: totalPosDelta.current,
           nativeEvent: e,
         });
       };
+      const flush = () => {
+        frame = 0;
+        if (!pending || !isMouseDown.current) return;
+        const next = pending;
+        pending = null;
+        applyMove(next);
+        frame = requestAnimationFrame(flush);
+      };
+      const onMouseMove = (e: MouseEvent | TouchEvent) => {
+        if (!isMouseDown.current) return;
+        if (e.cancelable) e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!isDragging.current) {
+          captureClick();
+          props.onDragStart?.();
+          isDragging.current = true;
+          setIsDragging(true);
+        }
+        // Apply the leading sample immediately; only additional high-frequency
+        // samples within this display frame are merged. The release flushes
+        // the exact final pending sample before committing undo/history.
+        if (!frame) {
+          applyMove(e);
+          frame = requestAnimationFrame(flush);
+        } else pending = e;
+      };
 
       const onMouseUp = (e: MouseEvent | TouchEvent) => {
         if (!isMouseDown.current) return;
+        if (pending) {
+          const next = pending;
+          pending = null;
+          applyMove(next);
+        }
         disposeGesture.current?.();
         if (isDragging.current)
           props.onDragEnd?.({
@@ -109,6 +122,9 @@ const useDrag = (props: UseDragProps): [OnDragMouseDown, boolean] => {
       };
 
       disposeGesture.current = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        pending = null;
         document.removeEventListener("mousemove", onMouseMove);
         document.removeEventListener("mouseup", onMouseUp);
         document.removeEventListener("touchmove", onMouseMove);
@@ -121,7 +137,7 @@ const useDrag = (props: UseDragProps): [OnDragMouseDown, boolean] => {
       document.addEventListener("mousemove", onMouseMove);
       document.addEventListener("touchend", onMouseUp);
       document.addEventListener("touchcancel", onMouseUp);
-      document.addEventListener("touchmove", onMouseMove);
+      document.addEventListener("touchmove", onMouseMove, { passive: false });
     },
     [props, scale],
   );

@@ -1,9 +1,11 @@
 import { DeleteOutlined } from "@ant-design/icons";
 import { Button, ColorPicker, Input, Switch } from "antd";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { LightFields, MaterialRange } from "../../lighting-fields";
-import { MaterialPaint, paint } from "@pod/components/ArtworkMockup/components/MaterialPaint";
+import { NeutralSvgLayer } from "@pod/rendering/mishop-adapter/svg-layer";
+import { toMaterial, toSceneLighting } from "@pod/rendering/mishop-adapter/scene";
+import type { TextLayer } from "render-lattice/core";
 import { useEditor, useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import {
   finishes,
@@ -24,8 +26,28 @@ const names = {
   laser: "激光雕刻",
   emboss: "浮雕",
 } as const;
-function Swatch({ effect, light }: { effect?: Material; light: Lighting }) {
+export function Swatch({ effect, light }: { effect?: Material; light: Lighting }) {
   const id = "sample" + useId().replace(/[^a-z0-9_-]/gi, "");
+  const layer = useMemo<TextLayer>(
+    () => ({
+      id,
+      type: "text",
+      x: 0,
+      y: 0,
+      width: 80,
+      height: 44,
+      text: "Aa",
+      fontFamily: "Georgia,serif",
+      fontSize: 29,
+      fill: "#f9ebd8",
+      wrap: false,
+      autoFit: false,
+      placement: { x: 40, baseline: 31, anchor: "center" },
+      material: toMaterial(effect),
+    }),
+    [id, effect],
+  );
+  const lighting = useMemo(() => toSceneLighting(light), [light]);
   return (
     <svg
       aria-hidden="true"
@@ -34,21 +56,8 @@ function Swatch({ effect, light }: { effect?: Material; light: Lighting }) {
       viewBox="0 0 80 44"
       preserveAspectRatio="xMidYMid slice"
     >
-      <defs>
-        <MaterialPaint id={id} effect={effect} size={29} light={light} />
-      </defs>
       <rect width="80" height="44" fill="#995533" />
-      <text
-        x="40"
-        y="31"
-        textAnchor="middle"
-        fontFamily="Georgia,serif"
-        fontSize={29}
-        fill="#f9ebd8"
-        {...paint(id, effect)}
-      >
-        Aa
-      </text>
+      <NeutralSvgLayer layer={layer} lighting={lighting} />
     </svg>
   );
 }

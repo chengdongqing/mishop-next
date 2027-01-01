@@ -56,7 +56,7 @@ it("imports the editable neon sign, verifies assets, preserves direct animation 
   expect(parsed.kind).toBe("mishop.design-archive");
   expect(parsed.version).toBe(1);
   expect(parsed.design.templates).toEqual(neonSignDesign().templates);
-  expect(assets.size).toBe(3);
+  expect(assets.size).toBe(4);
   expect(assets.get("assets/" + designDigest(preview))).toEqual(new Uint8Array(preview));
   expect(parsed.assets).toContainEqual(
     expect.objectContaining({
@@ -90,11 +90,26 @@ it("imports the editable neon sign, verifies assets, preserves direct animation 
   expect(
     layers.find((layer) => layer.tools.text === "OPEN LATE")?.property.neon?.colorCategory,
   ).toBe(18);
+  expect(layers.find((layer) => layer.tools.text === "AFTER")?.property.neon?.colorCategory).toBe(
+    16,
+  );
+  expect(layers.find((layer) => layer.tools.text === "HOURS")?.property.neon?.colorCategory).toBe(
+    20,
+  );
+  expect(
+    layers.find((layer) => layer.tools.text === "HOURS")?.property.neon?.colors,
+  ).toContainEqual(
+    expect.objectContaining({
+      id: 20,
+      name: "Neon Flow",
+      thumb_image_url: "/pod-assets/neon/spectrum.svg",
+    }),
+  );
   expect(layers.find((layer) => layer.tools.curveEnable)?.tools.fill).toContain(",");
   expect(layers.find((layer) => layer.tools.material)?.tools.material?.finish).toBe("gold");
   expect(await importDesignArchive(zip)).toEqual({ id: result.id, status: "skipped" });
   // A genuine export can fetch all assets from the isolated store.
   const exported = readDesignZip(await exportDesignArchive(result.id));
-  expect(exported.assets.size).toBe(3);
+  expect(exported.assets.size).toBe(4);
   expect(JSON.parse(exported.manifest).design.templates[0].layers).toEqual(layers);
 });

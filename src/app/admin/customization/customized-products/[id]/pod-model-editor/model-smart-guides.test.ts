@@ -18,5 +18,9 @@ it("model alignment bounds use real transformed print-area corner geometry", () 
       br: { x: 110, y: 80 },
     },
   };
-  expect(modelBounds(layer)).toEqual({ left: 10, right: 120, top: 17, bottom: 100 });
+  const bounds = modelBounds(layer);
+  expect(bounds.left).toBeCloseTo(10, 8);
+  expect(bounds.right).toBeCloseTo(120, 8);
+  expect(bounds.top).toBeCloseTo(17, 8);
+  expect(bounds.bottom).toBeCloseTo(100, 8);
 });

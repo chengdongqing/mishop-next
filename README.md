@@ -12,9 +12,9 @@ Next.js 16 · React 19 · TypeScript 6 · Ant Design 6 · Vite+
 
 </div>
 
-|                           商城首页 · 浅色模式                            |                                  商品购买页 · 深色模式                                  |
-| :----------------------------------------------------------------------: | :-------------------------------------------------------------------------------------: |
-| <img src="docs/readme/home.png" alt="商城首页 · 浅色模式" width="440" /> | <img src="docs/readme/product-dark-mode.png" alt="商品购买页 · 深色模式" width="440" /> |
+|                              商城首页 · 浅色模式                              |                                    商品购买页 · 深色模式                                     |
+| :---------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/home.png" alt="商城首页 · 浅色模式" width="440" /> | <img src="docs/screenshots/product-dark-mode.png" alt="商品购买页 · 深色模式" width="440" /> |
 
 > 本项目为个人学习与开源演示，非小米官方商城。代码采用 MIT 许可证，真实商户支付默认关闭。
 
@@ -209,30 +209,30 @@ Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis
 
 <div align="center">
 
-<img src="docs/readme/admin-product-dynamic-editor.png" alt="动态商品介绍编辑器：TSX 与 CSS 源码和实时效果预览" width="880" />
+<img src="docs/screenshots/admin-product-dynamic-editor.png" alt="动态商品介绍编辑器：TSX 与 CSS 源码和实时效果预览" width="880" />
 
 <sub>商品介绍编辑器 · 概念商品示例</sub>
 
 </div>
 
-|                                买家个性化定制                                |                                   可视化设计编辑器                                    |
-| :--------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: |
-| <img src="docs/readme/customization.png" alt="买家个性化定制" width="440" /> | <img src="docs/readme/admin-artwork-editor.jpg" alt="可视化设计编辑器" width="440" /> |
+|                                  买家个性化定制                                   |                                      可视化设计编辑器                                      |
+| :-------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/customization.png" alt="买家个性化定制" width="440" /> | <img src="docs/screenshots/admin-artwork-editor.jpg" alt="可视化设计编辑器" width="440" /> |
 
 <details>
 <summary><strong>更多商城界面</strong></summary>
 
-|                            商品搜索与建议                             |                           购物车                            |
-| :-------------------------------------------------------------------: | :---------------------------------------------------------: |
-| <img src="docs/readme/search.png" alt="商品搜索与建议" width="440" /> | <img src="docs/readme/cart.png" alt="购物车" width="440" /> |
+|                               商品搜索与建议                               |                              购物车                              |
+| :------------------------------------------------------------------------: | :--------------------------------------------------------------: |
+| <img src="docs/screenshots/search.png" alt="商品搜索与建议" width="440" /> | <img src="docs/screenshots/cart.png" alt="购物车" width="440" /> |
 
-|                            订单管理                             |                           认证登录                            |
-| :-------------------------------------------------------------: | :-----------------------------------------------------------: |
-| <img src="docs/readme/orders.png" alt="订单管理" width="440" /> | <img src="docs/readme/auth.png" alt="认证登录" width="440" /> |
+|                               订单管理                               |                              认证登录                              |
+| :------------------------------------------------------------------: | :----------------------------------------------------------------: |
+| <img src="docs/screenshots/orders.png" alt="订单管理" width="440" /> | <img src="docs/screenshots/auth.png" alt="认证登录" width="440" /> |
 
 <div align="center">
 
-<img src="docs/readme/home-gray-mode.png" alt="英语商城界面 · 灰度模式" width="880" />
+<img src="docs/screenshots/home-gray-mode.png" alt="英语商城界面 · 灰度模式" width="880" />
 
 <sub>英语界面 · 灰度模式</sub>
 
@@ -243,21 +243,21 @@ Git 提交前由 VP 检查暂存文件，不建议跳过钩子。数据库/Redis
 <details>
 <summary><strong>更多运营管理界面</strong></summary>
 
-|                                    订单分析与成交趋势                                    |                                     商品统计与销售趋势                                     |
-| :--------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------: |
-| <img src="docs/readme/admin-overview-orders.png" alt="订单分析与成交趋势" width="440" /> | <img src="docs/readme/admin-overview-products.jpg" alt="商品统计与销售趋势" width="440" /> |
+|                                      订单分析与成交趋势                                       |                                       商品统计与销售趋势                                        |
+| :-------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/admin-overview-orders.png" alt="订单分析与成交趋势" width="440" /> | <img src="docs/screenshots/admin-overview-products.jpg" alt="商品统计与销售趋势" width="440" /> |
 
-|                                  商品规格与图库                                  |                                    首页分类管理                                    |
-| :------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------: |
-| <img src="docs/readme/admin-product-sku.png" alt="商品规格与图库" width="440" /> | <img src="docs/readme/admin-home-categories.jpg" alt="首页分类管理" width="440" /> |
+|                                    商品规格与图库                                     |                                      首页分类管理                                       |
+| :-----------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/admin-product-sku.png" alt="商品规格与图库" width="440" /> | <img src="docs/screenshots/admin-home-categories.jpg" alt="首页分类管理" width="440" /> |
 
-|                                 多语言文档管理                                 |                                共享设计库                                 |
-| :----------------------------------------------------------------------------: | :-----------------------------------------------------------------------: |
-| <img src="docs/readme/admin-documents.jpg" alt="多语言文档管理" width="440" /> | <img src="docs/readme/admin-artworks.png" alt="共享设计库" width="440" /> |
+|                                   多语言文档管理                                    |                                   共享设计库                                   |
+| :---------------------------------------------------------------------------------: | :----------------------------------------------------------------------------: |
+| <img src="docs/screenshots/admin-documents.jpg" alt="多语言文档管理" width="440" /> | <img src="docs/screenshots/admin-artworks.png" alt="共享设计库" width="440" /> |
 
 <div align="center">
 
-<img src="docs/readme/admin-logs.png" alt="日志诊断 · 演示数据" width="880" />
+<img src="docs/screenshots/admin-logs.png" alt="日志诊断 · 演示数据" width="880" />
 
 </div>
 

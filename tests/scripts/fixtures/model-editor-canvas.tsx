@@ -3,6 +3,10 @@ import { createRoot } from "react-dom/client";
 import { useCanvasEngine, useArtworkMaterial2D } from "@/contexts/artwork-engine";
 import { useRenderer } from "@pod/rendering/engines";
 import {
+  EngineControl as ProductionEngineControl,
+  EditorEngineProvider as ProductionEngineProvider,
+} from "@pod/features/(admin)/artwork-editor/engine-control";
+import {
   useSceneLayer,
   SceneOrder,
   useNativeScene,
@@ -10,10 +14,7 @@ import {
 import { ModelCompositionCanvas } from "../../../src/app/admin/customization/customized-products/[id]/pod-model-editor/model-composition-canvas";
 import { useCachedLayerStore } from "@pod/stores/campaign/cachedLayer";
 import { NextIntlClientProvider } from "next-intl";
-import {
-  EditorEngineProvider,
-  EngineControl,
-} from "@pod/features/(admin)/artwork-editor/engine-control";
+import { EditorEngineProvider, EngineControl } from "./editor-comparison-controls";
 import {
   MockupEditorContext,
   useMockupEditorContext,
@@ -237,7 +238,11 @@ function ActualModel() {
   }
   return (
     <>
-      <EngineControl gpuComparison htmlControlComparison />
+      {productionDefault ? (
+        <ProductionEngineControl />
+      ) : (
+        <EngineControl gpuComparison htmlControlComparison />
+      )}
       <LocalSource />
       <button onClick={() => select(2)}>Select print layer</button>
       <button
@@ -291,6 +296,8 @@ function ActualModel() {
   );
 }
 
+const productionDefault = location.search === "?production-default";
+const FixtureProvider = productionDefault ? ProductionEngineProvider : EditorEngineProvider;
 function AmbientGpuPreference() {
   return <output id="ambient-gpu">{String(useArtworkMaterial2D())}</output>;
 }
@@ -298,7 +305,7 @@ createRoot(document.getElementById("app")!).render(
   <StrictMode>
     <NextIntlClientProvider locale="en" messages={{}}>
       <AmbientGpuPreference />
-      <EditorEngineProvider>
+      <FixtureProvider>
         <NativeModelSource
           value={{
             artworks: [],
@@ -312,7 +319,7 @@ createRoot(document.getElementById("app")!).render(
             </MockupComputedContext>
           </MockupEditorContext>
         </NativeModelSource>
-      </EditorEngineProvider>
+      </FixtureProvider>
     </NextIntlClientProvider>
   </StrictMode>,
 );

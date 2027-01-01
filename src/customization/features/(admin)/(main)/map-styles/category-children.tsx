@@ -117,7 +117,7 @@ function MapStyleItem({
     <div>
       <OptionItem option={option} onRemove={onRemove}>
         <div className="flex w-full justify-between space-x-8 pr-10 pl-2">
-          <Space direction={"vertical"} className={"overflow-hidden"}>
+          <Space orientation={"vertical"} className={"overflow-hidden"}>
             <OptionItem.Name option={option} onChange={onChange} />
             <StyleURL option={option} onChange={onChange} />
           </Space>
@@ -189,7 +189,7 @@ function StyleURL({
 
   const editForm = (
     <form onSubmit={handleSubmit}>
-      <Space direction={"vertical"}>
+      <Space orientation={"vertical"}>
         <Input.TextArea
           required
           value={currentURL}

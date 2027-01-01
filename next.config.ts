@@ -10,6 +10,14 @@ if (mapboxPublicToken && !mapboxPublicToken.startsWith("pk.")) {
 const nextConfig: NextConfig = {
   env: { MAPBOX_ACCESS_TOKEN: mapboxPublicToken },
   reactCompiler: true,
+  transpilePackages: ["render-lattice"],
+  turbopack: {
+    rules: {
+      "./packages/render-lattice/src/**/*.{ts,tsx}": {
+        loaders: ["./packages/render-lattice/turbopack-esm-ts.cjs"],
+      },
+    },
+  },
   serverExternalPackages: ["vite-plus", "oxfmt"],
   async rewrites() {
     const port = Number(process.env.MISHOP_REALTIME_PORT ?? 3101);

@@ -85,6 +85,15 @@ export default function MockupCanvas() {
   return (
     <EditorCanvasViewport
       containerRef={containerRef}
+      engineKey={renderer.id}
+      engineReady={(viewport) =>
+        canvas
+          ? !!viewport.querySelector("canvas[data-model-composition-canvas][data-ready]")
+          : !!viewport.querySelector("[data-editor-canvas-surface]") &&
+            Array.from(
+              viewport.querySelectorAll<HTMLImageElement>("[data-editor-canvas-surface] img"),
+            ).every((img) => img.complete)
+      }
       zoom={zoom}
       artboardKey={image?.image_url}
       size={size}

@@ -1,8 +1,6 @@
 import { CanvasContext, useCanvasControl } from "../../ArtworkCanvas/interaction";
 import { useContext } from "react";
-import { calculateTransformOrigin } from "@pod/features/(admin)/artwork-editor/artwork-canvas/utils";
 import { BoundingRect, OriginX } from "@pod/types/common";
-import { calculateCosSinValues } from "@pod/utils/geometry";
 import clsx from "clsx";
 import { useRef } from "react";
 import useDrag from "../hooks/useDrag";
@@ -10,8 +8,11 @@ import useKeyboardControl from "../hooks/useKeyboardControl";
 import useResize from "../hooks/useResize";
 import useRotate from "../hooks/useRotate";
 import { ResizeHandlerType } from "../types";
-import { LEFT_MOUSE_BUTTON, RESIZE_CURSOR_MAP, RESIZE_DIRECTIONS } from "../utils";
+import { LEFT_MOUSE_BUTTON, RESIZE_DIRECTIONS } from "../utils";
 import styles from "./RectControl.module.css";
+import { controlCursor, controlLayerFromRect, rotatePoint } from "render-lattice/editor";
+import { controlDomLayout } from "./control-layout";
+import { useTouchDrag, useTouchResize, useTouchRotate } from "./helpers";
 
 interface TextRectControlProps {
   // 位置和大小
@@ -79,23 +80,8 @@ export function TextRectControl({
   });
 
   function getLeftTop() {
-    switch (textAlign) {
-      case "left":
-        return {
-          left: rect.left,
-          top: rect.top - rect.height / 2,
-        };
-      case "right":
-        return {
-          left: rect.left - rect.width,
-          top: rect.top - rect.height / 2,
-        };
-      default:
-        return {
-          left: rect.left - rect.width / 2,
-          top: rect.top - rect.height / 2,
-        };
-    }
+    const bounds = controlLayerFromRect(rect, textAlign ?? "center");
+    return { left: bounds.x, top: bounds.y };
   }
 
   const [handleResizeMouseDown] = useResize({
@@ -159,17 +145,8 @@ export function TextRectControl({
         dx = -rect.width / 2;
       }
 
-      const oldTheta = calculateCosSinValues(rect.angle);
-      const newTheta = calculateCosSinValues(newAngle);
-      // 计算旋转前后偏移向量（这里 dy 始终为 0）
-      const offsetBefore = {
-        x: dx * oldTheta.cosTheta,
-        y: dx * oldTheta.sinTheta,
-      };
-      const offsetAfter = {
-        x: dx * newTheta.cosTheta,
-        y: dx * newTheta.sinTheta,
-      };
+      const offsetBefore = rotatePoint({ x: dx, y: 0 }, rect.angle);
+      const offsetAfter = rotatePoint({ x: dx, y: 0 }, newAngle);
 
       // 计算需要调整的差值
       const deltaX = offsetBefore.x - offsetAfter.x;
@@ -196,22 +173,10 @@ export function TextRectControl({
     onMoving: onChange,
   });
 
-  // 基础参数
-  const width = rect.width * zoom,
-    height = rect.height * zoom,
-    left = rect.left * zoom,
-    top = rect.top * zoom,
-    angle = rect.angle;
-
-  // 偏移量
-  let translateX = left - width / 2;
-  const translateY = top - height / 2;
-  if (textAlign === "left") {
-    translateX = left;
-  } else if (textAlign === "right") {
-    translateX = left - width;
-  }
-
+  const dom = controlDomLayout(rect, zoom, textAlign ?? "center");
+  useTouchDrag(controlRef, handleDragMouseDown, !surface);
+  const rotateRef = useTouchRotate(handleRotateMouseDown, !surface);
+  const resizeRefs = useTouchResize(handleResizeMouseDown, !surface);
   const canvasControl = useCanvasControl({
     rect,
     resizeable,
@@ -229,14 +194,9 @@ export function TextRectControl({
   return (
     <div
       ref={controlRef}
+      data-editor-rect-control=""
       className={styles.rect_control}
-      style={{
-        width,
-        height,
-        borderColor,
-        transform: `translate(${translateX}px, ${translateY}px) rotate(${angle}deg)`,
-        transformOrigin: calculateTransformOrigin(textAlign),
-      }}
+      style={{ ...dom.style, borderColor }}
       onMouseDown={(e) => {
         if (e.button !== LEFT_MOUSE_BUTTON) return;
         e.preventDefault();
@@ -246,10 +206,14 @@ export function TextRectControl({
       {/* 标识文字 */}
       {label && <div className={clsx(styles.label, "text-ellipsis")}>{label}</div>}
       {/* 角度标识 */}
-      {rotatable && showDegrees && <div className={styles.angle}>{Math.round(angle)}deg</div>}
+      {rotatable && showDegrees && (
+        <div className={styles.angle} style={dom.badge("angle").style}>
+          {dom.badge("angle").text}
+        </div>
+      )}
       {/* 宽高标识 */}
-      <div className={styles.size}>
-        {Math.round(rect.width)}x{Math.round(rect.height)}
+      <div className={styles.size} style={dom.badge("size").style}>
+        {dom.badge("size").text}
       </div>
       {/* 水平和垂直轴线 */}
       <div className={clsx(styles.axis, styles.x)} />
@@ -259,6 +223,9 @@ export function TextRectControl({
         <>
           <div
             className={styles.stick_rotate}
+            ref={rotateRef}
+            data-editor-rotate=""
+            style={{ ...dom.knob("rotate"), cursor: controlCursor("rotate") }}
             onMouseDown={(e) => {
               if (e.button !== LEFT_MOUSE_BUTTON) return;
               e.preventDefault();
@@ -266,20 +233,28 @@ export function TextRectControl({
               handleRotateMouseDown(e.nativeEvent);
             }}
           />
-          <div className={styles.stick_handle} style={{ backgroundColor: borderColor }} />
+          <div
+            className={styles.stick_handle}
+            style={{ ...dom.stem, backgroundColor: borderColor }}
+          />
         </>
       )}
       {/* 缩放控件 */}
       {resizeable && (
         <div className={styles.points}>
-          {RESIZE_DIRECTIONS.map((direction) => (
+          {RESIZE_DIRECTIONS.map((direction, index) => (
             <div
               key={direction}
               className={styles.point_item}
+              style={{ ...dom.knob(direction), cursor: controlCursor(direction) }}
+              data-editor-resize={direction}
+              ref={(el) => {
+                resizeRefs.current[index] = el;
+              }}
               onMouseDown={(e) => {
                 if (e.button !== LEFT_MOUSE_BUTTON) return;
                 e.preventDefault();
-                document.body.style.cursor = RESIZE_CURSOR_MAP[direction];
+                document.body.style.cursor = controlCursor(direction);
                 handleResizeMouseDown(e.nativeEvent, direction as ResizeHandlerType);
               }}
             />

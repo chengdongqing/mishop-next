@@ -1,3 +1,4 @@
+import { spectrumId, spectrumName } from "./spectrum";
 const RGB_Png = "/pod-assets/neon/rgb_color_changing.png";
 import { LayerType } from "@pod/enums/layer";
 import { BaseImageProps } from "@pod/features/(admin)/artwork-editor/layers/image-group";
@@ -92,6 +93,7 @@ export class NeonLayer extends AbstractLayer {
       thumb_image_url: RGB_Png,
       name: "RGB (Color Changing)",
     },
+    { id: spectrumId, name: spectrumName, thumb_image_url: "/pod-assets/neon/spectrum.svg" },
   ];
 
   static AnimatedColors = "#ff6347;#1e90ff;#32cd32;#ffa500;#da70d6;#ff6347";

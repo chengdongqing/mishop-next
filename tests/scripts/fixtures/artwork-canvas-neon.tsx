@@ -11,8 +11,8 @@ import {
   EditorEngineProvider,
   EngineControl,
 } from "@pod/features/(admin)/artwork-editor/engine-control";
-import EditorNeon from "@pod/features/(admin)/artwork-editor/artwork-canvas/layers/neon-layer";
-import { NeonLayer as MockupNeon } from "@pod/components/ArtworkMockup/components/NeonLayer";
+import EditorNeon from "./legacy-rendering/editor-neon-layer";
+import { NeonLayer as MockupNeon } from "./legacy-rendering/NeonLayer";
 import { LayerType } from "@pod/enums/layer";
 import type { IArtworkLayer } from "@pod/types/artwork";
 

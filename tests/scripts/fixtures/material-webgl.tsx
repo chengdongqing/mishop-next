@@ -1,4 +1,4 @@
-import { createMaterialPainter } from "@pod/components/ArtworkCanvas/material-webgl";
+import { createMaterialPainter } from "./legacy-rendering/material-webgl";
 import { finishes, newMaterial, type Material } from "@pod/utils/artwork/material";
 
 const original = WebGLRenderingContext.prototype.drawArrays;

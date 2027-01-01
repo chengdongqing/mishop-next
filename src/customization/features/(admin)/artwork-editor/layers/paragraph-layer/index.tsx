@@ -96,7 +96,7 @@ function BasicSettings() {
             });
           }}
         >
-          <Space direction={"vertical"} size={4}>
+          <Space orientation={"vertical"} size={4}>
             <Radio value={"middle"}>{editorT("居中对齐")}</Radio>
             <Radio value={"top"}>{editorT("顶部对齐")}</Radio>
           </Space>

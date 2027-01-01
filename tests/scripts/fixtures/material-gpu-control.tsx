@@ -3,10 +3,7 @@ import { useMemo, useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import { ArtworkEngineContext } from "@/contexts/artwork-engine";
 import { ArtworkMockup } from "@pod/components/ArtworkMockup/ArtworkMockup";
-import {
-  EditorEngineProvider,
-  EngineControl,
-} from "@pod/features/(admin)/artwork-editor/engine-control";
+import { EditorEngineProvider, EngineControl } from "./editor-comparison-controls";
 import { LayerType } from "@pod/enums/layer";
 import type { IArtwork, IArtworkLayer } from "@pod/types/artwork";
 import { newMaterial } from "@pod/utils/artwork/material";

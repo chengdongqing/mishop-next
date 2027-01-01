@@ -1,14 +1,6 @@
-import { createRoot } from "react-dom/client";
-import { flushSync } from "react-dom";
-import { NextIntlClientProvider } from "next-intl";
-import { ArtworkEditorContext } from "@pod/contexts/artwork/ArtworkEditorContext";
-import { ArtworkMockupProvider } from "@pod/contexts/artwork/ArtworkMockupContext";
-import { TextLayer as PreviewLayer } from "@pod/components/ArtworkMockup/components/TextLayer";
-import EditorLayer from "@pod/features/(admin)/artwork-editor/artwork-canvas/layers/text-layer";
-import {
-  describeTextTexture,
-  prepareTextTexture,
-} from "@pod/components/ArtworkCanvas/text-texture";
+import { createSvgRenderer } from "render-lattice/svg";
+import { MishopAssetProvider, projectMishopLayer } from "@pod/rendering/mishop-adapter/scene";
+import { prepareMishopCanvasLayer } from "@pod/rendering/mishop-adapter/canvas-session";
 import type { IArtworkLayer } from "@pod/types/artwork";
 
 type Options = {
@@ -21,9 +13,6 @@ type Options = {
   zoom?: number;
 };
 const side = 800;
-const rootHost = document.createElement("div");
-document.body.append(rootHost);
-const root = createRoot(rootHost);
 const texture = document.createElement("canvas");
 texture.width = 200;
 texture.height = 240;
@@ -125,43 +114,23 @@ function compare(reference: Uint8ClampedArray, native: Uint8ClampedArray) {
 async function run(options: Options) {
   const layer = layerFor(options);
   const zoom = options.zoom ?? 1;
-  flushSync(() =>
-    root.render(
-      <NextIntlClientProvider locale="zh-CN" messages={{}} timeZone="UTC">
-        <ArtworkEditorContext artwork={null}>
-          <ArtworkMockupProvider layers={[layer]} builtin={false}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width={side}
-              height={side}
-              viewBox={`0 0 ${side} ${side}`}
-            >
-              <g data-layer="42">
-                {options.kind === "editor" ? (
-                  <EditorLayer
-                    layer={layer}
-                    zoom={zoom}
-                    cachedRect={null}
-                    isActive={false}
-                    onClick={() => {}}
-                  />
-                ) : (
-                  <PreviewLayer layer={layer} />
-                )}
-              </g>
-            </svg>
-          </ArtworkMockupProvider>
-        </ArtworkEditorContext>
-      </NextIntlClientProvider>,
+  const projection = { editor: options.kind === "editor", zoom };
+  const assets = new MishopAssetProvider();
+  const result = await projectMishopLayer(layer, assets, projection);
+  if (!result.layer) throw Error("Texture projection missing");
+  const renderer = createSvgRenderer();
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", String(side));
+  svg.setAttribute("height", String(side));
+  svg.setAttribute("viewBox", `0 0 ${side} ${side}`);
+  svg.append(
+    await renderer.prepareLayer(
+      result.layer,
+      { scene: { width: side, height: side, layers: [result.layer] }, assets },
+      { embed: true },
     ),
   );
-  const svg = rootHost.querySelector("svg")!.cloneNode(true) as SVGSVGElement;
-  // Compare native texture with the actual common production texture component.
-  // Base text has transparent fill and no stroke; editor-only guides discarded.
-  const clip = svg.querySelector("clipPath")!;
-  const textureGroup = clip.closest("g")!;
-  while (svg.firstChild) svg.firstChild.remove();
-  svg.append(textureGroup);
+  renderer.dispose();
   const reference = canvasContext();
   const svgUrl = URL.createObjectURL(
     new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }),
@@ -172,17 +141,6 @@ async function run(options: Options) {
   reference.drawImage(refImage, 0, 0);
   URL.revokeObjectURL(svgUrl);
 
-  const { tools } = layer;
-  const desc = describeTextTexture(layer, {
-    width: tools.width * zoom,
-    height: tools.height * zoom,
-    left: tools.left * zoom,
-    top: tools.top * zoom,
-    angle: tools.angle,
-    fontSize: tools.fontSize! * zoom,
-    fontFamily: `'${tools.fontFamily}'`,
-    zoom,
-  })!;
   const native = canvasContext();
   let glyphs = 0,
     svgBlobs = 0;
@@ -202,12 +160,13 @@ async function run(options: Options) {
     return originalUrl.call(URL, object);
   };
   try {
-    const paint = await prepareTextTexture(desc);
-    paint(native);
+    const paint = await prepareMishopCanvasLayer(layer, projection);
+    paint.draw(native);
     const firstGlyphs = glyphs;
     const first = data(native);
     native.clearRect(0, 0, side, side);
-    paint(native);
+    paint.draw(native);
+    paint.dispose?.();
     const second = data(native);
     return {
       options,

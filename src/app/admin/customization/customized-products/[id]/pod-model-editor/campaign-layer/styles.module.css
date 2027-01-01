@@ -1,13 +1,5 @@
-/* Retain the actual model-layer image/overlay mask and hover selection rules. */
+/* Business hit/hover selection only. SVG clip and fit are rendered by RenderLattice. */
 .layerItem {
-  img,
-  .overlayWrapper {
-    width: 100%;
-    height: 100%;
-    mask-repeat: no-repeat;
-    mask-image: linear-gradient(black, black);
-  }
-
   &:not(.active):hover {
     box-shadow: 0 0 0 2px var(--editor-selection);
   }

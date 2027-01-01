@@ -43,7 +43,10 @@ beforeAll(() => {
   }
 });
 
+const isEmbeddedEngine = (file: string) => file.startsWith("packages/render-lattice/");
+
 function crossesBoundary(from: string, to: string) {
+  if (isEmbeddedEngine(from)) return !isEmbeddedEngine(to);
   if (from.startsWith("src/infrastructure/"))
     return /^src\/(app|services|modules|customization|components|contexts|jobs)\//.test(to);
   if (from.startsWith("src/modules/") && /^src\/(app|services)\//.test(to)) return true;
@@ -60,12 +63,30 @@ it("rejects reverse imports across the tested layer and payment boundaries", () 
   expect(violations.sort()).toEqual([]);
 });
 
-it("keeps the production source graph acyclic, including type dependencies", () => {
+it("keeps the embedded renderer independent of application modules", () => {
+  const core = [...sources.keys()].filter((name) =>
+    name.startsWith("packages/render-lattice/src/"),
+  );
+  expect(core.length).toBeGreaterThan(0);
+  for (const name of core) {
+    const input = readFileSync(resolve(root, name), "utf8");
+    for (const entry of ts.preProcessFile(input, true, true).importedFiles) {
+      expect(entry.fileName.startsWith(".")).toBe(true);
+    }
+    for (const dependency of sources.get(name) ?? [])
+      expect(isEmbeddedEngine(dependency)).toBe(true);
+  }
+});
+
+it("keeps the application source graph acyclic, including type dependencies", () => {
   const visited = new Set<string>();
   const active = new Set<string>();
   const path: string[] = [];
   const cycles: string[] = [];
   function visit(file: string) {
+    // The renderer is an independent package: its internal type relationships
+    // are outside the application-layer graph, as with the previous package.
+    if (isEmbeddedEngine(file)) return;
     if (active.has(file)) {
       cycles.push([...path.slice(path.indexOf(file)), file].join(" -> "));
       return;

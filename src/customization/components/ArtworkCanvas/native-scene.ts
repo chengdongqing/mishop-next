@@ -1,3 +1,4 @@
+import { MishopCanvasSession } from "@pod/rendering/mishop-adapter/canvas-session";
 import type { LayerPaint } from "./paint";
 import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
 
@@ -6,12 +7,25 @@ export interface SceneLayer {
   id: number;
   prepare(signal: AbortSignal): Promise<LayerPaint> | LayerPaint;
   composited?: boolean;
+  /** Editor pose changes can retain the exact same prepared content command.
+   * Offset is in authored scene pixels and is applied only by the compositor. */
+  paintKey?: object;
+  offset?: { x: number; y: number };
+  active?: boolean;
 }
 export class NativeScene {
   width = 0;
   height = 0;
   grid = false;
   guides: readonly AlignmentGuide[] = [];
+  private engine?: MishopCanvasSession;
+  renderSession() {
+    return (this.engine ??= new MishopCanvasSession());
+  }
+  disposeEngine() {
+    this.engine?.dispose();
+    this.engine = undefined;
+  }
   private layers = new Map<number, SceneLayer>();
   private order: readonly number[] = [];
   onChange = () => {};

@@ -249,7 +249,7 @@ function OptionName({
 
   const editForm = (
     <form onSubmit={handleSubmit}>
-      <Space direction={"vertical"}>
+      <Space orientation={"vertical"}>
         <Input.TextArea
           required
           value={currentName}

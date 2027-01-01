@@ -6,8 +6,8 @@ import type { IArtworkLayer } from "@pod/types/artwork";
 import { ArtworkMockupProvider } from "@pod/contexts/artwork/ArtworkMockupContext";
 import { getUploadReposition, uploadRepositionToWorld } from "@pod/utils/artwork/imageLayerUtils";
 import { describeNativeImage } from "@pod/components/ArtworkCanvas/native-image-paint";
-import { SharedImageLayer } from "./SharedImageLayer";
-import { ImageLayer } from "./ImageLayer";
+import { SharedImageLayer } from "../../../../../tests/scripts/fixtures/legacy-rendering/SharedImageLayer";
+import { ImageLayer } from "../../../../../tests/scripts/fixtures/legacy-rendering/ImageLayer";
 
 it("SVG and Canvas use the same source-local crop when the shared photo rotates", () => {
   const base = {

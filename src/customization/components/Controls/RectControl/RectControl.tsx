@@ -8,9 +8,11 @@ import useKeyboardControl from "../hooks/useKeyboardControl";
 import useResize from "../hooks/useResize.ts";
 import useRotate from "../hooks/useRotate";
 import { ResizeHandlerType } from "../types";
-import { LEFT_MOUSE_BUTTON, RESIZE_CURSOR_MAP, RESIZE_DIRECTIONS } from "../utils";
+import { LEFT_MOUSE_BUTTON, RESIZE_DIRECTIONS } from "../utils";
 import { useTouchDrag, useTouchResize, useTouchRotate } from "./helpers";
 import styles from "./RectControl.module.css";
+import { controlCursor } from "render-lattice/editor";
+import { controlDomLayout } from "./control-layout";
 
 interface RectControlProps {
   // 位置和大小
@@ -154,23 +156,16 @@ export function RectControl({
     },
   });
 
-  // 根据原点计算偏移，默认以左上角为原点
-  let translateX = `${rect.left * zoom}px`,
-    translateY = ` ${rect.top * zoom}px`;
-  if (rect?.originX === "center" && rect.originY === "center") {
-    translateX = `calc(-50% + ${rect.left * zoom}px)`;
-    translateY = `calc(-50% + ${rect.top * zoom}px)`;
-  }
-
+  const dom = controlDomLayout(rect, zoom);
   /**
    * 支持触摸事件
    * 不直接显式设置在元素上的原因：
    * react对于touch事件的监听默认采用被动监听的方式，无法支持e.preventDefault()，导致无法阻止页面滚动
    * 改为主动监听就不会有这个问题了
    */
-  useTouchDrag(containerRef, handleDragStart);
-  const rotateRef = useTouchRotate(handleRotateStart);
-  const resizeRefs = useTouchResize(handleResizeStart);
+  useTouchDrag(containerRef, handleDragStart, !surface);
+  const rotateRef = useTouchRotate(handleRotateStart, !surface);
+  const resizeRefs = useTouchResize(handleResizeStart, !surface);
 
   const canvasControl = useCanvasControl({
     rect,
@@ -178,7 +173,7 @@ export function RectControl({
     rotatable,
     borderColor,
     showDegrees,
-    label: typeof label === "string" ? label : undefined,
+    label: typeof label === "string" || typeof label === "number" ? String(label) : undefined,
     showSize,
     drag: handleDragStart,
     resize: handleResizeStart,
@@ -191,9 +186,8 @@ export function RectControl({
       data-editor-rect-control=""
       className={styles.rect_control}
       style={{
-        width: rect.width * zoom,
-        height: rect.height * zoom,
-        transform: `translate(${translateX}, ${translateY}) rotate(${rect.angle}deg) ${matrix3d || ""}`,
+        ...dom.style,
+        transform: `${dom.style.transform} ${matrix3d || ""}`,
         borderColor,
       }}
       onMouseDown={(e) => {
@@ -205,11 +199,15 @@ export function RectControl({
       {/* 标识文字 */}
       {label && <div className={clsx(styles.label, "text-ellipsis")}>{label}</div>}
       {/* 角度标识 */}
-      {rotatable && showDegrees && <div className={styles.angle}>{Math.round(rect.angle)}deg</div>}
+      {rotatable && showDegrees && (
+        <div className={styles.angle} style={dom.badge("angle").style}>
+          {dom.badge("angle").text}
+        </div>
+      )}
       {/* 宽高标识 */}
       {showSize && (
-        <div className={styles.size}>
-          {Math.round(rect.width)}x{Math.round(rect.height)}
+        <div className={styles.size} style={dom.badge("size").style}>
+          {dom.badge("size").text}
         </div>
       )}
       {/* 水平和垂直轴线 */}
@@ -221,6 +219,7 @@ export function RectControl({
           <div
             ref={rotateRef}
             className={styles.stick_rotate}
+            style={{ ...dom.knob("rotate"), cursor: controlCursor("rotate") }}
             data-editor-rotate=""
             onMouseDown={(e) => {
               if (e.button !== LEFT_MOUSE_BUTTON) return;
@@ -229,7 +228,10 @@ export function RectControl({
               handleRotateStart(e.nativeEvent);
             }}
           />
-          <div className={styles.stick_handle} style={{ backgroundColor: borderColor }} />
+          <div
+            className={styles.stick_handle}
+            style={{ ...dom.stem, backgroundColor: borderColor }}
+          />
         </>
       )}
       {/* 缩放控件 */}
@@ -240,13 +242,14 @@ export function RectControl({
               key={direction}
               data-editor-resize={direction}
               className={styles.point_item}
+              style={{ ...dom.knob(direction), cursor: controlCursor(direction) }}
               ref={(el) => {
                 resizeRefs.current[index] = el;
               }}
               onMouseDown={(e) => {
                 if (e.button !== LEFT_MOUSE_BUTTON) return;
                 e.preventDefault();
-                document.body.style.cursor = RESIZE_CURSOR_MAP[direction];
+                document.body.style.cursor = controlCursor(direction);
                 handleResizeStart(e.nativeEvent, direction as ResizeHandlerType);
               }}
             />

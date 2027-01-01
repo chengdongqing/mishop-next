@@ -1,6 +1,6 @@
 # 定制设计渲染引擎
 
-后台「系统设置 → 定制设计渲染引擎」需要商城外观管理权限。首次使用默认 SVG。选择 Canvas 或 SVG 并保存后，后台编辑器和前台定制预览共用这一设置。设计保存缩略图、效果预览和商品快照跟随所选引擎。独立的生产印刷服务仍按明确的 SVG 生产协议执行，不是 Canvas 的兼容回退。
+后台设计编辑器、商品模型编辑器和前台定制预览统一默认使用 Canvas，GPU 可用时自动启用 WebGL 加速，失效时回退 Canvas 2D。设计和模型编辑器默认将画面与控件绘制在两个独立 Canvas 上，不再提供 GPU 或控件层菜单。编辑器顶部仍可临时切换 SVG 与 Canvas，仅影响当前编辑和预览；退出再打开恢复 Canvas，不保存到系统配置、不跨页面同步。独立生产 SVG 导出及明确请求的 SVG 捕获仍然保留。
 
 ## 可插拔架构
 
@@ -12,25 +12,22 @@
 
 ## 升级已有数据库
 
-新库基线已包含字段。已有环境部署前先备份数据库，并确认下列查询没有返回记录。
+新库基线已移除历史引擎配置列，既有库只需删除该列（不要重放初始化基线）。
+本地开发库可使用项目根目录的一次性迁移脚本，默认仅检查，不修改数据库：
 
-```sql
-SHOW COLUMNS FROM storefront_appearance_settings LIKE 'artwork_engine';
-```
+    vpx scripts/remove-artwork-engine-setting.ts
 
-仅在字段缺失时执行以下增量修改。执行后重新查询，确认字段默认值为 svg 且非空。不要在已有数据库上重放初始化基线。
+确认后，将旧字段备份到项目外的全新私有文件并删除该列：
 
-```sql
-ALTER TABLE storefront_appearance_settings
-  ADD COLUMN artwork_engine ENUM('svg','canvas') NOT NULL DEFAULT 'svg',
-  ALGORITHM=INSTANT;
-```
+    vpx scripts/remove-artwork-engine-setting.ts --apply --backup /absolute/private/engine-backup.json
+
+脚本严格限制为本机 loopback MySQL，校验旧字段定义，备份该字段的值和行 ID 后才执行。生产环境由操作者独立备份并审核，只移除历史引擎字段，保留商城外观、SEO 和其他业务数据；勿在现有库重放基线。
 
 ## 验证
 
-1. 打开一个设计编辑器和一个具有定制选项的商品页面。保留两个页面并在系统设置保存引擎选择。
-2. 检查公开接口 `/api/storefront/appearance` 的 `artworkEngine`，并确认页面收到商城更新通知。断线时可见页面默认每 30 秒检查一次，切回页面也会重新读取。
-3. 编辑文字并检查商品主图、缩略图和样机。Canvas 模式在页面内直接共享源画布。只有引擎选择会随此设置同步到其他页面。
-4. 可用 `vpx tests/scripts/test-artwork-canvas.ts` 验证选中、拖动、缩放、旋转、遮罩和霓虹动画。需要 Chrome，非默认安装位置可指定 `CHROME_EXECUTABLE`。该样例记录共享预览的更新率和绘制调用耗时，不包含 GPU 最终合成时间。
+1. 新开设计编辑器、模型编辑器及有定制选项的商城页面，默认应为 Canvas。
+2. 点击编辑器 SVG，确认仅当前窗口切换；新开窗口恢复 Canvas。系统设置没有引擎项。
+3. 公开外观接口仍提供灰度模式及服务器时间，不返回引擎配置。SVG 生产文件导出格式保持。
+4. 可用 vpx tests/scripts/test-artwork-canvas.ts 验证选中、拖动、缩放、旋转、遮罩和霓虹动画。需要 Chrome，非默认安装位置可指定 CHROME_EXECUTABLE。
 
 原生验证还包括 `test-artwork-native-capture.ts`（保存/导出与资源检查）、`test-native-text-direct.ts`（曲线和复杂文字）、`test-native-calendar.ts`、`test-material-webgl.ts`（禁用 GPU 与上下文丢失）、`test-model-editor-canvas.ts`、`test-artwork-canvas-cache.ts` 和 `test-artwork-canvas-neon.ts`。通过 `vpx tests/scripts/<脚本>` 运行。

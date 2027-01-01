@@ -16,7 +16,7 @@ try {
   execFileSync("node_modules/.bin/esbuild", [
     "tests/scripts/fixtures/paragraph-production-layout.tsx",
     "--bundle",
-    "--external:../controls/layer-control",
+    "--external:@pod/features/(admin)/artwork-editor/artwork-canvas/controls/layer-control",
     "--loader:.svg=dataurl",
     "--platform=browser",
     "--outfile=" + js,
@@ -27,7 +27,7 @@ try {
   const page = await browser.newPage();
   // Only pointer-event placeholder is replaced; production text JSX and painter are unchanged.
   await page.addScriptTag({
-    content: `window.require = (name) => { if (name === "../controls/layer-control") return { LayerPlaceholder: () => null }; throw Error(name); };`,
+    content: `window.require = (name) => { if (name === "@pod/features/(admin)/artwork-editor/artwork-canvas/controls/layer-control") return { LayerPlaceholder: () => null }; throw Error(name); };`,
   });
   await page.addScriptTag({ path: js });
   const result = await page.evaluate(() => window.runProductionParagraph());

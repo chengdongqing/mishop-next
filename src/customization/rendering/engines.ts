@@ -9,8 +9,8 @@ import {
 import { svgEngine } from "./svg-engine";
 import { canvasEngine } from "./canvas-engine";
 export const rendererPlugins = defineEngineAdapters<RendererPlugin>({
-  svg: svgEngine,
   canvas: canvasEngine,
+  svg: svgEngine,
 });
 export function getRenderer(id: ArtworkEngine) {
   return resolveEngineAdapter(rendererPlugins, id);
