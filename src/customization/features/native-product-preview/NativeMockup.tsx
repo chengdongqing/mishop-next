@@ -1,4 +1,8 @@
 "use client";
+import { useEngineAdapter } from "@pod/rendering/engines";
+import { defineEngineAdapters } from "@pod/rendering/engine-contract";
+import type { ComponentType } from "react";
+import { CanvasMockup } from "./CanvasMockup";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   nativeMockupPlacement,
@@ -46,6 +50,42 @@ function Content({ layer }: { layer: NativeMockupLayer }) {
     />
   );
 }
+type OverlayProps = { layers: NativeMockupLayer[]; width: number; height: number; local?: boolean };
+function SvgMockupOverlay({ layers, width, height, local }: OverlayProps) {
+  const instance = useId();
+  return (
+    <svg
+      aria-hidden="true"
+      className={
+        local ? undefined : "pointer-events-none absolute! inset-0 h-full w-full object-contain"
+      }
+      width={local ? width : undefined}
+      height={local ? height : undefined}
+      viewBox={`0 0 ${width} ${height}`}
+      style={local ? { display: "block" } : undefined}
+    >
+      <defs>
+        {layers.map((layer) => (
+          <Mask key={layer.id} layer={layer} id={`${instance}-mask-${layer.id}`} />
+        ))}
+      </defs>
+      {layers.map((layer) => (
+        <g
+          key={layer.id}
+          transform={local ? undefined : nativeMockupPlacement(layer).transform}
+          opacity={local ? undefined : layer.visible === false ? 0 : layer.opacity}
+          clipPath={layer.mask ? `url(#${instance}-mask-${layer.id})` : undefined}
+        >
+          <Content layer={layer} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+const overlayAdapters = defineEngineAdapters<ComponentType<OverlayProps>>({
+  svg: SvgMockupOverlay,
+  canvas: CanvasMockup,
+});
 /** Composes the existing live native artwork SVG, not a second rendering session.
  * Flat compositions share a single SVG; projective layers use the exact
  * homography in a scaled pixel stage, with the same local mask/rotation. */
@@ -69,7 +109,7 @@ export default function NativeMockup({
     caption: string;
   };
 }) {
-  const instance = useId();
+  const Overlay = useEngineAdapter(overlayAdapters);
   const canvasRef = useRef<HTMLDivElement>(null);
   const artworkIds = useMemo(
     () => [
@@ -190,27 +230,11 @@ export default function NativeMockup({
           alt=""
         />
         {show && !hasPerspective && (
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute! inset-0 h-full w-full object-contain"
-            viewBox={`0 0 ${composition.width} ${composition.height}`}
-          >
-            <defs>
-              {composition.layers.map((layer) => (
-                <Mask key={layer.id} layer={layer} id={`${instance}-mask-${layer.id}`} />
-              ))}
-            </defs>
-            {composition.layers.map((layer) => (
-              <g
-                key={layer.id}
-                transform={nativeMockupPlacement(layer).transform}
-                opacity={layer.visible === false ? 0 : layer.opacity}
-                clipPath={layer.mask ? `url(#${instance}-mask-${layer.id})` : undefined}
-              >
-                <Content layer={layer} />
-              </g>
-            ))}
-          </svg>
+          <Overlay
+            layers={composition.layers}
+            width={composition.width}
+            height={composition.height}
+          />
         )}
         {show && hasPerspective && (
           <div
@@ -223,8 +247,7 @@ export default function NativeMockup({
             }}
           >
             {composition.layers.map((layer) => {
-              const p = nativeMockupPlacement(layer),
-                maskId = `${instance}-mask-${layer.id}`;
+              const p = nativeMockupPlacement(layer);
               return (
                 <div
                   key={layer.id}
@@ -250,19 +273,7 @@ export default function NativeMockup({
                         : undefined,
                     }}
                   >
-                    <svg
-                      width={layer.width}
-                      height={layer.height}
-                      viewBox={`0 0 ${layer.width} ${layer.height}`}
-                      style={{ display: "block" }}
-                    >
-                      <defs>
-                        <Mask layer={layer} id={maskId} />
-                      </defs>
-                      <g clipPath={layer.mask ? `url(#${maskId})` : undefined}>
-                        <Content layer={layer} />
-                      </g>
-                    </svg>
+                    <Overlay layers={[layer]} width={layer.width} height={layer.height} local />
                   </div>
                 </div>
               );

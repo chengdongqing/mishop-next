@@ -18,3 +18,8 @@ export function useCampaignComputedContext() {
   if (!value) throw Error("Missing native model source");
   return value;
 }
+
+/** Local model source lives under the model editor's temporary engine. */
+export function modelArtworkSourceId(id: number) {
+  return `artwork_${id}_model`;
+}

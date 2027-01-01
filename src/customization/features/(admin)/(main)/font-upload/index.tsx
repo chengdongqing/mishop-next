@@ -237,9 +237,11 @@ function FontHeader({ font }: { font: IFont }) {
           {font.name || "--"}
         </div>
       ) : (
-        <Space>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Input
             size={"large"}
+            className="min-w-0 flex-1"
+            aria-label={t("common.name")}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -254,15 +256,19 @@ function FontHeader({ font }: { font: IFont }) {
             type={"primary"}
             loading={submitting}
             icon={<CheckOutlined />}
+            aria-label={t("common.save")}
+            className="shrink-0"
             onClick={handleNameChange}
           />
           <Button
             icon={<CloseOutlined />}
+            aria-label={t("common.cancel")}
+            className="shrink-0"
             onClick={() => {
               setEditing(false);
             }}
           />
-        </Space>
+        </div>
       )}
     </div>
   );

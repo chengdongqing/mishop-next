@@ -4,7 +4,7 @@ import { ImageLayerOption } from "@pod/enums/layer";
 import { IArtworkLayer } from "@pod/types/artwork";
 import {
   calculateRect,
-  calculateRelativePosition,
+  getUploadReposition,
   findSharedLayer,
   isCustomShapeEnabled,
   isRepositionEnabled,
@@ -84,24 +84,7 @@ export const SharedImageLayer = function ({ layer, bordered }: ImageLayerProps) 
   }
 
   // 计算图片上传重新定位后的相对位置
-  const relativePosition =
-    !repositionEnabled || tools.__left === undefined || tools.__top === undefined
-      ? null
-      : calculateRelativePosition(
-          {
-            left,
-            top,
-            width,
-            height,
-          },
-          {
-            left: tools.__left,
-            top: tools.__top,
-            width: tools.__width!,
-            height: tools.__height!,
-          },
-          sharedLayer ? (tools.__angle ?? tools.angle) : angle,
-        );
+  const placement = repositionEnabled ? getUploadReposition(layer, currentLayer) : undefined;
 
   return (
     <>
@@ -164,14 +147,11 @@ export const SharedImageLayer = function ({ layer, bordered }: ImageLayerProps) 
         >
           <g
             transform={
-              relativePosition
-                ? `
-                translate(${relativePosition.x} ${relativePosition.y}) 
-                rotate(${tools.__angle !== undefined ? (sharedLayer ? tools.__angle : tools.__angle - angle) : 0})
-              `
+              placement
+                ? `translate(${placement.left} ${placement.top}) rotate(${placement.angle})`
                 : undefined
             }
-            transformOrigin={`${(tools.__width ?? width) / 2} ${(tools.__height ?? height) / 2}`}
+            transformOrigin={`${(placement?.width ?? width) / 2} ${(placement?.height ?? height) / 2}`}
           >
             {currentProperty.individuation_image?.option === ImageLayerOption.IMAGE_TEXT ? (
               <CharImages tools={layer.tools} imageText={currentProperty.imageText!} />
@@ -179,12 +159,14 @@ export const SharedImageLayer = function ({ layer, bordered }: ImageLayerProps) 
               <image
                 key={url}
                 href={url}
-                width={tools.__width ?? width}
+                width={placement?.width ?? (repositionEnabled ? width : (tools.__width ?? width))}
                 height={
+                  placement?.height ??
+                  (repositionEnabled ||
                   sharedLayer?.property.individuation_image?.option !==
-                  ImageLayerOption.UPLOAD_PHOTO
+                    ImageLayerOption.UPLOAD_PHOTO
                     ? height
-                    : undefined
+                    : undefined)
                 }
                 preserveAspectRatio={"none"}
                 clipPath={clipPathId ? `url(#${clipPathId})` : undefined}

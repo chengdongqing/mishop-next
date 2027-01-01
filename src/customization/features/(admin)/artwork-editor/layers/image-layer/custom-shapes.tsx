@@ -6,7 +6,7 @@ import { ImageUploadOption } from "@pod/types/artwork";
 import { ConfigProvider, Form, Radio } from "antd";
 import ImageGroup from "../image-group";
 import Switch from "../switch";
-import libraryShapes from "./library-shapes";
+import { canonicalLibraryShape, libraryShapeOptions } from "./library-shapes";
 import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor/layers/editor-layer-form-classes";
 
 export default function CustomShapes({
@@ -77,15 +77,15 @@ function ResourceLibraryPanel({
     <div style={{ marginTop: "20px" }}>
       <ImageGroup
         selectable
-        options={libraryShapes}
-        value={imageUpload?.customShape?.libraryShapeUrl}
+        options={libraryShapeOptions(imageUpload?.customShape?.libraryShapeUrl)}
+        value={canonicalLibraryShape(imageUpload?.customShape?.libraryShapeUrl)}
         size={"60px"}
         spacing={"6px"}
         onChange={(value) => {
           editLayerDraft((draft) => {
             const imageUpload = draft.property.imageUpload!;
 
-            if (value === imageUpload!.customShape!.libraryShapeUrl) {
+            if (value === canonicalLibraryShape(imageUpload!.customShape!.libraryShapeUrl)) {
               imageUpload!.customShape!.libraryShapeUrl = undefined;
             } else {
               imageUpload!.customShape!.libraryShapeUrl = value;

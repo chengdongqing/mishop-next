@@ -3,6 +3,7 @@
 import AdminSkeleton from "@/components/admin/admin-skeleton";
 import { useAdminT } from "@/i18n/admin/client";
 import { ImageTooltip } from "../ImageTooltip/ImageTooltip";
+import { ResourceCategoryForm } from "./CategoryForm";
 import { ResourceDisplayType } from "@pod/enums/resource";
 import type { SimpleResourceCategory } from "@pod/types/resource";
 import { categoryCreate, categoryGet, categoryUpdate } from "@pod/services/resource-adapter";
@@ -92,7 +93,7 @@ export function ResourceCategoryDetails({ kind, id, onChange }: CategoryDetailsP
       <Typography.Title level={5}>{t("nativeLibrary.baseInfo")}</Typography.Title>
       {id && loading ? <AdminSkeleton variant="layer" /> : null}
       <div hidden={!!id && loading} inert={!!id && loading} aria-busy={loading}>
-        <Form
+        <ResourceCategoryForm
           form={form}
           size="large"
           layout="vertical"
@@ -171,16 +172,10 @@ export function ResourceCategoryDetails({ kind, id, onChange }: CategoryDetailsP
               </Form.Item>
             </>
           )}
-          <Button
-            type="primary"
-            icon={<SaveOutlined />}
-            htmlType="submit"
-            loading={submitting}
-            style={{ marginTop: "16px", marginBottom: "48px" }}
-          >
+          <Button type="primary" icon={<SaveOutlined />} htmlType="submit" loading={submitting}>
             {id ? t("common.save") : t("nativeLibrary.create")}
           </Button>
-        </Form>
+        </ResourceCategoryForm>
       </div>
     </div>
   );

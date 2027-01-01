@@ -895,6 +895,7 @@ export const storefrontSeoSettings = mysqlTable("storefront_seo_settings", {
 
 export const storefrontAppearanceSettings = mysqlTable("storefront_appearance_settings", {
   id: int("id").primaryKey(),
+  artworkEngine: mysqlEnum("artwork_engine", ["svg", "canvas"]).default("svg").notNull(),
   mode: mysqlEnum("mode", ["off", "on", "scheduled"]).default("off").notNull(),
   startsAt: bigint("starts_at", { mode: "number" }),
   endsAt: bigint("ends_at", { mode: "number" }),

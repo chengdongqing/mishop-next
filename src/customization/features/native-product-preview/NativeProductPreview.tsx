@@ -1,4 +1,5 @@
 "use client";
+import { ArtworkReference } from "@pod/components/ArtworkCanvas/ArtworkReference";
 import {
   NativeBuyerUploadContext,
   buyerUploadLabels,
@@ -216,14 +217,20 @@ export default function NativeProductPreview({
         const art = area.artwork;
         if (!art || !art.width || !art.height) return [];
         const preview = (
-          <svg
-            role="img"
-            aria-label={art.name}
-            viewBox={`0 0 ${art.width} ${art.height}`}
-            className="w-full"
+          <ArtworkReference
+            id={`artwork_${art.id}`}
+            label={art.name}
+            style={{ height: "auto", aspectRatio: art.width / art.height }}
           >
-            <use href={`#artwork_${art.id}`} width={art.width} height={art.height} />
-          </svg>
+            <svg
+              role="img"
+              aria-label={art.name}
+              viewBox={`0 0 ${art.width} ${art.height}`}
+              className="w-full"
+            >
+              <use href={`#artwork_${art.id}`} width={art.width} height={art.height} />
+            </svg>
+          </ArtworkReference>
         );
         return [
           {

@@ -299,7 +299,7 @@ function ArtworkFormItems(props: ArtworkFormItemsProps) {
         className={
           !inlinePurchase && !adminCampaign && (isDebugMode || previewOnly) && !openByDrawer
             ? "my-5 z-10 border border-[#ddd] [background:url(/pod-assets/transparent.png)_repeat_0_0] shadow-[0_3px_10px_rgba(0,0,0,0.1)]"
-            : "absolute! left-[-9999px] opacity-0"
+            : styles.HiddenArtworkSource
         }
       >
         <ArtworkMockup {...{ artwork, layers, formGroups, session }} />

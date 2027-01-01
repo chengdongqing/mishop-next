@@ -1,13 +1,13 @@
 import { ParagraphLines } from "./TextLayer";
 import { useArtworkMockupContext } from "@pod/contexts/artwork/ArtworkMockupContext";
-import { NeonLayer as _NeonLayer } from "@pod/layers";
+import { NeonLayer as _NeonLayer } from "@pod/layers/neon/NeonLayer";
 import {
   TextGradientFlow,
   TextHaloFilter,
 } from "@pod/features/(admin)/artwork-editor/artwork-canvas/layers/neon-layer";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { getTextAnchor } from "@pod/utils/artwork/textLayerUtils";
-import { generateId } from "@pod/utils/common";
+import { useId } from "react";
 import { useArtworkFontReady } from "@pod/hooks/artwork/useArtworkFontReady";
 
 /**
@@ -34,10 +34,11 @@ export function NeonLayer({ layer }: { layer: IArtworkLayer }) {
     fontSize = tools.__fontSize ?? tools.fontSize!,
     strokeColor = tools.stroke !== "#ffffff" ? tools.stroke : "rgb(246,246,246)";
 
-  // 光晕滤镜id
-  const haloFilterId = `halo-filter-${layer.id}_${generateId()}`,
-    // 文本渐变id
-    textGradientId = `gradient-${layer.id}_${generateId()}`;
+  // A stable, instance-specific definition avoids invalidating unchanged
+  // native masks on every product-preview state update.
+  const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const haloFilterId = `halo-filter-${layer.id}_${svgId}`,
+    textGradientId = `gradient-${layer.id}_${svgId}`;
 
   // 是否光晕呼吸效果
   const isHalo = neon.colorCategory === 18,
@@ -66,6 +67,7 @@ export function NeonLayer({ layer }: { layer: IArtworkLayer }) {
       </defs>
 
       <g
+        data-canvas-neon={isFlow ? "flow" : isHalo ? "pulse" : "fixed"}
         transform={`translate(${left} ${top}) rotate(${angle})`}
         transformOrigin={`${width / 2} ${height / 2}`}
       >
@@ -73,7 +75,7 @@ export function NeonLayer({ layer }: { layer: IArtworkLayer }) {
           filter={!isFlow ? `url(#${haloFilterId})` : undefined}
           fontSize={fontSize}
           fontFamily={fontFamily}
-          dominantBaseline="text-before-edge"
+          dominantBaseline="alphabetic"
           textAnchor={textAnchor}
           paintOrder="stroke"
           fill="none"
@@ -100,7 +102,7 @@ export function NeonLayer({ layer }: { layer: IArtworkLayer }) {
         <text
           fontSize={fontSize}
           fontFamily={fontFamily}
-          dominantBaseline="text-before-edge"
+          dominantBaseline="alphabetic"
           textAnchor={textAnchor}
           fill={!isFlow ? tools.fill : `url(#${textGradientId})`}
           style={{

@@ -1,3 +1,4 @@
+import { useArtworkEngine } from "@/contexts/artwork-engine";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { DropdownButton } from "@pod/components";
 import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
@@ -25,12 +26,20 @@ import { cloneDeep } from "lodash";
 import { memo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@pod/routing/navigation";
 import ArtworkForm from "../artwork-form";
+import { EngineControl } from "../engine-control";
 
 export default function Header({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }) {
   return (
-    <EditorHeader>
-      <HeaderLeft />
-      <HeaderRight onSaved={onSaved} />
+    <EditorHeader className="grid! grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-2">
+      <div className="min-w-0 justify-self-start">
+        <HeaderLeft />
+      </div>
+      <div className="justify-self-center">
+        <EngineControl gpuComparison htmlControlComparison />
+      </div>
+      <div className="min-w-0 justify-self-end">
+        <HeaderRight onSaved={onSaved} />
+      </div>
     </EditorHeader>
   );
 }
@@ -62,8 +71,8 @@ const HeaderLeft = memo(() => {
 
   return (
     <>
-      <Space>
-        <div className={clsx(chrome.heading, "text-ellipsis")} title={artwork?.name}>
+      <Space className="min-w-0 max-w-full [&>.ant-space-item:first-child]:min-w-0 [&>.ant-space-item:first-child]:overflow-hidden">
+        <div className={clsx(chrome.heading, "truncate")} title={artwork?.name}>
           {artwork?.name}
         </div>
         <div>{artwork ? `(${artwork.width}x${artwork.high})` : "(800x800)"}</div>
@@ -97,6 +106,7 @@ HeaderLeft.displayName = "HeaderLeft";
 
 const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }) => {
   const editorT = useEditorT();
+  const engine = useArtworkEngine();
 
   const api = useEditorApi();
   const { markSaved } = useEditorActions();
@@ -161,6 +171,7 @@ const HeaderRight = ({ onSaved }: { onSaved?: (artwork: IBasicArtwork) => void }
         formGroups,
         createThumbnail: true,
         quality: 0.8,
+        engine,
       });
       data.preview_image = await blobToBase64(blob.original);
       // 缩略图

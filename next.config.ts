@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
     ],
   },
   outputFileTracingIncludes: {
+    "/api/admin/customization/design-archive": ["./src/customization/builtin-templates/*.zip"],
     "/*": [
       "./public/pod-{demo,assets,shapes,fonts,upload}/**/*",
       "./scripts/dist/dynamic-page-editor/assets.json",

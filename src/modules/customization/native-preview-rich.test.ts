@@ -355,3 +355,26 @@ it("freezes actual primary raster dimensions of legacy imported options without 
     expect.arrayContaining([expect.objectContaining({ id: 204, width: "128", height: "128" })]),
   );
 });
+
+it("retains the unified independent and global shadow configuration in published preview", async () => {
+  const s = source();
+  const layer = s.designs[0].payload.templates[0].layers.find(
+    (l: { type: string }) => l.type === "text",
+  );
+  const values = {
+    shadowEnabled: true,
+    shadowColor: "#123456",
+    shadowBlur: 5,
+    shadowFollowLight: false,
+    shadowDistance: 30,
+    shadowLighting: { angle: 120, elevation: 55, power: 90, distance: 24 },
+  };
+  Object.assign(layer.tools, values);
+  const prepared = await prepareRichNativePreview({ ...s, product });
+  if (!prepared.ok) throw Error(prepared.message);
+  const content = prepared.snapshot.designs[0].document.templates[0] as unknown as {
+    layers: { id: number; tools: unknown }[];
+  };
+  expect(content.layers.find((item) => item.id === layer.id)?.tools).toMatchObject(values);
+  expect(verifyRichNativePreview(prepared.snapshot)).toEqual(prepared.snapshot);
+});

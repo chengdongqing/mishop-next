@@ -1,7 +1,8 @@
 import { BulbOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useEditorT } from "@/i18n/admin/editor-client";
-import { EditorButton, EditorPopover } from "@pod/components";
+import { EditorButton } from "@pod/components/EditorButton/EditorButton";
+import { EditorPopover } from "@pod/components/EditorPopover/EditorPopover";
 import { useEditor, useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { lighting, type Lighting } from "@pod/utils/artwork/material";
 import { LightFields } from "../../lighting-fields";

@@ -1,4 +1,4 @@
-/* Ant Design spinner and ReactCrop third-party internal selectors. */
+/* Ant Design spinner styling. */
 .image_loading {
   :global(.ant-spin .ant-spin-dot-holder) {
     color: #fff;
@@ -10,7 +10,4 @@
     width: 40px;
     height: 40px;
   }
-}
-:global(.ReactCrop__drag-elements) {
-  position: unset;
 }

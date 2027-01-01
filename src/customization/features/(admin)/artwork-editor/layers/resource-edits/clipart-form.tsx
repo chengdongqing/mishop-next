@@ -17,13 +17,13 @@ export default function ClipartFormModal({
   const editorT = useEditorT();
 
   return (
-    <FormModal id={id} open={open} onCancel={onCancel} label={editorT("剪贴画")}>
-      <BasicInformation id={id} parentId={null} onChange={onChange} />
-      {!!id && (
-        <div className="flex-1 overflow-hidden">
-          <CategoryChildren categoryId={id} />
-        </div>
-      )}
-    </FormModal>
+    <FormModal
+      id={id}
+      open={open}
+      onCancel={onCancel}
+      label={editorT("剪贴画")}
+      details={<BasicInformation id={id} parentId={null} onChange={onChange} />}
+      assets={!!id && <CategoryChildren categoryId={id} />}
+    />
   );
 }

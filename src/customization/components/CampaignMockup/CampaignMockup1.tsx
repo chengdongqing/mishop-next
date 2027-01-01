@@ -1,3 +1,4 @@
+import { ArtworkReference } from "@pod/components/ArtworkCanvas/ArtworkReference";
 import { useImageSize } from "@pod/hooks/useImageSize";
 import { ICampaignLayer, ICampaignProductImage } from "@pod/types/campaign";
 import { Size } from "@pod/types/common";
@@ -114,13 +115,17 @@ const CampaignLayer = memo(
       >
         {layer.type === "print" ? (
           /* 打印区域 */
-          <svg width={width} height={height}>
-            <use
-              // 1.缺少 artwork_id 字段时，使用传入的 artworkId
-              // 2.一般有后缀的是用于图片重新定位，只需要主artwork加后缀就行了
-              href={`#artwork_${layer.artwork_id || defaultArtworkId}${!layer.artwork_id || layer.artwork_id === defaultArtworkId ? idSuffix || "" : ""}`}
-            />
-          </svg>
+          <ArtworkReference
+            id={`artwork_${layer.artwork_id || defaultArtworkId}${!layer.artwork_id || layer.artwork_id === defaultArtworkId ? idSuffix || "" : ""}`}
+          >
+            <svg width={width} height={height}>
+              <use
+                // 1.缺少 artwork_id 字段时，使用传入的 artworkId
+                // 2.一般有后缀的是用于图片重新定位，只需要主artwork加后缀就行了
+                href={`#artwork_${layer.artwork_id || defaultArtworkId}${!layer.artwork_id || layer.artwork_id === defaultArtworkId ? idSuffix || "" : ""}`}
+              />
+            </svg>
+          </ArtworkReference>
         ) : (
           /* 普通图片 */
           <img

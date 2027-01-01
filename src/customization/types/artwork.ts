@@ -619,10 +619,10 @@ export interface IArtworkLayerTools extends BoundingRect {
   shadowEnabled?: boolean;
   shadowFollowLight?: boolean;
   shadowDistance?: number;
+  /** Independent world-space light and baseline projection for this shadow. */
+  shadowLighting?: import("@pod/utils/artwork/material").Lighting & { distance: number };
   material?: import("@pod/utils/artwork/material").Material;
   shadowColor?: string;
-  shadowX?: number;
-  shadowY?: number;
   shadowBlur?: number;
 
   // 重新定位数据

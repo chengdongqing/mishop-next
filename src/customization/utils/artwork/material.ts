@@ -1,6 +1,8 @@
 export const finishes = ["deboss", "gold", "silver", "laser", "emboss"] as const;
 export type Finish = (typeof finishes)[number];
-export type Lighting = { angle: number; power: number };
+// Elevation is optional in saved artwork from before the 3D light control.
+export type Lighting = { angle: number; power: number; elevation?: number };
+export type ResolvedLighting = Required<Lighting>;
 export type Material = {
   finish: Finish;
   intensity: number;
@@ -10,7 +12,7 @@ export type Material = {
   color: string;
   lighting?: Lighting;
 };
-export const defaultLight: Lighting = { angle: 225, power: 72 };
+export const defaultLight: ResolvedLighting = { angle: 225, power: 72, elevation: 45 };
 export function newMaterial(finish: Finish): Material {
   return {
     finish,
@@ -32,10 +34,26 @@ function clamp(value: number | undefined, fallback: number, max = 100) {
     ? Math.min(max, Math.max(0, value))
     : fallback;
 }
-export function lighting(value?: Lighting): Lighting {
+export function lighting(value?: Lighting): ResolvedLighting {
   return {
     angle: clamp(value?.angle, defaultLight.angle, 360),
     power: clamp(value?.power, defaultLight.power),
+    elevation: clamp(value?.elevation, defaultLight.elevation, 90),
+  };
+}
+/** Relative to the legacy 45-degree light: a higher light creates a shorter
+ * cast shadow and less lateral relief; a low light makes surface detail stand
+ * out. Cap the grazing angle so a slider can never produce infinite offsets. */
+export function lightGeometry(value?: Lighting) {
+  const { elevation } = lighting(value);
+  if (elevation === 45) return { relief: 1, shadow: 1, vertical: 1 };
+  const radians = (elevation * Math.PI) / 180;
+  const horizontal = elevation === 90 ? 0 : Math.cos(radians);
+  const vertical = Math.sin(radians);
+  return {
+    relief: horizontal / Math.SQRT1_2,
+    shadow: Math.min(3, horizontal / Math.max(0.001, vertical)),
+    vertical: vertical / Math.SQRT1_2,
   };
 }
 export function material(value?: Material): Material | undefined {

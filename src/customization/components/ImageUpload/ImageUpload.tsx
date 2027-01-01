@@ -133,8 +133,6 @@ function ArtworkPreviewImageUpload({
         if (!layer.__url) {
           layer.__url = layer.url;
         }
-        onChange(url);
-
         // 重新定位
         if (repositionEnabled) {
           // 重新上传后要清除之前可能存在的坐标数据
@@ -144,9 +142,10 @@ function ArtworkPreviewImageUpload({
           tools.__top = undefined;
           tools.__angle = undefined;
 
-          // 显示弹窗
-          toggleRepositionOpen();
+          dependentLayers.forEach((item) => handleSharedUploadReposition(item, layer));
         }
+        onChange(url);
+        if (repositionEnabled) toggleRepositionOpen();
       }
       layer.__upload_error = undefined;
     } catch (e: unknown) {
@@ -300,12 +299,11 @@ function ArtworkPreviewImageUpload({
       __angle: rect.angle,
     };
     Object.assign(tools, newRect);
-    onChange(layer.__uploaded_url || layer.url!);
-
     // 同步更新共享此图层的其他图层
     dependentLayers.forEach((item) => {
       handleSharedUploadReposition(item, layer, imageSize);
     });
+    onChange(layer.__uploaded_url || layer.url!);
   }
 
   // 图片上传前进行文件大小及尺寸压缩
@@ -363,12 +361,12 @@ function ArtworkPreviewImageUpload({
   }
 
   function handleRemove() {
-    // 恢复原图
-    onChange(layer.__album_url || layer.__url);
-    // 置空已上传的图片
-    layer.__uploaded_url = undefined;
     // 重置位置
     tools.__left = tools.__top = tools.__width = tools.__height = tools.__angle = undefined;
+    dependentLayers.forEach((item) => handleSharedUploadReposition(item, layer));
+    // 恢复原图。onChange 会同步 url 和上传标记，因此最后再清空标记。
+    onChange(layer.__album_url || layer.__url);
+    layer.__uploaded_url = undefined;
     // 删除图片后，同步更新上传校验
     onFileChange();
   }

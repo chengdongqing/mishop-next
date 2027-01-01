@@ -16,6 +16,7 @@ import { captureClick, topLeft2Center, vectorAngle } from "../utils";
 
 interface UseRotateProps {
   styles: StylePos & StyleSize & StyleRot;
+  getCenter?: () => { x: number; y: number } | undefined;
   resizableRef: NullableRef<HTMLDivElement>;
   snapAngle: number | boolean;
   onRotateStart?: OnRotateStartHandler;
@@ -52,7 +53,9 @@ const useRotate = (props: UseRotateProps): [OnRotateMouseDown, boolean] => {
 
   const onMouseDown: OnRotateMouseDown = useCallback(
     (e) => {
-      if (!props.resizableRef.current) return;
+      const center = props.getCenter?.();
+      const clientRect = props.resizableRef.current?.getBoundingClientRect();
+      if (!center && !clientRect) return;
       disposeGesture.current?.();
       isMouseDown.current = true;
       startMousePos.current = getEventCoordinates(e);
@@ -60,14 +63,14 @@ const useRotate = (props: UseRotateProps): [OnRotateMouseDown, boolean] => {
       prevRotation.current = styles.rotationDeg;
       totalDelta.current = { deg: 0 };
 
-      const clientRect = props.resizableRef.current?.getBoundingClientRect();
-      if (!clientRect) return;
-      resizableCenter.current = topLeft2Center(
-        clientRect.y,
-        clientRect.x,
-        clientRect.width,
-        clientRect.height,
-      );
+      if (center) resizableCenter.current = center;
+      else if (clientRect)
+        resizableCenter.current = topLeft2Center(
+          clientRect.y,
+          clientRect.x,
+          clientRect.width,
+          clientRect.height,
+        );
 
       const onMouseMove = (e: MouseEvent | TouchEvent) => {
         if (!isMouseDown.current) return;

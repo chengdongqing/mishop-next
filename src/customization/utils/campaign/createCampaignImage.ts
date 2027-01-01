@@ -1,11 +1,12 @@
+import type { ArtworkEngine } from "@/contexts/artwork-engine";
 import { IArtwork, IArtworkLayer } from "@pod/types/artwork";
-import { ICampaignLayer, ICampaignProductImage } from "@pod/types/campaign";
+import type { ICampaignProductImage } from "@pod/types/campaign";
 import { BoundingRect, Position } from "@pod/types/common";
 import { IFormGroup } from "@pod/types/preview";
-import { createArtworkImage } from "@pod/utils/artwork/createArtworkCanvas";
+import { createArtworkPaintSource } from "@pod/utils/artwork/createArtworkCanvas";
 import { canvasToBlob, createCanvas, loadImage } from "@pod/utils/file";
 import { degreesToRadians } from "@pod/utils/geometry";
-import fx from "glfx";
+import { NativePerspectivePainter } from "@/modules/customization/native-mockup-perspective-paint";
 
 interface Props {
   artworks: IArtwork[];
@@ -13,20 +14,23 @@ interface Props {
   formGroups: Record<number, IFormGroup[]>;
   productImage: ICampaignProductImage;
   quality?: number;
+  engine?: ArtworkEngine;
 }
 
 export async function createCampaignImage({ productImage, ...props }: Props) {
   const { artworks, quality } = props;
 
   // 创建模型图片
-  const artworkImages: Record<number, HTMLImageElement> = {};
+  const artworkImages: Record<number, HTMLImageElement | HTMLCanvasElement | OffscreenCanvas> = {};
   try {
     for (const artwork of artworks) {
-      artworkImages[artwork.id] = await createArtworkImage({
+      const capture = {
         artwork,
         layers: props.layers[artwork.id],
         formGroups: props.formGroups[artwork.id],
-      });
+        engine: props.engine,
+      };
+      artworkImages[artwork.id] = await createArtworkPaintSource(capture);
     }
   } catch (error) {
     console.error("创建预览图失败", error);
@@ -52,87 +56,81 @@ export async function createCampaignImage({ productImage, ...props }: Props) {
   // 绘制商品图片
   campaignCtx.drawImage(productImageEl, 0, 0, width, height);
 
-  // 将商品图片、模型图片、其他图片合成最终的效果图
-  if (productImage.layers) {
-    for (let i = productImage.layers.length - 1; i >= 0; i--) {
-      const layer = productImage.layers[i];
-      const rect = layer.rect;
-      const opacity = layer.opacity;
-
-      campaignCtx.save();
-
-      // 处理不透明度
-      if (opacity && opacity < 1) {
-        campaignCtx.globalAlpha = opacity;
-      }
-
-      // 处理旋转
-      if (rect.angle) {
-        const centerX = rect.originX === "center" ? rect.left : rect.left + rect.width / 2;
-        const centerY = rect.originY === "center" ? rect.top : rect.top + rect.height / 2;
-
-        campaignCtx.translate(centerX, centerY);
-        campaignCtx.rotate(degreesToRadians(rect.angle));
-        campaignCtx.translate(-centerX, -centerY);
-      }
-
-      // 绘制普通图片
-      if (layer.type === "image") {
-        const image = await loadImage(layer.url);
-        campaignCtx.drawImage(image, rect.left, rect.top, rect.width, rect.height);
-      }
-      // 绘制模型图片
-      else {
-        const artwork = layer.artwork_id
-          ? artworks.find((item) => item.id === layer.artwork_id)!
-          : artworks[0];
-        if (!artwork) {
-          continue;
+  // Compose model content using the same local homography as the live model.
+  // One projector instance reuses its GPU resources (or native 2D mesh) across
+  // layers and is disposed once the export has copied the final pixels.
+  const projector = new NativePerspectivePainter();
+  try {
+    if (productImage.layers) {
+      for (let i = productImage.layers.length - 1; i >= 0; i--) {
+        const layer = productImage.layers[i];
+        if (layer.visible === false || layer.opacity === 0) continue;
+        const rect = locateLayer(layer.rect);
+        if (!(rect.width > 0 && rect.height > 0)) continue;
+        let image: CanvasImageSource;
+        let position: Position;
+        if (layer.type === "image") {
+          image = await loadImage(layer.url);
+          position = { left: 0, top: 0, width: rect.width, height: rect.height };
+        } else {
+          const artwork = layer.artwork_id
+            ? artworks.find((item) => item.id === layer.artwork_id)
+            : artworks[0];
+          if (!artwork) continue;
+          image = artworkImages[artwork.id];
+          if (!image) throw Error("Artwork preview unavailable");
+          // Native model displays the entire artwork with aspect-ratio meet,
+          // whether flat or projected. Never stretch its text/image content.
+          position = calculateArtworkPosition(artwork, { ...rect, left: 0, top: 0 });
         }
-
-        let artworkImage: HTMLImageElement | HTMLCanvasElement = artworkImages[artwork.id];
-
-        const perspectiveEnabled = layer.perspective_enabled && layer.perspective_transform;
-
-        const maskEnabled = layer.mask_enabled && layer.mask_position;
-
-        // 处理遮罩
-        // - 如果开启了透视，则遮罩逻辑在 generatePerspectiveCanvas 内部处理
-        // - 否则直接裁剪指定区域
-        if (maskEnabled && !perspectiveEnabled) {
-          const mp = layer.mask_position!;
-          campaignCtx.beginPath();
-          campaignCtx.rect(rect.left + mp.left, rect.top + mp.top, mp.width, mp.height);
-          campaignCtx.clip();
-        }
-
-        // 处理透视
-        if (perspectiveEnabled) {
-          artworkImage = generatePerspectiveCanvas(productImageEl, artworkImage, layer);
-        }
-
-        // 计算绘制的位置
-        const position = perspectiveEnabled
-          ? {
-              left: 0,
-              top: 0,
-              width: productImageEl.width,
-              height: productImageEl.height,
+        campaignCtx.save();
+        try {
+          campaignCtx.globalAlpha = Math.max(0, Math.min(1, layer.opacity ?? 1));
+          campaignCtx.translate(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          campaignCtx.rotate(degreesToRadians(rect.angle));
+          campaignCtx.translate(-rect.width / 2, -rect.height / 2);
+          const mask = layer.mask_enabled ? layer.mask_position : undefined;
+          const perspective = layer.perspective_enabled ? layer.perspective_transform : undefined;
+          if (perspective) {
+            // Mask in the unwarped layer-local coordinate space, then warp
+            // exactly once. Opacity and rotation apply only to the destination.
+            const source = prepareLocalLayer(image, rect, position, mask);
+            try {
+              const projected = projector.draw(source, perspective, rect.width, rect.height, 1, {
+                maxDimension: 12000,
+                maxPixels: 40_000_000,
+              });
+              campaignCtx.drawImage(
+                projected.canvas,
+                projected.left,
+                projected.top,
+                projected.width,
+                projected.height,
+              );
+            } finally {
+              source.width = source.height = 0;
             }
-          : calculateArtworkPosition(artwork, rect);
-
-        // 将artwork图片/画布绘制到campaign画布
-        campaignCtx.drawImage(
-          artworkImage,
-          position.left,
-          position.top,
-          position.width,
-          position.height,
-        );
+          } else {
+            if (mask) {
+              campaignCtx.beginPath();
+              campaignCtx.rect(mask.left, mask.top, mask.width, mask.height);
+              campaignCtx.clip();
+            }
+            campaignCtx.drawImage(
+              image,
+              position.left,
+              position.top,
+              position.width,
+              position.height,
+            );
+          }
+        } finally {
+          campaignCtx.restore();
+        }
       }
-
-      campaignCtx.restore();
     }
+  } finally {
+    projector.dispose();
   }
 
   return {
@@ -174,107 +172,43 @@ function calculateArtworkPosition(artwork: IArtwork, rect: BoundingRect): Positi
   };
 }
 
-/**
- * 使用 glfx.js 生成透视扭曲图像，支持抗锯齿和裁剪
- *
- * @param productImage 背景图像 (用于确定画布尺寸)
- * @param image 待变换的图像图层
- * @param layer 图层配置数据
- * @returns 包含最终扭曲图像的 Canvas 元素
- */
-function generatePerspectiveCanvas(
-  productImage: HTMLImageElement,
-  image: HTMLImageElement,
-  layer: ICampaignLayer,
+/** Normalize origin to the layer rectangle, matching the native mockup geometry. */
+function locateLayer(rect: BoundingRect): BoundingRect {
+  return {
+    ...rect,
+    left:
+      rect.left -
+      (rect.originX === "center" ? rect.width / 2 : rect.originX === "right" ? rect.width : 0),
+    top:
+      rect.top -
+      (rect.originY === "center" ? rect.height / 2 : rect.originY === "bottom" ? rect.height : 0),
+  };
+}
+
+/** Local texture only, rather than allocating a product-sized texture per layer.
+ * Cap large temporary rasters at the same limits as native mockup assets. */
+function prepareLocalLayer(
+  image: CanvasImageSource,
+  rect: BoundingRect,
+  position: Position,
+  mask?: Position,
 ) {
-  const pt = layer.perspective_transform;
-  const rect = layer.rect;
-
-  // 检查透视变换数据是否缺失
-  if (!pt) {
-    throw new Error("Perspective transform data is missing.");
+  const scale = Math.min(
+    1,
+    12000 / Math.max(rect.width, rect.height),
+    Math.sqrt(40_000_000 / (rect.width * rect.height)),
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(rect.width * scale));
+  canvas.height = Math.max(1, Math.ceil(rect.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("Perspective texture unavailable");
+  ctx.scale(canvas.width / rect.width, canvas.height / rect.height);
+  if (mask) {
+    ctx.beginPath();
+    ctx.rect(mask.left, mask.top, mask.width, mask.height);
+    ctx.clip();
   }
-
-  // --- 滤镜配置 ---
-  // 锐化通常用于补偿 glfx 透视变换带来的轻微模糊
-  const sharpenRadius: number = 0.5;
-  const sharpenAmount: number = 0.5;
-  const blurRadius: number = 0.0; // 如果锐化不足以处理边缘锯齿，可尝试 0.1-0.5
-
-  // 初始化 glfx 画布，并设置尺寸与产品图一致
-  const canvas = fx.canvas();
-  canvas.width = productImage.width;
-  canvas.height = productImage.height;
-
-  // 创建一个临时的 2D Canvas (作为 WebGL 纹理的输入源)
-  const tempCanvas = createCanvas(productImage.width, productImage.height);
-  const tempCtx = tempCanvas.getContext("2d")!;
-
-  // 确保背景透明，避免出现颜色残留问题
-  tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
-
-  // 裁剪/遮罩逻辑 (2D 预处理) ---
-  const maskEnabled = !!(layer.mask_enabled && layer.mask_position);
-  if (maskEnabled) {
-    const mp = layer.mask_position!;
-
-    tempCtx.save();
-    tempCtx.beginPath();
-
-    // 定义裁剪矩形 (相对于整个画布的坐标: 图层位置 + 遮罩偏移量)
-    tempCtx.rect(rect.left + mp.left, rect.top + mp.top, mp.width, mp.height);
-    // 应用裁剪
-    tempCtx.clip();
-  }
-
-  // 将图层图像绘制到临时画布上 (仅在裁剪区域内可见)
-  tempCtx.drawImage(image, rect.left, rect.top, rect.width, rect.height);
-
-  // 恢复 2D 上下文状态，移除裁剪限制
-  if (maskEnabled) {
-    tempCtx.restore();
-  }
-
-  // 从预处理后的 2D 画布创建 glfx 纹理
-  const texture = canvas.texture(tempCanvas);
-
-  // 定义变换坐标
-  // 'before': 原始四边形 (图像在临时画布上的矩形区域)
-  const before: number[] = [
-    rect.left,
-    rect.top,
-    rect.left + rect.width,
-    rect.top,
-    rect.left + rect.width,
-    rect.top + rect.height,
-    rect.left,
-    rect.top + rect.height,
-  ];
-
-  // 'after': 目标四边形 (基于图层位置 + 透视偏移量)
-  const after: number[] = [
-    rect.left + pt.tl.x,
-    rect.top + pt.tl.y,
-    rect.left + pt.tr.x,
-    rect.top + pt.tr.y,
-    rect.left + pt.br.x,
-    rect.top + pt.br.y,
-    rect.left + pt.bl.x,
-    rect.top + pt.bl.y,
-  ];
-
-  // 应用透视扭曲
-  let filterChain = canvas.draw(texture).perspective(before, after);
-
-  // 后处理：抗锯齿/锐化
-  if (sharpenRadius > 0 && sharpenAmount > 0) {
-    filterChain = filterChain.unsharpMask(sharpenRadius, sharpenAmount);
-  } else if (blurRadius > 0) {
-    filterChain = filterChain.triangleBlur(blurRadius);
-  }
-
-  // 最终渲染到 glfx 画布
-  filterChain.update();
-
+  ctx.drawImage(image, position.left, position.top, position.width, position.height);
   return canvas;
 }

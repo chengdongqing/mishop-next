@@ -57,7 +57,7 @@ Next.js 16 · React 19 · TypeScript 6 · Ant Design 6 · Vite+
 | Layer                    | Technologies                                                                                                               |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | Application and UI       | Next.js 16, React 19, TypeScript 6, React Compiler, Ant Design 6, Tailwind CSS 4, Motion, Heroicons, dnd-kit, ahooks, clsx |
-| Design and imaging       | SVG, Canvas, WebGL/glfx, Zustand 5, Sharp, Playwright, fflate, optional Google Fonts and Mapbox                            |
+| Design and imaging       | SVG, Canvas, WebGL, Zustand 5, Sharp, Playwright, fflate, optional Google Fonts and Mapbox                                 |
 | Data and search          | MySQL 8.4+, Drizzle ORM, Redis 8, Redis Search, ioredis, pinyin-pro, OpenCC, Zod 4, Decimal.js                             |
 | Localization and content | next-intl, React Markdown, RTL, Day.js, SVG analytics charts                                                               |
 | Authentication and jobs  | Auth.js 5 (beta), OAuth 2.0, bcryptjs, Nodemailer, SMTP, Socket.IO 4, BullMQ 5                                             |

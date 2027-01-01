@@ -1,6 +1,7 @@
+import { mapClipartPlacement, resolveClipartPlacement } from "./clipart-placement";
 import { ImageLayerOption } from "@pod/enums/layer";
 import { IArtworkLayer, IArtworkLayerProperty } from "@pod/types/artwork";
-import { Point, Position } from "@pod/types/common";
+import { BoundingRect, Point, Position } from "@pod/types/common";
 import { fetchFileAsBase64 } from "@pod/utils/file";
 import { calculateCosSinValues } from "@pod/utils/geometry";
 import { useDebounceFn, useUpdateEffect } from "ahooks";
@@ -28,6 +29,56 @@ export function calculateRelativePosition(A: Position, B: Position, angle: numbe
   return {
     x: deltaX - (B.width / 2 - A.width / 2),
     y: deltaY - (B.height / 2 - A.height / 2),
+  };
+}
+
+/**
+ * An uploaded photo has one editable placement, in its source frame. Shared
+ * layers sample that placement in their own frame; world positions and frame
+ * rotations must never be used as the shared crop coordinates.
+ */
+export function getUploadReposition(
+  target: IArtworkLayer,
+  source: IArtworkLayer = target,
+): BoundingRect | undefined {
+  const a = source.tools;
+  const b = target.tools;
+  const { __width: w, __height: h, __left: x, __top: y } = a;
+  if (
+    w === undefined ||
+    h === undefined ||
+    x === undefined ||
+    y === undefined ||
+    ![w, h, x, y, a.width, a.height, b.width, b.height].every(Number.isFinite) ||
+    Math.min(w, h, a.width, a.height, b.width, b.height) <= 0
+  )
+    return;
+  const local = calculateRelativePosition(a, { left: x, top: y, width: w, height: h }, a.angle);
+  // Preserve the image aspect ratio and relative cover zoom, including when
+  // the destination uses a different frame aspect ratio.
+  const scale = Math.max(b.width / w, b.height / h) / Math.max(a.width / w, a.height / h);
+  const width = w * scale;
+  const height = h * scale;
+  return {
+    left: b.width / 2 + (local.x + w / 2 - a.width / 2) * scale - width / 2,
+    top: b.height / 2 + (local.y + h / 2 - a.height / 2) * scale - height / 2,
+    width,
+    height,
+    angle: (a.__angle ?? a.angle) - a.angle,
+  };
+}
+
+/** Convert frame-local placement back to a world-space editing rectangle. */
+export function uploadRepositionToWorld(frame: BoundingRect, local: BoundingRect): BoundingRect {
+  const { cosTheta, sinTheta } = calculateCosSinValues(frame.angle);
+  const dx = local.left + local.width / 2 - frame.width / 2;
+  const dy = local.top + local.height / 2 - frame.height / 2;
+  return {
+    left: frame.left + frame.width / 2 + dx * cosTheta - dy * sinTheta - local.width / 2,
+    top: frame.top + frame.height / 2 + dx * sinTheta + dy * cosTheta - local.height / 2,
+    width: local.width,
+    height: local.height,
+    angle: frame.angle + local.angle,
   };
 }
 
@@ -103,13 +154,15 @@ export function calculateRect(layer: IArtworkLayer, layers: IArtworkLayer[]) {
   const { tools, property } = layer;
 
   // 重新定位信息
-  let reposition = tools.__reposition || {
-    width: 0,
-    height: 0,
-    top: 0,
-    left: 0,
-    angle: 0,
-  };
+  let reposition = tools.__reposition
+    ? { ...tools.__reposition }
+    : {
+        width: 0,
+        height: 0,
+        top: 0,
+        left: 0,
+        angle: 0,
+      };
 
   // 是否裁剪
   let clipEnabled = false;
@@ -129,7 +182,10 @@ export function calculateRect(layer: IArtworkLayer, layers: IArtworkLayer[]) {
       // 共享图的个性化选项
       const targetLayerOption = targetLayer.property.individuation_image?.option;
       const targetLayerReposition =
-        targetLayer.tools.__reposition || targetLayer.tools.clipart_reposition;
+        targetLayer.tools.__reposition ??
+        (targetLayerOption === ImageLayerOption.CLIPART
+          ? targetLayer.tools.clipart_reposition
+          : undefined);
 
       switch (targetLayerOption) {
         // 处理剪贴画/剪贴画组的显示方式
@@ -137,26 +193,27 @@ export function calculateRect(layer: IArtworkLayer, layers: IArtworkLayer[]) {
         case ImageLayerOption.CLIPART_GROUP:
           // 有重新定位时，取重新定位的那组图片的宽高比
           if (targetLayerReposition) {
-            const scale = targetLayerReposition.width / targetLayer.tools.width;
-            const aspectRatio = targetLayerReposition.height / targetLayerReposition.width;
-
-            // 共享重新定位信息
-            reposition = {
-              width: tools.width * scale,
-              height: tools.width * scale * aspectRatio,
-              top: targetLayerReposition.top,
-              left: targetLayerReposition.left,
-              angle: targetLayerReposition.angle,
-            };
+            reposition = mapClipartPlacement(targetLayer.tools, tools, targetLayerReposition);
           }
           // 没有重新定位时，取共享图的宽高比
           else {
             const aspectRatio = targetLayer.tools.height / targetLayer.tools.width;
-            reposition.height = tools.width * aspectRatio;
+            reposition = {
+              width: tools.width,
+              height: tools.width * aspectRatio,
+              left: 0,
+              top: 0,
+              angle: 0,
+            };
           }
           break;
         // 处理上传的图片的显示方式
         case ImageLayerOption.UPLOAD_PHOTO:
+          if (isRepositionEnabled(targetLayer.property)) {
+            // The authored frame (mask) never grows with the uploaded photo.
+            reposition = { width: tools.width, height: tools.height, top: 0, left: 0, angle: 0 };
+            break;
+          }
           reposition.height =
             (tools.__width ?? tools.width) * (targetLayer.tools.height / targetLayer.tools.width);
           clipEnabled = true;
@@ -165,12 +222,12 @@ export function calculateRect(layer: IArtworkLayer, layers: IArtworkLayer[]) {
   }
 
   // 合成定位信息
-  const width = reposition.width || tools.width,
-    height = reposition.height || tools.height,
-    left = tools.left + reposition.left,
-    top = tools.top + reposition.top,
-    angle = tools.angle + (reposition.angle || 0),
-    scaleX = tools.flipX ? -1 : 1,
+  const { width, height, left, top, angle } = resolveClipartPlacement(tools, {
+    ...reposition,
+    width: reposition.width || tools.width,
+    height: reposition.height || tools.height,
+  });
+  const scaleX = tools.flipX ? -1 : 1,
     scaleY = tools.flipY ? -1 : 1;
 
   return {

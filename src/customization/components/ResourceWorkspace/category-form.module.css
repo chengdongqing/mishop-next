@@ -1,0 +1,25 @@
+/* The semantic theme is scoped to actual resource category forms, including
+ * their portal/dialog use. Other admin forms keep their existing density. */
+.categoryForm {
+  --resource-category-label-gap: 6px;
+}
+/* AntD's generated host theme can be injected after the nested Form theme
+ * at runtime. Set the resource form's geometry explicitly so both the
+ * measured field gap and the actual glyph-to-control gap stay compact. */
+.categoryForm :global(.ant-form-item) {
+  margin-block-end: 16px !important;
+}
+.categoryForm :global(.ant-form-item-row > .ant-form-item-label) {
+  padding-block: 0 var(--resource-category-label-gap) !important;
+  line-height: 1.25 !important;
+}
+.categoryForm :global(.ant-form-item-row > .ant-form-item-label > label) {
+  color: var(--pod-admin-text, var(--admin-text, var(--glass-ink, #333)));
+  height: auto !important;
+  min-height: 0 !important;
+  line-height: 1.25 !important;
+}
+.categoryForm :global(button[type="submit"]) {
+  margin-block-start: 8px !important;
+  margin-block-end: 4px !important;
+}

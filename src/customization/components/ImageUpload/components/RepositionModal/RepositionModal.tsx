@@ -1,12 +1,12 @@
+import { useRenderer } from "@pod/rendering/engines";
 import { ArtworkMockup } from "@pod/components/ArtworkMockup/ArtworkMockup";
 import { CampaignMockup } from "@pod/components/CampaignMockup/CampaignMockup";
 import { RectControl } from "@pod/components/Controls";
 import { useFormContext } from "@pod/contexts/front/FormContext";
-import { ImageLayerOption } from "@pod/enums/layer";
 import { IArtwork, IArtworkLayer, IArtworkLayerTools } from "@pod/types/artwork";
 import { ICampaignProductImage } from "@pod/types/campaign";
 import { BoundingRect, Size } from "@pod/types/common";
-import { calculateRelativePosition } from "@pod/utils/artwork/imageLayerUtils";
+import { filterDependentLayers } from "./filterDependentLayers";
 
 import { useReactive, useSize } from "ahooks";
 import { Button, Modal, Row, Space } from "antd";
@@ -26,6 +26,7 @@ interface RepositionModalProps {
 const defaultSize = 600;
 
 export function RepositionModal({ open, layerId, onCancel, onChange }: RepositionModalProps) {
+  "use no memo"; // Read the reactive draft on every gesture, not its stable proxy identity.
   const containerSize = useContainerSize();
   const context = useFormContext();
   const lang = context.langData?.translate;
@@ -113,10 +114,9 @@ export function RepositionModal({ open, layerId, onCancel, onChange }: Repositio
         />
         <RepositionEditor
           containerSize={containerSize}
-          layers={layers}
+          layers={layersRef.current}
           layer={layer}
           rect={rect}
-          imageSize={imageSize}
         />
       </Row>
     </Modal>
@@ -193,16 +193,17 @@ function RepositionEditor({
   layers,
   layer,
   rect,
-  imageSize,
 }: {
   containerSize: number;
   layers: IArtworkLayer[];
   layer: IArtworkLayer;
   rect: BoundingRect;
-  imageSize: Size | null;
 }) {
+  "use no memo"; // Reposition tools change inside the reactive draft.
   const context = useFormContext();
   const artwork = context.artwork;
+  const renderer = useRenderer();
+  const surfaceControls = renderer.controls === "surface";
 
   const spacing = containerSize >= defaultSize ? 100 : 40;
   const canvasSize = containerSize - spacing;
@@ -213,6 +214,13 @@ function RepositionEditor({
   }, [layers, layer]);
 
   const { tools } = layer;
+  // ArtworkMockup memoizes its image layers. Give the moving image and any
+  // shared-image dependents new snapshots on each update rather than the same
+  // mutated object, so both the SVG scene and Canvas painter receive changes.
+  const affected = new Set([layer.id, ...dependentLayers.map((item) => item.id)]);
+  const previewLayers = layers.map((item) =>
+    affected.has(item.id) ? { ...item, tools: { ...item.tools } } : item,
+  );
 
   function updateRect(rect: BoundingRect) {
     tools.__width = rect.width;
@@ -220,81 +228,56 @@ function RepositionEditor({
     tools.__left = rect.left;
     tools.__top = rect.top;
     tools.__angle = rect.angle;
-
-    // 同步更新所有依赖图层
-    dependentLayers.forEach((item) => {
-      handleSharedUploadReposition(item, layer, imageSize);
-    });
   }
 
-  /**
-   * 初始更新共享图层的位置
-   */
-  useEffect(() => {
-    if (!imageSize || !layer.tools.__width) return;
-
-    dependentLayers.forEach((item) => {
-      handleSharedUploadReposition(item, layer, imageSize);
-    });
-
-    // 仅为触发更新
-    tools.width = tools.width!;
-  }, [dependentLayers, imageSize, layer.tools.__width]);
-
-  // 调整后的宽高，适应过宽和过高的打印区域
-  const [adjustedSize, setAdjustedSize] = useState(() => ({
-    width: canvasSize,
-    height: canvasSize,
-  }));
-  useEffect(() => {
-    if (artwork.high > artwork.width) {
-      const aspectRatio = artwork.high / artwork.width;
-      setAdjustedSize({
-        width: canvasSize / aspectRatio,
-        height: canvasSize,
-      });
-    } else if (artwork.high < artwork.width) {
-      const aspectRatio = artwork.width / artwork.high;
-      setAdjustedSize({
-        width: canvasSize,
-        height: canvasSize / aspectRatio,
-      });
-    } else {
-      setAdjustedSize({
-        width: canvasSize,
-        height: canvasSize,
-      });
-    }
-  }, [canvasSize, artwork]);
-
-  // 缩放比例
-  const zoom = adjustedSize.width / artwork.width;
+  // Derive the artboard size synchronously; CSS centers it inside the
+  // stage instead of manually offsetting a bordered outer box.
+  const zoom = Math.min(canvasSize / artwork.width, canvasSize / artwork.high);
+  const adjustedSize = { width: artwork.width * zoom, height: artwork.high * zoom };
+  const controls = (
+    <RectControl
+      rect={rect}
+      zoom={zoom}
+      showSize={false}
+      showDegrees={false}
+      preserveAspectRatio
+      onChange={updateRect}
+    />
+  );
 
   return (
     <div>
       <div
-        className="mx-auto overflow-hidden border border-[#d6d6d6]"
+        data-reposition-stage=""
+        className="relative mx-auto flex items-center justify-center overflow-hidden"
         style={{ width: containerSize, height: containerSize }}
       >
         <div
-          className="absolute! shadow-[0_0_0_1px_#d6d6d6] [background-image:url(/pod-assets/transparent1.png)]"
+          data-reposition-artboard=""
+          className="relative shrink-0 [background-image:url(/pod-assets/transparent1.png)]"
           style={{
             ...adjustedSize,
-            left: spacing / 2 + (canvasSize - adjustedSize.width) / 2,
-            top: spacing / 2 + (canvasSize - adjustedSize.height) / 2,
-            overflow: "hidden",
+            overflow: surfaceControls ? "visible" : "hidden",
           }}
         >
-          <ArtworkMockup {...context} layers={layers} borderedLayerId={layer.id} />
-
-          <RectControl
-            rect={rect}
-            zoom={zoom}
-            showSize={false}
-            showDegrees={false}
-            preserveAspectRatio
-            onChange={updateRect}
+          <ArtworkMockup
+            {...context}
+            layers={previewLayers}
+            borderedLayerId={layer.id}
+            idSuffix={surfaceControls ? "_editor" : undefined}
+            controls={surfaceControls ? controls : undefined}
           />
+          {!surfaceControls && controls}
+          {/* The product mockup must read a clean frame, without selection handles
+              or the interactive canvas padding. Publish its own shared source. */}
+          {renderer.sharedFrame === "raster" && !!context.productImages?.length && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute size-px overflow-hidden opacity-0"
+            >
+              <ArtworkMockup {...context} layers={previewLayers} idSuffix="_live" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -333,68 +316,4 @@ function useContainerSize() {
   }, [bodySize]);
 
   return size;
-}
-
-export function filterDependentLayers(layers: IArtworkLayer[], currentLayer: IArtworkLayer) {
-  return layers.filter((layer) => {
-    const { property } = layer;
-
-    return (
-      layer.type === "image" &&
-      property.individuation_image?.option === ImageLayerOption.SHARE_LAYER &&
-      property.anotherLayer?.layer === currentLayer.layer_id
-    );
-  });
-}
-
-export function handleSharedUploadReposition(
-  layer: IArtworkLayer,
-  sharedLayer: IArtworkLayer | undefined,
-  imageSize: Size | null,
-) {
-  const { tools } = layer;
-  const sharedTools = sharedLayer?.tools;
-
-  if (sharedTools && sharedTools.__width !== undefined && imageSize) {
-    const zoom = sharedTools.__width / sharedTools.width;
-    const width = tools.width * zoom;
-    const height = tools.height * zoom;
-    let dx: number;
-    let dy: number;
-
-    if (sharedTools.__angle) {
-      const { x, y } = calculateRelativePosition(
-        {
-          left: sharedTools.left,
-          top: sharedTools.top,
-          width: sharedTools.width,
-          height: sharedTools.height,
-        },
-        {
-          left: sharedTools.__left!,
-          top: sharedTools.__top!,
-          width: sharedTools.__width,
-          height: sharedTools.__height!,
-        },
-        sharedTools.angle,
-      );
-      dx = x;
-      dy = y;
-    } else {
-      dx = sharedTools.__left! - sharedTools.left;
-      dy = sharedTools.__top! - sharedTools.top;
-    }
-
-    const left = (dx / sharedTools.__width) * width + tools.left;
-    const top =
-      (dy / sharedTools.__height!) * (imageSize.height * (width / imageSize.width)) + tools.top;
-
-    Object.assign(layer.tools, {
-      __width: width,
-      __height: height,
-      __left: left,
-      __top: top,
-      __angle: sharedTools.__angle! - sharedTools.angle,
-    });
-  }
 }

@@ -34,9 +34,25 @@ export function calculateCosSinValues(degrees: number): {
  * @param fontSize 字体大小
  * @param alignCenter - 是否对齐中心
  */
+/** Circle layout shared by SVG paths and native canvas glyph placement. */
+export function curveCircle(curveRadius: number, fontSize: number, alignCenter: boolean) {
+  const signedRadius = Math.round((2.4 * fontSize * 100) / curveRadius);
+  const radius = Math.abs(signedRadius);
+  const direction = signedRadius < 0 ? -1 : 1;
+  const startAngle = ((alignCenter ? direction : -direction) * Math.PI) / 2;
+  return {
+    signedRadius,
+    radius,
+    direction,
+    startAngle,
+    centerY: direction * radius,
+    length: 2 * Math.PI * radius,
+  };
+}
+
 export function createCurvePath(curveRadius: number, fontSize: number, alignCenter: boolean) {
-  const convertedRadius = Math.round((2.4 * fontSize! * 100) / curveRadius);
-  return createCurvePathBase(Math.abs(convertedRadius), convertedRadius, alignCenter);
+  const { signedRadius, radius } = curveCircle(curveRadius, fontSize, alignCenter);
+  return createCurvePathBase(radius, signedRadius, alignCenter);
 }
 
 /**

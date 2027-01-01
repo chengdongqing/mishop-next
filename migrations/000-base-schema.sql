@@ -1035,6 +1035,7 @@ CREATE TABLE `storefront_seo_settings` (
 
 CREATE TABLE `storefront_appearance_settings` (
   id INT NOT NULL PRIMARY KEY,
+  artwork_engine ENUM('svg','canvas') NOT NULL DEFAULT 'svg',
   mode ENUM('off','on','scheduled') NOT NULL DEFAULT 'off',
   starts_at BIGINT NULL,
   ends_at BIGINT NULL,

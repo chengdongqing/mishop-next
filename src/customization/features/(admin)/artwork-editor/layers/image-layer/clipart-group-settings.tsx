@@ -185,14 +185,14 @@ const ClipartGroupSettingsInner = memo(function ClipartGroupSettingsInner({
       if (!currentLayer) return;
       const group = currentLayer.property.clipartGroup?.group;
       if (!group) return;
+      if (group.valueCategoryId === value) return;
       group!.valueCategoryId = value;
       group!.valueDefaultGroup = null;
       group!.valueDefault = null;
 
-      // 切换剪贴画时，重置定位信息
-      if (currentLayer?.tools.clipart_reposition) {
-        delete currentLayer.tools.clipart_reposition;
-      }
+      // The positions belong to the previous set of child categories.
+      delete currentLayer.tools.grouped_reposition;
+      delete currentLayer.tools.__reposition;
 
       // 清空关联的前置条件图层的设置
       const layerId = currentLayer?.layer_id;

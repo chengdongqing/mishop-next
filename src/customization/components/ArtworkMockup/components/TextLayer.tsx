@@ -8,7 +8,7 @@ import { IArtworkLayer, IArtworkLayerTools } from "@pod/types/artwork";
 import { getLetterSpacing, getText, getTextAnchor } from "@pod/utils/artwork/textLayerUtils";
 import { generateId, isSafariOrIOS } from "@pod/utils/common";
 import { createCurvePath } from "@pod/utils/geometry";
-import { createWrappedLines } from "@pod/utils/text";
+import { layoutParagraph, paragraphMeasureContext } from "@pod/utils/artwork/paragraph-layout";
 import { useArtworkFontReady } from "@pod/hooks/artwork/useArtworkFontReady";
 import { useId, useMemo } from "react";
 
@@ -111,6 +111,7 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
           {layer.type === "text" && <CurvePath id={curvePathElId} tools={tools} />}
           {/* 文本内容 */}
           <text
+            {...paragraphLayoutData(layer, width, height)}
             // 字体大小
             fontSize={fontSize}
             // 字体
@@ -131,7 +132,7 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
             // 横向对齐
             textAnchor={textAnchor}
             // 纵向对齐
-            dominantBaseline={layer.type === "text" ? "central" : "text-before-edge"}
+            dominantBaseline={layer.type === "text" ? "central" : "alphabetic"}
             // 横向倾斜
             transform={`skewX(${(tools.skewEnable && !tools.curveEnable && tools.skewX) || 0})`}
             // 文字间距
@@ -236,10 +237,17 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
   );
 }
 
-function renderColoredText(text: string, colors: string[]) {
+export function renderColoredText(text: string, colors: string[]) {
   let colorIndex = 0;
 
-  return text.split("").map((char, index) => {
+  const glyphs =
+    typeof Intl.Segmenter === "function"
+      ? Array.from(
+          new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text),
+          ({ segment }) => segment,
+        )
+      : Array.from(text);
+  return glyphs.map((char, index) => {
     if (char === " ") {
       return char;
     }
@@ -283,7 +291,15 @@ export function CurvePath({
 
   return (
     curvePath && (
-      <path id={id} d={curvePath} fill="none" stroke={isActive ? "#00c4cc" : "transparent"} />
+      <path
+        id={id}
+        d={curvePath}
+        fill="none"
+        stroke={isActive ? "#00c4cc" : "transparent"}
+        data-curve-radius={tools.curveRadius}
+        data-curve-font-size={tools.fontSize! * zoom}
+        data-curve-center={tools.textAlign === "center" ? "true" : "false"}
+      />
     )
   );
 }
@@ -426,7 +442,7 @@ export function ImageBackgroundParagraph({
             )}
             direction={layer.property.individuation_paragraph?.rightToLeft ? "rtl" : undefined}
             textAnchor={getTextAnchor(layer)}
-            dominantBaseline="text-before-edge"
+            dominantBaseline="alphabetic"
           >
             <ParagraphLines
               layer={layer}
@@ -450,6 +466,32 @@ export function ImageBackgroundParagraph({
   );
 }
 
+/** The detached Canvas scene can layout from authored text rather than SVG tspans. */
+export function paragraphLayoutData(layer: IArtworkLayer, width: number, height: number, zoom = 1) {
+  if (layer.type !== "paragraph") return {};
+  const { tools, property } = layer;
+  const fontSize = tools.__fontSize ?? tools.fontSize ?? 0;
+  return {
+    "data-paragraph-layout": JSON.stringify({
+      text: getText(layer),
+      width,
+      height,
+      inset:
+        wrappedTextInset(
+          width / zoom,
+          fontSize,
+          tools.strokeEnable ? Math.max(0, tools.strokeWidth ?? 0) : 0,
+        ) * zoom,
+      lineHeight: tools.lineHeight || 1,
+      manual: !!property.individuation_paragraph?.inputLineLimit,
+      top: property.base_paragraph?.verticalAlign === "top",
+      align: tools.textAlign ?? "center",
+      skewX: tools.skewEnable ? tools.skewX : 0,
+      skewY: tools.skewEnable ? tools.skewY : 0,
+    }),
+  };
+}
+
 /**
  * 段落的每一行
  */
@@ -467,52 +509,48 @@ export function ParagraphLines({
   zoom?: number;
 }) {
   const { tools, property } = layer;
-  const verticalAlign = property.base_paragraph?.verticalAlign;
-
-  const maxLines =
-    layer.type === "paragraph"
-      ? layer.property.individuation_paragraph?.inputLineLimit || undefined
-      : undefined;
-
   const effectiveFontSize = fontSize ?? tools.__fontSize ?? tools.fontSize!;
   if (effectiveFontSize <= 0) return null;
-  const strokePadding = tools.strokeEnable ? Math.max(0, tools.strokeWidth ?? 0) : 0;
-  const inlinePadding = wrappedTextInset(width / zoom, effectiveFontSize, strokePadding);
-  const lines = createWrappedLines({
-    text: getText(layer),
-    fontSize: effectiveFontSize,
-    fontFamily: tools.fontFamily!,
-    maxWidth: Math.max(1, width / zoom - 2 * inlinePadding),
-    lineHeight: tools.lineHeight || 1,
-    maxLines,
-    letterSpacing:
-      layer.type === "paragraph" ? getLetterSpacing({ ...tools, fontSize: effectiveFontSize }) : 0,
-  });
-
-  // 段落总高度
-  const totalHeight = lines.reduce((sum, line) => sum + line.dy * zoom, 0);
-  // 垂直偏移量
-  const offsetY = verticalAlign === "top" ? 0 : (height - totalHeight) / 2;
-
-  let x = inlinePadding * zoom;
-  if (tools.textAlign === "center") {
-    x = width / 2;
-  } else if (tools.textAlign === "right") {
-    x = width - inlinePadding * zoom;
-  }
-
-  return lines.map((line, index) => {
-    let dy = line.dy * zoom;
-
-    // 对第一行垂直偏移，后面的行都将相对第一行偏移
-    if (index === 0) {
-      dy = offsetY + dy / 1.5;
-    }
-
-    return (
-      <tspan key={index} x={x} dy={dy} style={{ visibility: line.text ? undefined : "hidden" }}>
-        {line.text || "."} {/* 兼容换行 */}
-      </tspan>
-    );
-  });
+  const ctx = paragraphMeasureContext();
+  if (!ctx) return null;
+  const size = effectiveFontSize * zoom;
+  const stroke = tools.strokeEnable ? Math.max(0, tools.strokeWidth ?? 0) * zoom : 0;
+  const spacing =
+    layer.type === "paragraph"
+      ? getLetterSpacing({ ...tools, fontSize: effectiveFontSize }, zoom) || 0
+      : 0;
+  const layout = layoutParagraph(
+    ctx,
+    {
+      text: getText(layer),
+      width,
+      height,
+      inset: wrappedTextInset(width, size, stroke),
+      lineHeight: tools.lineHeight || 1,
+      manual: layer.type === "paragraph" && !!property.individuation_paragraph?.inputLineLimit,
+      top: property.base_paragraph?.verticalAlign === "top",
+      align: tools.textAlign ?? "center",
+      skewX: tools.skewEnable ? tools.skewX : 0,
+      skewY: tools.skewEnable ? tools.skewY : 0,
+    },
+    {
+      font: `${size}px '${tools.fontFamily}'`,
+      size,
+      spacing,
+      stroke,
+      direction: property.individuation_paragraph?.rightToLeft ? "rtl" : "ltr",
+    },
+  );
+  return layout.lines.map((line, index) => (
+    <tspan
+      key={index}
+      x={line.x}
+      y={line.y}
+      fontSize={layout.fontSize}
+      letterSpacing={layout.spacing}
+      style={{ visibility: line.text ? undefined : "hidden" }}
+    >
+      {line.text || "."}
+    </tspan>
+  ));
 }

@@ -1,11 +1,4 @@
-import {
-  centerCrop,
-  convertToPixelCrop,
-  Crop,
-  makeAspectCrop,
-  PixelCrop,
-  ReactCrop,
-} from "@pod/components/ReactCrop";
+import CanvasCropEditor, { type CanvasCropSelection } from "@/components/ui/canvas-crop-editor";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { nativeCropPixels } from "@pod/contracts/api/native-buyer-upload";
 import {
@@ -16,9 +9,8 @@ import {
   createCanvas,
   loadImage,
 } from "@pod/utils/file";
-import { degreesToRadians } from "@pod/utils/geometry";
 import { Modal } from "antd";
-import { SyntheticEvent, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type minimumSizeType =
   | {
@@ -55,22 +47,47 @@ export function CropModal({
   const lang = context.langData?.translate;
   const nativeCrop = !!onCropSelection;
 
-  const [imgSrc, setImgSrc] = useState<string | null>(null);
-  const [crop, setCrop] = useState<Crop>();
-  const imgRef = useRef<HTMLImageElement | null>(null);
+  // Associate each load, crop selection and error with this specific file and
+  // modal opening. A new file/recrop immediately invalidates stale state without
+  // cascading synchronous state resets inside the image-loading effect.
+  const request = useMemo(() => ({ file, open, nativeCrop }), [file, open, nativeCrop]);
+  type Request = typeof request;
+  const [loaded, setLoaded] = useState<{ request: Request; src: string } | null>(null);
+  const imgSrc = loaded?.request === request ? loaded.src : null;
+  const selectionRef = useRef<{ request: Request; selection: CanvasCropSelection } | null>(null);
+  const [readyRequest, setReadyRequest] = useState<Request | null>(null);
+  const selectionReady = readyRequest === request;
+  // Pointer movement stays inside the canvas editor; avoid re-rendering the
+  // entire modal for every selection update.
+  const updateSelection = useCallback(
+    (selection: CanvasCropSelection | null) => {
+      if (selection && selection.rect.width > 0 && selection.rect.height > 0) {
+        selectionRef.current = { request, selection };
+        setReadyRequest(request);
+      } else {
+        if (selectionRef.current?.request === request) selectionRef.current = null;
+        setReadyRequest((current) => (current === request ? null : current));
+      }
+    },
+    [request],
+  );
 
   const [cropping, setCropping] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ request: Request; message: string } | null>(null);
+  const errorMessage = failure?.request === request ? failure.message : null;
+  const setErrorMessage = useCallback(
+    (message: string | null) => {
+      setFailure(message ? { request, message } : null);
+    },
+    [request],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    setCrop(undefined);
-    setImgSrc(null);
-    setErrorMessage(null);
-    if (file && open) {
-      (nativeCrop ? buyerImagePreview(file) : blobToBase64(file))
+    if (request.file && request.open) {
+      (request.nativeCrop ? buyerImagePreview(request.file) : blobToBase64(request.file))
         .then((base64) => {
-          if (!cancelled) setImgSrc(base64);
+          if (!cancelled) setLoaded({ request, src: base64 });
         })
         .catch(() => {
           if (!cancelled) setErrorMessage("无法读取图片，请重新选择");
@@ -79,20 +96,27 @@ export function CropModal({
     return () => {
       cancelled = true;
     };
-  }, [file, open, nativeCrop]);
+  }, [request, setErrorMessage]);
 
   async function handleCrop() {
-    const image = imgRef.current;
-    if (!image || !image.complete || !image.naturalWidth || !crop || cropping) return;
-    const pixelCrop = convertToPixelCrop(crop, image.width, image.height);
-    if (pixelCrop.width <= 0 || pixelCrop.height <= 0) return;
+    const current = selectionRef.current;
+    if (current?.request !== request || cropping) return;
+    const { selection } = current;
+    const { image, rect: pixelCrop } = selection;
+    if (!image.complete || !image.naturalWidth || !image.naturalHeight) return;
+    if (
+      ![pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height].every(Number.isFinite) ||
+      pixelCrop.width <= 0 ||
+      pixelCrop.height <= 0
+    )
+      return;
     setCropping(true);
     setErrorMessage(null);
     try {
       if (onCropSelection) {
         const rect = nativeCropPixels(
           pixelCrop,
-          { width: image.width, height: image.height },
+          { width: image.naturalWidth, height: image.naturalHeight },
           { width: image.naturalWidth, height: image.naturalHeight },
           aspectRatio,
         );
@@ -110,8 +134,13 @@ export function CropModal({
         return;
       }
       const canvas = createCanvas(0, 0);
-      cropImage(image, canvas, pixelCrop);
-      const blob = await canvasToBlob(canvas);
+      let blob: Blob;
+      try {
+        cropImage(image, canvas, pixelCrop);
+        blob = await canvasToBlob(canvas);
+      } finally {
+        canvas.width = canvas.height = 0;
+      }
       const newFile = blobToFile(blob, Date.now() + ".webp");
       if (newFile.size / 1024 / 1024 > 10) {
         setErrorMessage(lang?.upload_image_normal_tips || "The file size cannot exceed 10 MB");
@@ -152,11 +181,10 @@ export function CropModal({
     return true;
   }
 
-  function onImageLoad(e: SyntheticEvent<HTMLImageElement>) {
-    const { width, height } = e.currentTarget;
-    if (width && height)
-      setCrop(centerAspectCrop(width, height, aspectRatio > 0 ? aspectRatio : width / height));
-  }
+  const handleImageError = useCallback(() => {
+    updateSelection(null);
+    setErrorMessage("图片无法显示，请重新选择");
+  }, [updateSelection, setErrorMessage]);
 
   return (
     <Modal
@@ -183,34 +211,20 @@ export function CropModal({
       okButtonProps={{
         size: "middle",
         loading: cropping,
-        disabled: cropping || !imgSrc || !crop || crop.width <= 0 || crop.height <= 0,
+        disabled: cropping || !imgSrc || !selectionReady,
       }}
     >
       <div style={{ padding: "10px 0", textAlign: "center" }}>
         {imgSrc && (
-          <ReactCrop
-            crop={crop}
-            keepSelection
-            minHeight={100}
-            aspect={aspectRatio}
-            shapeImage={shapeImage}
-            onChange={(_, percentCrop) => {
-              setCrop(percentCrop);
-            }}
-          >
-            <img
-              ref={imgRef}
-              alt="待裁剪图片"
-              src={imgSrc}
-              draggable={false}
-              style={{ maxWidth: "100%", maxHeight: "65vh" }}
-              onLoad={onImageLoad}
-              onError={() => {
-                setCrop(undefined);
-                setErrorMessage("图片无法显示，请重新选择");
-              }}
-            />
-          </ReactCrop>
+          <CanvasCropEditor
+            src={imgSrc}
+            aspectRatio={aspectRatio > 0 ? aspectRatio : undefined}
+            shapeSrc={shapeImage}
+            label="待裁剪图片"
+            disabled={cropping}
+            onChange={updateSelection}
+            onError={handleImageError}
+          />
         )}
       </div>
 
@@ -230,76 +244,19 @@ export function CropModal({
   );
 }
 
-function centerAspectCrop(width: number, height: number, aspect: number) {
-  return centerCrop(
-    makeAspectCrop(
-      {
-        unit: "%",
-        width: 90,
-      },
-      aspect,
-      width,
-      height,
-    ),
-    width,
-    height,
-  );
-}
-
+/** The single-canvas editor reports original-image coordinates independent
+ * of viewport size and device pixel ratio. Export only that rectangular
+ * source region; the shape overlay is an editor preview, as before. */
 function cropImage(
   image: HTMLImageElement,
   canvas: OffscreenCanvas | HTMLCanvasElement,
-  crop: PixelCrop,
-  scale = 1,
-  rotate = 0,
+  crop: CanvasCropSelection["rect"],
 ) {
-  const ctx = canvas.getContext("2d")!;
-  let scaleX = image.naturalWidth / image.width;
-  let scaleY = image.naturalHeight / image.height;
-
-  const maxDimension = 800;
-  let ratio = 1;
-  if (crop.width * scaleX > maxDimension || crop.height * scaleY > maxDimension) {
-    ratio = Math.min(maxDimension / (crop.width * scaleX), maxDimension / (crop.height * scaleY));
-    scaleX *= ratio;
-    scaleY *= ratio;
-  }
-
-  canvas.width = Math.floor(crop.width * scaleX);
-  canvas.height = Math.floor(crop.height * scaleY);
-
+  const ratio = Math.min(1, 800 / Math.max(crop.width, crop.height));
+  canvas.width = Math.max(1, Math.floor(crop.width * ratio));
+  canvas.height = Math.max(1, Math.floor(crop.height * ratio));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error("Crop canvas unavailable");
   ctx.imageSmoothingQuality = "high";
-
-  const cropX = crop.x * scaleX;
-  const cropY = crop.y * scaleY;
-
-  const rotateRads = degreesToRadians(rotate);
-  const centerX = image.naturalWidth / 2;
-  const centerY = image.naturalHeight / 2;
-
-  ctx.save();
-
-  // 5) Move the crop origin to the canvas origin (0,0)
-  ctx.translate(-cropX, -cropY);
-  // 4) Move the origin to the center of the original position
-  ctx.translate(centerX, centerY);
-  // 3) Rotate around the origin
-  ctx.rotate(rotateRads);
-  // 2) Scale the image
-  ctx.scale(scale, scale);
-  // 1) Move the center of the image to the origin (0,0)
-  ctx.translate(-centerX, -centerY);
-  ctx.drawImage(
-    image,
-    0,
-    0,
-    image.naturalWidth,
-    image.naturalHeight,
-    0,
-    0,
-    image.naturalWidth * ratio,
-    image.naturalHeight * ratio,
-  );
-
-  ctx.restore();
+  ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
 }

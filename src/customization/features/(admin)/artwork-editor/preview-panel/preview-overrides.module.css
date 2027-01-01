@@ -42,6 +42,7 @@
   background: var(--editor-subtle);
 }
 .livePreview {
+  position: relative;
   --preview-max-height: min(32dvh, 280px);
   inline-size: min(100%, calc(var(--preview-max-height) * var(--preview-aspect, 1)));
   max-block-size: var(--preview-max-height);

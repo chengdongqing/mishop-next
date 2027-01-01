@@ -1,68 +1,87 @@
-import { IArtwork, IArtworkLayer } from "@pod/types/artwork";
-import { IFormGroup } from "@pod/types/preview";
+import { defineEngineAdapters, resolveEngineAdapter } from "@pod/rendering/engine-contract";
+import type { ArtworkEngine } from "@/contexts/artwork-engine";
 import { getArtworkRasterSize } from "@pod/utils/artwork/artworkRasterSize";
-import createArtworkSvg from "@pod/utils/artwork/createArtworkSvg";
 import { is_iOS } from "@pod/utils/common";
-import { createCanvas } from "@pod/utils/file";
+import { canvasToBlob, createCanvas } from "@pod/utils/file";
+import type { ArtworkRasterProps } from "./createNativeArtworkCanvas";
 
-interface Props {
-  artwork: IArtwork;
-  layers: IArtworkLayer[];
-  formGroups: IFormGroup[];
-  isApplyRenderToCanvas?: boolean;
-  rasterScale?: number;
-  strictAssets?: boolean;
+export interface ArtworkCaptureProps extends ArtworkRasterProps {
+  /** Explicit capture mode. Legacy callers default to the vector exporter. */
+  engine?: ArtworkEngine;
 }
 
-/**
- * svg转canvas
- */
-export default async function createArtworkCanvas(
-  { rasterScale = 1, ...props }: Props,
-  sourceImage?: HTMLImageElement,
-) {
-  const image = sourceImage || (await createArtworkImage(props));
-
-  const { artwork } = props;
-  const { width, height } = getArtworkRasterSize(artwork.width, artwork.high, rasterScale);
-
-  // 创建canvas
+type RasterCanvas = HTMLCanvasElement | OffscreenCanvas;
+interface RasterAdapter {
+  canvas(props: ArtworkRasterProps): Promise<RasterCanvas>;
+  image(props: ArtworkRasterProps): Promise<HTMLImageElement>;
+  source(props: ArtworkRasterProps): Promise<RasterCanvas | HTMLImageElement>;
+}
+async function svgImage(props: ArtworkRasterProps) {
+  const { default: createArtworkSvg } = await import("./createArtworkSvg");
+  return decodeBlob(new Blob([await createArtworkSvg(props)], { type: "image/svg+xml" }));
+}
+async function canvasRaster(props: ArtworkRasterProps) {
+  const { createNativeArtworkCanvas } = await import("./createNativeArtworkCanvas");
+  return createNativeArtworkCanvas(props);
+}
+function imageRaster(image: HTMLImageElement, props: ArtworkRasterProps): RasterCanvas {
+  const { width, height } = getArtworkRasterSize(
+    props.artwork.width,
+    props.artwork.high,
+    props.rasterScale ?? 1,
+  );
   const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext("2d")!;
-  // 将image绘制到canvas上
-  ctx.drawImage(image, 0, 0, width, height);
-
+  canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
   return canvas;
 }
+const rasterAdapters = defineEngineAdapters<RasterAdapter>({
+  svg: {
+    canvas: async (props) => imageRaster(await svgImage(props), props),
+    image: svgImage,
+    source: svgImage,
+  },
+  canvas: {
+    canvas: canvasRaster,
+    source: canvasRaster,
+    image: async (props) => {
+      const canvas = await canvasRaster(props);
+      try {
+        return await decodeBlob(await canvasToBlob(canvas, "image/png"));
+      } finally {
+        canvas.width = canvas.height = 0;
+      }
+    },
+  },
+});
+/** Rasterize the selected backend at authored resolution, not screen size. */
+export default async function createArtworkCanvas(
+  { engine = "svg", ...props }: ArtworkCaptureProps,
+  sourceImage?: HTMLImageElement,
+) {
+  return sourceImage
+    ? imageRaster(sourceImage, props)
+    : resolveEngineAdapter(rasterAdapters, engine).canvas(props);
+}
+export async function createArtworkImage({ engine = "svg", ...props }: ArtworkCaptureProps) {
+  return resolveEngineAdapter(rasterAdapters, engine).image(props);
+}
+/** Native composition may use its canvas directly, without PNG encode/decode. */
+export async function createArtworkPaintSource({ engine = "svg", ...props }: ArtworkCaptureProps) {
+  return resolveEngineAdapter(rasterAdapters, engine).source(props);
+}
 
-export async function createArtworkImage(props: Props) {
-  // 创建svg
-  const svgString = await createArtworkSvg(props);
-  // 将svg内容转为blob对象
-  const blob = new Blob([svgString], {
-    type: "image/svg+xml",
-  });
-
-  // 使用 Blob URL 避免对整个 SVG 再做一次 Base64 编码
+async function decodeBlob(blob: Blob) {
   const url = URL.createObjectURL(blob);
-
   try {
-    // 将svg数据加载到image对象
     return await new Promise<HTMLImageElement>((resolve, reject) => {
       const image = new Image();
       image.onload = () => {
-        setTimeout(
-          () => {
-            resolve(image);
-          },
-          is_iOS ? 200 : 0,
-        );
+        setTimeout(() => resolve(image), is_iOS ? 200 : 0);
       };
       image.onerror = reject;
       image.src = url;
     });
   } finally {
-    // 加载完成（包括 iOS 延时）或失败后释放 Blob URL
     URL.revokeObjectURL(url);
   }
 }

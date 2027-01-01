@@ -8,6 +8,8 @@ import {
   ImageBackgroundParagraph,
   ImageBackgroundText,
   ParagraphLines,
+  paragraphLayoutData,
+  renderColoredText,
 } from "@pod/components/ArtworkMockup/components/TextLayer";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { BoundingRect } from "@pod/types/common";
@@ -37,6 +39,7 @@ export default function TextLayer({
 
   // 文字内容
   const text = getText(layer);
+  const colors = tools.fill?.includes(",") ? tools.fill.split(",") : [];
   // 水平对齐
   const textAnchor = getTextAnchor(layer);
   // 文字间距
@@ -128,6 +131,7 @@ export default function TextLayer({
             >
               {/* 文本内容 */}
               <text
+                {...paragraphLayoutData(layer, width, height, zoom)}
                 // 字体大小
                 fontSize={fontSize}
                 // 字体
@@ -156,7 +160,7 @@ export default function TextLayer({
                 // 横向对齐
                 textAnchor={textAnchor}
                 // 纵向对齐
-                dominantBaseline={layer.type === "text" ? "central" : "text-before-edge"}
+                dominantBaseline={layer.type === "text" ? "central" : "alphabetic"}
                 // 横向倾斜
                 transform={`skewX(${(tools.skewEnable && !tools.curveEnable && tools.skewX) || 0})`}
                 // 文字间距
@@ -177,10 +181,12 @@ export default function TextLayer({
                         textAnchor === "start" ? "0%" : textAnchor === "end" ? "100%" : "50%"
                       }
                     >
-                      {text}
+                      {effect || !colors.length ? text : renderColoredText(text, colors)}
                     </textPath>
-                  ) : (
+                  ) : effect || !colors.length ? (
                     text
+                  ) : (
+                    renderColoredText(text, colors)
                   )
                 ) : (
                   fontLoaded && (
@@ -263,7 +269,7 @@ export default function TextLayer({
                     textAnchor === "start" ? "0%" : textAnchor === "end" ? "100%" : "50%"
                   }
                 >
-                  {text}
+                  {effect || !colors.length ? text : renderColoredText(text, colors)}
                 </textPath>
               </text>
             </g>

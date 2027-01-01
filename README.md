@@ -57,7 +57,7 @@ Next.js 16 · React 19 · TypeScript 6 · Ant Design 6 · Vite+
 | 层           | 技术                                                                                                                       |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | 应用与 UI    | Next.js 16、React 19、TypeScript 6、React Compiler、Ant Design 6、Tailwind CSS 4、Motion、Heroicons、dnd-kit、ahooks、clsx |
-| 设计与图像   | SVG、Canvas、WebGL/glfx、Zustand 5、Sharp、Playwright、fflate、可选 Google Fonts 与 Mapbox                                 |
+| 设计与图像   | SVG、Canvas、WebGL、Zustand 5、Sharp、Playwright、fflate、可选 Google Fonts 与 Mapbox                                      |
 | 数据与搜索   | MySQL 8.4+、Drizzle ORM、Redis 8、Redis Search、ioredis、pinyin-pro、OpenCC、Zod 4、Decimal.js                             |
 | 国际化与内容 | next-intl、React Markdown、RTL、Day.js、自研 SVG 统计图表                                                                  |
 | 认证与任务   | Auth.js 5（beta）、OAuth 2.0、bcryptjs、Nodemailer、SMTP、Socket.IO 4、BullMQ 5                                            |

@@ -270,9 +270,6 @@ importers:
       fflate:
         specifier: 0.8.4
         version: 0.8.4
-      glfx:
-        specifier: 0.0.4
-        version: 0.0.4
       heic2any:
         specifier: 0.0.4
         version: 0.0.4
@@ -3022,9 +3019,6 @@ packages:
   get-east-asian-width@1.7.0:
     resolution: {integrity: sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q==}
     engines: {node: '>=18'}
-
-  glfx@0.0.4:
-    resolution: {integrity: sha512-CmcUjZP/DARqtOC+MoNqClu2wKGWFbEGqAuiGsTZaZTLDC8a/VW/nqtcLfpPimC8ihgv60tGHRV4O3SmFYneRw==}
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
@@ -6049,8 +6043,6 @@ snapshots:
   get-caller-file@2.0.5: {}
 
   get-east-asian-width@1.7.0: {}
-
-  glfx@0.0.4: {}
 
   graceful-fs@4.2.12: {}
 

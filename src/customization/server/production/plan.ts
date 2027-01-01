@@ -1,3 +1,8 @@
+import {
+  mapClipartPlacement,
+  resolveClipartPlacement,
+} from "../../utils/artwork/clipart-placement";
+import type { BoundingRect } from "../../types/common";
 import { resolveNativeTextChoices } from "../../contracts/api/native-text-choices";
 import {
   isNativeBuyerUploadLayer,
@@ -53,6 +58,17 @@ const obj = (x: unknown): Data =>
 const rows = (x: unknown): Data[] => (Array.isArray(x) ? x.map(obj) : []);
 const flag = (x: unknown) => x === true || x === 1 || x === "1" || x === "true";
 const number = (x: unknown) => (typeof x === "number" ? x : Number(x));
+/** Parse the frozen geometry without loosening the existing validation. */
+const clipartRect = (data: Data): BoundingRect => ({
+  left: number(data.left),
+  top: number(data.top),
+  width: number(data.width),
+  height: number(data.height),
+  angle: number(data.angle ?? 0),
+  originX: data.originX === "center" || data.originX === "right" ? data.originX : "left",
+  originY: data.originY === "center" || data.originY === "bottom" ? data.originY : "top",
+});
+
 const bool = (x: unknown) => flag(x);
 export interface ProfileRegion {
   printAreaId: number;
@@ -372,14 +388,15 @@ function materializeLayers(
         const r = resolved.reposition,
           targetTools = resolved.sourceTools;
         if (r) {
-          const scale = number(r.width) / number(targetTools.width);
-          const ratio = number(r.height) / number(r.width);
+          // Shared preview and production use the same center mapping.
           reposition = {
-            width: number(tools.width) * scale,
-            height: number(tools.width) * scale * ratio,
-            left: r.left,
-            top: r.top,
-            angle: r.angle,
+            ...mapClipartPlacement(clipartRect(targetTools), clipartRect(tools), {
+              left: number(r.left),
+              top: number(r.top),
+              width: number(r.width),
+              height: number(r.height),
+              angle: number(r.angle),
+            }),
           };
         } else
           reposition = {
@@ -453,11 +470,20 @@ function materializeLayers(
         Math.abs(number(r.angle)) > 360
       )
         fail("unsupported_design", "invalid clipart reposition geometry");
-      tools.width = r.width;
-      tools.height = r.height;
-      tools.left = number(tools.left) + number(r.left);
-      tools.top = number(tools.top) + number(r.top);
-      tools.angle = number(tools.angle) + number(r.angle);
+      const geometry = resolveClipartPlacement(clipartRect(tools), {
+        left: number(r.left),
+        top: number(r.top),
+        width: number(r.width),
+        height: number(r.height),
+        angle: number(r.angle),
+      });
+      Object.assign(tools, {
+        width: geometry.width,
+        height: geometry.height,
+        left: geometry.left,
+        top: geometry.top,
+        angle: geometry.angle,
+      });
     }
     layer.url = embedImage(resolved.source, tools, !!r || !!resolved.buyerUpload);
     if (resolved.buyerUpload) delete p.imageUpload;

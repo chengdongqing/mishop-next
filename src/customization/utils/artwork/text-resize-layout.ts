@@ -3,7 +3,8 @@ import type { BoundingRect, Size } from "@pod/types/common";
 import { autoFitFontSize, measureText } from "@pod/utils/text";
 import { getLetterSpacing, getText, getTextAnchor } from "./textLayerUtils";
 import { textFitInset } from "./text-sizing";
-import { createCurvePath } from "@pod/utils/geometry";
+import { measureTextInk, measuredInk } from "./text-ink-metrics";
+import { paragraphMeasureContext } from "./paragraph-layout";
 
 export function isTextSizedLayer(layer: IArtworkLayer) {
   return layer.type === "text" || layer.type === "paragraph" || layer.type === "neon";
@@ -26,73 +27,42 @@ type Metrics = {
   glyphs?: (layer: IArtworkLayer, text: string, fontSize: number) => GlyphMetrics;
 };
 
-let glyphMeasureId = 0;
-const SVG_NS = "http://www.w3.org/2000/svg";
-function measureSvgGlyphs(layer: IArtworkLayer, text: string, fontSize: number): GlyphMetrics {
+function measureCanvasGlyphs(layer: IArtworkLayer, text: string, fontSize: number): GlyphMetrics {
   const tools = layer.tools;
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.style.cssText =
-    "position:fixed;left:-10000px;top:-10000px;visibility:hidden;overflow:visible";
-  svg.setAttribute("width", "1");
-  svg.setAttribute("height", "1");
-  const element = document.createElementNS(SVG_NS, "text");
-  element.setAttribute("font-family", tools.fontFamily || "Arial");
-  element.setAttribute("font-size", String(fontSize));
-  element.setAttribute("text-anchor", getTextAnchor(layer));
-  element.setAttribute("dominant-baseline", "central");
-  element.setAttribute("letter-spacing", String(getLetterSpacing(tools) ?? 0));
-  element.style.whiteSpace = "pre";
-  if (tools.curveEnable && tools.curveRadius) {
-    const path = document.createElementNS(SVG_NS, "path");
-    const id = "pod-measure-path-" + ++glyphMeasureId;
-    path.setAttribute("id", id);
-    path.setAttribute(
-      "d",
-      createCurvePath(tools.curveRadius, fontSize, tools.textAlign === "center"),
-    );
-    svg.append(path);
-    const textPath = document.createElementNS(SVG_NS, "textPath");
-    textPath.setAttribute("href", "#" + id);
-    textPath.setAttribute(
-      "startOffset",
-      getTextAnchor(layer) === "start" ? "0%" : getTextAnchor(layer) === "end" ? "100%" : "50%",
-    );
-    textPath.textContent = text;
-    element.append(textPath);
-  } else element.textContent = text;
-  svg.append(element);
-  document.body.append(svg);
-  try {
-    const box = element.getBBox();
-    const skewX =
-      tools.skewEnable && !tools.curveEnable ? Math.tan(((tools.skewX || 0) * Math.PI) / 180) : 0;
-    const skewY =
-      tools.skewEnable && !tools.curveEnable ? Math.tan(((tools.skewY || 0) * Math.PI) / 180) : 0;
-    // Account for the actual SVG glyph box and authored skew; no screen zoom.
-    const points = [box.x, box.x + box.width].flatMap((x) =>
-      [box.y, box.y + box.height].map((y) => ({
-        x: x + y * skewX,
-        y: y + (x + y * skewX) * skewY,
-      })),
-    );
-    const minX = Math.min(...points.map((p) => p.x));
-    const maxX = Math.max(...points.map((p) => p.x));
-    const minY = Math.min(...points.map((p) => p.y));
-    const maxY = Math.max(...points.map((p) => p.y));
-    return {
-      width: tools.textAlign === "center" ? 2 * Math.max(-minX, maxX) : maxX - minX,
-      height: 2 * Math.max(-minY, maxY),
-      minX,
-      maxX,
-    };
-  } finally {
-    svg.remove();
-  }
+  const box = measureTextInk({
+    text,
+    fontFamily: tools.fontFamily || "Arial",
+    fontSize,
+    spacing: getLetterSpacing(tools) ?? 0,
+    align: tools.textAlign ?? "center",
+    curveRadius: tools.curveEnable ? tools.curveRadius : undefined,
+    skewX: tools.skewEnable && !tools.curveEnable ? tools.skewX : 0,
+    skewY: tools.skewEnable && !tools.curveEnable ? tools.skewY : 0,
+  });
+  return {
+    width: tools.textAlign === "center" ? 2 * Math.max(-box.minX, box.maxX) : box.maxX - box.minX,
+    height: 2 * Math.max(-box.minY, box.maxY),
+    minX: box.minX,
+    maxX: box.maxX,
+  };
 }
+const measureCanvasRun: typeof measureText = (text, size, family, extra = {}) => {
+  const ctx = paragraphMeasureContext();
+  if (!ctx) return { width: 0, height: 0 };
+  ctx.font = `${size}px ${JSON.stringify(family)}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  ctx.direction = "ltr";
+  const m = measuredInk(ctx, text, size, extra.letterSpacing || 0);
+  return {
+    width: Math.max(m.advance, m.maxX - m.minX),
+    height: Math.max(size * (extra.lineHeight ?? 1), m.maxY - m.minY),
+  };
+};
 const browserMetrics: Metrics = {
-  measure: measureText,
+  measure: measureCanvasRun,
   fit: autoFitFontSize,
-  glyphs: measureSvgGlyphs,
+  glyphs: measureCanvasGlyphs,
 };
 
 const finiteFontSize = (value: number | undefined, fallback: number) =>
@@ -125,14 +95,14 @@ export function createTextResizeSession(layer: IArtworkLayer, metrics: Metrics =
           letterSpacing: getLetterSpacing(tools),
         })
       : undefined;
-  // At least the actual SVG glyph footprint including descenders and effects.
+  // At least the actual Canvas glyph footprint including descenders and effects.
   // A nominal line box can otherwise be smaller than unusual fonts' glyphs.
   let glyph: GlyphMetrics | undefined;
   if (layer.type === "text" && metrics.glyphs) {
     try {
       glyph = metrics.glyphs(layer, text, font);
     } catch {
-      /* no SVG layout in non-browser tests */
+      /* no text metrics in non-browser tests */
     }
   }
   const intrinsic =
@@ -167,7 +137,7 @@ export function createTextResizeSession(layer: IArtworkLayer, metrics: Metrics =
         // Respect actual glyph metrics, rather than trusting stale bounding boxes.
         // The normal one-line control is proportional, so width/height agree.
         // For a smaller arbitrary box always take the limiting dimension.
-        // Give real SVG rasterization/subpixel rounding a tiny safety inset
+        // Give real rasterization/subpixel rounding a tiny safety inset
         // on both edges (0.4%, at least 2 logical pixels overall). The layer
         // still fills its box; don't clip away italic or descending glyphs.
         const widthInset = 2 * textFitInset(rect.width);
@@ -181,7 +151,7 @@ export function createTextResizeSession(layer: IArtworkLayer, metrics: Metrics =
           fixedWidth = fixed * (fontSize / font);
           actualFontSize = Math.min(fontSize, (actual * fontSize) / font);
         }
-        // A left/right SVG anchor is not the edge of its ink: italic glyphs
+        // A left/right text anchor is not the edge of its ink: italic glyphs
         // and stroke can extend behind it. Shift ink locally, not layer/control
         // coordinates. The centered anchor already uses symmetric extents.
         const inkScale = (actualFontSize ?? fontSize) / font;

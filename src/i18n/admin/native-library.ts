@@ -126,6 +126,38 @@ export const nativeLibraryMessages = {
   "nativeLibrary.choose": ["请选择", "請選擇", "Please select", "يرجى الاختيار"],
   "nativeLibrary.enter": ["请输入", "請輸入", "Enter value", "أدخل قيمة"],
   "nativeLibrary.enterName": ["请输入名称", "請輸入名稱", "Enter name", "أدخل الاسم"],
+  "nativeLibrary.designTemplates": ["设计模板", "設計範本", "Design templates", "قوالب التصميم"],
+  "nativeLibrary.designTemplatesHint": [
+    "选择一个模板，导入后可以自由编辑图层、文字和图片。",
+    "選擇一個範本，匯入後可以自由編輯圖層、文字和圖片。",
+    "Choose a template to import its editable layers, text and images.",
+    "اختر قالبًا لاستيراد طبقاته ونصوصه وصوره القابلة للتعديل.",
+  ],
+  "nativeLibrary.templateWallet": [
+    "钱包刻字·工艺样例",
+    "錢包刻字・工藝範例",
+    "Wallet engraving · craft sample",
+    "نقش المحفظة · عينة الحرف",
+  ],
+  "nativeLibrary.templateNeon": ["霓虹灯招牌", "霓虹燈招牌", "Neon sign", "لافتة نيون"],
+  "nativeLibrary.templatePhoto": [
+    "光影旅行·照片纪念",
+    "光影旅行・照片紀念",
+    "Travel memories · photo keepsake",
+    "ذكريات السفر · تذكار مصور",
+  ],
+  "nativeLibrary.templateCalendar": [
+    "字体与日历·纪念日",
+    "字型與日曆・紀念日",
+    "Typography & calendar · anniversary",
+    "الخط والتقويم · ذكرى سنوية",
+  ],
+  "nativeLibrary.templateDownloadFailed": [
+    "无法读取设计模板，请重试。",
+    "無法讀取設計範本，請重試。",
+    "Could not load the design template. Try again.",
+    "تعذر تحميل قالب التصميم. أعد المحاولة.",
+  ],
   "nativeLibrary.designZip": ["ZIP 文件", "ZIP 檔案", "ZIP file", "ملف ZIP"],
   "nativeLibrary.dropDesignZip": [
     "点击或拖拽 ZIP 文件",

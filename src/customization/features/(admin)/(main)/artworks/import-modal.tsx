@@ -2,13 +2,19 @@ import { importArtworkZip } from "@pod/services/artwork";
 import { useAdminT } from "@/i18n/admin/client";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import SegmentedControl from "@/components/ui/segmented-control";
-import { maxDesignArchiveBytes, maxDesignArchiveMiB } from "@pod/contracts/api/design-archive";
-import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+import {
+  designTemplates,
+  type DesignTemplate,
+  maxDesignArchiveBytes,
+  maxDesignArchiveMiB,
+} from "@pod/contracts/api/design-archive";
+import { ArrowUpTrayIcon, CheckIcon } from "@heroicons/react/24/outline";
 import styles from "./import-modal.module.css";
 import { useTeeinblueJobs } from "@pod/features/standalone/imports/teeinblue-jobs";
 import type { TeeinblueJobInput } from "@pod/contracts/api/imports";
 import { App, Form, Input, Modal, Radio, Upload } from "antd";
 import { useEffect, useRef, useState } from "react";
+type ImportMode = "zip" | "link" | "template";
 
 export default function ImportModal(props: {
   open?: boolean;
@@ -20,7 +26,8 @@ export default function ImportModal(props: {
   const [form] = Form.useForm<Pick<TeeinblueJobInput, "sourceUrl">>();
   const [linkSubmitting, setLinkSubmitting] = useState(false);
   const [linkError, setLinkError] = useState("");
-  const [mode, setMode] = useState<"zip" | "link">("link");
+  const [mode, setMode] = useState<ImportMode>("link");
+  const [template, setTemplate] = useState<DesignTemplate>();
   const [zip, setZip] = useState<File>();
   const sourceUrl = Form.useWatch("sourceUrl", form);
   const zipRequest = useRef(false);
@@ -34,6 +41,8 @@ export default function ImportModal(props: {
     if (linkSubmitting || zipRequest.current || linkRequest.current) return;
     if (mode === "zip") {
       if (zip) void startZipImport(zip);
+    } else if (mode === "template") {
+      if (template) void startZipImport(template);
     } else form.submit();
   }
   function chooseZip(file: File, count: number) {
@@ -51,12 +60,31 @@ export default function ImportModal(props: {
     return Upload.LIST_IGNORE;
   }
 
-  async function startZipImport(file: File) {
+  async function startZipImport(source: File | DesignTemplate) {
     if (zipRequest.current || linkRequest.current) return;
     zipRequest.current = true;
     setLinkSubmitting(true);
     setLinkError("");
     try {
+      let file: File;
+      if (source instanceof File) file = source;
+      else {
+        // The catalog is built in; never accept a template download URL from
+        // user input. The resulting file goes through the existing authenticated
+        // ZIP importer and its usual archive validation and deduplication.
+        try {
+          const response = await fetch(
+            "/api/admin/customization/design-archive?template=" + source.slug,
+          );
+          if (!response.ok) throw new Error("template download failed");
+          const blob = await response.blob();
+          if (!blob.size || blob.size > maxDesignArchiveBytes)
+            throw new Error("template archive size");
+          file = new File([blob], source.slug + ".zip", { type: "application/zip" });
+        } catch {
+          throw new Error(t("nativeLibrary.templateDownloadFailed"));
+        }
+      }
       const status = await importArtworkZip(file);
       notification.success({
         title: t(
@@ -119,6 +147,7 @@ export default function ImportModal(props: {
         if (open) return;
         setLinkError("");
         setZip(undefined);
+        setTemplate(undefined);
         setMode("link");
         form.resetFields();
       }}
@@ -127,12 +156,15 @@ export default function ImportModal(props: {
       keyboard={!linkSubmitting}
       mask={{ closable: false }}
       title={t("nativeLibrary.importDesign")}
-      width="480px"
+      centered={mode === "template"}
+      width={mode === "template" ? 720 : 480}
       okText={editorT("确定")}
       okButtonProps={{
         "aria-label": editorT("确定"),
         loading: linkSubmitting,
-        disabled: linkSubmitting || (mode === "zip" ? !zip : !sourceUrl?.trim()),
+        disabled:
+          linkSubmitting ||
+          (mode === "zip" ? !zip : mode === "template" ? !template : !sourceUrl?.trim()),
       }}
       cancelButtonProps={{ disabled: linkSubmitting }}
       onOk={submit}
@@ -148,6 +180,7 @@ export default function ImportModal(props: {
           options={[
             { value: "link", label: t("nativeLibrary.productLink") },
             { value: "zip", label: t("nativeLibrary.designZip") },
+            { value: "template", label: t("nativeLibrary.designTemplates") },
           ]}
           onChange={(event) => {
             if (linkSubmitting) return;
@@ -203,6 +236,42 @@ export default function ImportModal(props: {
               </div>
             )}
           </div>
+        ) : mode === "template" ? (
+          <>
+            <p className={styles.templateHint}>{t("nativeLibrary.designTemplatesHint")}</p>
+            <div
+              className={styles.templateGrid}
+              role="group"
+              aria-label={t("nativeLibrary.designTemplates")}
+            >
+              {designTemplates.map((item) => {
+                const selected = template?.slug === item.slug;
+                return (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    className={styles.templateCard}
+                    aria-pressed={selected}
+                    disabled={linkSubmitting}
+                    onClick={() => {
+                      setTemplate(item);
+                      setLinkError("");
+                    }}
+                  >
+                    <div className={styles.templatePreview}>
+                      <img src={"/pod-templates/" + item.slug + ".webp"} alt="" />
+                      {selected && (
+                        <span className={styles.selectedMark}>
+                          <CheckIcon className="size-4" aria-hidden />
+                        </span>
+                      )}
+                    </div>
+                    <span className={styles.templateName}>{t(item.title)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <Form.Item
             label={t("nativeLibrary.productLink")}

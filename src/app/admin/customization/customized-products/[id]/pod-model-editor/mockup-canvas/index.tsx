@@ -1,81 +1,159 @@
 "use no memo";
+import { useRenderer, useEngineAdapter } from "@pod/rendering/engines";
+import { defineEngineAdapters } from "@pod/rendering/engine-contract";
+import type { ComponentType } from "react";
+import { ModelCompositionCanvas, type ModelCompositionProps } from "../model-composition-canvas";
 import { EditorCanvasViewport } from "@pod/components/EditorWorkspace/EditorCanvasViewport";
 import { ModelGridGuides } from "../model-smart-guides";
 import { useCampaignComputedContext } from "../campaign-source";
-import { useMockupComputedContext } from "@pod/contexts/campaign/MockupComputedContext";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { useCanvasBoundingRect } from "@pod/hooks/artwork/useCanvasBoundingRect";
 import { useInitialZoom } from "../useInitialZoom";
 import { useCachedLayerStore } from "@pod/stores/campaign/cachedLayer";
-import { useSize } from "ahooks";
+import { useMemoizedFn } from "ahooks";
+import { useEditorViewportSize } from "@pod/hooks/artwork/useEditorViewportSize";
+import { useGuideCleanup } from "@pod/components/EditorWorkspace/EditorGridGuides";
 import { useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import CampaignLayer from "../campaign-layer";
 import LayerControl from "../layer-control";
 
 export default function MockupCanvas() {
+  const renderer = useRenderer();
+  const Composition = useEngineAdapter(compositionAdapters);
   const { image, imageSize } = useCampaignComputedContext();
   const context = useMockupEditorContext().value;
   const { layers, zoom, currentLayerId } = context;
-  const { currentLayer } = useMockupComputedContext();
+  // Derive the editing controls from the exact same selection as the artwork
+  // composition, rather than a separately computed mutable proxy.
+  const currentLayer = layers.find((layer) => layer.id === currentLayerId);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const containerSize = useSize(containerRef);
+  const containerSize = useEditorViewportSize(containerRef);
 
   const { size, margin } = useCanvasBoundingRect(containerSize, imageSize, zoom);
 
-  const { cachedRect, cachedMask, cachedPerspective } = useCachedLayerStore(
+  const { cachedRect, cachedMask, cachedPerspective, guides } = useCachedLayerStore(
     useShallow((s) => ({
       cachedRect: s.cachedRect,
       cachedMask: s.cachedMask,
       cachedPerspective: s.cachedPerspective,
+      guides: s.guides,
     })),
   );
   useInitialZoom(containerSize, imageSize);
+  const clear = useMemoizedFn(() => useCachedLayerStore.getState().setGuides([]));
+  useGuideCleanup(clear, context.smartGuides);
 
+  const clearSelection = useMemoizedFn(() => {
+    const selected = context.layers.find((layer) => layer.id === context.currentLayerId);
+    if (!selected) return;
+    // Transient selection/geometry only; retain the authored mask and
+    // perspective settings and never add an undo entry for deselection.
+    selected.mask_editing = false;
+    selected.perspective_editing = false;
+    const store = useCachedLayerStore.getState();
+    store.setCachedRect(null);
+    store.setCachedMask(null);
+    store.setCachedPerspective(null);
+    store.setGuides([]);
+    context.currentLayerId = null;
+  });
+
+  const canvas = renderer.controls === "surface";
+  const controls = currentLayer?.visible ? (
+    <LayerControl key={currentLayer.id} layer={currentLayer} zoom={zoom} />
+  ) : null;
+  const composition: ModelCompositionProps = {
+    imageUrl: image?.image_url,
+    imageSize,
+    backgroundColor: context.backgroundColor,
+    layers,
+    currentLayerId,
+    zoom,
+    previewArtwork: context.previewArtwork,
+    cachedRect,
+    cachedMask,
+    cachedPerspective,
+    showGrid: context.showGrid,
+    smartGuides: context.smartGuides,
+    guides,
+    onSelect: (id) => {
+      context.currentLayerId = id;
+    },
+  };
   return (
     <EditorCanvasViewport
       containerRef={containerRef}
+      zoom={zoom}
+      artboardKey={image?.image_url}
       size={size}
       margin={margin}
+      onEmptyWorkspaceClick={clearSelection}
       controls={
-        currentLayer?.visible && (
-          <div style={{ position: "absolute", ...margin, ...size }}>
-            <LayerControl layer={currentLayer} zoom={zoom} />
+        canvas ? (
+          <div style={{ position: "absolute", ...margin, ...size, zIndex: 2 }}>
+            <Composition {...composition} />
           </div>
+        ) : (
+          controls && <div style={{ position: "absolute", ...margin, ...size }}>{controls}</div>
         )
       }
     >
-      {/* 网格 */}
-      {/* 背景图片 */}
-      <img
-        alt="Background layer"
-        src={image?.image_url}
-        style={{
-          width: "100%",
-          height: "100%",
-          backgroundColor: context.backgroundColor,
-        }}
-        draggable={false}
-      />
-      {/* 图层 */}
-      <div style={{ position: "absolute", top: 0, left: 0 }}>
-        {layers.map((layer, index, arr) => {
-          const isActive = currentLayerId === layer.id && layer.visible;
-
-          return (
-            <CampaignLayer
-              key={layer.id}
-              layer={layer}
-              cachedRect={isActive ? cachedRect : null}
-              cachedMask={isActive ? cachedMask : null}
-              cachedPerspective={isActive ? cachedPerspective : null}
-              zIndex={layer.id === currentLayerId ? 996 : arr.length - index}
-            />
-          );
-        })}
-      </div>
-      <ModelGridGuides />
+      {!canvas && (
+        <>
+          <Composition {...composition} />
+          <ModelLayerHitBoxes
+            layers={layers}
+            currentLayerId={currentLayerId}
+            cachedRect={cachedRect}
+            cachedMask={cachedMask}
+            cachedPerspective={cachedPerspective}
+          />
+          <ModelGridGuides />
+        </>
+      )}
     </EditorCanvasViewport>
   );
 }
+
+function ModelLayerHitBoxes({
+  layers,
+  currentLayerId,
+  cachedRect,
+  cachedMask,
+  cachedPerspective,
+}: Pick<
+  ModelCompositionProps,
+  "layers" | "currentLayerId" | "cachedRect" | "cachedMask" | "cachedPerspective"
+>) {
+  "use no memo";
+  return (
+    <div style={{ position: "absolute", top: 0, left: 0 }}>
+      {layers.map((layer, index, arr) => {
+        const isActive = currentLayerId === layer.id && layer.visible;
+        return (
+          <CampaignLayer
+            key={layer.id}
+            layer={layer}
+            cachedRect={isActive ? cachedRect : null}
+            cachedMask={isActive ? cachedMask : null}
+            cachedPerspective={isActive ? cachedPerspective : null}
+            zIndex={layer.id === currentLayerId ? 996 : arr.length - index}
+          />
+        );
+      })}
+    </div>
+  );
+}
+const compositionAdapters = defineEngineAdapters<ComponentType<ModelCompositionProps>>({
+  svg: ({ imageUrl, backgroundColor }) => (
+    <img
+      alt="Background layer"
+      src={imageUrl}
+      style={{ width: "100%", height: "100%", backgroundColor }}
+      draggable={false}
+    />
+  ),
+  canvas: ModelCompositionCanvas,
+});

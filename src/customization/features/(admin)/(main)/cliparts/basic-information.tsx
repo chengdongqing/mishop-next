@@ -1,5 +1,6 @@
 import AdminSkeleton from "@/components/admin/admin-skeleton";
 import { useAdminT } from "@/i18n/admin/client";
+import { ResourceCategoryForm } from "@pod/components/ResourceWorkspace/CategoryForm";
 const ClipartDropdownJpeg = "/pod-assets/cliparts/clipart-dropdown.jpeg";
 const ClipartRadioPng = "/pod-assets/cliparts/clipart-radio.png";
 const ClipartThumbnailJpeg = "/pod-assets/cliparts/clipart-thumbnail.jpeg";
@@ -192,7 +193,7 @@ export default function BasicInformation({
       <Typography.Title level={5}>{t("nativeLibrary.baseInfo")}</Typography.Title>
       {id && loading ? <AdminSkeleton variant="layer" /> : null}
       <div hidden={!!id && loading} inert={!!id && loading} aria-busy={loading}>
-        <Form
+        <ResourceCategoryForm
           form={form}
           size={"large"}
           layout={"vertical"}
@@ -282,12 +283,11 @@ export default function BasicInformation({
             icon={<SaveOutlined />}
             htmlType={"submit"}
             loading={submitting}
-            style={{ marginTop: "16px", marginBottom: "48px" }}
             className="white-text-btn save-btn"
           >
             {id ? t("common.save") : t("nativeLibrary.create")}
           </Button>
-        </Form>
+        </ResourceCategoryForm>
       </div>
     </div>
   );

@@ -5,6 +5,10 @@ import {
   useEditorActions,
 } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { useLayoutEffect, useRef } from "react";
+import {
+  fitEditorZoom,
+  INITIAL_MAX_ZOOM,
+} from "@pod/components/Controls/ZoomControl/zoom-geometry";
 
 /**
  * 初始化缩放比例
@@ -18,12 +22,9 @@ export function useInitialZoom() {
   const artworkZoomInitialized = useRef<number | undefined>(undefined);
 
   useLayoutEffect(() => {
-    if (
-      artworkZoomInitialized.current !== artworkId &&
-      containerSize?.width &&
-      artworkSize?.width
-    ) {
-      setZoom(Math.min((containerSize.width * 0.8) / artworkSize.width, 1.2));
+    const zoom = fitEditorZoom(artworkSize, containerSize, INITIAL_MAX_ZOOM);
+    if (artworkZoomInitialized.current !== artworkId && zoom !== undefined) {
+      setZoom(zoom);
       artworkZoomInitialized.current = artworkId;
     }
   }, [containerSize, artworkSize, artworkId, setZoom]);

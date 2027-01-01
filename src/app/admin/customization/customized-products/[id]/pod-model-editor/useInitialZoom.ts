@@ -2,6 +2,10 @@
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { Size } from "@pod/types/common";
 import { useEffect, useRef } from "react";
+import {
+  fitEditorZoom,
+  INITIAL_MAX_ZOOM,
+} from "@pod/components/Controls/ZoomControl/zoom-geometry";
 
 export function useInitialZoom(
   containerSize: Size | undefined,
@@ -12,8 +16,9 @@ export function useInitialZoom(
   const hasZoomInitialed = useRef(false);
 
   useEffect(() => {
-    if (!hasZoomInitialed.current && containerSize?.width && currentImageSize?.width) {
-      context.zoom = Math.min((containerSize.width * 0.8) / currentImageSize.width, 1.2);
+    const zoom = fitEditorZoom(currentImageSize, containerSize, INITIAL_MAX_ZOOM);
+    if (!hasZoomInitialed.current && zoom !== undefined) {
+      context.zoom = zoom;
       hasZoomInitialed.current = true;
     }
   }, [containerSize, currentImageSize]);

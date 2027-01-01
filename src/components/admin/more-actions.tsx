@@ -8,10 +8,12 @@ import { useAdminT } from "@/i18n/admin/client";
 export default function AdminMoreActions({
   items,
   disabled,
+  loading = false,
   label,
 }: {
   items: NonNullable<MenuProps["items"]>;
   disabled?: boolean;
+  loading?: boolean;
   label?: string;
 }) {
   const t = useAdminT();
@@ -20,13 +22,15 @@ export default function AdminMoreActions({
     <Dropdown
       rootClassName="mishop-admin-more-menu"
       menu={{ items }}
-      disabled={disabled}
+      disabled={disabled || loading}
       trigger={["hover", "click"]}
     >
       <Button
         type="text"
         className="admin-row-action"
-        disabled={disabled}
+        disabled={disabled || loading}
+        loading={loading}
+        aria-busy={loading || undefined}
         aria-label={label ?? t("binding.moreActions")}
         icon={<EllipsisHorizontalIcon className="size-[18px] shrink-0" aria-hidden="true" />}
       />

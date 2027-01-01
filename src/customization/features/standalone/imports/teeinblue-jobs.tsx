@@ -104,7 +104,7 @@ function draftLinks(
   );
 }
 
-function createJobStore(
+export function createJobStore(
   notify: (job: TeeinblueImportJob) => void,
   getT: () => ReturnType<typeof useAdminT>,
 ) {
@@ -114,11 +114,30 @@ function createJobStore(
   let knownPending = new Set<string>();
   let pollGeneration = 0;
   let unauthorized = false;
+  let discoverAfterFlight = false;
 
+  const isVisible = () => document.visibilityState !== "hidden";
+
+  function cancelScheduled() {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  }
   function schedule(delay: number) {
-    if (!mounted || unauthorized) return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => void refresh(), delay);
+    cancelScheduled();
+    if (!mounted || unauthorized || !isVisible()) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      void refresh();
+    }, delay);
+  }
+  function scheduleNext() {
+    const { jobs, open, error } = store.getState();
+    // Step through an active import; retry an unavailable status while the
+    // user is watching or a pending import is remembered. An idle history
+    // does not need polling from every page of the customization admin.
+    if (error && (open || knownPending.size || jobs.some(active))) schedule(12000);
+    else if (jobs.some(active)) schedule(2500);
+    else cancelScheduled();
   }
   function record(jobs: TeeinblueImportJob[]) {
     let completed = 0;
@@ -140,8 +159,10 @@ function createJobStore(
     }));
   }
   async function refresh() {
-    if (!mounted || unauthorized) return;
+    if (!mounted || unauthorized || !isVisible()) return;
     if (inFlight) return;
+    cancelScheduled();
+    discoverAfterFlight = false;
     const generation = ++pollGeneration;
     const controller = new AbortController();
     inFlight = controller;
@@ -162,7 +183,8 @@ function createJobStore(
       if (inFlight === controller) inFlight = undefined;
       if (mounted && generation === pollGeneration) {
         store.setState({ loading: false });
-        schedule(store.getState().jobs.some(active) ? 2500 : 12000);
+        if (discoverAfterFlight) schedule(0);
+        else scheduleNext();
       }
     }
   }
@@ -179,6 +201,7 @@ function createJobStore(
     },
     hideJobs() {
       set({ open: false });
+      if (!get().jobs.some(active) && !knownPending.size) cancelScheduled();
     },
     refresh() {
       if (unauthorized) return;
@@ -224,16 +247,29 @@ function createJobStore(
       knownPending = remembered();
       void refresh();
       const visible = () => {
-        if (document.visibilityState === "visible") void refresh();
+        if (isVisible()) void refresh();
+        else cancelScheduled();
+      };
+      // A new import submitted in another tab writes the pending IDs. Wake
+      // this idle tab without keeping a perpetual discovery polling loop.
+      const pendingChanged = (event: StorageEvent) => {
+        if (event.key !== pendingKey || !isVisible()) return;
+        if (![...remembered()].some((id) => !knownPending.has(id))) return;
+        // The current read may have started before the other tab enqueued.
+        if (inFlight) discoverAfterFlight = true;
+        else void refresh();
       };
       document.addEventListener("visibilitychange", visible);
+      window.addEventListener("storage", pendingChanged);
       return () => {
         mounted = false;
+        discoverAfterFlight = false;
         pollGeneration++;
         inFlight?.abort();
         inFlight = undefined;
-        if (timer) clearTimeout(timer);
+        cancelScheduled();
         document.removeEventListener("visibilitychange", visible);
+        window.removeEventListener("storage", pendingChanged);
       };
     },
   };

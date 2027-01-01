@@ -361,9 +361,7 @@ class ClipartForm extends AbstractClipartForm {
       if (res) {
         const layer = this.layer;
 
-        if (layer.tools.clipart_reposition) {
-          layer.tools.__reposition = layer.tools.clipart_reposition;
-        }
+        layer.tools.__reposition = layer.tools.clipart_reposition;
         layer.url = res.image_url;
         layer.__image_updated = true;
 
@@ -513,10 +511,7 @@ class ClipartGroupForm extends AbstractClipartForm {
     if (res) {
       const layer = this.layer;
 
-      const reposition = layer.tools.grouped_reposition?.[res.relation_id];
-      if (reposition) {
-        layer.tools.__reposition = reposition;
-      }
+      layer.tools.__reposition = layer.tools.grouped_reposition?.[res.relation_id ?? group!.id];
       layer.url = res.image_url;
       layer.__image_updated = true;
     }
@@ -640,7 +635,8 @@ class ClipartGroupForm extends AbstractClipartForm {
           }
 
           if (currentRes) {
-            layer.tools.__reposition = layer.tools.grouped_reposition?.[currentRes.relation_id];
+            layer.tools.__reposition =
+              layer.tools.grouped_reposition?.[currentRes.relation_id ?? res.id];
             layer.url = currentRes.image_url;
             layer.__image_updated = true;
 

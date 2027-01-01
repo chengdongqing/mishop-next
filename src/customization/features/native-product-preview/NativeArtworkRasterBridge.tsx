@@ -1,4 +1,5 @@
 "use client";
+import { useArtworkEngine } from "@/contexts/artwork-engine";
 import {
   createContext,
   useContext,
@@ -20,18 +21,19 @@ export type NativeArtworkRaster = ((
 export const NativeArtworkRasterContext =
   createContext<MutableRefObject<NativeArtworkRaster | null> | null>(null);
 /** Capture the actual native form/condition engine's current artwork. Reuses
- * native SVG serialization + embedded font/image + Blob Canvas, never a screenshot. */
+ * selected render engine with embedded assets, never a screenshot. */
 export default function NativeArtworkRasterBridge() {
   const registerRef = useContext(NativeArtworkRasterContext);
   const context = useFrontContext();
-  const latest = useRef(context);
+  const engine = useArtworkEngine();
+  const latest = useRef({ context, engine });
   useLayoutEffect(() => {
-    latest.current = context;
-  }, [context]);
+    latest.current = { context, engine };
+  }, [context, engine]);
   useEffect(() => {
     if (!registerRef) return;
     const read = (id: number) => {
-      const live = latest.current;
+      const { context: live, engine } = latest.current;
       const artwork = (live.filteredArtworksRef?.current ?? live.filteredArtworks).find(
         (a) => a.id === id,
       );
@@ -39,7 +41,12 @@ export default function NativeArtworkRasterBridge() {
         formGroups = live.formGroupsRef?.current[id];
       if (!artwork || !layers || !formGroups || !live.templatesRef?.current[id])
         throw Error("Artwork preview not ready");
-      return { artwork, layers, formGroups };
+      return {
+        artwork,
+        layers,
+        formGroups,
+        engine,
+      };
     };
     const capture: NativeArtworkRaster = async (id) => createArtworkCanvas(read(id));
     capture.snapshot = (ids) => {

@@ -17,13 +17,13 @@ export default function MapStylesModal({
   const editorT = useEditorT();
 
   return (
-    <FormModal id={id} open={open} onCancel={onCancel} label={editorT("地图样式类别")}>
-      <ResourceCategoryDetails kind="map-styles" id={id} onChange={onChange} />
-      {!!id && (
-        <div className="flex-1 overflow-hidden">
-          <CategoryChildren categoryId={id} />
-        </div>
-      )}
-    </FormModal>
+    <FormModal
+      id={id}
+      open={open}
+      onCancel={onCancel}
+      label={editorT("地图样式类别")}
+      details={<ResourceCategoryDetails kind="map-styles" id={id} onChange={onChange} />}
+      assets={!!id && <CategoryChildren categoryId={id} />}
+    />
   );
 }

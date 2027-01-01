@@ -6,7 +6,7 @@ import { IArtworkLayer, IArtworkLayerTools, ImageTextOption, MapOption } from "@
 import { BoundingRect } from "@pod/types/common";
 import {
   calculateRect,
-  calculateRelativePosition,
+  getUploadReposition,
   isCustomShapeEnabled,
   isRepositionEnabled,
   useImageUrl,
@@ -68,24 +68,7 @@ export const ImageLayer = memo(function ImageLayer({ layer, bordered }: ImageLay
   }
 
   // 计算图片上传重新定位后的相对位置
-  const relativePosition =
-    !repositionEnabled || tools.__left === undefined || tools.__top === undefined
-      ? null
-      : calculateRelativePosition(
-          {
-            left,
-            top,
-            width,
-            height,
-          },
-          {
-            left: tools.__left,
-            top: tools.__top,
-            width: tools.__width!,
-            height: tools.__height!,
-          },
-          angle,
-        );
+  const placement = repositionEnabled ? getUploadReposition(layer) : undefined;
 
   return (
     <>
@@ -148,14 +131,11 @@ export const ImageLayer = memo(function ImageLayer({ layer, bordered }: ImageLay
         >
           <g
             transform={
-              relativePosition
-                ? `
-                translate(${relativePosition.x} ${relativePosition.y}) 
-                rotate(${tools.__angle !== undefined ? tools.__angle - angle : 0})
-              `
+              placement
+                ? `translate(${placement.left} ${placement.top}) rotate(${placement.angle})`
                 : undefined
             }
-            transformOrigin={`${(tools.__width ?? width) / 2} ${(tools.__height ?? height) / 2}`}
+            transformOrigin={`${(placement?.width ?? width) / 2} ${(placement?.height ?? height) / 2}`}
           >
             {property.individuation_image?.option === ImageLayerOption.IMAGE_TEXT ? (
               <CharImages tools={tools} imageText={property.imageText!} />
@@ -163,8 +143,10 @@ export const ImageLayer = memo(function ImageLayer({ layer, bordered }: ImageLay
               <image
                 key={url}
                 href={url}
-                width={tools.__width ?? width}
-                height={tools.__height ?? height}
+                width={placement?.width ?? (repositionEnabled ? width : (tools.__width ?? width))}
+                height={
+                  placement?.height ?? (repositionEnabled ? height : (tools.__height ?? height))
+                }
                 preserveAspectRatio={"none"}
                 clipPath={clipPathId ? `url(#${clipPathId})` : undefined}
               />

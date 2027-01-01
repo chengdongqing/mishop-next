@@ -3,6 +3,10 @@ import { useAdminT } from "@/i18n/admin/client";
 import { DropdownButton } from "@pod/components";
 import { EditorDialog } from "@pod/components/EditorWorkspace/EditorDialog";
 import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
+import {
+  EditorEngineProvider,
+  EngineControl,
+} from "@pod/features/(admin)/artwork-editor/engine-control";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useCampaignComputedContext } from "./campaign-source";
 import { MockupCanvasContext } from "@pod/contexts/campaign/MockupCanvasContext";
@@ -18,6 +22,7 @@ import { useRef, useEffect } from "react";
 import { useCachedLayerStore } from "@pod/stores/campaign/cachedLayer";
 import LeftSide from "./left-side";
 import MockupCanvas from "./mockup-canvas";
+import { ModelArtworkSources } from "./model-artwork-sources";
 import ToolBar from "./toolbar";
 
 interface MockupEditorProps {
@@ -56,24 +61,27 @@ export default function MockupEditor({
       className="bg-[var(--editor-workspace)] text-[color:var(--editor-text)]"
       title={t("binding.mockupEditor")}
     >
-      <MockupEditorContext
-        backgroundColor={backgroundColor}
-        layers={layers}
-        sourceArtworks={artworks}
-      >
-        <MockupComputedContext>
-          <Header onCancel={onCancel} onOk={onOk} />
-          <Row
-            data-editor-workspace
-            data-model-editor-workspace
-            wrap={false}
-            className="h-[calc(100vh_-_45px)] overflow-hidden select-none"
-          >
-            <LeftSide />
-            <EditorMain />
-          </Row>
-        </MockupComputedContext>
-      </MockupEditorContext>
+      <EditorEngineProvider>
+        <MockupEditorContext
+          backgroundColor={backgroundColor}
+          layers={layers}
+          sourceArtworks={artworks}
+        >
+          <MockupComputedContext>
+            <ModelArtworkSources />
+            <Header onCancel={onCancel} onOk={onOk} />
+            <Row
+              data-editor-workspace
+              data-model-editor-workspace
+              wrap={false}
+              className="h-[calc(100vh_-_45px)] overflow-hidden select-none"
+            >
+              <LeftSide />
+              <EditorMain />
+            </Row>
+          </MockupComputedContext>
+        </MockupEditorContext>
+      </EditorEngineProvider>
     </EditorDialog>
   );
 }
@@ -93,9 +101,14 @@ function Header({
   }
 
   return (
-    <EditorHeader>
-      <div className={chrome.heading}>{t("binding.mockupEditor")}</div>
-      <Space>
+    <EditorHeader className="grid! grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-2">
+      <div className={chrome.heading + " min-w-0 justify-self-start"}>
+        {t("binding.mockupEditor")}
+      </div>
+      <div className="justify-self-center">
+        <EngineControl gpuComparison htmlControlComparison />
+      </div>
+      <Space className="min-w-0 justify-self-end">
         <Button type={"text"} onClick={onCancel}>
           {t("common.cancel")}
         </Button>

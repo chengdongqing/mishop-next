@@ -42,7 +42,8 @@ it("keeps default stable guards; candidate materializes exact Unicode, effects, 
     angle: 4,
     flipX: true,
   });
-  expect(layers[4].tools.left).toBe(290);
+  expect(layers[4].tools.left).toBeCloseTo(280 + (10 * 80) / 120);
+  expect(layers[4].tools.top).toBeCloseTo(110 + (5 * 80) / 120);
   expect(layers[4].tools.width).toBeCloseTo((80 * 100) / 120);
   expect(layers[4].tools.height).toBeCloseTo((80 * 100) / 120);
   expect(layers[4].url).toEqual(layers[3].url);

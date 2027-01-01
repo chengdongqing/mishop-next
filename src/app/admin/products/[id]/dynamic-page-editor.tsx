@@ -21,9 +21,7 @@ import {
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
   WrenchScrewdriverIcon,
-  Cog6ToothIcon,
   MagnifyingGlassPlusIcon,
-  CheckIcon,
   Bars3BottomLeftIcon,
   SunIcon,
   MoonIcon,
@@ -35,6 +33,7 @@ import {
   ComputerDesktopIcon,
   DevicePhoneMobileIcon,
 } from "@heroicons/react/24/outline";
+import ToolbarOptionToggle from "@/components/ui/toolbar-option-toggle";
 import { LatestBuildQueue, shouldAutoBuild } from "@/modules/admin/dynamic-page/build-queue";
 import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { useAdminT } from "@/i18n/admin/client";
@@ -777,35 +776,12 @@ function Workspace({ adminUserId, initial, references = 0, onSaved, onClose }: P
             >
               {t("catalog.dynamicBuild")}
             </Button>
-            <Dropdown
-              trigger={["click"]}
-              menu={{
-                selectable: true,
-                selectedKeys: autoBuild ? ["auto"] : [],
-                items: [
-                  {
-                    key: "auto",
-                    label: t("catalog.dynamicAutoBuild"),
-                    icon: autoBuild ? (
-                      <CheckIcon className="size-4" />
-                    ) : (
-                      <span className="inline-block size-4" />
-                    ),
-                  },
-                ],
-                onClick: () => updateCodePreferences({ autoBuild: !autoBuild }),
-              }}
-            >
-              <Tooltip title={t("catalog.dynamicBuildOptions")}>
-                <Button
-                  htmlType="button"
-                  type="text"
-                  className="size-8! shrink-0 rounded-full! transition-colors! duration-150!"
-                  aria-label={t("catalog.dynamicBuildOptions")}
-                  icon={<Cog6ToothIcon className={icon} />}
-                />
-              </Tooltip>
-            </Dropdown>
+            <ToolbarOptionToggle
+              label={t("catalog.dynamicAutoBuild")}
+              buttonLabel={t("catalog.dynamicBuildOptions")}
+              checked={autoBuild}
+              onChange={(enabled) => updateCodePreferences({ autoBuild: enabled })}
+            />
           </div>
           <Tabs
             className="shrink-0"

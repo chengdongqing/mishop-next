@@ -1,4 +1,4 @@
-/** One DOM observer for all live mockups. The design engine owns each SVG;
+/** One DOM observer for all live mockups. The design engine owns each source;
  * preview consumers only reference it, never clone or rasterize it. */
 type Subscription = { ids: readonly number[]; notify: (ready: boolean) => void };
 const subscribers = new Set<Subscription>();
@@ -12,10 +12,17 @@ function update({ ids, notify }: Subscription) {
 
 function scan() {
   const ids = new Map<number, { count: number; valid: boolean }>();
-  for (const node of document.querySelectorAll<SVGSVGElement>('svg[id^="artwork_"]')) {
+  for (const node of document.querySelectorAll<SVGSVGElement | HTMLCanvasElement>(
+    'svg[id^="artwork_"],canvas[id^="artwork_"]',
+  )) {
     const id = Number(node.id.slice("artwork_".length));
     const previous = ids.get(id);
-    const box = node.viewBox?.baseVal;
+    const box =
+      node instanceof HTMLCanvasElement
+        ? node.dataset.ready
+          ? node
+          : null
+        : node.viewBox?.baseVal;
     ids.set(id, {
       count: (previous?.count ?? 0) + 1,
       valid: Boolean(box && box.width > 0 && box.height > 0),
@@ -44,7 +51,7 @@ export function observeNativeArtworkReadiness(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["id", "viewBox", "width", "height"],
+      attributeFilter: ["data-ready", "id", "viewBox", "width", "height"],
     });
     scan();
   } else update(subscription);

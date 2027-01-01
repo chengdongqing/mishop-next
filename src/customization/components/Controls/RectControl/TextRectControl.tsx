@@ -1,3 +1,5 @@
+import { CanvasContext, useCanvasControl } from "../../ArtworkCanvas/interaction";
+import { useContext } from "react";
 import { calculateTransformOrigin } from "@pod/features/(admin)/artwork-editor/artwork-canvas/utils";
 import { BoundingRect, OriginX } from "@pod/types/common";
 import { calculateCosSinValues } from "@pod/utils/geometry";
@@ -131,6 +133,7 @@ export function TextRectControl({
     },
     onResizeEnd: onMouseUp,
   });
+  const surface = useContext(CanvasContext);
   const [handleRotateMouseDown] = useRotate({
     styles: {
       left: rect.left,
@@ -139,6 +142,7 @@ export function TextRectControl({
       height: rect.height,
       rotationDeg: rect.angle,
     },
+    getCenter: () => surface?.center,
     resizableRef: controlRef,
     snapAngle: 0.1,
     onRotateStart: onMouseDown,
@@ -208,6 +212,20 @@ export function TextRectControl({
     translateX = left - width;
   }
 
+  const canvasControl = useCanvasControl({
+    rect,
+    resizeable,
+    rotatable,
+    borderColor,
+    showDegrees,
+    label: typeof label === "string" ? label : undefined,
+    textAlign: textAlign ?? "center",
+    showSize: true,
+    drag: handleDragMouseDown,
+    resize: handleResizeMouseDown,
+    rotate: handleRotateMouseDown,
+  });
+  if (canvasControl) return null;
   return (
     <div
       ref={controlRef}

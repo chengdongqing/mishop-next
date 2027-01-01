@@ -111,11 +111,33 @@ it("respects local light overrides, layer rotation and safe color inputs", () =>
         />
       </svg>,
     );
-  expect(render()).toContain("rotate(72 .5 .5)");
+  expect(render()).toContain("rotate(50)");
+  expect(render()).toContain('azimuth="50"');
+  expect(render()).toContain("feDiffuseLighting");
+  expect(render()).toContain("feSpecularLighting");
   effect.lighting = { angle: 120, power: 88 };
-  expect(render()).toContain("rotate(132 .5 .5)");
+  expect(render()).toContain("rotate(110)");
+  expect(render()).toContain('azimuth="110"');
   expect(material({ ...effect, color: "url(#foreign)", depth: 999 })).toMatchObject({
     color: effect.color,
     depth: 100,
   });
+});
+
+it("changes material highlights with elevation without changing legacy defaults", () => {
+  const effect = newMaterial("gold");
+  const render = (elevation?: number) =>
+    renderToStaticMarkup(
+      <svg>
+        <MaterialPaint
+          id="elev"
+          size={55}
+          effect={effect}
+          light={{ angle: 60, power: 72, elevation }}
+        />
+      </svg>,
+    );
+  expect(render()).toEqual(render(45));
+  expect(render(10)).not.toEqual(render(80));
+  expect(render(90)).toContain('dx="0" dy="0" result="shift"');
 });

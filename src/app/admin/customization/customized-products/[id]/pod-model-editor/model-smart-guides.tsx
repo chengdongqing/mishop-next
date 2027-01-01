@@ -8,11 +8,7 @@ import {
   snapAlignment,
   type AlignmentBounds,
 } from "@pod/components/EditorWorkspace/smart-guide-geometry";
-import {
-  EditorGrid,
-  SmartGuideLines,
-  useGuideCleanup,
-} from "@pod/components/EditorWorkspace/EditorGridGuides";
+import { EditorGrid, SmartGuideLines } from "@pod/components/EditorWorkspace/EditorGridGuides";
 import type { ICampaignLayer } from "@pod/types/campaign";
 import type { BoundingRect } from "@pod/types/common";
 export function modelBounds(layer: ICampaignLayer, rect = layer.rect): AlignmentBounds {
@@ -55,8 +51,6 @@ export function ModelGridGuides() {
   const context = useMockupEditorContext().value,
     { imageSize } = useCampaignComputedContext(),
     guides = useCachedLayerStore((s) => s.guides);
-  const clear = useMemoizedFn(() => useCachedLayerStore.getState().setGuides([]));
-  useGuideCleanup(clear, context.smartGuides);
   return (
     <svg
       aria-hidden="true"

@@ -4,11 +4,16 @@ import {
   useEditorActions,
   selectCurrentLayer,
 } from "@pod/contexts/artwork/ArtworkEditorContext";
-import { IEditorClipartReposition, IArtworkLayerTools } from "@pod/types/artwork";
+import { IEditorClipartReposition } from "@pod/types/artwork";
 import { BoundingRect } from "@pod/types/common";
 import { IResourceCategory } from "@pod/types/resource";
 import { loadImage } from "@pod/utils/file";
-import { calculateCosSinValues } from "@pod/utils/geometry";
+import {
+  adjustClipartReposition,
+  resolveClipartPlacement,
+  saveClipartPlacement,
+} from "@pod/utils/artwork/clipart-placement";
+export { adjustClipartReposition } from "@pod/utils/artwork/clipart-placement";
 import { App } from "antd";
 
 export type UseRepositionObject = {
@@ -48,6 +53,11 @@ export function useReposition(): UseRepositionObject {
       finishReposition();
     }
 
+    const defaultId = isGroup
+      ? layer.property.clipartGroup?.group?.valueDefault
+      : layer.property.clipart?.category?.valueDefault;
+    const sample =
+      category.list.find((item) => Number(item.id) === Number(defaultId)) ?? category.list[0];
     const key = layer.id + "-" + category.id;
     const templateId = api.getState().currentTemplateId;
     const nextReposition = {
@@ -55,7 +65,7 @@ export function useReposition(): UseRepositionObject {
       layerId: layer.id,
       categoryId: category.id,
       isGroup,
-      clipartUrl: category.list[0].image_url,
+      clipartUrl: sample.image_url,
       zIndex: layer.index_layer,
     };
     setReposition(nextReposition);
@@ -67,8 +77,8 @@ export function useReposition(): UseRepositionObject {
     if (!rp.width) {
       try {
         const image = await loadImage(nextReposition.clipartUrl);
-        const aspectRatio = image.height / image.width;
-        rp.height = tools?.width * aspectRatio;
+        const aspectRatio = image.naturalHeight / image.naturalWidth;
+        if (Number.isFinite(aspectRatio) && aspectRatio > 0) rp.height = tools.width * aspectRatio;
       } catch (e) {
         console.error("图片加载失败", e);
       }
@@ -79,15 +89,7 @@ export function useReposition(): UseRepositionObject {
       api.getState().reposition !== nextReposition
     )
       return;
-    const rect1 = {
-      angle: tools.angle + (rp.angle || 0),
-      left: tools.left + (rp.left || 0),
-      top: tools.top + (rp.top || 0),
-      width: rp.width ?? tools.width,
-      height: rp.height ?? tools.height,
-      originX: layer.tools.originX,
-      originY: layer.tools.originY,
-    };
+    const rect1 = resolveClipartPlacement(tools, rp);
     setRect(rect1);
 
     // 按原始图片的宽高保存重新定位信息
@@ -117,13 +119,7 @@ export function useReposition(): UseRepositionObject {
     }
 
     const { tools } = layer;
-    const rp = {
-      angle: rect.angle - tools.angle,
-      top: rect.top - tools.top,
-      left: rect.left - tools.left,
-      width: rect.width,
-      height: rect.height,
-    };
+    const rp = saveClipartPlacement(tools, rect);
 
     editLayer(
       layer.id,
@@ -165,49 +161,4 @@ export function useReposition(): UseRepositionObject {
     handleOriginImageTransform,
     reposition,
   };
-}
-
-/** Apply existing clipart transform mathematics to an isolated draft. */
-export function adjustClipartReposition(
-  tools: IArtworkLayerTools,
-  rect: BoundingRect | null,
-  angleDiff: number | null = null,
-) {
-  // 剪贴画组的情况
-  const gr = tools.grouped_reposition;
-  if (gr) {
-    for (const key in gr) {
-      adjust(gr[key]);
-    }
-  }
-  // 剪贴画的情况
-  const r = tools.clipart_reposition;
-  if (r) {
-    adjust(r);
-  }
-
-  function adjust(r: BoundingRect) {
-    if (rect) {
-      const scale = rect.width / tools.width;
-      // 处理缩放
-      r.width *= scale;
-      r.height *= scale;
-
-      // 处理位置
-      // 1.角度一致的情况
-      if (rect.angle === tools.angle) {
-        r.left *= scale;
-        r.top *= scale;
-      }
-    }
-    // 2.角度变化的情况
-    const angle = rect ? rect.angle - tools.angle : angleDiff!;
-    if (angle) {
-      const { cosTheta, sinTheta } = calculateCosSinValues(angle);
-      const left = r.left;
-      const top = r.top;
-      r.left = left * cosTheta - top * sinTheta;
-      r.top = left * sinTheta + top * cosTheta;
-    }
-  }
 }

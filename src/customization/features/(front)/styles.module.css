@@ -33,6 +33,27 @@
   }
 }
 
+/* Live source artwork is not a form field. A negatively positioned absolute
+ * element inside AntD's relative Spin container can still enlarge document
+ * scrollHeight along the visible overflow axis, even when horizontally clipped.
+ * Clip a zero-size host instead; its child retains real dimensions, IDs and
+ * paintability for SVG <use>, Canvas frame subscribers and raster export. */
+.HiddenArtworkSource {
+  position: absolute !important;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.HiddenArtworkSource > :is(svg, canvas) {
+  display: block;
+  width: 300px !important;
+  max-width: none;
+  height: auto;
+}
+
 /* Keep only the pre-rendered customization form measurable while closed. */
 .hiddenFormDrawer {
   display: block !important;

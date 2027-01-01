@@ -1,6 +1,5 @@
-import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
+import { useArtworkEngine } from "@/contexts/artwork-engine";
 import { useEditorT } from "@/i18n/admin/editor-client";
-import { useAdminT } from "@/i18n/admin/client";
 import { ArtworkMockup, LazyContainer } from "@pod/components";
 import { useEditor, useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { FormContext, LayerEmitValues } from "@pod/contexts/front/FormContext";
@@ -95,6 +94,7 @@ export default function PreviewPanel() {
       {artwork && (
         <LazyContainer open={previewModalOpen} destroyOnHidden>
           <ArtworkPreviewModal
+            session={session}
             {...{
               artwork,
               layers: layers,
@@ -147,10 +147,12 @@ const ActionBar = memo((props: ActionGroupProps) => {
 ActionBar.displayName = "ActionBar";
 
 function ArtworkPreviewModal({
+  session,
   open,
   onCancel,
   ...props
 }: {
+  session?: import("@pod/stores/preview/preview-session").PreviewSession;
   open?: boolean;
   onCancel(): void;
   artwork: IArtwork;
@@ -158,14 +160,13 @@ function ArtworkPreviewModal({
   formGroups: IFormGroup[];
 }) {
   const editorT = useEditorT();
-  const t = useAdminT();
 
   const { artwork } = props;
+  const engine = useArtworkEngine();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewContainer, setPreviewContainer] = useState<HTMLDivElement | null>(null);
   const containerSize = useSize(previewContainer);
-  const loading = !previewUrl && !previewFailed;
   const normalSize = getArtworkRasterSize(artwork.width, artwork.high);
   const rasterScale =
     containerSize &&
@@ -176,7 +177,7 @@ function ArtworkPreviewModal({
       window.devicePixelRatio,
     );
   const generatePreview = useMemoizedFn((rasterScale: number) =>
-    createArtworkImage({ ...props, rasterScale }),
+    createArtworkImage({ ...props, rasterScale, engine }),
   );
 
   useEffect(() => {
@@ -204,7 +205,7 @@ function ArtworkPreviewModal({
       clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [open, rasterScale, generatePreview]);
+  }, [open, rasterScale, generatePreview, engine]);
 
   const { width } = adjustImageSize(artwork.width, artwork.high);
 
@@ -225,33 +226,20 @@ function ArtworkPreviewModal({
         ref={setPreviewContainer}
         align="middle"
         justify="center"
-        className="mt-[20px] bg-[hsl(0_0%_90%)] shadow-[0_3px_10px_rgb(0_0_0/10%)] data-[loading=true]:bg-transparent data-[loading=true]:shadow-none"
+        className="mt-[20px] bg-[hsl(0_0%_90%)] shadow-[0_3px_10px_rgb(0_0_0/10%)]"
         data-effect-preview-surface=""
-        data-loading={loading || undefined}
-        aria-busy={loading}
       >
-        {loading && (
-          <div
-            className="relative max-w-full overflow-hidden rounded-lg"
-            style={{
-              width: Math.floor(normalSize.width),
-              aspectRatio: `${normalSize.width} / ${normalSize.height}`,
-            }}
-            role="status"
-            aria-label={t("common.loading")}
-          >
-            <PreviewCanvasSkeleton />
-          </div>
-        )}
         {previewFailed && <Alert type="error" title={editorT("生成预览失败，请关闭后重试")} />}
-        {previewUrl && (
-          <img
-            alt=""
-            src={previewUrl}
-            className="block m-auto max-w-full object-scale-down"
-            style={{ width: Math.floor(normalSize.width) }}
-          />
-        )}
+
+        <div
+          className="relative mx-auto max-w-full [&>svg]:block [&>svg]:w-full [&>svg]:h-auto"
+          style={{
+            width: Math.floor(normalSize.width),
+            aspectRatio: artwork.width / artwork.high,
+          }}
+        >
+          <ArtworkMockup {...props} session={session} idSuffix="_effect" />
+        </div>
       </Row>
     </Modal>
   );

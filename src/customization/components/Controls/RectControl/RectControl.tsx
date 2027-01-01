@@ -1,3 +1,5 @@
+import { CanvasContext, useCanvasControl } from "../../ArtworkCanvas/interaction";
+import { useContext } from "react";
 import { BoundingRect } from "@pod/types/common";
 import clsx from "clsx";
 import { ReactNode, useRef } from "react";
@@ -69,6 +71,7 @@ export function RectControl({
   onRotating,
   onChange,
 }: RectControlProps) {
+  "use no memo";
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const [handleDragStart] = useDrag({
@@ -111,6 +114,7 @@ export function RectControl({
     },
     onResizeEnd: onMouseUp,
   });
+  const surface = useContext(CanvasContext);
   const [handleRotateStart] = useRotate({
     styles: {
       left: rect.left,
@@ -119,6 +123,7 @@ export function RectControl({
       height: rect.height,
       rotationDeg: rect.angle,
     },
+    getCenter: () => surface?.center,
     resizableRef: containerRef,
     snapAngle: 0.1,
     onRotateStart: onMouseDown,
@@ -167,6 +172,19 @@ export function RectControl({
   const rotateRef = useTouchRotate(handleRotateStart);
   const resizeRefs = useTouchResize(handleResizeStart);
 
+  const canvasControl = useCanvasControl({
+    rect,
+    resizeable,
+    rotatable,
+    borderColor,
+    showDegrees,
+    label: typeof label === "string" ? label : undefined,
+    showSize,
+    drag: handleDragStart,
+    resize: handleResizeStart,
+    rotate: handleRotateStart,
+  });
+  if (canvasControl) return null;
   return (
     <div
       ref={containerRef}
@@ -203,6 +221,7 @@ export function RectControl({
           <div
             ref={rotateRef}
             className={styles.stick_rotate}
+            data-editor-rotate=""
             onMouseDown={(e) => {
               if (e.button !== LEFT_MOUSE_BUTTON) return;
               e.preventDefault();

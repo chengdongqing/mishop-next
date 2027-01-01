@@ -1,16 +1,12 @@
-import { IArtwork, IArtworkLayer } from "@pod/types/artwork";
-import { IFormGroup } from "@pod/types/preview";
-import createArtworkCanvas from "@pod/utils/artwork/createArtworkCanvas";
+import createArtworkCanvas, {
+  type ArtworkCaptureProps,
+} from "@pod/utils/artwork/createArtworkCanvas";
 import { canvasToBlob, createCanvas } from "@pod/utils/file";
 
-interface Props {
-  artwork: IArtwork;
-  layers: IArtworkLayer[];
-  formGroups: IFormGroup[];
+interface Props extends ArtworkCaptureProps {
   useDelayImage?: boolean;
   createThumbnail?: boolean;
   quality?: number;
-  rasterScale?: number;
 }
 
 /**
@@ -20,7 +16,7 @@ export default async function createArtworkImage({ createThumbnail, ...props }: 
   original: Blob;
   thumbnail: Blob | null;
 }> {
-  // 渲染svg到canvas
+  // 按当前渲染引擎，生成栅格图
   const canvas = await createArtworkCanvas(props);
 
   // 获取原图blob

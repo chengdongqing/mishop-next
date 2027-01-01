@@ -1,11 +1,11 @@
 import { ParagraphLines } from "@pod/components/ArtworkMockup/components/TextLayer";
-import { NeonLayer as NeonLayer1 } from "@pod/layers";
+import { NeonLayer as NeonLayer1 } from "@pod/layers/neon/NeonLayer";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { BoundingRect } from "@pod/types/common";
 import { getTextAnchor } from "@pod/utils/artwork/textLayerUtils";
 import { useArtworkFontReady } from "@pod/hooks/artwork/useArtworkFontReady";
 import React, { useId } from "react";
-import { LayerPlaceholder } from "../controls/layer-control";
+import { LayerPlaceholder } from "../controls/layer-placeholder";
 
 export default function NeonLayer({
   layer,
@@ -61,12 +61,15 @@ export default function NeonLayer({
           )}
         </defs>
 
-        <g transform={`translate(${left} ${top}) rotate(${angle} ${width / 2} ${height / 2})`}>
+        <g
+          data-canvas-neon={isFlow ? "flow" : isHalo ? "pulse" : "fixed"}
+          transform={`translate(${left} ${top}) rotate(${angle} ${width / 2} ${height / 2})`}
+        >
           <text
             filter={!isFlow ? `url(#${haloFilterId})` : undefined}
             fontSize={fontSize}
             fontFamily={fontFamily}
-            dominantBaseline="text-before-edge"
+            dominantBaseline="alphabetic"
             textAnchor={textAnchor}
             fill={"none"}
             paintOrder="stroke"
@@ -101,7 +104,7 @@ export default function NeonLayer({
           <text
             fontSize={fontSize}
             fontFamily={fontFamily}
-            dominantBaseline="text-before-edge"
+            dominantBaseline="alphabetic"
             textAnchor={textAnchor}
             fill={!isFlow ? tools.fill : `url(#${textGradientId})`}
             style={{

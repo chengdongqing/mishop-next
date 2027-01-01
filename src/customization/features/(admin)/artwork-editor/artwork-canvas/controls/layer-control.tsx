@@ -9,15 +9,13 @@ import { useReposition } from "@pod/hooks/artwork";
 import { IArtworkLayer } from "@pod/types/artwork";
 import { BoundingRect } from "@pod/types/common";
 import { useThrottleFn } from "ahooks";
-import clsx from "clsx";
 import React, { useRef } from "react";
 import { useArtworkFontReady } from "@pod/hooks/artwork/useArtworkFontReady";
 import {
   createTextResizeSession,
   applyTextResizePatch,
 } from "@pod/utils/artwork/text-resize-layout";
-import styles from "../styles.module.css";
-import { calculateTranslate, nonResizableLayerTypes } from "../utils";
+import { nonResizableLayerTypes } from "../utils";
 import GroupControl from "./group-control";
 import { useClearSmartGuides, useArtworkSmartGuides } from "../smart-guides";
 
@@ -46,51 +44,7 @@ export default function LayerControl() {
   }
 }
 
-/**
- * 占位框
- */
-export function LayerPlaceholder({
-  layer,
-  isActive,
-  width,
-  height,
-  zoom,
-  cachedRect = null,
-  onClick,
-}: {
-  layer: IArtworkLayer;
-  isActive: boolean;
-  width: number;
-  height: number;
-  zoom: number;
-  cachedRect?: BoundingRect | null;
-  onClick(e: React.MouseEvent<SVGRectElement>): void;
-}) {
-  const { tools } = layer;
-  const { translateX, translateY } = calculateTranslate(layer, cachedRect, zoom);
-  const pivotX =
-    layer.type === "text" && tools.textAlign === "left"
-      ? 0
-      : layer.type === "text" && tools.textAlign === "right"
-        ? width
-        : width / 2;
-
-  return (
-    <rect
-      className={clsx(styles.layerItem, isActive && styles.active)}
-      width={width}
-      height={height}
-      fill="transparent"
-      vectorEffect="non-scaling-stroke"
-      pointerEvents="all"
-      transform={`translate(${translateX} ${translateY}) rotate(${cachedRect?.angle ?? tools.angle} ${pivotX} ${height / 2})`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(e);
-      }}
-    />
-  );
-}
+export { LayerPlaceholder } from "./layer-placeholder";
 
 /** A pointer gesture uses one immutable font/geometry baseline. */
 function TextSizingControl({ layer, zoom }: { layer: IArtworkLayer; zoom: number }) {

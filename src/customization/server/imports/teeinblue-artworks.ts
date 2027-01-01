@@ -1,3 +1,4 @@
+import { registerImportedFonts } from "./font-library-registration.ts";
 import { sourceDependency } from "./teeinblue-dependencies.ts";
 import { textSourceMetadata } from "./teeinblue-text.ts";
 import { googleFontRequest, type ImportedGoogleFonts } from "./teeinblue-google-fonts.ts";
@@ -964,6 +965,7 @@ export function importArtworks(
     });
     artworkIds.set(aid, native);
   }
+  registerImportedFonts(state, r.categoryIds, [...artworkIds.values()]);
   return { artworkIds, categoryIds: r.categoryIds };
 }
 
@@ -1327,5 +1329,6 @@ export function repairImportedArtworks(
     target.updatetime = Math.floor(Date.now() / 1000);
     target.updatetime_text = new Date().toISOString().slice(0, 19).replace("T", " ");
   }
+  registerImportedFonts(state, result.categoryIds, result.artworkIds);
   return { optionFixed, layersFixed, fontsFixed, conditionFixed };
 }

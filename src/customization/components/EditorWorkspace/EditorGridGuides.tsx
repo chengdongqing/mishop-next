@@ -1,6 +1,7 @@
 import type { Size } from "@pod/types/common";
 import { useEffect, useId } from "react";
 import type { AlignmentGuide } from "./smart-guide-geometry";
+import { editorGrid } from "./editor-grid-paint";
 export function useGuideCleanup(clear: () => void, enabled: boolean) {
   useEffect(() => {
     if (!enabled) clear();
@@ -42,38 +43,42 @@ export function SmartGuideLines({
 }
 export function EditorGrid({ size, zoom }: { size: Size; zoom: number }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const spacing = 25 / zoom;
-  if (!Number.isFinite(spacing) || spacing <= 0) return null;
+  if (!Number.isFinite(zoom) || zoom <= 0) return null;
   return (
     <g pointerEvents="none" aria-hidden="true" data-artwork-grid="">
       <defs>
-        <pattern id={`${id}-minor`} width={spacing} height={spacing} patternUnits="userSpaceOnUse">
-          <path
-            d={`M${spacing} 0H0V${spacing}`}
-            fill="none"
-            stroke="var(--editor-grid-color, #aaa)"
-            strokeOpacity=".4"
-            strokeDasharray={`${1 / zoom} ${2 / zoom}`}
-            strokeWidth={1 / zoom}
-          />
-        </pattern>
-        <pattern
-          id={`${id}-major`}
-          width={spacing * 4}
-          height={spacing * 4}
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d={`M${spacing * 4} 0H0V${spacing * 4}`}
-            fill="none"
-            stroke="var(--editor-grid-color, #aaa)"
-            strokeOpacity=".7"
-            strokeWidth={1 / zoom}
-          />
-        </pattern>
+        {editorGrid.patterns.map((spec) => {
+          const spacing = spec.spacing / zoom;
+          return (
+            <pattern
+              key={spec.key}
+              id={`${id}-${spec.key}`}
+              width={spacing}
+              height={spacing}
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d={`M${spacing} 0H0V${spacing}`}
+                fill="none"
+                stroke={editorGrid.color}
+                strokeOpacity={spec.opacity}
+                strokeDasharray={
+                  spec.dash.length ? spec.dash.map((dash) => dash / zoom).join(" ") : undefined
+                }
+                strokeWidth={editorGrid.lineWidth / zoom}
+              />
+            </pattern>
+          );
+        })}
       </defs>
-      <rect width={size.width} height={size.height} fill={`url(#${id}-minor)`} />
-      <rect width={size.width} height={size.height} fill={`url(#${id}-major)`} />
+      {editorGrid.patterns.map((spec) => (
+        <rect
+          key={spec.key}
+          width={size.width}
+          height={size.height}
+          fill={`url(#${id}-${spec.key})`}
+        />
+      ))}
     </g>
   );
 }

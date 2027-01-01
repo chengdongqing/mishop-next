@@ -13,6 +13,7 @@ import type { State } from "../seed";
 import { downloadTeeinblueAssets, type AssetDenial } from "./teeinblue-assets";
 import { googleFonts } from "../google-fonts-instance";
 import { planImportedGoogleFonts, resolveImportedGoogleFonts } from "./teeinblue-google-fonts";
+import { registerImportedFonts } from "./font-library-registration";
 import { importArtworks, repairImportedArtworks, reuseImportedAssets } from "./teeinblue-artworks";
 import {
   fetchTeeinblueConfig,
@@ -174,6 +175,7 @@ const collections = [
   ...new Set([
     COLLECTION,
     "media",
+    "custom_font",
     ...domainCollections("custom_template").filter(
       (collection) => collection !== "custom_activity",
     ),
@@ -359,6 +361,7 @@ async function run(job: Claim) {
               warnings: warnings.slice(0, 1000),
             };
           } else {
+            registerImportedFonts(state, recorded.categoryIds, recorded.artworkIds);
             result = {
               ...recorded,
               campaignId: 0,

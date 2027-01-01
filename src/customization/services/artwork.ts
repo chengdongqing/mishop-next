@@ -18,6 +18,8 @@ import type {
 } from "@pod/contracts/api/v1";
 import { legacyArtwork, legacyArtworkSummary } from "./artwork-adapter";
 import type { MusicCatalogInfo } from "@pod/utils/music-metadata";
+import { archiveEndpoint, archiveError } from "./design-archive-client";
+export { exportArtwork } from "./design-archive-client";
 
 export interface ArtworkRequest extends PageRequest {
   name: string;
@@ -77,31 +79,8 @@ export function cloneArtwork(id: number) {
 }
 
 /**
- * 导出设计
+ * 导入设计包
  */
-const archiveEndpoint = "/api/admin/customization/design-archive";
-
-async function archiveError(response: Response) {
-  const body: unknown = await response.json().catch(() => null);
-  if (
-    body &&
-    typeof body === "object" &&
-    "error" in body &&
-    body.error &&
-    typeof body.error === "object" &&
-    "message" in body.error &&
-    typeof body.error.message === "string"
-  )
-    return new Error(body.error.message);
-  return new Error();
-}
-
-export async function exportArtwork(id: number) {
-  const response = await fetch(archiveEndpoint + "?artworkId=" + id);
-  if (!response.ok) throw await archiveError(response);
-  return { name: "artwork-" + id + ".zip", blob: await response.blob() };
-}
-
 export async function importArtworkZip(file: File) {
   const response = await fetch(archiveEndpoint, {
     method: "POST",

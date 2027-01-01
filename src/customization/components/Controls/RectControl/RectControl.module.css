@@ -5,6 +5,7 @@
   left: 0;
   top: 0;
   user-select: none;
+  pointer-events: auto;
   border: 2px solid var(--color-primary);
   cursor: pointer;
   z-index: 900;

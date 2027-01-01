@@ -34,7 +34,6 @@
     "drizzle-orm": "^0.45.1",
     "drizzle-zod": "^0.8.3",
     "fflate": "0.8.4",
-    "glfx": "0.0.4",
     "heic2any": "0.0.4",
     "ioredis": "^5.8.2",
     "lodash": "^4.17.21",

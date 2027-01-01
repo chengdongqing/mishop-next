@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { domain, domainCollections, DomainError, resourcePool, rows } from "@pod/server/domain";
 import type { Row, State } from "@pod/server/seed";
+import { registerImportedFonts } from "../imports/font-library-registration";
 import { accessState, type StateMedia } from "@pod/server/store";
 import { canonicalRuntimeJson, collectRuntimeAssets } from "./runtime-artifact";
 import { designAssetLocation, designAssetMime, readBuiltinDesignAsset } from "./design-assets";
@@ -174,6 +175,11 @@ async function readAsset(media: StateMedia, ref: string, budget: number) {
 }
 
 export async function exportDesignArchive(artworkId: number) {
+  return (await exportDesignArchiveDownload(artworkId)).bytes;
+}
+
+/** Keep the name from the exact same saved design snapshot as the ZIP. */
+export async function exportDesignArchiveDownload(artworkId: number) {
   const { manifest, entries } = await accessState(
     false,
     async (state, media) => {
@@ -214,7 +220,7 @@ export async function exportDesignArchive(artworkId: number) {
     },
     collections,
   );
-  return writeDesignZip(stable(manifest), entries);
+  return { name: manifest.design.name, bytes: writeDesignZip(stable(manifest), entries) };
 }
 
 const categoryKeys = new Set([
@@ -454,6 +460,24 @@ export async function importDesignArchive(input: Uint8Array) {
           },
           true,
         ),
+      );
+      // Archive asset contents have already passed designAssetMime. Register
+      // category-only fonts even if the archive did not reference a library ID.
+      const verifiedFonts = new Set(
+        [...save.entries()]
+          .filter(([, asset]) =>
+            ["font/woff2", "font/woff", "font/otf", "font/ttf"].includes(asset.mime),
+          )
+          .map(([sha]) => "/api/customization/media/" + keys.get(sha)),
+      );
+      registerImportedFonts(
+        state,
+        rewritten.categories
+          .filter(({ collection }) => collection === "custom_font_category")
+          .map(({ row }) => mapping.get(Number(row.id))!)
+          .filter(Number.isSafeInteger),
+        [id.parse(row.id)],
+        verifiedFonts,
       );
       return { id: id.parse(row.id), status: "imported" as const };
     },

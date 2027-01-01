@@ -13,8 +13,8 @@ import {
   PhotoIcon,
   EyeIcon,
 } from "@heroicons/react/24/outline";
-import { App, Spin, Tag } from "antd";
-import { useState, useTransition } from "react";
+import { App, Tag } from "antd";
+import { useRef, useState, useTransition } from "react";
 import { Link, useNavigate } from "@pod/routing/navigation";
 import { useAdminSession } from "@pod/contexts/admin-session";
 import styles from "./styles.module.css";
@@ -22,7 +22,6 @@ import styles from "./styles.module.css";
 const artwork_thumbnailClass = "block size-full object-contain";
 const thumbnail_placeholderClass = "grid justify-items-center gap-[8px] text-[12px] text-[#626262]";
 const statusClass = "m-0!";
-const secondary_actionsClass = "flex min-w-0 flex-wrap items-center";
 
 export type ArtworkViewMode = "grid" | "list";
 
@@ -171,7 +170,9 @@ function ActionBar(props: ArtworkCardProps) {
   const { artwork } = props;
   const readOnly = useAdminSession()?.readOnly === true;
   const { modal, notification } = App.useApp();
-  const [isPending, startTransition] = useTransition();
+  const [isCloning, startTransition] = useTransition();
+  const [isExporting, setIsExporting] = useState(false);
+  const exporting = useRef(false);
   const navigate = useNavigate();
 
   function handleClone() {
@@ -183,20 +184,24 @@ function ActionBar(props: ArtworkCardProps) {
     });
   }
 
-  function handleExport() {
-    startTransition(async () => {
-      try {
-        const { name, blob } = await exportArtwork(artwork.id);
-        downloadBlobFile(name, blob);
-      } catch (error) {
-        notification.error({
-          title:
-            error instanceof Error && error.message
-              ? error.message
-              : t("nativeLibrary.archiveFailed"),
-        });
-      }
-    });
+  async function handleExport() {
+    if (exporting.current) return;
+    exporting.current = true;
+    setIsExporting(true);
+    try {
+      const { name, blob } = await exportArtwork(artwork.id, artwork.name);
+      downloadBlobFile(name, blob);
+    } catch (error) {
+      notification.error({
+        title:
+          error instanceof Error && error.message
+            ? error.message
+            : t("nativeLibrary.archiveFailed"),
+      });
+    } finally {
+      exporting.current = false;
+      setIsExporting(false);
+    }
   }
 
   function handleDelete() {
@@ -221,8 +226,7 @@ function ActionBar(props: ArtworkCardProps) {
 
   return (
     <>
-      <div className={styles.action_bar} aria-busy={isPending}>
-        <div className={secondary_actionsClass}>{isPending && <Spin size="small" />}</div>
+      <div className={styles.action_bar}>
         <AdminRowActions>
           <AdminRowAction
             label={t("nativeLibrary.preview")}
@@ -242,12 +246,14 @@ function ActionBar(props: ArtworkCardProps) {
                 label={t("nativeLibrary.copy")}
                 aria-label={t("nativeLibrary.copyName", { name: artwork.name })}
                 icon={<DocumentDuplicateIcon className="size-[18px] shrink-0" aria-hidden="true" />}
-                disabled={isPending}
+                disabled={isCloning}
+                loading={isCloning}
                 onClick={handleClone}
               />
               <AdminMoreActions
                 label={t("nativeLibrary.moreDesignActions")}
-                disabled={isPending}
+                disabled={isCloning || isExporting}
+                loading={isExporting}
                 items={[
                   {
                     key: "export",

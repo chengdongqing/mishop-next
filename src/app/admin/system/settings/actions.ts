@@ -3,7 +3,11 @@ import { parseSeo, seoScope } from "@/modules/storefront/seo-model";
 import { saveSeo, SEO_TAG, readSeo, existsSeoTarget } from "@/modules/storefront/seo";
 import { requireAdminPermission } from "@/modules/admin/catalog";
 import { parseAppearance } from "@/modules/storefront/appearance-model";
-import { APPEARANCE_TAG, saveStorefrontAppearance } from "@/modules/storefront/appearance";
+import {
+  APPEARANCE_TAG,
+  saveArtworkEngine,
+  saveStorefrontAppearance,
+} from "@/modules/storefront/appearance";
 import { expirePublicTags } from "@/modules/storefront/public-cache";
 import { publishRealtime } from "@/infrastructure/realtime";
 import { revalidatePath } from "next/cache";
@@ -38,4 +42,14 @@ export async function loadPageSeo(target: unknown) {
   const scope = seoScope(target);
   if (!scope || !(await existsSeoTarget(scope))) return Result.fail("missing");
   return Result.ok(await readSeo(scope));
+}
+
+export async function updateArtworkEngine(input: unknown) {
+  const actor = await requireAdminPermission("canManageAppearance", "/admin/system/settings");
+  if (input !== "svg" && input !== "canvas") return Result.fail("invalid");
+  if (!(await saveArtworkEngine(input, actor))) return Result.fail("forbidden");
+  expirePublicTags([APPEARANCE_TAG]);
+  revalidatePath("/admin/system/settings");
+  await publishRealtime({ topic: "storefront" });
+  return Result.ok(input);
 }

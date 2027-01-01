@@ -46,20 +46,36 @@ export default function useLayerManager(): LayerManager {
   return useMemo(() => new LayerManagerImpl(navigate, api, actions), [navigate, api, actions]);
 }
 
+/** Shared selection dismissal, including the URL-owned layer detail panel. */
+function useLeaveLayerDetail() {
+  const { layerId } = useParams();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  return () => {
+    if (layerId)
+      navigate(pathname.slice(0, pathname.lastIndexOf("/")) + search, {
+        replace: true,
+      });
+  };
+}
+
+export function useClearLayerSelection() {
+  const { setSelection } = useEditorActions();
+  const leaveDetail = useLeaveLayerDetail();
+  return () => {
+    setSelection({ currentLayerId: null, temporaryLayerGroup: [] });
+    leaveDetail();
+  };
+}
+
 /** Install the editor's keyboard commands once, not once per canvas layer. */
 export function useLayerKeyboardShortcuts() {
   const manager = useLayerManager();
   const api = useEditorApi();
   const { setSelection } = useEditorActions();
   const { layerId } = useParams();
-  const navigate = useNavigate();
-  const { pathname, search } = useLocation();
-  const leaveDetail = () => {
-    if (layerId)
-      navigate(pathname.slice(0, pathname.lastIndexOf("/")) + search, {
-        replace: true,
-      });
-  };
+  const leaveDetail = useLeaveLayerDetail();
+  const clearSelection = useClearLayerSelection();
 
   useKeyboardDelete(() => {
     const state = api.getState();
@@ -82,12 +98,8 @@ export function useLayerKeyboardShortcuts() {
       });
     }
   });
-  useKeyboardEscape(() => {
-    setSelection({ currentLayerId: null, temporaryLayerGroup: [] });
-    // Leaving a layer-specific route also leaves its detail panel. Merely
-    // clearing the selection would otherwise leave that panel awaiting data.
-    leaveDetail();
-  });
+  // Leaving a layer-specific route also leaves its detail panel.
+  useKeyboardEscape(clearSelection);
 }
 
 class LayerManagerImpl implements LayerManager {

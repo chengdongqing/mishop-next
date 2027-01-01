@@ -2,7 +2,11 @@ import { expect, it, vi } from "vite-plus/test";
 import { strToU8, zipSync } from "fflate";
 import type { State } from "@pod/server/seed";
 import type { StateMedia } from "@pod/server/store";
-import { exportDesignArchive, importDesignArchive } from "./design-archive";
+import {
+  exportDesignArchive,
+  exportDesignArchiveDownload,
+  importDesignArchive,
+} from "./design-archive";
 import { designDigest, readDesignZip, writeDesignZip } from "./design-zip";
 
 type Fixture = { state: State; media: Map<string, { mime: string; bytes: Buffer }> };
@@ -97,6 +101,18 @@ function destination(): Fixture {
     media: new Map([["existing-image", { mime: "image/png", bytes: png }]]),
   };
 }
+
+it("exports the saved name from the same immutable ZIP snapshot without changing the byte API", async () => {
+  const db = source();
+  db.state.records.custom_template[0].name = "中文设计 / 夏天 🎉";
+  current.database = db;
+  const named = await exportDesignArchiveDownload(1);
+  expect(named.name).toBe("中文设计 / 夏天 🎉");
+  const archive = readDesignZip(named.bytes);
+  expect(JSON.parse(archive.manifest).design.name).toBe(named.name);
+  expect(readDesignZip(await exportDesignArchive(1)).manifest).toBe(archive.manifest);
+  expect(current.database).toEqual(db);
+});
 
 it("round-trips multiple templates and shared resources, reuses bytes, and preserves same-name different content", async () => {
   current.database = source();

@@ -31,8 +31,9 @@ interface ImageLayerProps {
   customShapeUrl?: string;
   option?: number;
   shadowEnabled?: boolean;
-  shadowX?: number;
-  shadowY?: number;
+  shadowFollowLight?: boolean;
+  shadowDistance?: number;
+  shadowLighting?: IArtworkLayer["tools"]["shadowLighting"];
   shadowBlur?: number;
   shadowColor?: string;
   mapShowMarker?: boolean;

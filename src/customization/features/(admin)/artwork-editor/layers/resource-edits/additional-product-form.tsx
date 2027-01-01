@@ -17,13 +17,13 @@ export default function AdditionalProductFormModal({
   const editorT = useEditorT();
 
   return (
-    <FormModal id={id} open={open} onCancel={onCancel} label={editorT("附加商品")}>
-      <ResourceCategoryDetails kind="additional-products" id={id} onChange={onChange} />
-      {!!id && (
-        <div className="flex-1 overflow-hidden">
-          <CategoryChildren categoryId={id} />
-        </div>
-      )}
-    </FormModal>
+    <FormModal
+      id={id}
+      open={open}
+      onCancel={onCancel}
+      label={editorT("附加商品")}
+      details={<ResourceCategoryDetails kind="additional-products" id={id} onChange={onChange} />}
+      assets={!!id && <CategoryChildren categoryId={id} />}
+    />
   );
 }

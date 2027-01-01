@@ -8,3 +8,88 @@
 .zipDrop :global(.ant-upload-drag-hover) {
   border-color: var(--action-text);
 }
+
+.templateHint {
+  margin: 0 0 12px;
+  color: var(--admin-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.templateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-height: min(58vh, 510px);
+  padding: 2px;
+  overflow: auto;
+}
+
+.templateCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  padding: 0;
+  background: var(--admin-subtle);
+  color: var(--glass-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.templateCard:hover:not(:disabled),
+.templateCard:focus-visible,
+.templateCard[aria-pressed="true"] {
+  border-color: var(--action-text);
+  outline: 1px solid var(--action-text);
+}
+
+.templateCard:disabled {
+  cursor: progress;
+}
+
+.templatePreview {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  justify-content: center;
+  align-items: center;
+  background: var(--admin-subtle);
+}
+
+.templatePreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.selectedMark {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: white;
+  background: var(--action-text);
+  border-radius: 50%;
+}
+
+.templateName {
+  display: block;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .templateGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

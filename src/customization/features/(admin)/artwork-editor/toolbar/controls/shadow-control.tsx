@@ -1,8 +1,15 @@
-import { shadowDistance } from "@pod/utils/artwork/shadow";
+import {
+  localShadowLighting,
+  setShadowFollowLight,
+  shadowDistance,
+} from "@pod/utils/artwork/shadow";
+import type { Lighting } from "@pod/utils/artwork/material";
+import { useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
+import { LightFields } from "../../lighting-fields";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useToolbarFields } from "./toolbar-fields";
 import { useLayerEdit } from "../../layers/use-layer-edit";
-import { EditorButton } from "@pod/components";
+import { EditorButton } from "@pod/components/EditorButton/EditorButton";
 import { ColorPicker, Form, InputNumber, Space, Switch } from "antd";
 import { ShadowIcon } from "@/components/icons/customization/editor-toolbar";
 
@@ -13,26 +20,38 @@ export default function ShadowControl() {
     "shadowEnabled",
     "shadowFollowLight",
     "shadowDistance",
+    "shadowLighting",
     "shadowColor",
-    "shadowX",
-    "shadowY",
     "shadowBlur",
   );
   const edit = useLayerEdit();
+  const globalLight = useEditor((state) => state.artwork?.plan_config?.materialLight);
+  const local = localShadowLighting(tools);
+  const distance = tools.shadowFollowLight ? shadowDistance(tools) : local.distance;
+
+  function changeLight(next: Lighting) {
+    edit((draft) => {
+      const baseline = localShadowLighting(draft.tools);
+      draft.tools.shadowLighting = { ...next, distance: baseline.distance };
+    });
+  }
+
+  function changeDistance(next: number | null) {
+    edit((draft) => {
+      if (draft.tools.shadowFollowLight) draft.tools.shadowDistance = next ?? 0;
+      else
+        draft.tools.shadowLighting = {
+          ...localShadowLighting(draft.tools),
+          distance: next ?? 0,
+        };
+    });
+  }
 
   function handleSwitch(open: boolean) {
     edit(({ tools }) => {
-      if (
-        open &&
-        tools.shadowEnabled === undefined &&
-        tools.shadowX === undefined &&
-        tools.shadowY === undefined
-      )
-        tools.shadowFollowLight = true;
+      if (open && tools.shadowFollowLight === undefined) tools.shadowFollowLight = true;
       tools.shadowEnabled = open;
       if (open) {
-        tools.shadowX ??= 0;
-        tools.shadowY ??= 0;
         tools.shadowBlur ??= 10;
         tools.shadowColor ??= "#000000";
       }
@@ -49,7 +68,7 @@ export default function ShadowControl() {
       }}
       panelRender={(panel) => {
         return (
-          <Form layout={"vertical"} size={"large"} style={{ width: "360px" }}>
+          <Form layout={"vertical"} size={"large"} style={{ width: "min(440px, 85vw)" }}>
             <Space style={{ marginBottom: "10px" }}>
               <Switch
                 aria-label={editorT("启用阴影")}
@@ -65,63 +84,25 @@ export default function ShadowControl() {
                     checked={!!tools.shadowFollowLight}
                     aria-label={editorT("跟随全局光照")}
                     onChange={(follow) =>
-                      edit((draft) => {
-                        draft.tools.shadowFollowLight = follow;
-                      })
+                      edit((draft) => setShadowFollowLight(draft.tools, follow, globalLight))
                     }
                   />
                   {editorT("跟随全局光照")}
                 </div>
-                <Space size={18}>
+                <div className="flex flex-wrap items-start gap-4">
                   <Form.Item label={editorT("阴影颜色:")}>{panel}</Form.Item>
-                  <div>
-                    {tools.shadowFollowLight ? (
-                      <Form.Item label={editorT("阴影距离")}>
-                        <InputNumber
-                          style={{ width: "100%" }}
-                          min={0}
-                          max={999}
-                          aria-label={editorT("阴影距离")}
-                          value={shadowDistance(tools)}
-                          onChange={(distance) =>
-                            edit((draft) => {
-                              draft.tools.shadowDistance = distance ?? 0;
-                            })
-                          }
-                        />
-                      </Form.Item>
-                    ) : (
-                      <>
-                        <Form.Item label={editorT("水平偏移:")}>
-                          <InputNumber
-                            style={{ width: "100%" }}
-                            max={999}
-                            min={-999}
-                            aria-label={editorT("水平偏移")}
-                            value={tools.shadowX ?? 0}
-                            onChange={(value) => {
-                              edit((draft) => {
-                                draft.tools.shadowX = value || 0;
-                              });
-                            }}
-                          />
-                        </Form.Item>
-                        <Form.Item label={editorT("垂直偏移:")}>
-                          <InputNumber
-                            style={{ width: "100%" }}
-                            max={999}
-                            min={-999}
-                            aria-label={editorT("垂直偏移")}
-                            value={tools.shadowY ?? 0}
-                            onChange={(value) => {
-                              edit((draft) => {
-                                draft.tools.shadowY = value || 0;
-                              });
-                            }}
-                          />
-                        </Form.Item>
-                      </>
-                    )}
+                  <div className="min-w-[155px] flex-1">
+                    {!tools.shadowFollowLight && <LightFields light={local} change={changeLight} />}
+                    <Form.Item label={editorT("阴影距离")}>
+                      <InputNumber
+                        style={{ width: "100%" }}
+                        min={0}
+                        max={tools.shadowFollowLight ? 999 : Math.max(999, Math.ceil(distance))}
+                        aria-label={editorT("阴影距离")}
+                        value={distance}
+                        onChange={changeDistance}
+                      />
+                    </Form.Item>
                     <Form.Item label={editorT("模糊范围:")}>
                       <InputNumber
                         style={{ width: "100%" }}
@@ -137,7 +118,7 @@ export default function ShadowControl() {
                       />
                     </Form.Item>
                   </div>
-                </Space>
+                </div>
               </>
             )}
           </Form>

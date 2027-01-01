@@ -17,13 +17,13 @@ export default function AdditionalOptionFormModal({
   const editorT = useEditorT();
 
   return (
-    <FormModal id={id} open={open} onCancel={onCancel} label={editorT("附加选项")}>
-      <ResourceCategoryDetails kind="additional-options" id={id} onChange={onChange} />
-      {!!id && (
-        <div className="flex-1 overflow-hidden">
-          <CategoryChildren categoryId={id} />
-        </div>
-      )}
-    </FormModal>
+    <FormModal
+      id={id}
+      open={open}
+      onCancel={onCancel}
+      label={editorT("附加选项")}
+      details={<ResourceCategoryDetails kind="additional-options" id={id} onChange={onChange} />}
+      assets={!!id && <CategoryChildren categoryId={id} />}
+    />
   );
 }

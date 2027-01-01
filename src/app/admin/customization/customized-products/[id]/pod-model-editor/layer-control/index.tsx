@@ -1,15 +1,18 @@
 "use no memo";
+import { CanvasContext } from "@pod/components/ArtworkCanvas/interaction";
+import { ModelProjectionRegistration } from "../model-canvas-interaction";
 import { MaskControl, PerspectiveControl, RectControl } from "@pod/components/Controls";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { useCachedLayerStore } from "@pod/stores/campaign/cachedLayer";
 import { ICampaignLayer } from "@pod/types/campaign";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useModelSmartGuides } from "../model-smart-guides";
 import { normalizeMask } from "@pod/components/Controls/MaskControl/mask-geometry";
 import { createPerspectiveMatrix3D } from "@pod/utils/geometry";
 
 export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; zoom: number }) {
+  const canvas = useContext(CanvasContext);
   const {
     cachedRect,
     setCachedRect,
@@ -33,68 +36,96 @@ export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; z
   }, [currentLayerId]);
 
   if (layer?.mask_editing) {
+    const mask = normalizeMask(cachedMask || layer.mask_position, layer.rect);
+    const perspective = layer.perspective_enabled ? layer.perspective_transform : undefined;
+    const onStart = () => {
+      history.beginGesture();
+      setCachedMask(normalizeMask(layer.mask_position, layer.rect));
+    };
+    const onEnd = () => {
+      layer.mask_position = normalizeMask(
+        useCachedLayerStore.getState().cachedMask ?? layer.mask_position,
+        layer.rect,
+      );
+      setCachedMask(null);
+      history.endGesture();
+    };
+    if (canvas)
+      return (
+        <ModelProjectionRegistration
+          control={{
+            mode: "mask",
+            rect: layer.rect,
+            mask,
+            perspective,
+            onStart,
+            onEnd,
+            onChange: updateMask,
+          }}
+        />
+      );
     return (
       <MaskControl
         zoom={zoom}
-        perspective={layer.perspective_enabled ? layer.perspective_transform : undefined}
+        perspective={perspective}
         matrix3d={
-          layer.perspective_enabled && layer.perspective_transform
+          perspective
             ? createPerspectiveMatrix3D(
                 layer.rect.width * zoom,
                 layer.rect.height * zoom,
-                layer.perspective_transform,
+                perspective,
                 zoom,
               )
             : undefined
         }
-        position={normalizeMask(cachedMask || layer.mask_position, layer.rect)}
+        position={mask}
         containerRect={layer.rect}
-        onMouseDown={() => {
-          history.beginGesture();
-          setCachedMask(normalizeMask(layer.mask_position, layer.rect));
-        }}
-        onMouseUp={() => {
-          layer.mask_position = normalizeMask(
-            useCachedLayerStore.getState().cachedMask ?? layer.mask_position,
-            layer.rect,
-          );
-          setCachedMask(null);
-          history.endGesture();
-        }}
+        onMouseDown={onStart}
+        onMouseUp={onEnd}
         onChange={updateMask}
       />
     );
   } else if (layer.perspective_editing) {
+    const perspective = cachedPerspective || layer.perspective_transform!;
+    const onStart = () => {
+      history.beginGesture();
+      if (layer.perspective_transform) setCachedPerspective({ ...layer.perspective_transform });
+    };
+    const onEnd = () => {
+      Object.assign(layer.perspective_transform!, useCachedLayerStore.getState().cachedPerspective);
+      setCachedPerspective(null);
+      history.endGesture();
+    };
+    if (canvas)
+      return (
+        <ModelProjectionRegistration
+          control={{
+            mode: "perspective",
+            rect: layer.rect,
+            perspective,
+            onStart,
+            onEnd,
+            onChange: updatePerspective,
+          }}
+        />
+      );
     return (
       <PerspectiveControl
         zoom={zoom}
-        transform={cachedPerspective || layer.perspective_transform!}
+        transform={perspective}
         containerRect={layer.rect}
-        onMouseDown={() => {
-          history.beginGesture();
-          if (layer.perspective_transform) {
-            setCachedPerspective({
-              ...layer.perspective_transform,
-            });
-          }
-        }}
-        onMouseUp={() => {
-          Object.assign(
-            layer.perspective_transform!,
-            useCachedLayerStore.getState().cachedPerspective,
-          );
-          setCachedPerspective(null);
-          history.endGesture();
-        }}
+        onMouseDown={onStart}
+        onMouseUp={onEnd}
         onChange={updatePerspective}
       />
     );
   }
 
+  const rect = cachedRect || layer.rect;
   return (
     <RectControl
       zoom={zoom}
-      rect={cachedRect || layer.rect}
+      rect={rect}
       resizeable={!layer.perspective_enabled}
       constrainDrag={snap}
       onMouseDown={() => {

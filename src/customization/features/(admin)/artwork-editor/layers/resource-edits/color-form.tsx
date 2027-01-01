@@ -17,13 +17,13 @@ export default function ColorFormModal({
   const editorT = useEditorT();
 
   return (
-    <FormModal id={id} open={open} onCancel={onCancel} label={editorT("颜色类别")}>
-      <ResourceCategoryDetails kind="color-categories" id={id} onChange={onChange} />
-      {!!id && (
-        <div className="flex-1 overflow-hidden">
-          <CategoryChildren categoryId={id} />
-        </div>
-      )}
-    </FormModal>
+    <FormModal
+      id={id}
+      open={open}
+      onCancel={onCancel}
+      label={editorT("颜色类别")}
+      details={<ResourceCategoryDetails kind="color-categories" id={id} onChange={onChange} />}
+      assets={!!id && <CategoryChildren categoryId={id} />}
+    />
   );
 }

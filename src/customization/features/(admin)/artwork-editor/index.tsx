@@ -1,16 +1,12 @@
+import { EditorEngineProvider } from "./engine-control";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { LazyContainer } from "@pod/components";
-import {
-  ArtworkEditorContext,
-  useEditor,
-  useEditorActions,
-} from "@pod/contexts/artwork/ArtworkEditorContext";
+import { ArtworkEditorContext, useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
 import type { IBasicArtwork } from "@pod/types/artwork";
 import { useArtwork } from "@pod/hooks/artwork";
 import ArtworkEditorLoading from "@pod/components/EditorWorkspace/ArtworkEditorLoading";
 import ArtworkWorkspaceFrame from "@pod/components/EditorWorkspace/ArtworkWorkspaceFrame";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { useEditorViewportSize } from "@pod/hooks/artwork/useEditorViewportSize";
+import { type ReactNode } from "react";
 import { useNavigate, useParams } from "@pod/routing/navigation";
 import ArtworkCanvas from "./artwork-canvas";
 import ArtworkForm from "./artwork-form";
@@ -42,7 +38,9 @@ export default function ArtworkEditorPage({
         <ArtworkEditorLoading embedded />
       ) : (
         <ArtworkEditorContext artwork={artwork} layerId={layerId}>
-          <EditorLayout onSaved={onSaved}>{children}</EditorLayout>
+          <EditorEngineProvider key={artworkId}>
+            <EditorLayout onSaved={onSaved}>{children}</EditorLayout>
+          </EditorEngineProvider>
         </ArtworkEditorContext>
       )}
 
@@ -87,18 +85,8 @@ function EditorLayout({
 }
 
 function ArtworkEditorMain() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const containerSize = useEditorViewportSize(containerRef);
-  const { setContainerSize } = useEditorActions();
-  useLayoutEffect(() => setContainerSize(containerSize), [containerSize, setContainerSize]);
-
   return (
-    <main
-      id="artwork-canvas-main"
-      tabIndex={-1}
-      ref={containerRef}
-      className={"flex h-full flex-col"}
-    >
+    <main id="artwork-canvas-main" tabIndex={-1} className={"flex h-full flex-col"}>
       <ToolBar />
       <ArtworkCanvas />
     </main>

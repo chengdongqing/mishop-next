@@ -1,0 +1,115 @@
+import type { CanvasInteraction } from "./interaction";
+import {
+  canvasBackingRatio,
+  editorViewport,
+  interactiveRasterViewport,
+} from "./interactive-raster-viewport";
+
+// A reference reads the most recent frame directly, without a copy or a data URL.
+const subscribers = new Map<string, Set<() => void>>();
+const demand = new Map<string, () => void>();
+export function onDemand(id: string, wake: () => void) {
+  demand.set(id, wake);
+  return () => {
+    if (demand.get(id) === wake) demand.delete(id);
+  };
+}
+export function hasViewers(id: string) {
+  return subscribers.has(id);
+}
+export function publishFrame(id: string) {
+  if (id) subscribers.get(id)?.forEach((notify) => notify());
+}
+export function subscribeFrame(id: string, notify: () => void) {
+  const listeners = subscribers.get(id) ?? new Set();
+  subscribers.set(id, listeners);
+  listeners.add(notify);
+  if (listeners.size === 1) demand.get(id)?.();
+  return () => {
+    listeners.delete(notify);
+    if (!listeners.size) subscribers.delete(id);
+  };
+}
+export function drawArtwork(ctx: CanvasRenderingContext2D, id: string, w: number, h: number) {
+  const source = document.getElementById(id);
+  if (!(source instanceof HTMLCanvasElement) || !source.dataset.ready) return;
+  const ratio = Math.min(w / source.width, h / source.height);
+  const width = source.width * ratio,
+    height = source.height * ratio;
+  ctx.drawImage(source, (w - width) / 2, (h - height) / 2, width, height);
+}
+
+/** Shared single-frame raster sizing; interactive model rendering uses the
+ * identical viewport translation for source updates and pointer redraws. */
+export function paintCanvasFrame(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  interaction?: CanvasInteraction,
+) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const box = interaction
+    ? interactiveRasterViewport(canvas, interaction)
+    : { width: w, height: h, x: 0, y: 0, rasterWidth: w, rasterHeight: h };
+  if (!(box.rasterWidth > 0 && box.rasterHeight > 0)) return;
+  const ratio = canvasBackingRatio(box.rasterWidth, box.rasterHeight);
+  const width = Math.max(1, Math.round(box.rasterWidth * ratio)),
+    height = Math.max(1, Math.round(box.rasterHeight * ratio));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  ctx.resetTransform();
+  ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  try {
+    ctx.scale(width / box.rasterWidth, height / box.rasterHeight);
+    ctx.translate(-box.x, -box.y);
+    paint(ctx, box.width, box.height);
+  } finally {
+    ctx.restore();
+  }
+}
+
+export function watchFrames(
+  canvas: HTMLCanvasElement,
+  ids: string[],
+  paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  interaction?: CanvasInteraction,
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const viewport = interaction ? editorViewport(canvas) : null;
+  const host = viewport ? canvas.parentElement : null;
+  let frame = 0,
+    visible = false;
+  function schedule() {
+    if (!visible || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!visible || !ctx) return;
+      paintCanvasFrame(canvas, ctx, paint, interaction);
+    });
+  }
+  let stop: Array<() => void> = [];
+  const observer = new IntersectionObserver(([entry]) => {
+    if (visible === entry.isIntersecting) return;
+    visible = entry.isIntersecting;
+    stop.forEach((fn) => fn());
+    stop = visible ? [...new Set(ids)].map((id) => subscribeFrame(id, schedule)) : [];
+    schedule();
+  });
+  observer.observe(host ?? canvas);
+  const resize = new ResizeObserver(schedule);
+  resize.observe(host ?? canvas);
+  if (viewport) {
+    resize.observe(viewport);
+    viewport.addEventListener("scroll", schedule, { passive: true });
+  }
+  return () => {
+    observer.disconnect();
+    resize.disconnect();
+    viewport?.removeEventListener("scroll", schedule);
+    stop.forEach((fn) => fn());
+    cancelAnimationFrame(frame);
+  };
+}

@@ -1,3 +1,4 @@
+import { useArtworkEngine } from "@/contexts/artwork-engine";
 import { LazyContainer } from "@pod/components";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { useFrontContext, type PreviewButtonInstance } from "@pod/contexts/front/FrontContext";
@@ -20,6 +21,7 @@ interface PreviewButtonProps {
 export default function PreviewButton(props: PreviewButtonProps) {
   const { layersRef, formGroupsRef, filteredArtworksRef, openByDrawer } = useFrontContext();
   const { langData } = useFormContext();
+  const engine = useArtworkEngine();
 
   const [open, { toggle: toggleOpen }] = useToggle();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export default function PreviewButton(props: PreviewButtonProps) {
           formGroups: formGroupsRef?.current || [],
           productImage,
           quality: props.campaign.preview_image_quality || 0.8,
+          engine,
         })
       ).campaign;
       setPreviewUrl(URL.createObjectURL(blob));
@@ -56,7 +59,7 @@ export default function PreviewButton(props: PreviewButtonProps) {
     return () => {
       delete window.requestPodPreviewByIndex;
     };
-  }, Object.values(props));
+  }, [...Object.values(props), engine]);
 
   /**
    * 添加到购物车

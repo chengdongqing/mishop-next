@@ -1,4 +1,9 @@
 "use no memo";
+import { useEngineAdapter } from "@pod/rendering/engines";
+import { defineEngineAdapters } from "@pod/rendering/engine-contract";
+import type { ComponentType } from "react";
+import { modelArtworkSourceId } from "../campaign-source";
+import { ArtworkReference } from "@pod/components/ArtworkCanvas/ArtworkReference";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { ICampaignLayer, IPerspectiveTransform } from "@pod/types/campaign";
 import { BoundingRect, Position } from "@pod/types/common";
@@ -22,6 +27,7 @@ export default function CampaignLayer({
 }) {
   const context = useMockupEditorContext().value;
   const { zoom, currentLayerId } = context;
+  const Content = useEngineAdapter(layerAdapters);
 
   // 位置和遮罩信息
   const rect = layer.rect;
@@ -97,57 +103,118 @@ export default function CampaignLayer({
           context.currentLayerId = layer.id;
         }}
       >
-        {layer.type !== "print" || context.previewArtwork ? (
-          layer.type === "print" && !layer.url && layer.artwork_id ? (
-            <svg
-              width="100%"
-              height="100%"
-              viewBox={`0 0 ${rect.width} ${rect.height}`}
-              style={{
-                backgroundColor: layer.mask_enabled ? "rgba(76, 194, 73, 0.5)" : undefined,
-                maskPosition,
-                maskSize,
-                maskImage: "linear-gradient(black,black)",
-                maskRepeat: "no-repeat",
-              }}
-            >
-              <use href={`#artwork_${layer.artwork_id}`} width={rect.width} height={rect.height} />
-            </svg>
-          ) : (
-            <img
-              src={layer.url}
-              alt={layer.title}
-              style={{
-                objectFit: "contain",
-                backgroundColor: layer.mask_enabled ? "rgba(76, 194, 73, 0.5)" : undefined,
-                maskPosition,
-                maskSize,
-              }}
-              draggable={false}
-            />
-          )
-        ) : (
-          <div
-            className={clsx(styles.overlayWrapper, "flex items-center justify-center")}
-            style={{
-              backgroundColor: layer.mask_enabled
-                ? "rgba(76, 194, 73, 0.5)"
-                : "rgba(13, 38, 143, .5)",
-              maskPosition,
-              maskSize,
-            }}
-          >
-            <div
-              className="text-white text-[40px] font-medium"
-              style={{
-                fontSize: Math.max((cachedRect?.width ?? rect.width) * zoom * 0.08, 12),
-              }}
-            >
-              {layer.title}
-            </div>
-          </div>
-        )}
+        <Content
+          layer={layer}
+          previewArtwork={context.previewArtwork}
+          rect={rect}
+          width={width}
+          height={height}
+          zoom={zoom}
+          maskLeft={maskLeft}
+          maskTop={maskTop}
+          maskWidth={maskWidth}
+          maskHeight={maskHeight}
+          maskPosition={maskPosition}
+          maskSize={maskSize}
+        />
       </div>
     </div>
   );
 }
+
+interface ModelLayerContentProps {
+  layer: ICampaignLayer;
+  previewArtwork: boolean;
+  rect: BoundingRect;
+  width: number;
+  height: number;
+  zoom: number;
+  maskLeft?: number;
+  maskTop?: number;
+  maskWidth?: number;
+  maskHeight?: number;
+  maskPosition?: string;
+  maskSize?: string;
+}
+// Pixels are composited by the whole-model Canvas surface. This wrapper only
+// retains the same projected layer hit box, selection and keyboard access.
+function CanvasModelLayer() {
+  return null;
+}
+function SvgModelLayer({
+  layer,
+  previewArtwork,
+  rect,
+  width,
+  maskPosition,
+  maskSize,
+}: ModelLayerContentProps) {
+  "use no memo";
+  return layer.type !== "print" || previewArtwork ? (
+    layer.type === "print" && !layer.url && layer.artwork_id ? (
+      <ArtworkReference
+        id={modelArtworkSourceId(layer.artwork_id)}
+        style={{
+          backgroundColor: layer.mask_enabled ? "rgba(76, 194, 73, 0.5)" : undefined,
+          maskPosition,
+          maskSize,
+          maskImage: "linear-gradient(black,black)",
+          maskRepeat: "no-repeat",
+        }}
+      >
+        <svg
+          width="100%"
+          height="100%"
+          viewBox={`0 0 ${rect.width} ${rect.height}`}
+          style={{
+            backgroundColor: layer.mask_enabled ? "rgba(76, 194, 73, 0.5)" : undefined,
+            maskPosition,
+            maskSize,
+            maskImage: "linear-gradient(black,black)",
+            maskRepeat: "no-repeat",
+          }}
+        >
+          <use
+            href={`#${modelArtworkSourceId(layer.artwork_id)}`}
+            width={rect.width}
+            height={rect.height}
+          />
+        </svg>
+      </ArtworkReference>
+    ) : (
+      <img
+        src={layer.url}
+        alt={layer.title}
+        style={{
+          objectFit: "contain",
+          backgroundColor: layer.mask_enabled ? "rgba(76, 194, 73, 0.5)" : undefined,
+          maskPosition,
+          maskSize,
+        }}
+        draggable={false}
+      />
+    )
+  ) : (
+    <div
+      className={clsx(styles.overlayWrapper, "flex items-center justify-center")}
+      style={{
+        backgroundColor: layer.mask_enabled ? "rgba(76, 194, 73, 0.5)" : "rgba(13, 38, 143, .5)",
+        maskPosition,
+        maskSize,
+      }}
+    >
+      <div
+        className="text-white text-[40px] font-medium"
+        style={{
+          fontSize: Math.max(width * 0.08, 12),
+        }}
+      >
+        {layer.title}
+      </div>
+    </div>
+  );
+}
+const layerAdapters = defineEngineAdapters<ComponentType<ModelLayerContentProps>>({
+  svg: SvgModelLayer,
+  canvas: CanvasModelLayer,
+});

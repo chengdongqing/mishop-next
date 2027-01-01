@@ -1,3 +1,4 @@
+import { adjustClipartReposition } from "@pod/utils/artwork/clipart-placement";
 import { useShallow } from "zustand/react/shallow";
 import { RectControl } from "@pod/components/Controls";
 import {
@@ -268,6 +269,7 @@ function useRotate(children: IArtworkLayer[], updateRect: (rect: Partial<Boundin
           } else {
             tools.top = groupCenterY + rotatedOffsetY - tools.height / 2;
           }
+          if (layer.type === "image") adjustClipartReposition(tools, null, angleDiff);
           tools.angle = (tools.angle || 0) + angleDiff; // 累加旋转角度
         });
     });
@@ -325,6 +327,12 @@ function useResize(
           const newLeft = newCenterX + newOffsetX;
           const newTop = newCenterY + newOffsetY;
 
+          if (layer.type === "image")
+            adjustClipartReposition(tools, {
+              ...tools,
+              width: tools.width * scaleX,
+              height: tools.height * scaleY,
+            });
           const isText = isTextSizedLayer(layer);
           let textSession = textSessions.get(layer.id);
           if (isText && !textSession) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArtworkReference } from "@pod/components/ArtworkCanvas/ArtworkReference";
 import dynamic from "next/dynamic";
 import type { RichNativeClientData } from "@/modules/customization/native-preview-rich";
 import type { LiveGallerySlide } from "./product-gallery";
@@ -30,16 +31,18 @@ export function nativeGallerySlides(data: RichNativeClientData, skuId: number): 
     const artwork = area.artwork;
     if (!artwork || !artwork.width || !artwork.height) return [];
     const preview = (thumbnail = false) => (
-      <svg
-        aria-hidden={thumbnail || undefined}
-        role={thumbnail ? undefined : "img"}
-        aria-label={thumbnail ? undefined : artwork.name}
-        viewBox={`0 0 ${artwork.width} ${artwork.height}`}
-        className="size-full"
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <use href={`#artwork_${artwork.id}`} width={artwork.width} height={artwork.height} />
-      </svg>
+      <ArtworkReference id={`artwork_${artwork.id}`} label={thumbnail ? undefined : artwork.name}>
+        <svg
+          aria-hidden={thumbnail || undefined}
+          role={thumbnail ? undefined : "img"}
+          aria-label={thumbnail ? undefined : artwork.name}
+          viewBox={`0 0 ${artwork.width} ${artwork.height}`}
+          className="size-full"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <use href={`#artwork_${artwork.id}`} width={artwork.width} height={artwork.height} />
+        </svg>
+      </ArtworkReference>
     );
     return [
       {

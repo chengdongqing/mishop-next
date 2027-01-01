@@ -1,4 +1,5 @@
-import { textFitInset, wrappedTextInset } from "@pod/utils/artwork/text-sizing";
+import { wrappedTextInset } from "@pod/utils/artwork/text-sizing";
+import { layoutParagraph, paragraphMeasureContext } from "@pod/utils/artwork/paragraph-layout";
 import { wrapMeasuredText } from "@pod/utils/artwork/wrap-measured-text";
 // 在`measureText`里面重复使用
 // 避免safari浏览器中因为频繁创建和销毁导致性能问题
@@ -243,149 +244,60 @@ export function autoFitFontSize(
     containerHeight,
     minFontSize = 1,
     maxFontSize = 100,
-    currentFontSize = maxFontSize,
     fontFamily = "Arial",
     lineHeight = 1.5,
-    strokeWidth,
+    strokeWidth = 0,
     maxLines,
     verticalAlign,
     strictInk = false,
     letterSpacing = 0,
     letterSpacingEm = 0,
     textAlign = "center",
-    textAnchor = "middle",
     rightToLeft = false,
     skewX = 0,
     skewY = 0,
   } = options;
-  let containerWidth = initialContainerWidth;
-  if (!strictInk) containerWidth -= 10;
-  let fontSize = currentFontSize;
-
-  // 创建 SVG 元素
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", "1");
-  svg.setAttribute("height", "1");
-  svg.style.overflow = "visible";
-  svg.style.position = "absolute";
-  svg.style.visibility = "hidden";
-  document.body.append(svg);
-
-  const textElement = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  textElement.setAttribute("font-family", `'${fontFamily}'`);
-  if (strictInk) {
-    textElement.setAttribute("dominant-baseline", "text-top");
-    textElement.setAttribute("text-anchor", textAnchor);
-    if (rightToLeft) textElement.setAttribute("direction", "rtl");
-  }
-  textElement.style.whiteSpace = "pre";
-
-  if (strokeWidth) {
-    textElement.setAttribute("stroke-width", `${strokeWidth}`);
-  }
-  svg.append(textElement);
-
-  let low = minFontSize;
-  let high = Math.floor(maxFontSize);
-
+  // Fit both legacy and current layers with the same actual Canvas ink
+  // measurements used by the editor/preview. Never construct hidden SVGs.
+  const ctx = paragraphMeasureContext();
+  const width = strictInk ? initialContainerWidth : initialContainerWidth - 10;
+  if (!ctx || width <= 0 || containerHeight <= 0) return 0;
+  let low = minFontSize,
+    high = Math.floor(maxFontSize);
   while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    fontSize = mid;
-
-    const spacing = letterSpacing + letterSpacingEm * fontSize;
-    textElement.setAttribute("letter-spacing", String(spacing));
-    const lines = createWrappedLines({
-      text,
-      fontSize,
-      fontFamily,
-      maxWidth: Math.max(
-        1,
-        containerWidth -
-          (strictInk ? 2 * wrappedTextInset(containerWidth, fontSize, strokeWidth || 0) : 0),
-      ),
-      lineHeight,
-      maxLines,
-      letterSpacing: spacing,
-    });
-    textElement.setAttribute("font-size", `${fontSize}px`);
-
-    // 清空 SVG 中的 text 元素内容
-    while (textElement.firstChild) {
-      textElement.removeChild(textElement.firstChild);
-    }
-
-    // Strict mode positions the temporary tspan elements exactly as the
-    // actual SVG renderer (including center/right anchors, blank line advance
-    // and vertical alignment). A start-anchored union bbox is not equivalent.
-    let currentY = 0;
-    let totalHeight = 0;
-    const lineBlockHeight = lines.reduce((sum, line) => sum + line.dy, 0);
-    const offsetY =
-      strictInk && verticalAlign !== "top" ? (containerHeight - lineBlockHeight) / 2 : 0;
-    const inlinePadding = wrappedTextInset(containerWidth, fontSize, strokeWidth || 0);
-    const lineX = !strictInk
-      ? 0
-      : textAlign === "center"
-        ? containerWidth / 2
-        : textAlign === "right"
-          ? containerWidth - inlinePadding
-          : inlinePadding;
-    let lineIndex = 0;
-    for (const line of lines) {
-      const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-      tspan.setAttribute("x", String(lineX));
-      tspan.setAttribute(
-        "dy",
-        `${strictInk && lineIndex === 0 ? offsetY + line.dy / 1.5 : line.dy}px`,
-      );
-      tspan.textContent = strictInk ? line.text || "." : line.text;
-      if (strictInk && !line.text) tspan.style.visibility = "hidden";
-      lineIndex++;
-      textElement.append(tspan);
-
-      currentY += line.dy;
-    }
-
-    // 测量总高度和宽度
-    const textBBox = textElement.getBBox();
-    const strokeOffset = strokeWidth || 0;
-    const totalWidth =
-      textBBox.width + (strokeOffset + (strictInk ? textFitInset(containerWidth) : 0)) * 2;
-    totalHeight = (strictInk ? Math.max(currentY, textBBox.height) : currentY) + strokeOffset * 2;
-    // Exact union of the measured anchored line positions, transformed like
-    // the editor's authored skew around the paragraph's logical center.
-    const tx = Math.tan((skewX * Math.PI) / 180);
-    const ty = Math.tan((skewY * Math.PI) / 180);
-    const points = [textBBox.x, textBBox.x + textBBox.width].flatMap((x) =>
-      [textBBox.y, textBBox.y + textBBox.height].map((y) => {
-        const px = x + y * tx;
-        return { x: px, y: y + (px - containerWidth / 2) * ty };
-      }),
+    const size = Math.floor((low + high) / 2);
+    const spacing = letterSpacing + letterSpacingEm * size;
+    const result = layoutParagraph(
+      ctx,
+      {
+        text,
+        width,
+        height: containerHeight,
+        inset: strictInk ? wrappedTextInset(width, size, strokeWidth) : strokeWidth + 1,
+        lineHeight,
+        manual: maxLines !== undefined,
+        top: verticalAlign === "top",
+        align: textAlign,
+        skewX,
+        skewY,
+      },
+      {
+        font: `${size}px ${JSON.stringify(fontFamily)}`,
+        size,
+        spacing,
+        stroke: strokeWidth,
+        direction: rightToLeft ? "rtl" : "ltr",
+        fit: false,
+      },
     );
-    const safety = Math.max(1, fontSize * 0.04);
-    const inkFits =
-      !strictInk ||
-      (Math.min(...points.map((p) => p.x)) - strokeOffset >= safety &&
-        Math.max(...points.map((p) => p.x)) + strokeOffset <= containerWidth - safety &&
-        Math.min(...points.map((p) => p.y)) - strokeOffset >= safety &&
-        Math.max(...points.map((p) => p.y)) + strokeOffset <= containerHeight - safety);
+    const legacyHeight = result.lines.length * size * lineHeight + 2 * strokeWidth;
     if (
-      (maxLines === undefined || lines.length <= maxLines) &&
-      totalWidth <= containerWidth &&
-      totalHeight <= containerHeight &&
-      inkFits
-    ) {
-      low = mid + 1; // 字体过小，可以尝试更大
-    } else {
-      high = mid - 1; // 字体过大，需要减小
-    }
+      result.fits &&
+      (strictInk || legacyHeight <= containerHeight) &&
+      (maxLines === undefined || result.lines.length <= maxLines)
+    )
+      low = size + 1;
+    else high = size - 1;
   }
-
-  // 最终字体大小
-  fontSize = Math.max(0, high);
-
-  // 移除临时创建的 SVG 元素
-  svg.remove();
-
-  return fontSize;
+  return Math.max(0, high);
 }

@@ -1,76 +1,48 @@
 // @vitest-environment jsdom
 import { afterAll, beforeAll, expect, it, vi } from "vite-plus/test";
 import { autoFitFontSize } from "@pod/utils/text";
+import { layoutParagraph } from "./paragraph-layout";
 import { wrappedTextInset } from "./text-sizing";
-type Sample = {
-  font: number;
-  anchor: string;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-};
-const samples: Sample[] = [];
+
 const canvas = {
   font: "10px Arial",
   letterSpacing: "0px",
+  direction: "ltr",
+  textAlign: "left",
+  textBaseline: "alphabetic",
   measureText(value: string) {
     const font = parseFloat(this.font);
-    const width = Array.from(value).length * font * 0.5;
-    return { width, actualBoundingBoxLeft: font * 0.03, actualBoundingBoxRight: width };
+    const width = Array.from(value).length * (font * 0.5 + parseFloat(this.letterSpacing));
+    const offset = this.textAlign === "center" ? width / 2 : this.textAlign === "right" ? width : 0;
+    return {
+      width,
+      actualBoundingBoxLeft: offset + font * 0.03,
+      actualBoundingBoxRight: width - offset + font * 0.045,
+      actualBoundingBoxAscent: font * 0.7,
+      actualBoundingBoxDescent: font * 0.3,
+    };
   },
 };
-const descriptor = Object.getOwnPropertyDescriptor(SVGElement.prototype, "getBBox");
+let svg: ReturnType<typeof vi.spyOn>;
 beforeAll(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () => canvas as unknown as CanvasRenderingContext2D,
   );
-  Object.defineProperty(SVGElement.prototype, "getBBox", {
-    configurable: true,
-    value: function (this: SVGElement) {
-      const font = Number(this.getAttribute("font-size")?.replace("px", ""));
-      const anchor = this.getAttribute("text-anchor") || "start";
-      const rtl = this.getAttribute("direction") === "rtl";
-      let effective = anchor;
-      if (rtl) effective = anchor === "start" ? "end" : anchor === "end" ? "start" : anchor;
-      let y = 0;
-      const boxes = Array.from(this.querySelectorAll("tspan")).map((t) => {
-        y += parseFloat(t.getAttribute("dy") || "0");
-        const x = Number(t.getAttribute("x"));
-        const advance = (t.textContent?.length ?? 0) * font * 0.5;
-        const start =
-          x - (effective === "middle" ? advance / 2 : effective === "end" ? advance : 0);
-        return {
-          left: start - font * 0.03,
-          right: start + advance + font * 0.045,
-          top: y - font * 0.7,
-          bottom: y + font * 0.3,
-        };
-      });
-      const left = Math.min(...boxes.map((b) => b.left)),
-        right = Math.max(...boxes.map((b) => b.right)),
-        top = Math.min(...boxes.map((b) => b.top)),
-        bottom = Math.max(...boxes.map((b) => b.bottom));
-      samples.push({ font, anchor, left, right, top, bottom });
-      return { x: left, y: top, width: right - left, height: bottom - top };
-    },
+  svg = vi.spyOn(document, "createElementNS").mockImplementation(() => {
+    throw new Error("SVG measurement is forbidden");
   });
 });
-afterAll(() => {
-  vi.restoreAllMocks();
-  if (descriptor) Object.defineProperty(SVGElement.prototype, "getBBox", descriptor);
-  else Reflect.deleteProperty(SVGElement.prototype, "getBBox");
-});
+afterAll(() => vi.restoreAllMocks());
 it.each([
   ["center", "middle", false],
   ["left", "start", false],
   ["right", "end", false],
   ["right", "start", true],
 ] as const)(
-  "measures actual anchored wrapped ink (%s/%s/RTL %s)",
+  "measures actual anchored wrapped Canvas ink (%s/%s/RTL %s)",
   (textAlign, textAnchor, rightToLeft) => {
-    samples.length = 0;
-    const result = autoFitFontSize("alpha beta gamma delta epsilon zeta eta theta", {
+    const text = "alpha beta gamma delta epsilon zeta eta theta";
+    const result = autoFitFontSize(text, {
       containerWidth: 358,
       containerHeight: 701,
       maxFontSize: 467,
@@ -83,13 +55,40 @@ it.each([
       strokeWidth: 2,
     });
     expect(result).toBeGreaterThan(35);
-    const accepted = samples.findLast((sample) => sample.font === result)!;
-    expect(accepted.anchor).toBe(textAnchor);
-    const safety = Math.max(1, result * 0.04);
-    expect(accepted.left - 2).toBeGreaterThanOrEqual(safety);
-    expect(accepted.right + 2).toBeLessThanOrEqual(358 - safety);
-    expect(accepted.top - 2).toBeGreaterThanOrEqual(safety);
-    expect(accepted.bottom + 2).toBeLessThanOrEqual(701 - safety);
-    expect(wrappedTextInset(358, result, 2)).toBeGreaterThan(safety);
+    const layout = layoutParagraph(
+      canvas as unknown as CanvasRenderingContext2D,
+      {
+        text,
+        width: 358,
+        height: 701,
+        inset: wrappedTextInset(358, result, 2),
+        lineHeight: 1.5,
+        manual: false,
+        top: false,
+        align: textAlign,
+      },
+      {
+        font: `${result}px Georgia`,
+        size: result,
+        spacing: 0,
+        stroke: 2,
+        direction: rightToLeft ? "rtl" : "ltr",
+        fit: false,
+      },
+    );
+    expect(layout.fits).toBe(true);
+    expect(layout.top).toBeGreaterThanOrEqual(1);
+    expect(layout.bottom).toBeLessThanOrEqual(700);
+    expect(svg).not.toHaveBeenCalled();
   },
 );
+it("uses native metrics also for the legacy fitting entry point", () => {
+  const size = autoFitFontSize("Legacy paragraph text", {
+    containerWidth: 300,
+    containerHeight: 100,
+    maxFontSize: 80,
+    lineHeight: 1.5,
+  });
+  expect(size).toBeGreaterThan(10);
+  expect(svg).not.toHaveBeenCalled();
+});
