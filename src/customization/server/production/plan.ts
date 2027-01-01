@@ -525,6 +525,8 @@ function materializeLayers(
         bool(tools.shadowEnabled)
       )
         fail("unsupported_design", "unverified layer geometry or effects");
+      // Simulated material shading must never be baked into production ink.
+      delete tools.material;
       delete p.condition;
       layer.visible = true;
       if (groupsAllowed) layer.pid = 0;

@@ -1,3 +1,4 @@
+import { registeredTabParams } from "@/modules/storefront/public-routes";
 import { catalogSeo } from "@/modules/storefront/seo";
 import { createShopT } from "@/i18n/shop/messages";
 import { createProductUrl } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { readPublicDynamicStory } from "@/modules/admin/dynamic-page/public-stor
 export const revalidate = false;
 export const dynamicParams = true;
 export function generateStaticParams() {
-  return [];
+  return registeredTabParams();
 }
 type Props = { params: Promise<{ locale: string; id: string; tab: string }> };
 async function selected({ params }: Props) {

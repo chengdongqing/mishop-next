@@ -1,3 +1,4 @@
+import { shadowPaint } from "@pod/utils/artwork/shadow";
 import { useArtworkMockupContext } from "@pod/contexts/artwork/ArtworkMockupContext";
 import { CalendarLocals } from "@pod/features/(admin)/artwork-editor/layers/calendar-layer/configs";
 import { SupportedLocale } from "@pod/features/(admin)/artwork-editor/layers/calendar-layer/types";
@@ -254,7 +255,7 @@ export function CalendarLayer({
     );
   };
 
-  const { builtin } = useArtworkMockupContext();
+  const { builtin, materialLight: light } = useArtworkMockupContext();
 
   // 加载字体
   useEffect(() => {
@@ -298,12 +299,7 @@ export function CalendarLayer({
             colorInterpolationFilters={"sRGB"}
             filterUnits={"objectBoundingBox"}
           >
-            <feDropShadow
-              dx={tools.shadowX}
-              dy={tools.shadowY}
-              stdDeviation={tools.shadowBlur}
-              floodColor={tools.shadowColor}
-            />
+            <feDropShadow {...shadowPaint(tools, light, angle ?? tools.angle)} />
           </filter>
         )}
       </defs>

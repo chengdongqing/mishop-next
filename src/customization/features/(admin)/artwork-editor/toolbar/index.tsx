@@ -1,3 +1,4 @@
+import { GlobalLightControl } from "./controls/global-light-control";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { EditorToolbar } from "@pod/components/EditorWorkspace/EditorToolbar";
 import { ZoomControl } from "@pod/components/Controls";
@@ -44,6 +45,7 @@ const ToolBar = memo(function ToolBar() {
       {!reposition && <UndoRedoControls />}
       <ToolbarZoomControl />
       <GridSnapControls />
+      {!reposition && <GlobalLightControl />}
       {renderControls(layerType, reposition, hasGroup, `${templateId}:${layerId}`)}
     </EditorToolbar>
   );

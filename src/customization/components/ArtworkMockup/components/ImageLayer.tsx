@@ -1,3 +1,4 @@
+import { shadowPaint } from "@pod/utils/artwork/shadow";
 import { useArtworkMockupContext } from "@pod/contexts/artwork/ArtworkMockupContext";
 import { ImageLayerOption, ImageTextDirection } from "@pod/enums/layer";
 import { ImageLayer as ImageLayer1 } from "@pod/layers";
@@ -38,7 +39,7 @@ interface ImageLayerProps {
  */
 export const ImageLayer = memo(function ImageLayer({ layer, bordered }: ImageLayerProps) {
   const { tools, property } = layer;
-  const { layers, borderedLayerId } = useArtworkMockupContext();
+  const { layers, borderedLayerId, materialLight: light } = useArtworkMockupContext();
   const { width, height, left, top, angle, scaleX, scaleY, clipEnabled } = calculateRect(
     layer,
     layers,
@@ -135,12 +136,7 @@ export const ImageLayer = memo(function ImageLayer({ layer, bordered }: ImageLay
             colorInterpolationFilters="sRGB"
             filterUnits="objectBoundingBox"
           >
-            <feDropShadow
-              dx={tools.shadowX}
-              dy={tools.shadowY}
-              stdDeviation={tools.shadowBlur}
-              floodColor={tools.shadowColor}
-            />
+            <feDropShadow {...shadowPaint(tools, light)} />
           </filter>
         )}
       </defs>

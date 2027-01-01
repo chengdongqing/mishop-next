@@ -1,3 +1,4 @@
+import { shadowDistance } from "@pod/utils/artwork/shadow";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useToolbarFields } from "./toolbar-fields";
 import { useLayerEdit } from "../../layers/use-layer-edit";
@@ -10,6 +11,8 @@ export default function ShadowControl() {
 
   const tools = useToolbarFields(
     "shadowEnabled",
+    "shadowFollowLight",
+    "shadowDistance",
     "shadowColor",
     "shadowX",
     "shadowY",
@@ -19,12 +22,19 @@ export default function ShadowControl() {
 
   function handleSwitch(open: boolean) {
     edit(({ tools }) => {
+      if (
+        open &&
+        tools.shadowEnabled === undefined &&
+        tools.shadowX === undefined &&
+        tools.shadowY === undefined
+      )
+        tools.shadowFollowLight = true;
       tools.shadowEnabled = open;
       if (open) {
-        tools.shadowX = 0;
-        tools.shadowY = 0;
-        tools.shadowBlur = 10;
-        tools.shadowColor = "#000000";
+        tools.shadowX ??= 0;
+        tools.shadowY ??= 0;
+        tools.shadowBlur ??= 10;
+        tools.shadowColor ??= "#000000";
       }
     });
   }
@@ -49,53 +59,86 @@ export default function ShadowControl() {
               {editorT("启用阴影")}
             </Space>
             {tools.shadowEnabled && (
-              <Space size={18}>
-                <Form.Item label={editorT("阴影颜色:")}>{panel}</Form.Item>
-                <div>
-                  <Form.Item label={editorT("水平偏移:")}>
-                    <InputNumber
-                      style={{ width: "100%" }}
-                      max={999}
-                      min={-999}
-                      aria-label={editorT("水平偏移")}
-                      value={tools.shadowX ?? 0}
-                      onChange={(value) => {
-                        edit((draft) => {
-                          draft.tools.shadowX = value || 0;
-                        });
-                      }}
-                    />
-                  </Form.Item>
-                  <Form.Item label={editorT("垂直偏移:")}>
-                    <InputNumber
-                      style={{ width: "100%" }}
-                      max={999}
-                      min={-999}
-                      aria-label={editorT("垂直偏移")}
-                      value={tools.shadowY ?? 0}
-                      onChange={(value) => {
-                        edit((draft) => {
-                          draft.tools.shadowY = value || 0;
-                        });
-                      }}
-                    />
-                  </Form.Item>
-                  <Form.Item label={editorT("模糊范围:")}>
-                    <InputNumber
-                      style={{ width: "100%" }}
-                      max={999}
-                      min={1}
-                      aria-label={editorT("模糊范围")}
-                      value={tools.shadowBlur ?? 0}
-                      onChange={(value) => {
-                        edit((draft) => {
-                          draft.tools.shadowBlur = value || 0;
-                        });
-                      }}
-                    />
-                  </Form.Item>
+              <>
+                <div className="mb-3 flex items-center gap-2">
+                  <Switch
+                    checked={!!tools.shadowFollowLight}
+                    aria-label={editorT("跟随全局光照")}
+                    onChange={(follow) =>
+                      edit((draft) => {
+                        draft.tools.shadowFollowLight = follow;
+                      })
+                    }
+                  />
+                  {editorT("跟随全局光照")}
                 </div>
-              </Space>
+                <Space size={18}>
+                  <Form.Item label={editorT("阴影颜色:")}>{panel}</Form.Item>
+                  <div>
+                    {tools.shadowFollowLight ? (
+                      <Form.Item label={editorT("阴影距离")}>
+                        <InputNumber
+                          style={{ width: "100%" }}
+                          min={0}
+                          max={999}
+                          aria-label={editorT("阴影距离")}
+                          value={shadowDistance(tools)}
+                          onChange={(distance) =>
+                            edit((draft) => {
+                              draft.tools.shadowDistance = distance ?? 0;
+                            })
+                          }
+                        />
+                      </Form.Item>
+                    ) : (
+                      <>
+                        <Form.Item label={editorT("水平偏移:")}>
+                          <InputNumber
+                            style={{ width: "100%" }}
+                            max={999}
+                            min={-999}
+                            aria-label={editorT("水平偏移")}
+                            value={tools.shadowX ?? 0}
+                            onChange={(value) => {
+                              edit((draft) => {
+                                draft.tools.shadowX = value || 0;
+                              });
+                            }}
+                          />
+                        </Form.Item>
+                        <Form.Item label={editorT("垂直偏移:")}>
+                          <InputNumber
+                            style={{ width: "100%" }}
+                            max={999}
+                            min={-999}
+                            aria-label={editorT("垂直偏移")}
+                            value={tools.shadowY ?? 0}
+                            onChange={(value) => {
+                              edit((draft) => {
+                                draft.tools.shadowY = value || 0;
+                              });
+                            }}
+                          />
+                        </Form.Item>
+                      </>
+                    )}
+                    <Form.Item label={editorT("模糊范围:")}>
+                      <InputNumber
+                        style={{ width: "100%" }}
+                        max={999}
+                        min={1}
+                        aria-label={editorT("模糊范围")}
+                        value={tools.shadowBlur ?? 0}
+                        onChange={(value) => {
+                          edit((draft) => {
+                            draft.tools.shadowBlur = value || 0;
+                          });
+                        }}
+                      />
+                    </Form.Item>
+                  </div>
+                </Space>
+              </>
             )}
           </Form>
         );

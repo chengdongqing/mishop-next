@@ -20,3 +20,17 @@ it("keeps original approved visual media and CSS while stripping srcset", () => 
   expect(result).toContain("https://unknown.test/m.png");
   expect(result).not.toContain("srcset");
 });
+
+it("keeps template styles in the initial HTML before interactive code loads", () => {
+  const html =
+    '<section><style media="screen" onload="bad()">.hero{color:red}</style><h1 class="hero">Title</h1></section>';
+  expect(sanitizePublicSnapshot(html)).toBe(html.replace(' onload="bad()"', ""));
+});
+
+it("drops unsafe template styles without dropping the content", () => {
+  expect(
+    sanitizePublicSnapshot(
+      '<style>@import "https://example.com";</style><style>div{background:url(/admin)}</style><div>Title</div>',
+    ),
+  ).toBe("<div>Title</div>");
+});

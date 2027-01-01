@@ -1,3 +1,6 @@
+import { shadowPaint } from "@pod/utils/artwork/shadow";
+import { MaterialPaint, paint } from "@pod/components/ArtworkMockup/components/MaterialPaint";
+import { material } from "@pod/utils/artwork/material";
 import { wrappedTextInset } from "@pod/utils/artwork/text-sizing";
 import { textInkTransform } from "@pod/utils/artwork/text-resize-layout";
 import { useArtworkMockupContext } from "@pod/contexts/artwork/ArtworkMockupContext";
@@ -28,7 +31,9 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
       : 1,
   );
 
-  const { builtin } = useArtworkMockupContext();
+  const { builtin, materialLight: light } = useArtworkMockupContext();
+  const effect = layer.type === "text" ? material(tools.material) : undefined;
+  const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   // 系统字体立即就绪；导出保留内嵌字体的同步渲染。
   const fontLoaded = useArtworkFontReady(tools.fontFamily, tools.fontUrl, builtin);
 
@@ -60,6 +65,7 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
   return (
     <>
       <defs>
+        <MaterialPaint id={svgId} effect={effect} size={fontSize} rotation={angle} light={light} />
         {builtin && tools.fontUrl && (
           <style>
             {`
@@ -80,12 +86,7 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
             colorInterpolationFilters={"sRGB"}
             filterUnits={"objectBoundingBox"}
           >
-            <feDropShadow
-              dx={tools.shadowX}
-              dy={tools.shadowY}
-              stdDeviation={tools.shadowBlur}
-              floodColor={tools.shadowColor}
-            />
+            <feDropShadow {...shadowPaint(tools, light, angle)} />
           </filter>
         )}
       </defs>
@@ -116,6 +117,7 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
             fontFamily={fontFamily}
             // 文字颜色
             fill={tools.fill || "transparent"}
+            {...paint(svgId, effect)}
             // 描边颜色
             stroke={tools.strokeEnable ? tools.stroke : undefined}
             // 描边宽度
@@ -150,9 +152,9 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
                     textAnchor === "start" ? "0%" : textAnchor === "end" ? "100%" : "50%"
                   }
                 >
-                  {!colors.length ? text : renderColoredText(text, colors)}
+                  {effect || !colors.length ? text : renderColoredText(text, colors)}
                 </textPath>
-              ) : !colors.length ? (
+              ) : effect || !colors.length ? (
                 text
               ) : (
                 renderColoredText(text, colors)
@@ -166,18 +168,20 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
 
       {/* 将图片以文字路径进行裁剪，相当于图片作为文字的背景 */}
       {layer.type === "text" ? (
-        <ImageBackgroundText
-          {...{
-            layer,
-            width,
-            height,
-            left,
-            top,
-            angle,
-            fontSize,
-            fontFamily,
-          }}
-        />
+        effect ? null : (
+          <ImageBackgroundText
+            {...{
+              layer,
+              width,
+              height,
+              left,
+              top,
+              angle,
+              fontSize,
+              fontFamily,
+            }}
+          />
+        )
       ) : (
         <ImageBackgroundParagraph
           {...{
@@ -201,6 +205,7 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
         <g transform={`translate(${left} ${top}) rotate(${angle}) ${textInkTransform(tools)}`}>
           <text
             fill={tools.fill || "transparent"}
+            {...paint(svgId, effect)}
             fontSize={fontSize}
             fontFamily={fontFamily}
             textAnchor={textAnchor}
@@ -217,9 +222,9 @@ export function TextLayer({ layer }: { layer: IArtworkLayer }) {
                 dominantBaseline={"central"}
                 startOffset={textAnchor === "start" ? "0%" : textAnchor === "end" ? "100%" : "50%"}
               >
-                {!colors.length ? text : renderColoredText(text, colors)}
+                {effect || !colors.length ? text : renderColoredText(text, colors)}
               </textPath>
-            ) : !colors.length ? (
+            ) : effect || !colors.length ? (
               text
             ) : (
               renderColoredText(text, colors)

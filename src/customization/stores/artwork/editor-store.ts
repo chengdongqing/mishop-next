@@ -39,6 +39,7 @@ export type EditorActions = {
   setReposition(reposition: IEditorClipartReposition | null): void;
   setRect(rect: BoundingRect | null): void;
   updateRect(rect: Partial<BoundingRect>): void;
+  previewFinish(finish: InteractionSlice["hoverFinish"]): void;
   setTextResize(patch: TextResizePatch | null): void;
   setGuides(guides: AlignmentGuide[]): void;
   setContainerSize(containerSize?: Size): void;
@@ -61,6 +62,7 @@ export type ViewportSlice = { zoom: number; containerSize?: Size };
 export type InteractionSlice = {
   reposition: IEditorClipartReposition | null;
   rect: BoundingRect | null;
+  hoverFinish: import("@pod/utils/artwork/material").Finish | "none" | null;
   textResize: TextResizePatch | null;
   guides: AlignmentGuide[];
 };
@@ -220,6 +222,7 @@ export function createEditorStore(
           ? prev.temporaryLayerGroup.filter((id) => ids.has(id))
           : [],
         rect: null,
+        hoverFinish: null,
         textResize: null,
         guides: [],
         canUndo: history.canUndo,
@@ -287,6 +290,7 @@ export function createEditorStore(
           temporaryLayerGroup: [],
           reposition: null,
           rect: null,
+          hoverFinish: null,
           textResize: null,
           guides: [],
         });
@@ -314,6 +318,7 @@ export function createEditorStore(
               ? {
                   ...next,
                   rect: null,
+                  hoverFinish: null,
                   textResize: null,
                   reposition: null,
                   guides: [],
@@ -334,6 +339,9 @@ export function createEditorStore(
       updateRect(rect) {
         const previous = get().rect;
         if (previous) set({ rect: { ...previous, ...rect } });
+      },
+      previewFinish(hoverFinish) {
+        set({ hoverFinish });
       },
       setTextResize(patch) {
         set(patch ? { textResize: patch, rect: patch.rect } : { textResize: null });
@@ -404,6 +412,7 @@ export function createEditorStore(
           temporaryLayerGroup: [],
           reposition: null,
           rect: null,
+          hoverFinish: null,
           textResize: null,
           guides: [],
           canUndo: false,
@@ -430,6 +439,7 @@ export function createEditorStore(
       zoom: 1,
       reposition: null,
       rect: null,
+      hoverFinish: null,
       textResize: null,
       guides: [],
       settings: { ...initialSettings },

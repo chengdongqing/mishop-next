@@ -1085,24 +1085,6 @@ export const catalogMessages = {
     "3D speaker · Drag to rotate and pulse",
     "مكبر ثلاثي الأبعاد · دوران وموجات",
   ],
-  "catalog.exampleOptic": [
-    "影像 · 三镜头构图",
-    "影像 · 三鏡頭構圖",
-    "Imaging · Three lenses",
-    "تصوير · ثلاث عدسات",
-  ],
-  "catalog.examplePrism": [
-    "机身 · 3D 配色",
-    "機身 · 3D 配色",
-    "Design · 3D finishes",
-    "تصميم · ألوان ثلاثية الأبعاد",
-  ],
-  "catalog.exampleRoad": [
-    "Max · 视角与车漆",
-    "Max · 視角與車漆",
-    "Max · Views and paint",
-    "Max · زوايا وألوان",
-  ],
   "catalog.exampleFragrance": [
     "香氛画册 · 香调切换与玻璃光影",
     "香氛畫冊 · 香調切換與玻璃光影",

@@ -1,3 +1,8 @@
+import { shadowPaint } from "@pod/utils/artwork/shadow";
+import { useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
+import { newMaterial } from "@pod/utils/artwork/material";
+import { MaterialPaint, paint } from "@pod/components/ArtworkMockup/components/MaterialPaint";
+import { material } from "@pod/utils/artwork/material";
 import {
   CurvePath,
   ImageBackgroundParagraph,
@@ -56,6 +61,15 @@ export default function TextLayer({
     fontSize = (tools.__fontSize ?? tools.fontSize!) * zoom;
 
   const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const light = useEditor((state) => state.artwork?.plan_config?.materialLight);
+  const hover = useEditor((state) => (isActive ? state.hoverFinish : null));
+  const saved = material(tools.material);
+  const effect =
+    layer.type !== "text" || hover === "none"
+      ? undefined
+      : hover && hover !== saved?.finish
+        ? newMaterial(hover)
+        : saved;
   // 曲线路径元素的id
   const curvePathElId = `editor-curve-path-${svgId}`;
   // 阴影滤镜id
@@ -65,6 +79,13 @@ export default function TextLayer({
     <>
       <g pointerEvents="none">
         <defs>
+          <MaterialPaint
+            id={svgId}
+            effect={effect}
+            size={fontSize}
+            rotation={angle}
+            light={light}
+          />
           {shadowFilterId && (
             <filter
               id={shadowFilterId}
@@ -75,12 +96,7 @@ export default function TextLayer({
               colorInterpolationFilters={"sRGB"}
               filterUnits={"objectBoundingBox"}
             >
-              <feDropShadow
-                dx={(tools.shadowX ?? 0) * zoom}
-                dy={(tools.shadowY ?? 0) * zoom}
-                stdDeviation={(tools.shadowBlur ?? 0) * zoom}
-                floodColor={tools.shadowColor}
-              />
+              <feDropShadow {...shadowPaint(tools, light, angle, zoom)} />
             </filter>
           )}
         </defs>
@@ -118,6 +134,7 @@ export default function TextLayer({
                 fontFamily={fontFamily}
                 // 文字颜色
                 fill={tools.fill}
+                {...paint(svgId, effect)}
                 // 描边颜色
                 stroke={
                   tools.strokeEnable && tools.strokeWidth && tools.strokeWidth > 0
@@ -186,19 +203,21 @@ export default function TextLayer({
 
         {/* 将图片以文字路径进行裁剪，相当于图片作为文字背景 */}
         {layer.type === "text" ? (
-          <ImageBackgroundText
-            {...{
-              layer,
-              width,
-              height,
-              left,
-              top,
-              angle,
-              fontSize,
-              fontFamily,
-              zoom,
-            }}
-          />
+          effect ? null : (
+            <ImageBackgroundText
+              {...{
+                layer,
+                width,
+                height,
+                left,
+                top,
+                angle,
+                fontSize,
+                fontFamily,
+                zoom,
+              }}
+            />
+          )
         ) : (
           <ImageBackgroundParagraph
             {...{
@@ -226,6 +245,7 @@ export default function TextLayer({
             >
               <text
                 fill={tools.fill}
+                {...paint(svgId, effect)}
                 fontSize={fontSize}
                 fontFamily={fontFamily}
                 textAnchor={textAnchor}

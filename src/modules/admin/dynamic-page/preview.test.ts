@@ -35,7 +35,7 @@ it("aborting a build terminates its worker and ignores stale results", async () 
         compiler: "",
         runtime: "",
         theme: "",
-        samples: { watch: "", speaker: "", fragrance: "", xiaomi: "", iphone: "", yu7: "" },
+        samples: { watch: "", speaker: "", fragrance: "" },
       },
       {
         name: "test",

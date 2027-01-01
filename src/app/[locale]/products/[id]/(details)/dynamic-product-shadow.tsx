@@ -19,7 +19,7 @@ function template(story: PublicDynamicStory) {
  * Shadow DOM isolates visual styles, not script privileges. */
 export default function DynamicProductShadow({ story }: { story: PublicDynamicStory }) {
   const host = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const element = host.current;
     if (!element) return;
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: "open" });

@@ -40,6 +40,8 @@ export interface IArtwork extends IBasicArtwork {
   templates: IArtworkTemplate[];
   simple_templates?: IArtworkTemplate[];
   plan_config: {
+    materialLight?: import("@pod/utils/artwork/material").Lighting;
+    materialPresets?: { name: string; effect: import("@pod/utils/artwork/material").Material }[];
     type: number;
     title: string;
     placeholder: string;
@@ -615,6 +617,9 @@ export interface IArtworkLayerTools extends BoundingRect {
 
   // 阴影
   shadowEnabled?: boolean;
+  shadowFollowLight?: boolean;
+  shadowDistance?: number;
+  material?: import("@pod/utils/artwork/material").Material;
   shadowColor?: string;
   shadowX?: number;
   shadowY?: number;

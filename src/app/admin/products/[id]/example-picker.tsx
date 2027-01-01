@@ -13,9 +13,6 @@ const examples = [
   { id: "watch", name: "MERIDIAN / 01", label: "catalog.exampleWatch", tint: "#25695e" },
   { id: "speaker", name: "PULSE / 01", label: "catalog.exampleSpeaker", tint: "#e54d22" },
   { id: "fragrance", name: "Folio / 03", label: "catalog.exampleFragrance", tint: "#998136" },
-  { id: "xiaomi", name: "Xiaomi 18 Pro Max", label: "catalog.exampleOptic", tint: "#23554c" },
-  { id: "iphone", name: "iPhone 18 Pro Max", label: "catalog.examplePrism", tint: "#823444" },
-  { id: "yu7", name: "小米 YU7", label: "catalog.exampleRoad", tint: "#376785" },
 ] as const;
 
 function ExamplePreview({

@@ -29,6 +29,13 @@ export function sanitizePublicSnapshot(input: string) {
       if (node.nodeName === "#text") return true;
       if (!("tagName" in node)) return false;
       const tag = node.tagName.toLowerCase();
+      // TSX templates can own a stylesheet inside the snapshot. Keep it in
+      // cascade order until React replaces the mount with the interactive view.
+      if (node.namespaceURI === htmlNamespace && tag === "style") {
+        const css = node.childNodes.map((child) => ("value" in child ? child.value : "")).join("");
+        node.attrs = node.attrs.filter((attr) => attr.name === "media");
+        return !/@import|expression\s*\(|<\/style/i.test(css) && allowedDynamicCss(css);
+      }
       if (
         !(node.namespaceURI === htmlNamespace && htmlTags.has(tag)) &&
         !(node.namespaceURI === svgNamespace && svgTags.has(tag))

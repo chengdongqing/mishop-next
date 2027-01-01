@@ -27,7 +27,7 @@ const SettingsForm = memo(function SettingsForm({
 
   function handleSubmit(values: IArtwork["plan_config"]) {
     editDocument((draft) => {
-      draft.plan_config = values;
+      draft.plan_config = { ...draft.plan_config, ...values };
     });
     props.onChange();
   }

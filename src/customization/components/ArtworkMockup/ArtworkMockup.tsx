@@ -61,7 +61,12 @@ const LiveArtworkMockup = memo(function LiveArtworkMockup({
       viewBox={`0 0 ${artwork.width} ${artwork.high}`}
       className={clsx(styles.ArtworkMockup, "podSvg")}
     >
-      <ArtworkMockupProvider layers={layers} builtin={builtin} borderedLayerId={borderedLayerId}>
+      <ArtworkMockupProvider
+        materialLight={artwork.plan_config?.materialLight}
+        layers={layers}
+        builtin={builtin}
+        borderedLayerId={borderedLayerId}
+      >
         {visibleLayers.map((layer) => (
           <LiveLayer
             key={layer.id}
@@ -122,6 +127,7 @@ function StaticArtworkMockup({
       className={clsx(styles.ArtworkMockup, "podSvg")} // 用于判断是否是pod的svg
     >
       <ArtworkMockupProvider
+        materialLight={artwork.plan_config?.materialLight}
         {...{
           layers,
           builtin,

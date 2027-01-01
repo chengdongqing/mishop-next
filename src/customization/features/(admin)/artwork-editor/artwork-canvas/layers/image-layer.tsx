@@ -1,3 +1,5 @@
+import { shadowPaint } from "@pod/utils/artwork/shadow";
+import { useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { ImageLayerOption } from "@pod/enums/layer";
 import { ImageLayer as ImageLayer1 } from "@pod/layers";
 import { IArtworkLayer, IEditorClipartReposition, MapOption } from "@pod/types/artwork";
@@ -68,6 +70,9 @@ const ImageLayer = memo(function ImageLayer({
   const customShapeMaskId =
     isCustomShapeEnabled(layer, sharedLayer) && `editor-image-mask-${svgId}`;
   // 阴影滤镜
+  const light = useEditor((state) =>
+    tools.shadowFollowLight ? state.artwork?.plan_config?.materialLight : undefined,
+  );
   const shadowFilterId = tools.shadowEnabled && `editor-image-shadow-${svgId}`;
 
   return url ? (
@@ -103,12 +108,7 @@ const ImageLayer = memo(function ImageLayer({
               colorInterpolationFilters="sRGB"
               filterUnits="objectBoundingBox"
             >
-              <feDropShadow
-                dx={tools.shadowX}
-                dy={tools.shadowY}
-                stdDeviation={(tools.shadowBlur ?? 0) * zoom}
-                floodColor={tools.shadowColor}
-              />
+              <feDropShadow {...shadowPaint(tools, light, 0, zoom)} />
             </filter>
           )}
         </defs>

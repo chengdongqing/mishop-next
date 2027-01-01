@@ -4,6 +4,7 @@ import { syntheticStaticParityFixture } from "@/tests/scripts/fixtures/native-st
 
 it("keeps default stable guards; candidate materializes exact Unicode, effects, parent graph, reposition and direct shared image", async () => {
   const f = await syntheticStaticParityFixture();
+  Object.assign(f.layers[1].tools, { material: { finish: "gold" } });
   const args = [
     f.event,
     f.artifact,
@@ -18,6 +19,8 @@ it("keeps default stable guards; candidate materializes exact Unicode, effects, 
   expect(plan.renderProfile).toBe("native-static-experimental-v1");
   expect(plan.regions[0]).toMatchObject({ widthPx: 400, heightPx: 300, dpi: 300 });
   const layers = plan.regions[0].layers;
+  expect(layers[0].tools).not.toHaveProperty("material");
+  expect(f.layers[1].tools).toHaveProperty("material.finish", "gold");
   expect(layers.map((l) => l.id)).toEqual([11, 12, 13, 21, 22]);
   expect(layers.every((l) => l.pid === 0)).toBe(true);
   expect(layers[0].tools).toMatchObject({

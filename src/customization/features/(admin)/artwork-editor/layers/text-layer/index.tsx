@@ -1,3 +1,4 @@
+import { MaterialSettings } from "./material-settings";
 import { EditorLabel } from "@/i18n/admin/editor-client";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useShallow } from "zustand/react/shallow";
@@ -104,6 +105,12 @@ function useCollapseItems() {
         break;
     }
 
+    const insertAt = finalItems.findIndex((item) => item.key > 2);
+    finalItems.splice(insertAt < 0 ? finalItems.length : insertAt, 0, {
+      key: 5,
+      label: <EditorLabel phrase="材质工艺" />,
+      children: <MaterialSettings />,
+    });
     return finalItems;
   }, [option]);
 }

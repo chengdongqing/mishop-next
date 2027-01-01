@@ -1,3 +1,4 @@
+import { shadowPaint } from "@pod/utils/artwork/shadow";
 import { useEditor, selectLayers } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { CalendarLocals } from "@pod/features/(admin)/artwork-editor/layers/calendar-layer/configs";
 import { IArtworkLayer } from "@pod/types/artwork";
@@ -230,6 +231,9 @@ const CalendarLayer = memo(function CalendarLayer({
 
   const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   // 每个图层有自己独立的阴影滤镜
+  const light = useEditor((state) =>
+    tools.shadowFollowLight ? state.artwork?.plan_config?.materialLight : undefined,
+  );
   const shadowFilterId = tools.shadowEnabled && `editor-calendar-shadow-${svgId}`;
 
   function getHighlightIcon(isSelectedDay: boolean) {
@@ -292,12 +296,7 @@ const CalendarLayer = memo(function CalendarLayer({
               colorInterpolationFilters={"sRGB"}
               filterUnits={"objectBoundingBox"}
             >
-              <feDropShadow
-                dx={tools.shadowX ?? 0}
-                dy={tools.shadowY ?? 0}
-                stdDeviation={(tools.shadowBlur ?? 0) * zoom}
-                floodColor={tools.shadowColor}
-              />
+              <feDropShadow {...shadowPaint(tools, light, cachedRect?.angle ?? tools.angle)} />
             </filter>
           )}
         </defs>

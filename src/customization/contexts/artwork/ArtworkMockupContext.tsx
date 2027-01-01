@@ -6,6 +6,7 @@ interface ArtworkMockupContext {
   layers: IArtworkLayer[];
   // 是否将外部资源（如远程图片、字体等）内嵌，方便转为图片
   builtin: boolean;
+  materialLight?: import("@pod/utils/artwork/material").Lighting;
   // 要显示边框的图层id
   borderedLayerId?: number;
 }

@@ -1,9 +1,10 @@
 import "server-only";
 import { getDatabase } from "@/infrastructure/database";
-import { products, productCategories } from "@/lib/schema";
+import { dynamicProductPageBindings as bindings, products, productCategories } from "@/lib/schema";
 import { and, desc, eq, like } from "drizzle-orm";
 import type { Locale } from "@/types/common";
 import { localizedContent } from "@/i18n/localized-content";
+import { validDynamicTabSlug } from "@/modules/products/dynamic-tab-route";
 import { findProductIntroduction } from "@/modules/products/read";
 
 export async function hotProductParams() {
@@ -15,20 +16,28 @@ export async function hotProductParams() {
     .limit(3);
   return rows.map((row) => ({ id: row.slug ?? String(row.id) }));
 }
+const dynamicProducts = and(
+  eq(products.enabled, true),
+  eq(products.detailMode, "dynamic"),
+  like(products.detailTemplate, "dynamic:%"),
+);
 export async function registeredProductParams() {
   const rows = await getDatabase()
     .select({ id: products.id, slug: products.slug })
     .from(products)
-    .where(
-      and(
-        eq(products.enabled, true),
-        eq(products.detailMode, "dynamic"),
-        like(products.detailTemplate, "dynamic:%"),
-      ),
-    )
-    .orderBy(desc(products.sales), products.id)
-    .limit(3);
+    .where(dynamicProducts);
   return rows.map((row) => ({ id: row.slug ?? String(row.id) }));
+}
+
+export async function registeredTabParams() {
+  const rows = await getDatabase()
+    .select({ id: products.id, slug: products.slug, tab: bindings.slot })
+    .from(products)
+    .innerJoin(bindings, eq(bindings.productId, products.id))
+    .where(dynamicProducts);
+  return rows
+    .filter(({ tab }) => validDynamicTabSlug(tab) && tab !== "overview" && tab !== "specs")
+    .map(({ id, slug, tab }) => ({ id: slug ?? String(id), tab }));
 }
 export async function rootCategoryParams() {
   const rows = await getDatabase()
