@@ -110,7 +110,10 @@ describe("Node diagnostic capture", () => {
         },
         () =>
           captureRuntime(
-            Object.assign(new TypeError("SECRET"), { code: "ECONNRESET" }),
+            Object.assign(new TypeError("SECRET"), {
+              code: "ECONNRESET",
+              stack: `TypeError: SECRET\n    at trace (${process.cwd()}/src/modules/diagnostics/recorder.ts:197:14)\n    at fake (${process.cwd()}/src/modules/diagnostics/nonexistent.ts:1:2)`,
+            }),
             { path: "/api/v1/orders/private?token=SECRET", method: "POST" },
             { routeType: "route" },
           ),
@@ -119,7 +122,10 @@ describe("Node diagnostic capture", () => {
       expect(redis.multi).toHaveBeenCalledOnce();
       const payload = tx.zadd.mock.calls[0] as unknown[];
       const serialized = String(payload[2]);
-      expect(serialized).not.toMatch(/SECRET|private/);
+      expect(serialized).not.toMatch(/SECRET|private|nonexistent/);
+      expect(JSON.parse(serialized).detail.frames).toEqual([
+        "src/modules/diagnostics/recorder.ts:197:14",
+      ]);
       expect(JSON.parse(serialized)).toMatchObject({
         error: "TypeError",
         route: "/api/v1/orders/…",

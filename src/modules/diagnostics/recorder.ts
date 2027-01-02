@@ -189,12 +189,14 @@ function recordException(
       if (frame.startsWith("node:")) return !source.startsWith("browser-");
       const path = frame.replace(/:\d+:\d+$/, "");
       const root = process.cwd();
+      // Diagnostic frames are validated paths, not deployment dependencies.
+      // Check the files present at runtime without tracing the source tree.
       if (path.startsWith("/_next/"))
         return (
-          existsSync(root + "/.next/" + path.slice(7)) ||
-          existsSync(root + "/.next/dev/" + path.slice(7))
+          existsSync(/* turbopackIgnore: true */ root + "/.next/" + path.slice(7)) ||
+          existsSync(/* turbopackIgnore: true */ root + "/.next/dev/" + path.slice(7))
         );
-      return existsSync(root + "/" + path);
+      return existsSync(/* turbopackIgnore: true */ root + "/" + path);
     });
     return {
       ...value,
