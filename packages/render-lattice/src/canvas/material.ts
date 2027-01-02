@@ -1,7 +1,7 @@
 import type { Lighting, Material } from "../core/scene.js";
 import type { Point } from "../core/types.js";
-import { MaterialRenderer, type MaterialMask, type MaterialInkBounds } from "../webgl/material.js";
-import { resolveLighting, resolveMaterial } from "../webgl/material-parameters.js";
+import { MaterialRenderer, type MaterialMask, type MaterialInkBounds } from "../webgpu/material.js";
+import { resolveLighting, resolveMaterial } from "../webgpu/material-parameters.js";
 
 export interface MaterialScene {
   effect: Material;

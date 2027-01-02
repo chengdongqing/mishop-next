@@ -15,6 +15,7 @@ import NativePersonalizationSkeleton, {
   NativePurchaseActionSkeleton,
 } from "./NativePersonalizationSkeleton";
 import NativePreviewImages from "./NativePreviewImages";
+import { registerParticlePreviewCapture } from "@/components/graphics/particle-assembly/preview-capture";
 import NativePurchaseActions from "./NativePurchaseActions";
 import { nativePurchaseButtonProps, nativePurchaseCartButtonProps } from "./purchase-action-style";
 import { useLocale } from "next-intl";
@@ -26,7 +27,12 @@ import NativeMockup from "./NativeMockup";
 import { NativeRepositionMockupContext } from "./NativeRepositionMockupContext";
 import { NativeArtworkRasterContext, type NativeArtworkRaster } from "./NativeArtworkRasterBridge";
 import { captureEffectPreview } from "./captureEffectPreview";
-import { renderNativeMockupImage } from "@/modules/customization/native-mockup-raster";
+import {
+  renderNativeMockupPreview,
+  renderNativeMockupImage,
+  mockupPreviewDisplayWidth,
+  MOCKUP_PREVIEW_MODAL_WIDTH,
+} from "@/modules/customization/native-mockup-raster";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { useShopT, useShopFormats } from "@/i18n/shop/client";
@@ -151,6 +157,16 @@ export default function NativeProductPreview({
   const rasterRef = useRef<NativeArtworkRaster | null>(null),
     generation = useRef(0),
     objectUrls = useRef<string[]>([]);
+  useEffect(
+    () =>
+      registerParticlePreviewCapture(async (mockupId) => {
+        const composition = data.mockups?.find((item) => item.id === mockupId);
+        const raster = rasterRef.current;
+        if (!composition || !raster) throw Error("Mockup sample unavailable");
+        return renderNativeMockupImage(composition, raster, 1, 152, undefined, "image/png");
+      }),
+    [data.mockups],
+  );
   function clearUrls() {
     for (const url of objectUrls.current) URL.revokeObjectURL(url);
     objectUrls.current = [];
@@ -173,10 +189,12 @@ export default function NativeProductPreview({
       const raster = rasterRef.current;
       if (!raster) throw Error("设计预览尚未就绪，请重试");
       for (const composition of data.mockups ?? []) {
-        const blob = await renderNativeMockupImage(
+        const previewWidth = mockupPreviewDisplayWidth(window.innerWidth);
+        const blob = await renderNativeMockupPreview(
           composition,
           raster,
-          data.display?.previewQuality ?? 0.8,
+          previewWidth,
+          window.devicePixelRatio || 1,
         );
         if (sequence !== generation.current) return;
         const url = URL.createObjectURL(blob);
@@ -188,7 +206,7 @@ export default function NativeProductPreview({
       }
     } catch (e) {
       if (sequence === generation.current)
-        setMockupError(e instanceof Error ? e.message : "商品样机预览生成失败");
+        setMockupError(e instanceof Error ? e.message : "商品预览生成失败");
     } finally {
       if (sequence === generation.current) setMockupBusy(false);
     }
@@ -375,7 +393,7 @@ export default function NativeProductPreview({
         <p role="status" className="text-sm text-neutral-600">
           {checkout
             ? t("shop.nativeLocalCheckout")
-            : "实时设计预览及商品样机均为示意，非最终印刷效果。尚未开放定制下单、支付或打印文件。"}
+            : "实时设计预览及商品预览均为示意，非最终印刷效果。尚未开放定制下单、支付或打印文件。"}
         </p>
       )}
       <ConfigProvider
@@ -510,12 +528,12 @@ export default function NativeProductPreview({
                           inline.actionTarget &&
                           createPortal(purchaseActions, inline.actionTarget)}
                         {!inline && !!data.mockups?.length && (
-                          <section aria-label="商品样机" className="grid gap-4 sm:grid-cols-2">
+                          <section aria-label="商品预览" className="grid gap-4 sm:grid-cols-2">
                             {mockupList()}
                           </section>
                         )}
                         {!inline && !!data.mockups?.length && data.display?.previewButton && (
-                          <Button onClick={() => void showMockups()}>商品样机预览</Button>
+                          <Button onClick={() => void showMockups()}>商品预览</Button>
                         )}
                         {!inline && !!data.mockups?.length && data.display?.mobilePreview && (
                           <Button
@@ -531,7 +549,7 @@ export default function NativeProductPreview({
                             open
                             footer={null}
                             onCancel={() => setLivePreviewOpen(false)}
-                            width={760}
+                            width={MOCKUP_PREVIEW_MODAL_WIDTH}
                           >
                             <div className="grid gap-4 sm:grid-cols-2">
                               {drawerPreviews.map((scene) => (
@@ -543,11 +561,11 @@ export default function NativeProductPreview({
                           </Modal>
                         )}
                         <Modal
-                          title={inline ? t("shop.effectPreview") : "商品样机预览"}
+                          title={inline ? t("shop.effectPreview") : "商品预览"}
                           open={mockupOpen}
                           footer={null}
                           onCancel={closeMockups}
-                          width={760}
+                          width={MOCKUP_PREVIEW_MODAL_WIDTH}
                         >
                           {mockupError && <Alert type="error" title={mockupError} />}
                           <NativePreviewImages

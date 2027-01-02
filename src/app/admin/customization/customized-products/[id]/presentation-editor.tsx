@@ -1,5 +1,5 @@
 "use client";
-import { Alert, Button, Card, InputNumber, Radio, Select, Space, Slider, Typography } from "antd";
+import { Alert, Button, Card, InputNumber, Radio, Select, Space, Typography } from "antd";
 import { useState } from "react";
 import {
   exceedsPrintPixelBudget,
@@ -442,24 +442,6 @@ export default function PresentationEditor({
               <Radio value={true}>{t("binding.enable")}</Radio>
               <Radio value={false}>{t("binding.disable")}</Radio>
             </Radio.Group>
-          </div>
-          <div>
-            <Typography.Paragraph>{t("binding.previewQuality")}:</Typography.Paragraph>
-            <Space style={{ display: "flex", maxWidth: 480 }}>
-              <Slider
-                min={0.3}
-                max={1}
-                step={0.1}
-                style={{ width: "min(300px, 45vw)" }}
-                aria-label={t("binding.previewQuality")}
-                value={value.display.previewQuality}
-                disabled={disabled || !value.mockups.length}
-                onChange={(previewQuality) =>
-                  onChange({ ...value, display: { ...value.display, previewQuality } })
-                }
-              />
-              <Typography.Text type="secondary">{value.display.previewQuality}</Typography.Text>
-            </Space>
           </div>
         </div>
       )}

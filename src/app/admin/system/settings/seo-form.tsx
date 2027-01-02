@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { Input, Button, Alert, Select } from "antd";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import { useAdminT } from "@/i18n/admin/client";
+import { useSettingsFeedback } from "./use-settings-feedback";
 import { seoScope, seoLimits, type SeoSettings } from "@/modules/storefront/seo-model";
 import { updateSeo, loadPageSeo } from "./actions";
 
@@ -14,7 +15,7 @@ export default function SeoForm({ initial }: { initial: SeoSettings }) {
   const [kind, setKind] = useState("product"),
     [id, setId] = useState("");
   const [pending, start] = useTransition();
-  const [status, setStatus] = useState<"saved" | "failed" | "missing" | null>(null);
+  const [status, setStatus] = useSettingsFeedback<"saved" | "failed" | "missing">();
   const fields = Object.keys(seoLimits) as (keyof SeoSettings)[];
   const dirty = fields.some((k) => draft[k] !== saved[k]);
   function load(target: string) {
@@ -135,6 +136,7 @@ export default function SeoForm({ initial }: { initial: SeoSettings }) {
             <Alert
               showIcon
               type={status === "saved" ? "success" : "error"}
+              closable={{ onClose: () => setStatus(null) }}
               title={t(
                 status === "saved"
                   ? "settings.saved"

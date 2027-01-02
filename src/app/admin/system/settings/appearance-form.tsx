@@ -8,6 +8,7 @@ import { adminCalendarLanguages } from "@/components/admin/calendar-locale";
 import SegmentedControl from "@/components/ui/segmented-control";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import { useAdminT } from "@/i18n/admin/client";
+import { useSettingsFeedback } from "./use-settings-feedback";
 import {
   parseAppearance,
   effectiveAppearance,
@@ -23,7 +24,7 @@ export default function AppearanceForm({ initial }: { initial: StorefrontAppeara
   const date = (value: number) => dayjs(value).locale(language.dayjs);
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [result, setResult] = useState<"saved" | "invalid" | "failed" | null>(null);
+  const [result, setResult] = useSettingsFeedback<"saved" | "invalid" | "failed">();
   const [pending, startTransition] = useTransition();
   const dirty = !sameAppearance(draft, saved);
   useEffect(() => {
@@ -138,17 +139,19 @@ export default function AppearanceForm({ initial }: { initial: StorefrontAppeara
                 />
               )}
             </div>
-            {result && result !== "saved" && (
+            {result && (
               <Alert
                 showIcon
-                type="error"
-                title={t(result === "invalid" ? "settings.invalid" : "ops.save.unconfirmed")}
+                type={result === "saved" ? "success" : "error"}
+                closable={{ onClose: () => setResult(null) }}
+                title={t(
+                  result === "saved"
+                    ? "settings.saved"
+                    : result === "invalid"
+                      ? "settings.invalid"
+                      : "ops.save.unconfirmed",
+                )}
               />
-            )}
-            {result === "saved" && (
-              <span role="status" className="sr-only">
-                {t("settings.saved")}
-              </span>
             )}
           </div>
         </div>

@@ -30,7 +30,7 @@ export type NativeMockupAsset = {
 };
 function storageKey(source: unknown) {
   const match = typeof source === "string" && mediaRef.exec(source);
-  if (!match) throw Error("样机底图必须为管理员上传的本地图片");
+  if (!match) throw Error("模型底图必须为管理员上传的本地图片");
   return match[1];
 }
 function validMime(value: unknown): value is Mime {
@@ -58,23 +58,23 @@ async function loadBytes(db: Query, key: string) {
     [key],
   );
   if (scope.length !== 1 || scope[0].upload_scope !== "admin")
-    throw Error("样机底图请通过管理员上传入口重新上传");
+    throw Error("模型底图请通过管理员上传入口重新上传");
   const [sizes] = await db.execute<(RowDataPacket & { mime: string; size: number })[]>(
     "SELECT mime,OCTET_LENGTH(bytes) AS size FROM customization_media WHERE media_key=?",
     [key],
   );
   const size = Number(sizes[0]?.size);
   if (sizes.length !== 1 || !integer(size, MAX_BYTES) || !validMime(sizes[0].mime))
-    throw Error("样机底图缺失、格式无效或超过8MB");
+    throw Error("模型底图缺失、格式无效或超过8MB");
   const [rows] = await db.execute<(RowDataPacket & { mime: string; bytes: Uint8Array })[]>(
     "SELECT mime,bytes FROM customization_media WHERE media_key=?",
     [key],
   );
   if (rows.length !== 1 || rows[0].mime !== sizes[0].mime || !ArrayBuffer.isView(rows[0].bytes))
-    throw Error("样机资源缺失");
+    throw Error("模型资源缺失");
   const bytes = Buffer.from(rows[0].bytes),
     mime = mimeOf(bytes);
-  if (bytes.length !== size || mime !== rows[0].mime || !mime) throw Error("样机资源内容无效");
+  if (bytes.length !== size || mime !== rows[0].mime || !mime) throw Error("模型资源内容无效");
   return { bytes, mime };
 }
 export async function prepareNativeMockupPublication(
@@ -85,18 +85,18 @@ export async function prepareNativeMockupPublication(
   const seen = new Map<string, NativeMockupAsset>();
   let totalBytes = 0,
     totalPixels = 0;
-  if (compositions.length > 30) throw Error("样机数量超限");
+  if (compositions.length > 30) throw Error("模型数量超限");
   for (const c of nativeMockupImageReferences(compositions)) {
     const source = c.source,
       key = storageKey(source);
     const old = seen.get(source);
     if (old) {
-      if (old.width !== c.width || old.height !== c.height) throw Error("样机底图尺寸与图片不一致");
+      if (old.width !== c.width || old.height !== c.height) throw Error("模型底图尺寸与图片不一致");
       continue;
     }
     const { bytes, mime } = await loadBytes(db, key);
     totalBytes += bytes.length;
-    if (totalBytes > MAX_TOTAL_BYTES) throw Error("样机底图总大小超限");
+    if (totalBytes > MAX_TOTAL_BYTES) throw Error("模型底图总大小超限");
     const image = sharp(bytes, { limitInputPixels: MAX_PIXELS, animated: false, failOn: "error" });
     const m = await image.metadata();
     const width = m.width,
@@ -110,12 +110,12 @@ export async function prepareNativeMockupPublication(
       (m.orientation !== undefined && m.orientation !== 1) ||
       (m.pages ?? 1) !== 1
     )
-      throw Error("样机底图尺寸不一致或含未支持的方向/动画");
+      throw Error("模型底图尺寸不一致或含未支持的方向/动画");
     // Decode the actual approved raster; a valid header alone is insufficient.
     await image.resize(1, 1, { fit: "fill" }).raw().toBuffer();
     totalPixels += width * height;
-    if (totalPixels > MAX_TOTAL_PIXELS) throw Error("样机底图总像素超限");
-    if (assets.length >= 300) throw Error("样机资源数量超限");
+    if (totalPixels > MAX_TOTAL_PIXELS) throw Error("模型底图总像素超限");
+    if (assets.length >= 300) throw Error("模型资源数量超限");
     const sha256 = hash(bytes);
     const asset = {
       source,

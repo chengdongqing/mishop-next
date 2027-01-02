@@ -1,6 +1,7 @@
 import {
   ArtworkEngineContext,
   useEditorControlMode,
+  useArtworkEngine,
   type ArtworkEngine,
 } from "@/contexts/artwork-engine";
 import { useEditorT } from "@/i18n/admin/editor-client";
@@ -15,10 +16,12 @@ export function useHTMLControls() {
   return useEditorControlMode() === "html";
 }
 
-/** Canvas, GPU auto and independent Canvas controls are the normal editor defaults.
+/** Use the site engine preference, GPU auto and independent Canvas controls by default.
  * Only the rendering engine can be temporarily switched in the user interface. */
 export function EditorEngineProvider({ children }: { children: ReactNode }) {
-  const [engine, setEngine] = useState<ArtworkEngine>("canvas");
+  const preferred = useArtworkEngine();
+  const [override, setEngine] = useState<ArtworkEngine | null>(null);
+  const engine = override ?? preferred;
   return (
     <EngineSelection.Provider value={setEngine}>
       <ArtworkEngineContext.Provider value={engine}>{children}</ArtworkEngineContext.Provider>

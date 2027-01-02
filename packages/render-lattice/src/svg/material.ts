@@ -1,6 +1,6 @@
 import type { Lighting, Material } from "../core/scene.js";
 import { svg, urlRef } from "./dom.js";
-import { resolveMaterial, resolveLighting } from "../webgl/material-parameters.js";
+import { resolveMaterial, resolveLighting } from "../webgpu/material-parameters.js";
 
 // Flatten conditional and repeated SVG filter primitives. No JSX/runtime dependency.
 type FilterChild = Node | FilterChild[] | false | null | undefined | string;
@@ -410,6 +410,16 @@ export function materialPaint(
   };
 }
 
+// The absolute slope is an alpha-only image. Squaring it by feeding the
+// entire slope graph into both sides of feComposite doubles the work along
+// each downstream branch, particularly with multiple live SVG <use> views.
+// Map each 8-bit sample to its nearest squared byte once. Keep results just
+// inside the byte bin so float parsing + truncation cannot drop a level.
+const squareAlpha = Array.from({ length: 256 }, (_, i) => {
+  const byte = Math.round((i * i) / 255);
+  return byte === 0 || byte === 255 ? byte / 255 : (byte + 0.01) / 255;
+}).join(" ");
+
 function PreciseRelief({
   blur,
   depth,
@@ -550,20 +560,11 @@ function PreciseRelief({
       k3: "1",
       result: "absY",
     }),
-    svg("feComposite", {
-      in: "absX",
-      in2: "absX",
-      operator: "arithmetic",
-      k1: "1",
-      result: "squareX",
-    }),
-    svg("feComposite", {
-      in: "absY",
-      in2: "absY",
-      operator: "arithmetic",
-      k1: "1",
-      result: "squareY",
-    }),
+    ...["X", "Y"].map((axis) =>
+      svg("feComponentTransfer", { in: "abs" + axis, result: "square" + axis }, [
+        svg("feFuncA", { type: "discrete", tableValues: squareAlpha }),
+      ]),
+    ),
     svg("feComposite", {
       in: "squareX",
       in2: "squareY",

@@ -3,7 +3,7 @@ import { useEngineAdapter, useRenderer } from "@pod/rendering/engines";
 import { defineEngineAdapters } from "@pod/rendering/engine-contract";
 import type { ComponentType } from "react";
 import { CanvasMockup } from "./CanvasMockup";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SvgCompositeSurface } from "@/modules/customization/SvgCompositeSurface";
 import {
   nativeMockupFrameId,
@@ -29,6 +29,7 @@ type OverlayProps = {
   height: number;
   local?: boolean;
   draftArtworkId?: number;
+  onPaintReady?: () => void;
 };
 function SvgMockupOverlay({ layers, width, height, local, draftArtworkId }: OverlayProps) {
   return (
@@ -91,6 +92,7 @@ export default function NativeMockup({
     [perspectiveSupported, setPerspectiveSupported] = useState(true);
   const [image, setImage] = useState<{ key: string; valid: boolean } | null>(null),
     [overlays, setOverlays] = useState<{ key: string; valid: boolean } | null>(null);
+  const [paintedKey, setPaintedKey] = useState("");
   const baseKey = `${composition.imageUrl}:${composition.width}:${composition.height}`;
   const overlaySources = useMemo(
     () =>
@@ -100,6 +102,8 @@ export default function NativeMockup({
     [composition.layers],
   );
   const overlayKey = JSON.stringify(overlaySources);
+  const paintKey = baseKey + overlayKey + artworkIds.join(",");
+  const onPaintReady = useCallback(() => setPaintedKey(paintKey), [paintKey]);
   const baseStatus = image?.key === baseKey ? (image.valid ? "ready" : "invalid") : "loading";
   const overlayStatus = !overlaySources.length
     ? "ready"
@@ -171,6 +175,7 @@ export default function NativeMockup({
     scale,
   });
   const show = readiness === "ready";
+  const complete = show && (!nativeCanvas || paintedKey === paintKey);
   const failed = readiness === "asset-invalid" || readiness === "perspective-unsupported";
   const Container = thumbnail ? "div" : "figure";
   return (
@@ -179,7 +184,7 @@ export default function NativeMockup({
       aria-label={thumbnail ? undefined : composition.name}
       aria-hidden={thumbnail || undefined}
       data-native-mockup={composition.id}
-      data-mockup-readiness={readiness}
+      data-mockup-readiness={show && !complete ? "raster-loading" : readiness}
       data-mockup-mode={hasPerspective ? "perspective" : "flat"}
     >
       <div
@@ -190,79 +195,82 @@ export default function NativeMockup({
           ...(composition.backgroundColor ? { backgroundColor: composition.backgroundColor } : {}),
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={baseKey}
-          className="absolute! inset-0 h-full w-full object-contain"
-          src={composition.imageUrl}
-          alt=""
-        />
-        {show && (!hasPerspective || nativeCanvas) && (
-          <Overlay
-            layers={composition.layers}
-            width={composition.width}
-            height={composition.height}
-            draftArtworkId={draftArtworkId}
+        <div className="absolute inset-0" style={{ visibility: complete ? "visible" : "hidden" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={baseKey}
+            className="absolute! inset-0 h-full w-full object-contain"
+            src={composition.imageUrl}
+            alt=""
           />
-        )}
-        {show && hasPerspective && !nativeCanvas && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute! top-0 left-0 origin-top-left"
-            style={{
-              width: composition.width,
-              height: composition.height,
-              transform: `scale(${scale})`,
-            }}
-          >
-            {composition.layers.map((layer) => {
-              const p = nativeMockupPlacement(layer);
-              return (
-                <div
-                  key={layer.id}
-                  className="pointer-events-none absolute! origin-center"
-                  data-mockup-layer={layer.id}
-                  style={{
-                    left: p.left,
-                    top: p.top,
-                    width: layer.width,
-                    height: layer.height,
-                    opacity: layer.visible === false ? 0 : layer.opacity,
-                    transform: `rotate(${layer.angle}deg)`,
-                  }}
-                >
+          {show && (!hasPerspective || nativeCanvas) && (
+            <Overlay
+              layers={composition.layers}
+              width={composition.width}
+              height={composition.height}
+              draftArtworkId={draftArtworkId}
+              onPaintReady={nativeCanvas ? onPaintReady : undefined}
+            />
+          )}
+          {show && hasPerspective && !nativeCanvas && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute! top-0 left-0 origin-top-left"
+              style={{
+                width: composition.width,
+                height: composition.height,
+                transform: `scale(${scale})`,
+              }}
+            >
+              {composition.layers.map((layer) => {
+                const p = nativeMockupPlacement(layer);
+                return (
                   <div
-                    data-mockup-warp=""
+                    key={layer.id}
+                    className="pointer-events-none absolute! origin-center"
+                    data-mockup-layer={layer.id}
                     style={{
+                      left: p.left,
+                      top: p.top,
                       width: layer.width,
                       height: layer.height,
-                      transformOrigin: "0 0",
-                      transform: layer.perspective
-                        ? mockupPerspectiveCss(layer.width, layer.height, layer.perspective)
-                        : undefined,
+                      opacity: layer.visible === false ? 0 : layer.opacity,
+                      transform: `rotate(${layer.angle}deg)`,
                     }}
                   >
-                    <Overlay
-                      layers={[layer]}
-                      width={layer.width}
-                      height={layer.height}
-                      local
-                      draftArtworkId={draftArtworkId}
-                    />
+                    <div
+                      data-mockup-warp=""
+                      style={{
+                        width: layer.width,
+                        height: layer.height,
+                        transformOrigin: "0 0",
+                        transform: layer.perspective
+                          ? mockupPerspectiveCss(layer.width, layer.height, layer.perspective)
+                          : undefined,
+                      }}
+                    >
+                      <Overlay
+                        layers={[layer]}
+                        width={layer.width}
+                        height={layer.height}
+                        local
+                        draftArtworkId={draftArtworkId}
+                      />
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {!show && !failed && (
+                );
+              })}
+            </div>
+          )}
+        </div>
+        {!complete && !failed && (
           <NativeMockupSkeleton
             label={
               readiness === "artwork-loading"
                 ? (labels?.artworkLoading ?? "加载定制设计")
                 : readiness === "layout-loading"
-                  ? (labels?.layoutLoading ?? "加载样机布局")
-                  : (labels?.imageLoading ?? "加载样机图片")
+                  ? (labels?.layoutLoading ?? "加载模型布局")
+                  : (labels?.imageLoading ?? "加载模型图片")
             }
           />
         )}
@@ -272,8 +280,8 @@ export default function NativeMockup({
             className="absolute! inset-x-0 bottom-0 bg-white/90 p-2 text-center text-[12px] text-[#262626]"
           >
             {readiness === "asset-invalid"
-              ? (labels?.assetInvalid ?? "样机图片不可用或尺寸不匹配")
-              : (labels?.perspectiveUnsupported ?? "此设备不支持透视样机")}
+              ? (labels?.assetInvalid ?? "模型图片不可用或尺寸不匹配")
+              : (labels?.perspectiveUnsupported ?? "此设备不支持透视预览")}
           </div>
         )}
       </div>

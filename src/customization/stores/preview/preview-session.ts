@@ -254,8 +254,9 @@ export class PreviewSession {
 
     const changedLayers = new Set<number>();
     for (const layer of this.layers) {
-      if (!isEqual(this.comparedLayers.get(layer.id), renderData(layer))) {
-        this.comparedLayers.set(layer.id, cloneDeep(renderData(layer)));
+      const data = renderData(layer);
+      if (!isEqual(this.comparedLayers.get(layer.id), data)) {
+        this.comparedLayers.set(layer.id, cloneDeep(data));
         this.layerSnapshots.set(layer.id, cloneDeep(layer));
         changedLayers.add(layer.layer_id);
       }

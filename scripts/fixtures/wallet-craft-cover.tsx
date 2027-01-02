@@ -12,11 +12,13 @@ CanvasRenderingContext2D.prototype.fillText = function (...args: Parameters<type
   return Reflect.apply(original, this, args);
 };
 let materials = 0;
-const draw = WebGLRenderingContext.prototype.drawArrays;
-WebGLRenderingContext.prototype.drawArrays = function (...args: Parameters<typeof draw>) {
-  materials++;
-  return Reflect.apply(draw, this, args);
-};
+if (typeof GPUQueue !== "undefined") {
+  const submit = GPUQueue.prototype.submit;
+  GPUQueue.prototype.submit = function (...args: Parameters<typeof submit>) {
+    materials++;
+    return Reflect.apply(submit, this, args);
+  };
+}
 Object.assign(window, { walletCoverStats: () => ({ glyphs, materials }) });
 createRoot(document.querySelector("#app")!).render(
   <NextIntlClientProvider locale="zh-CN" messages={{}}>

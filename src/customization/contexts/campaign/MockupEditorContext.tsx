@@ -15,6 +15,7 @@ interface ContextDescriptor {
   showGrid: boolean;
   smartGuides: boolean;
   previewArtwork: boolean;
+  artworkUnavailableIds: number[];
 }
 
 const Context = createContext<{
@@ -58,6 +59,7 @@ export const MockupEditorContext = ({
     showGrid: true,
     smartGuides: true,
     previewArtwork: true,
+    artworkUnavailableIds: [],
   });
 
   const [controls, setControls] = useState({ canUndo: false, canRedo: false });

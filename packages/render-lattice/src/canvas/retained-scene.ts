@@ -153,6 +153,8 @@ export class RetainedCanvasScene {
         if (target.height !== h) target.height = h;
         const ctx = target.getContext("2d")!;
         ctx.resetTransform();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.clearRect(0, 0, w, h);
         ctx.scale(w / box.rasterWidth, h / box.rasterHeight);
         ctx.translate(-box.x, -box.y);

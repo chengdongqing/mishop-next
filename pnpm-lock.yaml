@@ -312,6 +312,9 @@ importers:
       parse5:
         specifier: 8.1.1
         version: 8.1.1
+      particle-lattice:
+        specifier: workspace:*
+        version: link:packages/particle-lattice
       pinyin-pro:
         specifier: 3.29.5
         version: 3.29.5
@@ -442,6 +445,8 @@ importers:
       react:
         specifier: ^19.0.0
         version: 19.3.1
+
+  packages/particle-lattice: {}
 
   packages/render-lattice: {}
 

@@ -13,6 +13,7 @@ export function modelLayerPresentation(
   },
   previewArtwork: boolean,
   zoom: number,
+  unavailableArtworkIds: readonly number[] = [],
 ) {
   const rect = overrides.rect ?? layer.rect;
   const mask = layer.mask_enabled
@@ -34,10 +35,12 @@ export function modelLayerPresentation(
       : undefined;
   const source = label
     ? undefined
-    : layer.url
-      ? { kind: "image" as const, url: layer.url }
-      : layer.artwork_id
-        ? { kind: "artwork" as const, id: layer.artwork_id }
+    : layer.type === "print" &&
+        layer.artwork_id &&
+        !unavailableArtworkIds.includes(layer.artwork_id)
+      ? { kind: "artwork" as const, id: layer.artwork_id }
+      : layer.url
+        ? { kind: "image" as const, url: layer.url }
         : undefined;
   return { rect, mask, perspective, overlay, source };
 }

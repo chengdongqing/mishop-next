@@ -36,6 +36,7 @@ export default function CampaignLayer({
     { rect: cachedRect, mask: cachedMask, perspective: cachedPerspective },
     context.previewArtwork,
     zoom,
+    context.artworkUnavailableIds,
   );
   const { rect, perspective: perspectiveTransform } = presentation;
 

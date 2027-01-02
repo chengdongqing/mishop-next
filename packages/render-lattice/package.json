@@ -22,9 +22,9 @@
       "types": "./src/svg/index.ts",
       "import": "./src/svg/index.ts"
     },
-    "./webgl": {
-      "types": "./src/webgl/index.ts",
-      "import": "./src/webgl/index.ts"
+    "./webgpu": {
+      "types": "./src/webgpu/index.ts",
+      "import": "./src/webgpu/index.ts"
     },
     "./editor": {
       "types": "./src/editor/index.ts",

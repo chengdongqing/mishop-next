@@ -16,12 +16,14 @@ export function CanvasMockup({
   height,
   local = false,
   draftArtworkId,
+  onPaintReady,
 }: {
   layers: NativeMockupLayer[];
   width: number;
   height: number;
   local?: boolean;
   draftArtworkId?: number;
+  onPaintReady?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const force2D = useArtworkMaterial2D();
@@ -31,25 +33,34 @@ export function CanvasMockup({
     const images = new Map<string, HTMLImageElement>();
     const ids: string[] = [];
     const painter = new CompositePainter(canvas.ownerDocument, force2D);
+    let notified = false;
+    let alive = true;
+    let gpuReady = force2D || !layers.some((layer) => layer.perspective);
     const paint = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-      if (!(width > 0 && height > 0 && w > 0 && h > 0)) return;
+      if (!gpuReady || !(width > 0 && height > 0 && w > 0 && h > 0)) return;
       ctx.save();
       try {
+        ctx.imageSmoothingQuality = "high";
         ctx.scale(w / width, h / height);
-        painter.draw(
-          ctx,
-          layers.map((layer) => {
-            const image =
-              layer.type === "image"
-                ? images.get(layer.imageUrl)
-                : nativeMockupArtworkFrame(nativeMockupFrameId(layer.artworkId, draftArtworkId));
-            const source =
-              image instanceof HTMLImageElement && !(image.complete && image.naturalWidth)
-                ? undefined
-                : image;
-            return nativeMockupCompositeLayer(layer, source, local);
-          }),
-        );
+        const composite = layers.map((layer) => {
+          const image =
+            layer.type === "image"
+              ? images.get(layer.imageUrl)
+              : nativeMockupArtworkFrame(nativeMockupFrameId(layer.artworkId, draftArtworkId));
+          const source =
+            image instanceof HTMLImageElement && !(image.complete && image.naturalWidth)
+              ? undefined
+              : image;
+          return nativeMockupCompositeLayer(layer, source, local);
+        });
+        painter.draw(ctx, composite);
+        if (
+          !notified &&
+          composite.every((layer) => !layer.opacity || layer.visible === false || !!layer.source)
+        ) {
+          notified = true;
+          onPaintReady?.();
+        }
       } finally {
         ctx.restore();
       }
@@ -68,14 +79,21 @@ export function CanvasMockup({
       }
     }
     const stop = watchFrames(canvas, ids, paint);
+    if (!gpuReady)
+      void painter.prepareGPU().then(() => {
+        if (!alive) return;
+        gpuReady = true;
+        render();
+      });
     return () => {
+      alive = false;
       stop?.();
       painter.dispose();
       images.forEach((img) => {
         img.onload = null;
       });
     };
-  }, [width, height, layers, local, force2D, draftArtworkId]);
+  }, [width, height, layers, local, force2D, draftArtworkId, onPaintReady]);
   return (
     <canvas
       ref={ref}

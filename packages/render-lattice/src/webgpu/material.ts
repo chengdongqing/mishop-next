@@ -1,3 +1,5 @@
+import { GPUTextureSurface, prepareGPUProgram, readyGPUProgram } from "./surface.js";
+import { materialShader } from "./material-shader.js";
 import { finishes, type ResolvedLighting, type ResolvedMaterial } from "./material-parameters.js";
 import type { Point } from "../core/types.js";
 
@@ -47,108 +49,6 @@ function parameters(scene: Scene, matrix: DOMMatrix, origin: Point, stroke: stri
   };
 }
 
-const VERTEX = `
-attribute vec2 position;
-varying vec2 uv;
-void main() {
-  gl_Position = vec4(position, 0.0, 1.0);
-  uv = vec2(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
-}`;
-
-// A screen-space height field is derived from the antialiased glyph mask.
-// The shader uses directional normals, metallic reflection bands, surface
-// grain, recessed/raised contours and a small cast shadow, not SVG filters.
-const FRAGMENT = `
-precision mediump float;
-uniform sampler2D mask;
-uniform vec2 resolution;
-uniform vec2 origin;
-uniform vec3 baseColor;
-uniform vec3 strokeColor;
-uniform vec3 light;
-uniform float power;
-uniform float opacity;
-uniform float depth;
-uniform float roughness;
-uniform float textureAmount;
-uniform float radius;
-uniform float fontSize;
-uniform int finish;
-varying vec2 uv;
-float coverage(vec2 p) {
-  return texture2D(mask, clamp(p, vec2(0.0), vec2(1.0))).a;
-}
-float heightAt(vec2 p, vec2 d) {
-  return (coverage(p) * 4.0 + coverage(p+d) + coverage(p-d)
-    + coverage(p+vec2(d.x,-d.y)) + coverage(p+vec2(-d.x,d.y))) / 8.0;
-}
-float grain(vec2 p) {
-  return fract(sin(dot(mod(p, 251.0), vec2(12.9898,78.233))) * 437.58545);
-}
-void main() {
-  vec2 pixel = 1.0 / resolution;
-  vec2 p = uv * resolution;
-  vec4 glyph = texture2D(mask, uv);
-  float a = glyph.a;
-  bool foil = finish == 1 || finish == 2;
-  bool laser = finish == 3;
-  bool raised = finish == 4;
-  float direction = raised || foil ? 1.0 : -1.0;
-  float n = grain(floor((p-origin) / max(1.0, fontSize*0.018)));
-  vec2 d = pixel * max(0.65, radius * (0.22 + roughness * 0.6));
-  float gx = heightAt(uv + vec2(d.x,0.0),d)-heightAt(uv-vec2(d.x,0.0),d);
-  float gy = heightAt(uv + vec2(0.0,d.y),d)-heightAt(uv-vec2(0.0,d.y),d);
-  vec3 normal = normalize(vec3(-vec2(gx,gy)*direction*depth*5.0, 1.0));
-  float lambert = dot(normal, light);
-  float edge = clamp((lambert-light.z)*power*1.6, -0.8, 0.8);
-  vec3 col = baseColor;
-  if (foil) {
-    // Reflect an elongated environment light across a rough metal surface.
-    vec3 halfVector = normalize(light+vec3(0.0,0.0,1.0));
-    float highlight = pow(max(0.0,dot(normal, halfVector)), mix(36.0,5.0,roughness));
-    vec2 axis = normalize(light.xy + vec2(0.00001,0.0));
-    float t = dot((p-origin)/max(fontSize,1.0), axis) + light.z*0.55;
-    float bands = pow(0.5+0.5*cos(t*10.0 + edge*0.6), mix(4.0,1.0,roughness));
-    col = mix(col, col*mix(0.62,1.0,0.45+0.55*bands), power);
-    col = mix(col, vec3(1.0,0.98,0.94),
-      clamp(power*(bands*0.56 + highlight*0.42)*(1.0-roughness*0.65),0.0,0.88));
-    col *= 1.0 + edge*0.7;
-  } else if (laser) {
-    col *= 0.78 + 0.23*n + edge*0.48;
-  } else {
-    col = mix(col, vec3(1.0,0.91,0.76), max(0.0,edge)*0.56);
-    col *= 1.0 + min(0.0,edge)*0.85;
-  }
-  col *= 1.0 + (n-0.5)*textureAmount*(laser ? 0.65 : 0.23);
-  // The existing stroke remains its authored color, with the same relief.
-  col = mix(strokeColor * (1.0+edge*0.4),col,glyph.r);
-  // Directional lip and (for raised relief) cast shadow, using the same
-  // projected light angle and height as the existing global control.
-  float relief = radius * clamp(length(light.xy)*1.414,0.0,1.414);
-  vec2 shift = pixel * light.xy * relief * direction;
-  float displaced = heightAt(uv-shift,d);
-  float lip = displaced * (1.0-a) * power * depth * (foil ? 0.45 : 0.64);
-  float shadow = raised || laser
-    ? heightAt(uv+shift*1.4,d)*(1.0-a)*power*depth*0.55 : 0.0;
-  if (laser) a *= 1.0-textureAmount*0.22*n;
-  float outAlpha = clamp(a+lip+shadow,0.0,1.0);
-  vec3 outColor = (col*a + vec3(1.0,0.93,0.79)*lip + baseColor*0.2*shadow)
-    / max(a+lip+shadow,0.0001);
-  gl_FragColor = vec4(clamp(outColor,0.0,1.0),outAlpha*opacity);
-}`;
-
-function compile(gl: WebGLRenderingContext, kind: number, source: string) {
-  const shader = gl.createShader(kind);
-  if (!shader) return;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return;
-  }
-  return shader;
-}
-
 function rgb(hex: string) {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 }
@@ -158,99 +58,19 @@ export class MaterialRenderer {
   readonly mask: HTMLCanvasElement;
   readonly context: CanvasRenderingContext2D | null;
   readonly cpuSurface: HTMLCanvasElement;
-  lastBackend: "webgl" | "canvas2d" | undefined;
-  gl?: WebGLRenderingContext;
-  program?: WebGLProgram;
-  texture?: WebGLTexture;
-  buffer?: WebGLBuffer;
+  lastBackend: "webgpu" | "canvas2d" | undefined;
+  private gpu?: GPUTextureSurface;
   private disposed = false;
-  uniforms = new Map<string, WebGLUniformLocation | null>();
-  private textureWidth = 0;
-  private textureHeight = 0;
-  private attemptedGpu = false;
-
-  private readonly onLost = (event: Event) => {
-    event.preventDefault();
-    this.program = undefined;
-    this.texture = undefined;
-    this.buffer = undefined;
-  };
-  private readonly onRestored = () => {
-    if (!this.disposed) {
-      try {
-        this.initialize();
-      } catch {
-        /* Software rendering remains available. */
-      }
-    }
-  };
 
   constructor(owner: Document = document) {
     this.surface = owner.createElement("canvas");
     this.mask = owner.createElement("canvas");
     this.cpuSurface = owner.createElement("canvas");
     this.context = this.mask.getContext("2d", { willReadFrequently: true });
-    // One GPU context and reusable buffers per renderer, not per text layer.
-    this.surface.addEventListener("webglcontextlost", this.onLost);
-    this.surface.addEventListener("webglcontextrestored", this.onRestored);
   }
 
-  initialize() {
-    const gl = this.surface.getContext("webgl", {
-      alpha: true,
-      premultipliedAlpha: false,
-      antialias: false,
-      preserveDrawingBuffer: true,
-    });
-    if (!gl || gl.isContextLost()) return;
-    this.gl = gl;
-    const vert = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const frag = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    const program = gl.createProgram(),
-      buffer = gl.createBuffer(),
-      texture = gl.createTexture();
-    if (!vert || !frag || !program || !buffer || !texture) {
-      if (vert) gl.deleteShader(vert);
-      if (frag) gl.deleteShader(frag);
-      if (program) gl.deleteProgram(program);
-      if (buffer) gl.deleteBuffer(buffer);
-      if (texture) gl.deleteTexture(texture);
-      return;
-    }
-    gl.attachShader(program, vert);
-    gl.attachShader(program, frag);
-    gl.linkProgram(program);
-    gl.deleteShader(vert);
-    gl.deleteShader(frag);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      gl.deleteBuffer(buffer);
-      gl.deleteTexture(texture);
-      return;
-    }
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const position = gl.getAttribLocation(program, "position");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    this.uniforms.clear();
-    this.gl = gl;
-    this.program = program;
-    this.texture = texture;
-    this.buffer = buffer;
-    this.textureWidth = this.textureHeight = 0;
-  }
-
-  get available() {
-    return !!(this.context && this.gl && this.program && !this.gl.isContextLost());
-  }
+  async prepareGPU() { return !!(await prepareGPUProgram(materialShader)); }
+  get available() { return !this.disposed && !!readyGPUProgram(materialShader); }
 
   draw(
     ctx: CanvasRenderingContext2D,
@@ -312,12 +132,8 @@ export class MaterialRenderer {
     const p = parameters(scene, clipped, origin, stroke);
     if (!scene.force2D) {
       try {
-        if (!this.attemptedGpu) {
-          this.attemptedGpu = true;
-          this.initialize();
-        }
         if (this.drawGpu(ctx, scene, p, w, h, left, top)) {
-          this.lastBackend = "webgl";
+          this.lastBackend = "webgpu";
           return;
         }
       } catch {
@@ -337,48 +153,29 @@ export class MaterialRenderer {
     offsetX: number,
     offsetY: number,
   ) {
-    const { gl, program, texture } = this;
-    if (!this.available || !gl || !program || !texture) return false;
-    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
-    if (w > max || h > max || w * h > 12_000_000) return false;
-    if (this.surface.width !== w) this.surface.width = w;
-    if (this.surface.height !== h) this.surface.height = h;
-    gl.viewport(0, 0, w, h);
-    gl.useProgram(program);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (this.textureWidth === w && this.textureHeight === h) {
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.mask);
-    } else {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.mask);
-      this.textureWidth = w;
-      this.textureHeight = h;
+    const program = readyGPUProgram(materialShader);
+    if (!program) {
+      void this.prepareGPU();
+      return false;
     }
-    const locate = (name: string) => {
-      if (!this.uniforms.has(name)) this.uniforms.set(name, gl.getUniformLocation(program, name));
-      return this.uniforms.get(name) ?? null;
-    };
-    const scalar = (name: string, value: number) => gl.uniform1f(locate(name), value);
-    gl.uniform1i(locate("mask"), 0);
-    gl.uniform2f(locate("resolution"), w, h);
-    gl.uniform2f(locate("origin"), p.pos.x, p.pos.y);
-    gl.uniform3fv(locate("baseColor"), p.colors);
-    gl.uniform3fv(locate("strokeColor"), p.strokeColor);
-    gl.uniform3f(locate("light"), p.lx, p.ly, p.lz);
-    gl.uniform1i(locate("finish"), finishes.indexOf(scene.effect.finish));
-    scalar("power", p.power);
-    scalar("opacity", p.opacity);
-    scalar("depth", p.depth);
-    scalar("roughness", p.roughness);
-    scalar("textureAmount", p.texture);
-    scalar("fontSize", p.fontSize);
-    scalar("radius", p.radius);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return false;
+    if (w * h > 12_000_000) return false;
+    if (this.gpu?.program !== program) {
+      this.gpu?.dispose();
+      this.gpu = new GPUTextureSurface(this.surface, program, 96);
+    }
+    const uniforms = new Float32Array([
+      w,h,p.pos.x,p.pos.y,
+      ...p.colors,p.power,
+      ...p.strokeColor,p.opacity,
+      p.lx,p.ly,p.lz,p.depth,
+      p.roughness,p.texture,p.radius,p.fontSize,
+      finishes.indexOf(scene.effect.finish),0,0,0,
+    ]);
+    this.gpu.draw(this.mask,w,h,uniforms);
     ctx.save();
     ctx.resetTransform();
-    ctx.drawImage(this.surface, offsetX, offsetY);
-    ctx.restore();
+    try { ctx.drawImage(this.surface, offsetX, offsetY); }
+    finally { ctx.restore(); }
     return true;
   }
 
@@ -529,20 +326,8 @@ export class MaterialRenderer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.surface.removeEventListener("webglcontextlost", this.onLost);
-    this.surface.removeEventListener("webglcontextrestored", this.onRestored);
-    const gl = this.gl;
-    if (gl && !gl.isContextLost()) {
-      if (this.texture) gl.deleteTexture(this.texture);
-      if (this.buffer) gl.deleteBuffer(this.buffer);
-      if (this.program) gl.deleteProgram(this.program);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    }
-    this.gl = undefined;
-    this.texture = undefined;
-    this.buffer = undefined;
-    this.program = undefined;
-    this.uniforms.clear();
+    this.gpu?.dispose();
+    this.gpu = undefined;
     this.mask.width = this.mask.height = 0;
     this.surface.width = this.surface.height = 0;
     this.cpuSurface.width = this.cpuSurface.height = 0;

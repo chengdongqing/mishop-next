@@ -1,3 +1,4 @@
+import PhoneStudy from "@/components/graphics/phone-study";
 import { createProductUrl } from "@/lib/utils";
 import DynamicProductShadow from "../dynamic-product-shadow";
 import { loadPublicProduct, publicProductMetadata, type Props } from "../../_public";
@@ -22,7 +23,12 @@ export default async function Page({ params }: Props) {
   if (id) {
     const story = await readPublicDynamicStory(id);
     if (!story) redirect("/" + locale + createProductUrl(product) + "/buy");
-    return <DynamicProductShadow key={story.version} story={story} />;
+    return (
+      <>
+        <DynamicProductShadow key={story.version} story={story} />
+        {product.slug === "xiaomi-15-ultra" && <PhoneStudy locale={locale} />}
+      </>
+    );
   }
   redirect("/" + locale + createProductUrl(product) + "/buy");
 }

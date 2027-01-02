@@ -11,11 +11,12 @@ import type { IArtwork } from "@pod/types/artwork";
  * editor or product preview's DOM/engine. */
 export function ModelArtworkSources() {
   "use no memo";
-  const { layers } = useMockupEditorContext().value;
+  const context = useMockupEditorContext().value;
+  const { layers } = context;
   const ids = [
     ...new Set(
       layers.flatMap((layer) =>
-        layer.type === "print" && !layer.url && layer.artwork_id ? [layer.artwork_id] : [],
+        layer.type === "print" && layer.artwork_id ? [layer.artwork_id] : [],
       ),
     ),
   ].sort((a, b) => a - b);
@@ -36,12 +37,21 @@ export function ModelArtworkSources() {
         }
       }),
     ).then((results) => {
-      if (current) setLoaded(new Map(results.filter((entry) => entry !== undefined)));
+      if (current) {
+        const sources = new Map(
+          results.filter(
+            (entry): entry is readonly [number, IArtwork] =>
+              entry !== undefined && !!entry[1].templates[0],
+          ),
+        );
+        setLoaded(sources);
+        context.artworkUnavailableIds = wanted.filter((id) => !sources.has(id));
+      }
     });
     return () => {
       current = false;
     };
-  }, [key]);
+  }, [key, context]);
   return (
     <div
       aria-hidden="true"

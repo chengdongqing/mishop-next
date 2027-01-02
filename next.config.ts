@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     "chart-lattice",
     "code-lattice",
     "crop-lattice",
+    "particle-lattice",
     "render-lattice",
     "return-kit",
     "sku-lattice",

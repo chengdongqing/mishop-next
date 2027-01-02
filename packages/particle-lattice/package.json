@@ -1,0 +1,17 @@
+{
+  "name": "particle-lattice",
+  "version": "0.1.0",
+  "files": [
+    "src",
+    "dist",
+    "README.zh-CN.md",
+    "examples"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

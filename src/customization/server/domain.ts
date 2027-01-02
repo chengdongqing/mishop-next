@@ -361,7 +361,7 @@ function releaseCampaign(state: State, r: Row) {
   for (const product of array(r.products)) {
     if (!found(rows(state, "product"), product.product_id)) throw new DomainError("关联商品不存在");
     if (!array(product.print).length) throw new DomainError("请为每件商品关联至少一个设计");
-    if (!array(product.images).length) throw new DomainError("请配置商品样机");
+    if (!array(product.images).length) throw new DomainError("请配置商品模型");
     if (
       !array(product.images).some(
         (image) =>
@@ -369,7 +369,7 @@ function releaseCampaign(state: State, r: Row) {
           array(image.layers).some((layer) => layer.type === "print"),
       )
     )
-      throw new DomainError("请在样机中至少放置一个打印区域");
+      throw new DomainError("请在模型中至少放置一个打印区域");
     for (const t of array(product.print)) {
       const artwork = found(rows(state, "custom_template"), t.template_id);
       if (!artwork || !array(artwork.templates).length) throw new DomainError("关联设计无效");

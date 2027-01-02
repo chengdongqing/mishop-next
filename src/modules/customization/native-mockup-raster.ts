@@ -1,6 +1,6 @@
 /** Capture the actual authored/live design raster (not a screenshot).
  * RenderLattice owns all image-fit, local mask, opacity and perspective
- * compositing, including native CPU fallback when WebGL is unavailable. */
+ * compositing, including native CPU fallback when WebGPU is unavailable. */
 import { isNativeMockupImageUrl, type NativeMockupComposition } from "./native-mockup";
 import { nativeMockupCompositeLayer } from "./native-mockup-composite";
 import { CompositePainter, imagePlacement, type CompositeLayer } from "render-lattice/canvas";
@@ -42,26 +42,41 @@ async function loadImage(url: string, width: number, height: number) {
   return image;
 }
 
+/** Interactive inspection can exceed a low-resolution mockup background. The
+ * original bitmap cannot gain detail, but the editable design is rendered at
+ * the higher sampling density instead of being downsampled before display. */
+export function mockupRasterDimensions(
+  width: number,
+  height: number,
+  maxSide?: number,
+  minSide?: number,
+) {
+  const side = Math.max(width, height);
+  const requested = minSide === undefined ? 1 : Math.max(1, minSide / side);
+  const scale = maxSide === undefined ? requested : Math.min(requested, maxSide / side);
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
 export async function renderNativeMockupImage(
   composition: NativeMockupComposition,
   raster: Raster,
   quality: number,
   maxSide?: number,
+  minSide?: number,
+  mime: "image/webp" | "image/png" = "image/webp",
 ): Promise<Blob> {
   if (typeof document === "undefined" || !Number.isFinite(quality) || quality < 0 || quality > 1)
     throw Error("Invalid mockup quality");
-  const scale =
-    maxSide === undefined
-      ? 1
-      : Math.min(1, maxSide / Math.max(composition.width, composition.height));
-  const out = checkedCanvas(
-    Math.max(1, Math.round(composition.width * scale)),
-    Math.max(1, Math.round(composition.height * scale)),
-  );
+  const size = mockupRasterDimensions(composition.width, composition.height, maxSide, minSide);
+  const out = checkedCanvas(size.width, size.height);
   const painter = new CompositePainter();
   try {
     const ctx = out.getContext("2d");
     if (!ctx) throw Error("Canvas unavailable");
+    ctx.imageSmoothingQuality = "high";
     ctx.scale(out.width / composition.width, out.height / composition.height);
     const background = await loadImage(composition.imageUrl, composition.width, composition.height);
     const layers: CompositeLayer[] = [
@@ -95,6 +110,7 @@ export async function renderNativeMockupImage(
       }
       layers.push(nativeMockupCompositeLayer(layer, source));
     }
+    if (layers.some((layer) => layer.perspective)) await painter.prepareGPU();
     painter.draw(ctx, layers, {
       maxDimension: 12000,
       maxPixels: MAX_PIXELS,
@@ -103,11 +119,11 @@ export async function renderNativeMockupImage(
     return await new Promise<Blob>((resolve, reject) =>
       out.toBlob(
         (blob) => {
-          if (!blob || blob.type !== "image/webp")
-            reject(Error("Device cannot encode requested WebP mockup"));
+          if (!blob || blob.type !== mime)
+            reject(Error("Device cannot encode requested mockup format"));
           else resolve(blob);
         },
-        "image/webp",
+        mime,
         quality,
       ),
     );
@@ -115,4 +131,65 @@ export async function renderNativeMockupImage(
     painter.dispose();
     out.width = out.height = 0;
   }
+}
+
+/** Screen pixel density determines the required visible detail; use the actual
+ * placed artwork's source resolution for a little extra sampling headroom.
+ * Retain the original aspect ratio and existing native resolution. */
+export function mockupPreviewScale(
+  composition: NativeMockupComposition,
+  displayWidth: number,
+  deviceRatio: number,
+  artworkSizes: ReadonlyMap<number, { width: number; height: number }>,
+) {
+  const screenScale = Math.max(1, (displayWidth * deviceRatio) / composition.width);
+  let detailScale = 1;
+  for (const layer of composition.layers) {
+    if (layer.type === "image" || layer.visible === false || !layer.opacity) continue;
+    const source = artworkSizes.get(layer.artworkId);
+    if (!source || !(layer.width > 0 && layer.height > 0)) continue;
+    const placement = mockupRasterFit(source.width, source.height, layer.width, layer.height);
+    detailScale = Math.max(
+      detailScale,
+      Math.min(source.width / placement.width, source.height / placement.height),
+    );
+  }
+  // Avoid allocating a huge raster for a tiny high-res logo which is barely
+  // visible on-screen. The existing export budgets remain unchanged.
+  const desired = Math.max(screenScale, Math.min(detailScale, screenScale * 1.25));
+  const budget = Math.min(
+    12000 / Math.max(composition.width, composition.height),
+    Math.sqrt(MAX_PIXELS / (composition.width * composition.height)),
+  );
+  return Math.min(desired, budget);
+}
+
+/** Shared presentation dimensions for both storefront and admin preview dialogs. */
+export const MOCKUP_PREVIEW_MODAL_WIDTH = 760;
+export function mockupPreviewDisplayWidth(viewportWidth: number) {
+  return Math.max(1, Math.min(MOCKUP_PREVIEW_MODAL_WIDTH, viewportWidth - 32) - 48);
+}
+
+/** Lossless, device-aware display only; the cart's compact persisted WebP is unchanged. */
+export async function renderNativeMockupPreview(
+  composition: NativeMockupComposition,
+  raster: Raster,
+  displayWidth: number,
+  deviceRatio: number,
+) {
+  const canvases = new Map<number, HTMLCanvasElement | OffscreenCanvas>();
+  const get = async (id: number) => {
+    const cached = canvases.get(id);
+    if (cached) return cached;
+    const canvas = await raster(id);
+    canvases.set(id, canvas);
+    return canvas;
+  };
+  for (const layer of composition.layers) {
+    if (layer.type !== "image" && layer.visible !== false && layer.opacity)
+      await get(layer.artworkId);
+  }
+  const scale = mockupPreviewScale(composition, displayWidth, deviceRatio, canvases);
+  const target = Math.max(composition.width, composition.height) * scale;
+  return renderNativeMockupImage(composition, get, 1, undefined, target, "image/png");
 }

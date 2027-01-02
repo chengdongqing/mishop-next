@@ -248,13 +248,20 @@ async function initialCheckpoint(db: Database) {
     { isolationLevel: "repeatable read" },
   );
 }
-async function hasChanges(db: Database, cursor: Cursors) {
+/** Indexed MAX(id) checks detect both pending edits and a restored/reset
+ * audit journal. A generation ahead of any journal cannot safely be replayed. */
+async function auditCursorState(db: Database, cursor: Cursors) {
   const [raw] = await db.execute(sql`
-    SELECT EXISTS(SELECT 1 FROM catalog_edit_events WHERE id>${cursor.edits}) OR
-      EXISTS(SELECT 1 FROM catalog_publication_events WHERE id>${cursor.publication}) OR
-      EXISTS(SELECT 1 FROM content_edit_events WHERE id>${cursor.taxonomy}) AS pending
+    SELECT COALESCE((SELECT MAX(id) FROM catalog_edit_events), 0) AS edits,
+      COALESCE((SELECT MAX(id) FROM catalog_publication_events), 0) AS publication,
+      COALESCE((SELECT MAX(id) FROM content_edit_events), 0) AS taxonomy
   `);
-  return Boolean(Number((raw as unknown as { pending: number }[])[0]?.pending));
+  const latest = (raw as unknown as Cursors[])[0];
+  if (!latest) throw Error("Search audit checkpoint unavailable");
+  const keys = ["edits", "publication", "taxonomy"] as const;
+  if (keys.some((key) => Number(latest[key]) < cursor[key])) return "rewound";
+  if (keys.some((key) => Number(latest[key]) > cursor[key])) return "pending";
+  return "current";
 }
 async function affectedIds(db: Database, page: Awaited<ReturnType<typeof readPage>>) {
   const ids = new Set([...page.edits, ...page.publication].map((event) => event.productId));
@@ -337,7 +344,11 @@ async function ensureGeneration(
     );
     const active = parseGeneration(raw),
       version = revision ?? "0";
-    if (!dirty && compatible(active, version) && !(await hasChanges(db, active.cursors))) {
+    if (
+      !dirty &&
+      compatible(active, version) &&
+      (await auditCursorState(db, active.cursors)) === "current"
+    ) {
       if (!(await healthy(redis, active, namespace))) {
         await invalidateGeneration(redis, active.gen, namespace, raw);
         continue;
@@ -374,6 +385,7 @@ async function ensureGeneration(
       if (
         !writing &&
         compatible(latest, revisionAtStart) &&
+        (await auditCursorState(db, latest.cursors)) !== "rewound" &&
         (await healthy(redis, latest, namespace))
       ) {
         const page = await db.transaction((tx) => readPage(tx, latest.cursors), {

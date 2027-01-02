@@ -62,6 +62,11 @@ export function interactiveRasterViewport(
     visible = viewport.getBoundingClientRect();
   const width = hostBounds.width + pad * 2,
     height = hostBounds.height + pad * 2;
+  const committed = presentations.get(canvas);
+  if (committed && viewportCoversScroll(canvas, interaction)) {
+    if (apply) applyInteractiveRasterViewport(canvas, interaction, committed.box);
+    return committed.box;
+  }
   let x = 0,
     y = 0,
     rasterWidth = width,
@@ -79,7 +84,14 @@ export function interactiveRasterViewport(
       top = visible.top + viewport.clientTop;
     // Overscan bounds small scrolls without exposing empty strips, while still
     // keeping a giant zoomed artboard well within the backing-pixel budget.
-    const overscan = 64;
+    // Reuse a larger viewport tile across small scrolls, but do not reduce
+    // native device pixel density just to increase overscan.
+    let overscan = 192;
+    const dpr = window.devicePixelRatio || 1;
+    while (overscan > 0 && canvasBackingRatio(
+      Math.min(width, viewport.clientWidth + overscan * 2),
+      Math.min(height, viewport.clientHeight + overscan * 2),
+    ) < dpr - 0.01) overscan = overscan > 24 ? Math.floor(overscan / 2) : 0;
     const startX = Math.max(0, Math.floor(left - originX - overscan));
     const startY = Math.max(0, Math.floor(top - originY - overscan));
     const endX = Math.min(width, Math.ceil(left + viewport.clientWidth - originX + overscan));
@@ -272,6 +284,29 @@ export function deferViewportZoom(
   }
   return true;
 }
+/** Small scrolls naturally move the existing scene tile with the DOM. As
+ * long as its overscan covers the new visible rectangle, no raster redraw is
+ * necessary. The next tile is prepared before the viewport reaches its edge. */
+export function viewportCoversScroll(canvas: HTMLCanvasElement, interaction: RasterViewportInteraction) {
+  const p = presentations.get(canvas), view = artworkBounds(canvas, interaction);
+  if (!p || p.holding || !view) return false;
+  const { box } = p;
+  const width = view.width + 2 * view.pad, height = view.height + 2 * view.pad;
+  if (Math.abs(width - box.width) > 0.01 || Math.abs(height - box.height) > 0.01) return false;
+  const visible = view.viewport.getBoundingClientRect();
+  const left = visible.left + view.viewport.clientLeft - view.bounds.left + view.pad;
+  const top = visible.top + view.viewport.clientTop - view.bounds.top + view.pad;
+  const x0 = Math.max(0, left), y0 = Math.max(0, top);
+  const x1 = Math.min(width, left + view.viewport.clientWidth), y1 = Math.min(height, top + view.viewport.clientHeight);
+  if (x1 <= x0 || y1 <= y0) return true;
+  const right = box.x + box.rasterWidth, bottom = box.y + box.rasterHeight;
+  const margin = 32;
+  return (box.x <= 0 || x0 >= box.x + margin)
+    && (box.y <= 0 || y0 >= box.y + margin)
+    && (right >= width - 0.01 || x1 <= right - margin)
+    && (bottom >= height - 0.01 || y1 <= bottom - margin);
+}
+
 export function needsViewportCommit(canvas: HTMLCanvasElement, box: RasterViewport) {
   const p = presentations.get(canvas);
   return (

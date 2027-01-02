@@ -23,15 +23,52 @@ export function CanvasControlOverlay({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     let frame = 0;
+    const model = surface.hasAttribute("data-model-composition-canvas");
+    const onScroll = () => {
+      if (model) {
+        const view = viewport.getBoundingClientRect();
+        const tile = canvas.getBoundingClientRect();
+        const x = view.left + viewport.clientLeft,
+          y = view.top + viewport.clientTop;
+        if (
+          tile.left <= x &&
+          tile.top <= y &&
+          tile.right >= x + viewport.clientWidth &&
+          tile.bottom >= y + viewport.clientHeight
+        )
+          return;
+      }
+      invalidate();
+    };
     const paint = () => {
       frame = 0;
       const bounds = viewport.getBoundingClientRect();
       const parent = host.getBoundingClientRect();
-      const left = bounds.left + viewport.clientLeft,
+      let left = bounds.left + viewport.clientLeft,
         top = bounds.top + viewport.clientTop;
-      const w = viewport.clientWidth,
+      let w = viewport.clientWidth,
         h = viewport.clientHeight;
       if (!(w > 0 && h > 0)) return;
+      // Let native scrolling carry controls with the model. Keep the tile
+      // inside the host so it cannot enlarge the scroll range or reduce DPR.
+      if (model) {
+        const dx = Math.min(96, Math.floor((parent.width - w) / 2));
+        const dy = Math.min(96, Math.floor((parent.height - h) / 2));
+        if (
+          dx > 0 &&
+          dy > 0 &&
+          left >= parent.left &&
+          top >= parent.top &&
+          left + w <= parent.right &&
+          top + h <= parent.bottom &&
+          canvasBackingRatio(w + dx * 2, h + dy * 2) >= canvasBackingRatio(w, h)
+        ) {
+          w += dx * 2;
+          h += dy * 2;
+          left = Math.max(parent.left, Math.min(left - dx, parent.right - w));
+          top = Math.max(parent.top, Math.min(top - dy, parent.bottom - h));
+        }
+      }
       // Track the visible workspace inside its scrollable stage. This paint
       // surface is never clipped to the main Canvas's 48px artboard gutters.
       canvas.style.left = `${left - parent.left}px`;
@@ -64,7 +101,7 @@ export function CanvasControlOverlay({
     const resize = new ResizeObserver(invalidate);
     resize.observe(viewport);
     resize.observe(host);
-    viewport.addEventListener("scroll", invalidate, { passive: true });
+    viewport.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", invalidate);
     invalidate();
     return () => {
@@ -72,7 +109,7 @@ export function CanvasControlOverlay({
       detach();
       cancelAnimationFrame(frame);
       resize.disconnect();
-      viewport.removeEventListener("scroll", invalidate);
+      viewport.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", invalidate);
       delete canvas.dataset.ready;
     };

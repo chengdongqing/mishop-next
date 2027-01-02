@@ -23,13 +23,13 @@ function stock(value: unknown): number {
 }
 function imageUrl(value: unknown): string {
   if (typeof value !== "string" || !value.trim())
-    throw new ProductValidationError("请提供商品样机图");
+    throw new ProductValidationError("请提供商品模型图");
   const url = value.trim();
   if (url.startsWith("/") && !url.startsWith("//") && !url.includes("\\")) return url;
   try {
     if (new URL(url).protocol === "https:") return url;
   } catch {}
-  throw new ProductValidationError("样机图片必须是本站资源或 HTTPS 地址");
+  throw new ProductValidationError("模型图片必须是本站资源或 HTTPS 地址");
 }
 export function normalizeProductInput(
   state: State,

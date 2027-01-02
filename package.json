@@ -48,6 +48,7 @@
     "nodemailer": "^11.4.1",
     "opencc-js": "1.4.2",
     "parse5": "8.1.1",
+    "particle-lattice": "workspace:*",
     "pinyin-pro": "3.29.5",
     "playwright-core": "1.66.1",
     "react": "19.3.1",

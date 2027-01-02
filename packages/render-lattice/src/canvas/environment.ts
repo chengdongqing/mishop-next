@@ -1,6 +1,6 @@
 import type { BrowserFontResources } from "../browser/fonts.js";
 import type { RenderRequest } from "../core/renderer.js";
-import type { MaterialRenderer } from "../webgl/material.js";
+import type { MaterialRenderer } from "../webgpu/material.js";
 import type { AssetProvider } from "../core/scene.js";
 
 export interface CanvasPaintEnvironment {
@@ -11,7 +11,7 @@ export interface CanvasPaintEnvironment {
   pixelRatio: number;
   signal?: AbortSignal;
   force2D: boolean;
-  effects?: Set<"webgl" | "canvas2d">;
+  effects?: Set<"webgpu" | "canvas2d">;
   materialRenderer: MaterialRenderer;
   rasterCache: CanvasRasterCache;
   image(assetId: string): Promise<HTMLImageElement>;

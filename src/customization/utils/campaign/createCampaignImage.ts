@@ -95,6 +95,7 @@ export async function createCampaignImage({ productImage, ...props }: Props) {
   }
   const painter = new CompositePainter();
   try {
+    if (layers.some((layer) => layer.perspective)) await painter.prepareGPU();
     painter.draw(campaignCtx, layers, { maxDimension: 12000, maxPixels: 40_000_000 });
     return {
       artworks: artworkImages,

@@ -8,6 +8,7 @@ import { useShopT } from "@/i18n/shop/client";
 import { readPublicPurchase } from "@/services/products";
 import ProductContent from "./product-content";
 import ProductGallery from "./product-gallery";
+import ParticleIntro from "@/components/graphics/particle-assembly/ParticleIntro";
 import { PublicLink } from "@/contexts/public-route-locale";
 type Offer = NonNullable<Awaited<ReturnType<typeof readPublicPurchase>>>;
 type State = {
@@ -36,6 +37,8 @@ export default function PurchaseIsland({ introduction }: { introduction: DetailP
   const [state, setState] = useState<State>({ status: "pending" });
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [mediaPending, setMediaPending] = useState(true);
+  const mediaDone = useCallback(() => setMediaPending(false), []);
   const refreshLaunch = useCallback(() => setAttempt((n) => n + 1), []);
   useEffect(() => {
     let disposed = false,
@@ -71,23 +74,34 @@ export default function PurchaseIsland({ introduction }: { introduction: DetailP
       .map((sku) => sku.id + ":" + String(sku.attributeRevision ?? 1))
       .join(",");
     return (
-      <ProductProvider product={product}>
-        <div className="contents" inert={refreshing} aria-busy={refreshing}>
-          <ProductContent
-            key={revision + ":" + activeIdentity}
-            nativeAvailable={nativeAvailable}
-            launch={state.offer.launch}
-            launchReceivedAt={state.receivedAt}
-            onLaunchRefresh={refreshLaunch}
-            nativeRequired={nativeRequired}
-          />
-        </div>
-      </ProductProvider>
+      <>
+        <ParticleIntro key={introduction.id} onDone={mediaDone} />
+        <ProductProvider product={product}>
+          <div className="contents" inert={refreshing} aria-busy={refreshing}>
+            <ProductContent
+              key={revision + ":" + activeIdentity}
+              nativeAvailable={nativeAvailable}
+              launch={state.offer.launch}
+              launchReceivedAt={state.receivedAt}
+              onLaunchRefresh={refreshLaunch}
+              nativeRequired={nativeRequired}
+              mediaPending={mediaPending}
+            />
+          </div>
+        </ProductProvider>
+      </>
     );
   }
   return (
     <>
-      <ProductGallery pictures={[introduction.pictureUrl]} />
+      <ParticleIntro key={introduction.id} onDone={mediaDone} />
+      <ProductGallery
+        pictures={[introduction.pictureUrl]}
+        loading={
+          state.status === "pending" || (state.status === "ready" && activeIdentity === null)
+        }
+        mediaPending={mediaPending}
+      />
       <div className="shop-panel min-w-0 p-6">
         <h1 className="shop-heading">{introduction.name}</h1>
         <p className="mt-2 text-[var(--color-text-muted)]">{introduction.description}</p>

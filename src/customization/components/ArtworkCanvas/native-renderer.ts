@@ -11,6 +11,7 @@ import {
   deferViewportZoom,
   needsViewportCommit,
   markViewportFrame,
+  viewportCoversScroll,
   releaseViewportPresentation,
   stageViewportFrame,
   commitViewportFrame,
@@ -190,6 +191,8 @@ export function mountNativeCanvas(
       if (target.width !== width) target.width = width;
       if (target.height !== height) target.height = height;
       drawing.resetTransform();
+      drawing.imageSmoothingEnabled = true;
+      drawing.imageSmoothingQuality = "high";
       drawing.clearRect(0, 0, width, height);
       const scale = (box.width - 2 * pad) / view.width;
       drawing.scale(width / box.rasterWidth, height / box.rasterHeight);
@@ -284,9 +287,12 @@ export function mountNativeCanvas(
   const resize = new ResizeObserver(invalidate);
   const host = viewport ? canvas.parentElement : null;
   resize.observe(host ?? canvas);
+  const onScroll = () => {
+    if (!interaction || !viewportCoversScroll(canvas, interaction)) invalidate();
+  };
   if (viewport) {
     resize.observe(viewport);
-    viewport.addEventListener("scroll", invalidate, { passive: true });
+    viewport.addEventListener("scroll", onScroll, { passive: true });
   }
   const visibility = new IntersectionObserver(([entry]) => {
     intersecting = entry.isIntersecting;
@@ -318,7 +324,7 @@ export function mountNativeCanvas(
     scene.onChange = () => {};
     resize.disconnect();
     visibility.disconnect();
-    viewport?.removeEventListener("scroll", invalidate);
+    viewport?.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", invalidate);
     publishFrame(canvas.id);
     delete canvas.dataset.ready;

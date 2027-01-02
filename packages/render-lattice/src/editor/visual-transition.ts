@@ -47,7 +47,47 @@ export function captureVisualFrame(source: HTMLElement | SVGElement): HTMLElemen
         dst.removeAttribute(attr.name);
     }
   }
-  for (const dst of copies)
+  // Model SVGs can reference a hidden authored SVG outside the viewport.
+  // The next engine replaces those sources, so preserve referenced definitions
+  // in the snapshot itself before switching. Recursively include gradients,
+  // masks and nested references, with unique IDs.
+  const externalSvg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  externalSvg.setAttribute("width", "0");
+  externalSvg.setAttribute("height", "0");
+  externalSvg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none");
+  const externalDefs = doc.createElementNS("http://www.w3.org/2000/svg", "defs");
+  externalSvg.append(externalDefs);
+  const externalCopies: Element[] = [];
+  const seen = new Set(ids.keys());
+  const references = (element: Element) => {
+    const refs: string[] = [];
+    for (const attr of Array.from(element.attributes)) {
+      if ((attr.localName === "href") && attr.value.startsWith("#")) refs.push(attr.value.slice(1));
+      for (const match of attr.value.matchAll(/url\(["']?#([^"'\s)]+)["']?\)/g)) refs.push(match[1]);
+    }
+    return refs;
+  };
+  function preserve(id: string) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const referenced = doc.getElementById(id);
+    if (!(referenced instanceof SVGElement)) return;
+    const copied = referenced.cloneNode(true) as SVGElement;
+    const members = [copied, ...copied.querySelectorAll("*")];
+    for (const member of members) {
+      if (member.id) {
+        seen.add(member.id);
+        ids.set(member.id, prefix + member.id);
+        member.id = prefix + member.id;
+      }
+    }
+    externalDefs.append(copied);
+    externalCopies.push(...members);
+    for (const member of members) for (const ref of references(member)) preserve(ref);
+  }
+  for (const dst of copies) for (const ref of references(dst)) preserve(ref);
+  if (externalCopies.length) clone.append(externalSvg);
+  for (const dst of [...copies, ...externalCopies])
     for (const attr of Array.from(dst.attributes)) {
       if (attr.name === "id") continue;
       let v = attr.value;

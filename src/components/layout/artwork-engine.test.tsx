@@ -20,7 +20,7 @@ function Consumer() {
   return <span>{useCanvasEngine() ? "canvas" : "svg"}</span>;
 }
 it.each([true, false])(
-  "defaults to Canvas and never follows former engine responses (storefront=%s)",
+  "defaults to Canvas and follows server engine on both scopes (storefront=%s)",
   async (storefront) => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const host = document.createElement("div");
@@ -43,14 +43,14 @@ it.each([true, false])(
         ),
       );
       expect(host.textContent).toBe("canvascanvas");
-      expect(notify.enabled).toBe(storefront);
+      expect(notify.enabled).toBe(true);
       await act(notify.refresh);
-      expect(host.textContent).toBe("canvascanvas");
-      expect(fetch).toHaveBeenCalledTimes(storefront ? 1 : 0);
+      expect(host.textContent).toBe("svgsvg");
+      expect(fetch).toHaveBeenCalledTimes(1);
       expect(document.documentElement.hasAttribute("data-storefront-grayscale")).toBe(storefront);
       mode = "off";
       await act(notify.refresh);
-      expect(host.textContent).toBe("canvascanvas");
+      expect(host.textContent).toBe("svgsvg");
       expect(document.documentElement.hasAttribute("data-storefront-grayscale")).toBe(false);
     } finally {
       await act(async () => root.unmount());

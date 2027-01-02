@@ -6,7 +6,12 @@ import {
   mockupPerspectiveCss,
   projectMockupPoint,
 } from "render-lattice/core";
-import { mockupRasterFit } from "./native-mockup-raster";
+import {
+  mockupRasterFit,
+  mockupRasterDimensions,
+  mockupPreviewScale,
+  mockupPreviewDisplayWidth,
+} from "./native-mockup-raster";
 const corners = {
   tl: { x: 10, y: 15 },
   tr: { x: 140, y: 0 },
@@ -59,4 +64,23 @@ it("identity, rejected bow-tie/degenerate and aspect fit", () => {
     width: 300,
     height: 300,
   });
+});
+
+it("calculates preview resolution from the device and source artwork without hardcoding a size", () => {
+  const layer = { type: "print", artworkId: 928, width: 748, height: 520, opacity: 1 };
+  const artwork = new Map([[928, { width: 1440, height: 1000 }]]);
+  const wallet = {
+    width: 800,
+    height: 800,
+    layers: [layer],
+  } as unknown as import("./native-mockup").NativeMockupComposition;
+  expect(mockupPreviewDisplayWidth(1440)).toBe(712);
+  expect(mockupPreviewDisplayWidth(360)).toBe(280);
+  const side = 800 * mockupPreviewScale(wallet, mockupPreviewDisplayWidth(1440), 2, artwork);
+  expect(side).toBeCloseTo(1540.1, 0);
+  const other = { ...wallet, width: 1200, height: 600, layers: [] };
+  expect(mockupPreviewScale(other, 500, 2, new Map())).toBe(1);
+  expect(mockupRasterDimensions(800, 500, undefined, 1424)).toEqual({ width: 1424, height: 890 });
+  expect(mockupRasterDimensions(2200, 1100, 1024)).toEqual({ width: 1024, height: 512 });
+  expect(mockupRasterDimensions(800, 800, 1024)).toEqual({ width: 800, height: 800 });
 });

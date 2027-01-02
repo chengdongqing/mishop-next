@@ -56,12 +56,14 @@ export default function ProductContent({
   launch = null,
   launchReceivedAt,
   onLaunchRefresh,
+  mediaPending = false,
 }: {
   nativeRequired?: boolean;
   nativeAvailable?: boolean;
   launch?: PublicLaunch | null;
   launchReceivedAt?: number;
   onLaunchRefresh?: () => void;
+  mediaPending?: boolean;
 } = {}) {
   const t = useShopT();
   const locale = useLocale(),
@@ -239,6 +241,8 @@ export default function ProductContent({
     <>
       <ProductGallery
         key={designKey}
+        loading={nativeRequired && nativeAvailable && !launchBlocked && native === undefined}
+        mediaPending={mediaPending}
         pictures={sku.gallery.length ? sku.gallery : [sku.pictureUrl]}
         live={live}
         order={rich?.galleryOrder}

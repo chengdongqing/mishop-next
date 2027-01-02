@@ -22,7 +22,15 @@ function scan() {
         ? node.dataset.ready
           ? node
           : null
-        : node.viewBox?.baseVal;
+        : [
+              ...node.querySelectorAll("[data-renderlattice-layer],[data-renderlattice-auxiliary]"),
+            ].every(
+              (layer) =>
+                layer.hasAttribute("data-renderlattice-ready") ||
+                layer.hasAttribute("data-renderlattice-error"),
+            )
+          ? node.viewBox?.baseVal
+          : null;
     ids.set(id, {
       count: (previous?.count ?? 0) + 1,
       valid: Boolean(box && box.width > 0 && box.height > 0),
@@ -51,7 +59,15 @@ export function observeNativeArtworkReadiness(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-ready", "id", "viewBox", "width", "height"],
+      attributeFilter: [
+        "data-ready",
+        "data-renderlattice-ready",
+        "data-renderlattice-error",
+        "id",
+        "viewBox",
+        "width",
+        "height",
+      ],
     });
     scan();
   } else update(subscription);

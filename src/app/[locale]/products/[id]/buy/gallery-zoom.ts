@@ -1,14 +1,19 @@
 export const gallerySize = 560;
-const zoom = 2.5;
+export const galleryZoom = 2.5;
 const radius = 90;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 
-export function containedImage(width: number, height: number) {
-  if (!(width > 0 && height > 0)) return null;
-  const scale = gallerySize / Math.max(width, height);
+export function containedImage(
+  width: number,
+  height: number,
+  viewportWidth = gallerySize,
+  viewportHeight = viewportWidth,
+) {
+  if (!(width > 0 && height > 0 && viewportWidth > 0 && viewportHeight > 0)) return null;
+  const scale = Math.min(viewportWidth / width, viewportHeight / height);
   const w = width * scale,
     h = height * scale;
-  return { left: (gallerySize - w) / 2, top: (gallerySize - h) / 2, width: w, height: h };
+  return { left: (viewportWidth - w) / 2, top: (viewportHeight - h) / 2, width: w, height: h };
 }
 
 export type ImageArea = NonNullable<ReturnType<typeof containedImage>>;
@@ -23,7 +28,7 @@ export function zoomAt(area: ImageArea, x: number, y: number) {
     top: centerY - radius,
     width: radius * 2,
     height: radius * 2,
-    backgroundSize: `${area.width * zoom}px ${area.height * zoom}px`,
-    backgroundPosition: `${radius - (centerX - area.left) * zoom}px ${radius - (centerY - area.top) * zoom}px`,
+    backgroundSize: `${area.width * galleryZoom}px ${area.height * galleryZoom}px`,
+    backgroundPosition: `${radius - (centerX - area.left) * galleryZoom}px ${radius - (centerY - area.top) * galleryZoom}px`,
   };
 }

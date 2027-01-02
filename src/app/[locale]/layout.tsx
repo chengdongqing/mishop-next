@@ -1,5 +1,5 @@
 import { readSeo } from "@/modules/storefront/seo";
-import { readStorefrontAppearance } from "@/modules/storefront/appearance";
+import { readArtworkEngine, readStorefrontAppearance } from "@/modules/storefront/appearance";
 import StorefrontAppearanceController from "@/components/layout/storefront-appearance";
 import {
   StorefrontAppearanceBootstrap,
@@ -45,9 +45,10 @@ export default async function LocaleRoot({
   if (!supportedLocales.includes(raw as (typeof supportedLocales)[number])) notFound();
   const locale = parseLocale(raw);
   setRequestLocale(locale);
-  const [messages, appearance] = await Promise.all([
+  const [messages, appearance, engine] = await Promise.all([
     getMessages({ locale }),
     readStorefrontAppearance(),
+    readArtworkEngine(),
   ]);
   return (
     <html
@@ -71,7 +72,7 @@ export default async function LocaleRoot({
             <ThemeProvider>
               <AdminAntdStyleRegistry>
                 <AdminAntdProvider>
-                  <StorefrontAppearanceController initial={appearance}>
+                  <StorefrontAppearanceController initial={appearance} initialEngine={engine}>
                     <PublicRouteLocaleProvider locale={locale}>
                       {children}
                     </PublicRouteLocaleProvider>

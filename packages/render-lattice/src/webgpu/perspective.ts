@@ -1,3 +1,5 @@
+import { GPUTextureSurface, prepareGPUProgram, readyGPUProgram } from "./surface.js";
+import { perspectiveShader } from "./perspective-shader.js";
 import {
   inverseMockupHomography,
   mockupHomography,
@@ -7,30 +9,6 @@ import {
 import type { NativeMockupPerspective } from "../core/perspective.js";
 import type { Point } from "../core/types.js";
 
-const vertex = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
-const fragment = `precision highp float;
-uniform sampler2D tex;
-uniform vec2 rasterSize,offset,localSize;
-uniform float resolution;
-uniform vec3 row0,row1,row2;
-void main(){
- vec2 dst=vec2(gl_FragCoord.x,rasterSize.y-gl_FragCoord.y)/resolution+offset;
- vec3 point=vec3(dst,1.);
- float divisor=dot(row2,point);
- if(abs(divisor)<0.000001)discard;
- vec2 src=vec2(dot(row0,point),dot(row1,point))/divisor;
- if(any(lessThan(src,vec2(0.)))||any(greaterThanEqual(src,localSize)))discard;
- gl_FragColor=texture2D(tex,src/localSize);
-}`;
-function shader(gl: WebGLRenderingContext, type: number, source: string) {
-  const result = gl.createShader(type);
-  if (!result) throw Error("Perspective shader unavailable");
-  gl.shaderSource(result, source);
-  gl.compileShader(result);
-  if (!gl.getShaderParameter(result, gl.COMPILE_STATUS))
-    throw Error("Perspective shader compile failed");
-  return result;
-}
 export type PerspectiveRaster = {
   canvas: HTMLCanvasElement;
   left: number;
@@ -38,96 +16,18 @@ export type PerspectiveRaster = {
   width: number;
   height: number;
 };
-type GPU = {
-  canvas: HTMLCanvasElement;
-  gl: WebGLRenderingContext;
-  program: WebGLProgram;
-  texture: WebGLTexture;
-  buffer: WebGLBuffer;
-  vertex: WebGLShader;
-  fragment: WebGLShader;
-};
-function makeGPU(owner:Document): GPU {
-  const canvas = owner.createElement("canvas");
-  const gl = canvas.getContext("webgl", {
-    alpha: true,
-    premultipliedAlpha: false,
-    preserveDrawingBuffer: true,
-    antialias: false,
-  });
-  if (!gl) throw Error("WebGL unavailable");
-  try {
-    const vs = shader(gl, gl.VERTEX_SHADER, vertex),
-      fs = shader(gl, gl.FRAGMENT_SHADER, fragment);
-    const program = gl.createProgram();
-    if (!program) throw Error("Perspective program unavailable");
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw Error("Perspective program link failed");
-    gl.useProgram(program);
-    const buffer = gl.createBuffer(),
-      texture = gl.createTexture();
-    if (!buffer || !texture) throw Error("Perspective GPU buffers unavailable");
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const index = gl.getAttribLocation(program, "p");
-    gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(gl.getUniformLocation(program, "tex"), 0);
-    return { canvas, gl, program, texture, buffer, vertex: vs, fragment: fs };
-  } catch (error) {
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    throw error;
-  }
-}
 function gpuRender(
-  gpu: GPU,
-  source: HTMLCanvasElement,
-  matrix: Matrix3,
-  left: number,
-  top: number,
-  w: number,
-  h: number,
-  res: number,
-  localW: number,
-  localH: number,
+  gpu: GPUTextureSurface, source: HTMLCanvasElement, matrix: Matrix3,
+  left: number, top: number, w: number, h: number, res: number,
+  localW: number, localH: number,
 ) {
-  const { gl, canvas, program } = gpu;
-  if (canvas.width !== w) canvas.width = w;
-  if (canvas.height !== h) canvas.height = h;
-  const inverse = inverseMockupHomography(matrix);
-  gl.useProgram(program);
-  gl.bindTexture(gl.TEXTURE_2D, gpu.texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-  const u2 = (n: string, x: number, y: number) =>
-    gl.uniform2f(gl.getUniformLocation(program, n), x, y);
-  const u3 = (n: string, x: number, y: number, z: number) =>
-    gl.uniform3f(gl.getUniformLocation(program, n), x, y, z);
-  u2("rasterSize", w, h);
-  u2("offset", left, top);
-  u2("localSize", localW, localH);
-  gl.uniform1f(gl.getUniformLocation(program, "resolution"), res);
-  u3("row0", inverse[0], inverse[1], inverse[2]);
-  u3("row1", inverse[3], inverse[4], inverse[5]);
-  u3("row2", inverse[6], inverse[7], inverse[8]);
-  gl.viewport(0, 0, w, h);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  if (gl.getError() !== gl.NO_ERROR || gl.isContextLost())
-    throw Error("Perspective GPU render failed");
-  return canvas;
+  const m = inverseMockupHomography(matrix);
+  return gpu.draw(source,w,h,new Float32Array([
+    w,h,left,top,localW,localH,res,0,
+    m[0],m[1],m[2],0,m[3],m[4],m[5],0,m[6],m[7],m[8],0,
+  ]));
 }
+
 function triangle(
   ctx: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
@@ -202,7 +102,7 @@ function meshRender(
   ctx.closePath();
   ctx.clip();
   // Adaptive subdivisions preserve interior projective geometry, including
-  // when GPU/WebGL is unavailable. No SVG or external CSS warp is involved.
+  // when GPU/WebGPU is unavailable. No SVG or external CSS warp is involved.
   const divisions = Math.min(24, Math.max(8, Math.ceil(Math.max(w, h) / 45)));
   const row: Point[][] = [];
   for (let y = 0; y <= divisions; y++)
@@ -227,15 +127,15 @@ function meshRender(
  * frame. Source is already clipped/masked and opacity is applied once by the
  * destination compositor. The exact same homography drives editor handles. */
 export class PerspectivePainter {
-  private gpu?: GPU;
-  private unsupported = false;
+  private gpu?: GPUTextureSurface;
   private mesh?: HTMLCanvasElement;
   private disposed=false;
-  lastBackend: "webgl" | "canvas2d" | undefined;
+  lastBackend: "webgpu" | "canvas2d" | undefined;
   /** A temporary caller-local comparison, never a global export preference.
    * Releasing an existing GPU context also prevents hidden GPU work while the
    * editor is in its explicit Canvas 2D mode. */
   constructor(private readonly owner: Document = document, private force2D = false) {}
+  async prepareGPU() { return !this.force2D && !!(await prepareGPUProgram(perspectiveShader)); }
   setForce2D(force2D: boolean) {
     if (this.force2D === force2D) return;
     this.force2D = force2D;
@@ -267,15 +167,17 @@ export class PerspectivePainter {
     const w = Math.max(1, Math.ceil(localWidth * res)),
       h = Math.max(1, Math.ceil(localHeight * res));
     let canvas: HTMLCanvasElement | undefined;
-    if (!(options.force2D ?? this.force2D) && !this.unsupported) {
-      try {
-        this.gpu ??= makeGPU(this.owner);
+    if (!(options.force2D ?? this.force2D)) {
+      const program = readyGPUProgram(perspectiveShader);
+      if (!program) void this.prepareGPU();
+      else try {
+        if (this.gpu?.program !== program) {
+          this.releaseGPU();
+          this.gpu = new GPUTextureSurface(this.owner.createElement("canvas"),program,80);
+        }
         canvas = gpuRender(this.gpu, source, matrix, left, top, w, h, res, width, height);
-        this.lastBackend="webgl";
-      } catch {
-        this.releaseGPU();
-        this.unsupported = true;
-      }
+        this.lastBackend="webgpu";
+      } catch { this.releaseGPU(); }
     }
     if (!canvas) {
       this.lastBackend="canvas2d";
@@ -296,14 +198,7 @@ export class PerspectivePainter {
   }
   private releaseGPU() {
     if (!this.gpu) return;
-    const { gl, texture, buffer, program, vertex, fragment, canvas } = this.gpu;
-    gl.deleteTexture(texture);
-    gl.deleteBuffer(buffer);
-    gl.deleteProgram(program);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    canvas.width = canvas.height = 0;
+    this.gpu.dispose();
     this.gpu = undefined;
   }
   dispose() {

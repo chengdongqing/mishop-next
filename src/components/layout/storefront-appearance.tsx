@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  ArtworkEngineContext,
+  ARTWORK_ENGINE_EVENT,
+  ARTWORK_ENGINE_STORAGE,
+  type ArtworkEngine,
+} from "@/contexts/artwork-engine";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime-invalidation";
 import {
   grayscaleAt,
@@ -11,28 +17,50 @@ import {
 
 export default function StorefrontAppearanceController({
   initial,
+  initialEngine = "canvas",
   children,
 }: {
   initial?: StorefrontAppearance;
+  initialEngine?: ArtworkEngine;
   children: ReactNode;
 }) {
+  const [engine, setEngine] = useState(initialEngine);
   const [setting, setSetting] = useState(initial);
   const [offset, setOffset] = useState(0);
 
-  useRealtimeInvalidation(
-    "storefront",
-    async () => {
-      if (!initial) return;
-      const response = await fetch("/api/storefront/appearance", { cache: "no-store" });
-      if (!response.ok) return;
-      const data = await response.json();
-      const next = parseAppearance(data.appearance);
-      if (!next || typeof data.serverNow !== "number" || !Number.isFinite(data.serverNow)) return;
-      setSetting(next);
-      setOffset(data.serverNow - Date.now());
-    },
-    { enabled: !!initial, fallbackMs: 30000, connectedMs: 300000 },
-  );
+  const refresh = useCallback(async () => {
+    const response = await fetch("/api/storefront/appearance", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data.artworkEngine === "canvas" || data.artworkEngine === "svg")
+      setEngine(data.artworkEngine);
+    if (!initial) return;
+    const next = parseAppearance(data.appearance);
+    if (!next || typeof data.serverNow !== "number" || !Number.isFinite(data.serverNow)) return;
+    setSetting(next);
+    setOffset(data.serverNow - Date.now());
+  }, [initial]);
+  useRealtimeInvalidation("storefront", refresh, {
+    enabled: true,
+    fallbackMs: 30000,
+    connectedMs: 300000,
+  });
+  useEffect(() => setEngine(initialEngine), [initialEngine]);
+  useEffect(() => {
+    const local = (event: Event) => {
+      const value = (event as CustomEvent<unknown>).detail;
+      if (value === "canvas" || value === "svg") setEngine(value);
+    };
+    const storage = (event: StorageEvent) => {
+      if (event.key === ARTWORK_ENGINE_STORAGE) void refresh().catch(() => {});
+    };
+    window.addEventListener(ARTWORK_ENGINE_EVENT, local);
+    window.addEventListener("storage", storage);
+    return () => {
+      window.removeEventListener(ARTWORK_ENGINE_EVENT, local);
+      window.removeEventListener("storage", storage);
+    };
+  }, [refresh]);
 
   useEffect(() => {
     if (!setting) return;
@@ -57,5 +85,5 @@ export default function StorefrontAppearanceController({
   }, [setting, offset]);
 
   useEffect(() => () => document.documentElement.removeAttribute("data-storefront-grayscale"), []);
-  return children;
+  return <ArtworkEngineContext.Provider value={engine}>{children}</ArtworkEngineContext.Provider>;
 }

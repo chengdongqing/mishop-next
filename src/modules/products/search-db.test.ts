@@ -319,6 +319,40 @@ it.skipIf(process.env.MISHOP_PRODUCT_SEARCH_FIXTURE !== "1" || !raw)(
       await redis.set(SEARCH_KEYS.active, JSON.stringify({ ...stillActive, builtAt: 1 }));
       await rankCatalogSearch("唯一码分类");
       expect(parseGeneration(await redis.get(SEARCH_KEYS.active))?.gen).toBe(oldPublic.gen);
+      // A database restore can leave Redis ahead of the audit journals. Both
+      // namespaces must rebuild automatically, even with no newer events.
+      const publicBeforeReset = parseGeneration(await redis.get(SEARCH_KEYS.active))!;
+      const adminBeforeReset = parseGeneration(await redis.get(ADMIN_SEARCH.active))!;
+      await db.execute("UPDATE products SET description='restoredcatalogmarker' WHERE id=204");
+      for (const [key, active] of [
+        [SEARCH_KEYS.active, publicBeforeReset],
+        [ADMIN_SEARCH.active, adminBeforeReset],
+      ] as const) {
+        await redis.set(
+          key,
+          JSON.stringify({ ...active, cursors: { ...active.cursors, edits: 1000000 } }),
+        );
+      }
+      expect((await rankCatalogSearch("restoredcatalogmarker")).map((row) => row.id)).toContain(
+        204,
+      );
+      expect(
+        (await rankCatalogSearch("restoredcatalogmarker", "admin")).map((row) => row.id),
+      ).toContain(204);
+      const rebuiltPublic = parseGeneration(await redis.get(SEARCH_KEYS.active))!;
+      expect(rebuiltPublic.gen).not.toBe(publicBeforeReset.gen);
+      expect(parseGeneration(await redis.get(ADMIN_SEARCH.active))?.gen).not.toBe(
+        adminBeforeReset.gen,
+      );
+      expect(rebuiltPublic.cursors!.edits).toBeLessThan(1000000);
+      await db.beginTransaction();
+      await db.execute("UPDATE products SET description='afterrestoremarker' WHERE id=204");
+      await db.execute(
+        "INSERT INTO catalog_edit_events(actor_id,product_id,before_data,after_data) VALUES(1,204,JSON_OBJECT(),JSON_OBJECT())",
+      );
+      await db.commit();
+      expect((await rankCatalogSearch("afterrestoremarker")).map((row) => row.id)).toContain(204);
+      expect(parseGeneration(await redis.get(SEARCH_KEYS.active))?.gen).toBe(rebuiltPublic.gen);
       const broken = parseGeneration(await redis.get(SEARCH_KEYS.active))!;
       await redis.call("FT.DROPINDEX", generationKeys(broken.gen).index);
       const recovered = await searchProducts({ keyword: "shouji", categoryId: 200, size: 100 });

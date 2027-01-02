@@ -1,6 +1,6 @@
 import type { NativeMockupPerspective } from "../core/perspective.js";
 import type { Cancellation } from "../core/renderer.js";
-import { PerspectivePainter } from "../webgl/perspective.js";
+import { PerspectivePainter } from "../webgpu/perspective.js";
 
 export interface PerspectiveOptions {
   pixelRatio?: number;
@@ -64,4 +64,4 @@ export function disposePerspectiveResources(owner: Document = document): void{
   resources.get(owner)?.dispose();
   resources.delete(owner);
 }
-export { PerspectivePainter } from "../webgl/perspective.js";
+export { PerspectivePainter } from "../webgpu/perspective.js";

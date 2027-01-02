@@ -37,7 +37,7 @@ const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_EXECUTABLE || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: true,
-  args: ["--enable-unsafe-swiftshader"],
+  args: ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader"],
 });
 try {
   const js = join(work, "cover.js");
@@ -59,9 +59,13 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   // The source images are embedded from the authorized archive; no network.
   await page.route("**/*", (route) => route.abort());
-  await page.setContent(
-    '<!doctype html><style>body{margin:0;background:#f3e9d9}</style><div id="app"></div>',
+  await page.route("http://localhost/wallet-cover", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><style>body{margin:0;background:#f3e9d9}</style><div id="app"></div>',
+    }),
   );
+  await page.goto("http://localhost/wallet-cover");
   await page.addStyleTag({ content: readFileSync(join(work, "cover.css"), "utf8") });
   await page.evaluate((art) => Object.assign(window, { walletCoverDesign: art }), artwork);
   await page.addScriptTag({ path: js });

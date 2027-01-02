@@ -26,6 +26,11 @@ export function nativeGallerySlides(data: RichNativeClientData, skuId: number): 
         </div>
       ),
       thumbnail: <NativeMockup composition={mockup} skuId={skuId} showCaption={false} thumbnail />,
+      magnified: {
+        width: mockup.width,
+        height: mockup.height,
+        content: <NativeMockup composition={mockup} skuId={skuId} showCaption={false} thumbnail />,
+      },
     }));
   return (data.campaign.products[0]?.printAreas ?? []).flatMap((area) => {
     const artwork = area.artwork;
@@ -50,6 +55,7 @@ export function nativeGallerySlides(data: RichNativeClientData, skuId: number): 
         label: artwork.name,
         slide: preview(),
         thumbnail: preview(true),
+        magnified: { width: artwork.width, height: artwork.height, content: preview(true) },
       },
     ];
   });

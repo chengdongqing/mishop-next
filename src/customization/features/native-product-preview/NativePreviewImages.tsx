@@ -1,7 +1,7 @@
 "use client";
 
 import PreviewCanvasSkeleton from "@pod/components/PreviewCanvasSkeleton";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 type PreviewScene = { id: number; name: string; width: number; height: number };
 type PreviewExport = { id: number; name: string; url: string };
@@ -14,12 +14,14 @@ function PreviewSlot({
   loadingLabel,
   errorLabel,
   showCaptions,
+  renderAction,
 }: {
   scene: PreviewScene;
   item?: PreviewExport;
   loadingLabel: string;
   errorLabel: string;
   showCaptions: boolean;
+  renderAction?: (item: PreviewExport) => ReactNode;
 }) {
   const [decodedUrl, setDecodedUrl] = useState("");
   const [failedUrl, setFailedUrl] = useState("");
@@ -67,6 +69,7 @@ function PreviewSlot({
             onError={() => setFailedUrl(item.url)}
           />
         )}
+        {ready && item && renderAction?.(item)}
         {failed && (
           <div
             role="alert"
@@ -76,7 +79,7 @@ function PreviewSlot({
           </div>
         )}
       </div>
-      {ready && showCaptions && <figcaption>{item?.name} · WebP</figcaption>}
+      {ready && showCaptions && <figcaption>{item?.name} · PNG</figcaption>}
     </figure>
   );
 }
@@ -88,6 +91,7 @@ export default function NativePreviewImages({
   loadingLabel,
   errorLabel,
   showCaptions = false,
+  renderAction,
 }: {
   scenes: readonly PreviewScene[];
   exports: readonly PreviewExport[];
@@ -95,6 +99,7 @@ export default function NativePreviewImages({
   loadingLabel: string;
   errorLabel: string;
   showCaptions?: boolean;
+  renderAction?: (item: PreviewExport) => ReactNode;
 }) {
   const generated = new Map(exports.map((item) => [item.id, item]));
   const visible = scenes.filter((scene) => busy || generated.has(scene.id));
@@ -108,6 +113,7 @@ export default function NativePreviewImages({
           loadingLabel={loadingLabel}
           errorLabel={errorLabel}
           showCaptions={showCaptions}
+          renderAction={renderAction}
         />
       ))}
     </div>

@@ -5,6 +5,7 @@ import { useEditorControlMode } from "@/contexts/artwork-engine";
 import {
   releaseViewportPresentation,
   StaticLayerRasterCache,
+  TranslationRasterCache,
   CompositePainter,
   type CompositeLayer,
 } from "render-lattice/canvas";
@@ -32,6 +33,7 @@ export interface ModelCompositionProps {
   imageSize: Size;
   backgroundColor?: string;
   layers: ICampaignLayer[];
+  unavailableArtworkIds?: readonly number[];
   currentLayerId: number | null;
   previewArtwork: boolean;
   cachedRect: BoundingRect | null;
@@ -83,6 +85,7 @@ function modelCompositeLayers(
       selected ? { rect: cachedRect, mask: cachedMask, perspective: cachedPerspective } : {},
       previewArtwork,
       viewZoom,
+      props.unavailableArtworkIds,
     );
     const { rect, mask, perspective, overlay } = presentation;
     if (!(rect.width > 0 && rect.height > 0)) continue;
@@ -153,6 +156,12 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
   const images = useRef(new Map<string, HTMLImageElement>());
   const failedImages = useRef(new Set<string>());
   const painter = useRef<CompositePainter | null>(null);
+  const movingRaster = useRef(new TranslationRasterCache());
+  const movingPlan = useRef<{
+    source: CanvasImageSource;
+    signature: string;
+    command: LayerPaint;
+  } | null>(null);
   const staticRaster = useRef<StaticLayerRasterCache | null>(null);
   const staticPlan = useRef<{
     signature: string;
@@ -168,7 +177,7 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
     [
       ...new Set(
         props.layers.flatMap((l) =>
-          l.type === "print" && !l.url && l.artwork_id ? [modelArtworkSourceId(l.artwork_id)] : [],
+          l.type === "print" && l.artwork_id ? [modelArtworkSourceId(l.artwork_id)] : [],
         ),
       ),
     ].sort(),
@@ -239,11 +248,49 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
         const cache = (staticRaster.current ??= new StaticLayerRasterCache());
         const command = staticPlan.current.command;
         cache.retain(new Set([command]));
-        // A live artwork frame may update again on the very next tick;
-        // wait one frame before allocating the aggregate if it does.
-        cache.draw(ctx, command, !sources.some((source) => source instanceof HTMLCanvasElement));
-        if (active)
-          composite.draw(ctx, [active], { invalidPerspective: "flat", retainRasters: true });
+        // A scrolling viewport changes the raster key on every tile crossing.
+        // Only allocate and copy a full DPR background on a second use (drag).
+        cache.draw(ctx, command, false);
+        // Only reuse a translated tile during the gesture. The settled frame
+        // samples the original again, including fractional final positions.
+        const original = props.cachedRect
+          ? props.layers.find((layer) => layer.id === props.currentLayerId)?.rect
+          : undefined;
+        if (
+          active?.source &&
+          original &&
+          !active.perspective &&
+          active.width === original.width &&
+          active.height === original.height &&
+          active.rotation === original.angle
+        ) {
+          const { x, y, source, ...geometry } = active;
+          const signature = JSON.stringify(geometry);
+          if (movingPlan.current?.source !== source || movingPlan.current.signature !== signature) {
+            movingRaster.current.clear();
+            const local = { ...active, x: 0, y: 0 };
+            movingPlan.current = {
+              source,
+              signature,
+              command: {
+                animated: false,
+                draw(target) {
+                  composite.draw(target, [local], {
+                    invalidPerspective: "flat",
+                    retainRasters: true,
+                  });
+                },
+              },
+            };
+          }
+          ctx.translate(x, y);
+          movingRaster.current.draw(ctx, movingPlan.current.command, window.devicePixelRatio || 1);
+        } else {
+          movingRaster.current.clear();
+          movingPlan.current = null;
+          if (active)
+            composite.draw(ctx, [active], { invalidPerspective: "flat", retainRasters: true });
+        }
       } finally {
         ctx.restore();
       }
@@ -261,7 +308,13 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
         (!props.imageUrl || loaded(props.imageUrl)) &&
         props.layers.every((layer) => {
           if (!layer.visible || (layer.opacity ?? 1) <= 0) return true;
-          const source = modelLayerPresentation(layer, {}, props.previewArtwork, zoom).source;
+          const source = modelLayerPresentation(
+            layer,
+            {},
+            props.previewArtwork,
+            zoom,
+            props.unavailableArtworkIds,
+          ).source;
           return (
             !source ||
             (source.kind === "image"
@@ -324,6 +377,21 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
     );
     redraw();
   });
+  const hasPerspective = props.layers.some((layer) => layer.perspective_enabled);
+  useEffect(() => {
+    if (force2D || !hasPerspective || !ref.current) return;
+    let alive = true;
+    const composite = (painter.current ??= new CompositePainter(ref.current.ownerDocument));
+    void composite.prepareGPU().then((ready) => {
+      if (!alive || !ready) return;
+      staticPlan.current = null;
+      staticRaster.current?.clear();
+      redraw();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [force2D, hasPerspective, redraw]);
   useEffect(() => {
     const urls = JSON.parse(urlKey) as string[];
     let alive = true;
@@ -372,6 +440,8 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
       // A cancelled request must not keep the redraw queue permanently busy.
       frame.current = 0;
       staticRaster.current?.clear();
+      movingRaster.current.clear();
+      movingPlan.current = null;
       staticRaster.current = null;
       staticPlan.current = null;
       painter.current?.dispose();

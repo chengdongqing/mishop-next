@@ -9,6 +9,7 @@ import { useCampaignComputedContext } from "../campaign-source";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { useCanvasBoundingRect } from "@pod/hooks/artwork/useCanvasBoundingRect";
 import { useInitialZoom } from "../useInitialZoom";
+import { useMockupCanvasContext } from "@pod/contexts/campaign/MockupCanvasContext";
 import { useCachedLayerStore } from "@pod/stores/campaign/cachedLayer";
 import { useMemoizedFn } from "ahooks";
 import { useEditorViewportSize } from "@pod/hooks/artwork/useEditorViewportSize";
@@ -17,6 +18,55 @@ import { useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import CampaignLayer from "../campaign-layer";
 import LayerControl from "../layer-control";
+
+const svgImages = new Map<string, boolean>();
+function svgImageReady(href: string) {
+  if (!href || href.startsWith("#")) return true;
+  if (svgImages.has(href)) return svgImages.get(href)!;
+  if (svgImages.size >= 128) svgImages.delete(svgImages.keys().next().value!);
+  svgImages.set(href, false);
+  const img = new Image();
+  const done = () => svgImages.set(href, true);
+  img.onload = () => {
+    void img
+      .decode()
+      .catch(() => {})
+      .finally(done);
+  };
+  img.onerror = done;
+  img.src = href;
+  return false;
+}
+function svgModelReady(viewport: HTMLElement) {
+  const surface = viewport.querySelector("[data-editor-canvas-surface]");
+  if (!surface) return false;
+  if (![...surface.querySelectorAll<HTMLImageElement>("img")].every((img) => img.complete))
+    return false;
+  const refs = [...surface.querySelectorAll("svg use[href]")];
+  const sources: Element[] = [];
+  for (const ref of refs) {
+    const href = ref.getAttribute("href");
+    if (!href?.startsWith("#")) continue;
+    const source = document.getElementById(href.slice(1));
+    if (!(source instanceof SVGSVGElement)) return false;
+    if (
+      ![
+        ...source.querySelectorAll("[data-renderlattice-layer],[data-renderlattice-auxiliary]"),
+      ].every(
+        (layer) =>
+          layer.hasAttribute("data-renderlattice-ready") ||
+          layer.hasAttribute("data-renderlattice-error"),
+      )
+    )
+      return false;
+    sources.push(source);
+  }
+  return [surface, ...sources].every((source) =>
+    [...source.querySelectorAll("svg image[href], image[href]")].every((image) =>
+      svgImageReady(image.getAttribute("href") ?? ""),
+    ),
+  );
+}
 
 export default function MockupCanvas() {
   const renderer = useRenderer();
@@ -41,7 +91,8 @@ export default function MockupCanvas() {
       guides: s.guides,
     })),
   );
-  useInitialZoom(containerSize, imageSize);
+  const { containerSize: fitContainerSize, productImageSize } = useMockupCanvasContext();
+  useInitialZoom(fitContainerSize, productImageSize);
   const clear = useMemoizedFn(() => useCachedLayerStore.getState().setGuides([]));
   useGuideCleanup(clear, context.smartGuides);
 
@@ -69,6 +120,7 @@ export default function MockupCanvas() {
     imageSize,
     backgroundColor: context.backgroundColor,
     layers,
+    unavailableArtworkIds: context.artworkUnavailableIds,
     currentLayerId,
     zoom,
     previewArtwork: context.previewArtwork,
@@ -89,10 +141,7 @@ export default function MockupCanvas() {
       engineReady={(viewport) =>
         canvas
           ? !!viewport.querySelector("canvas[data-model-composition-canvas][data-ready]")
-          : !!viewport.querySelector("[data-editor-canvas-surface]") &&
-            Array.from(
-              viewport.querySelectorAll<HTMLImageElement>("[data-editor-canvas-surface] img"),
-            ).every((img) => img.complete)
+          : svgModelReady(viewport)
       }
       zoom={zoom}
       artboardKey={image?.image_url}

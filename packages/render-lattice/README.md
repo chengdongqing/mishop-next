@@ -3,9 +3,9 @@
 [简体中文](README.zh-CN.md)
 
 Private framework-neutral renderer used by MiShop's design and model editors,
-preview and artwork export. This package is a source-only copy of the independent
-RenderLattice 0.1.0 project's src/ at the time of integration, including core,
-Canvas, SVG, WebGL, browser font handling and editor geometry. It does not contain
+preview and artwork export. This package originated from the framework-neutral sources of the independent
+RenderLattice 0.1.0 project and is maintained locally. It includes core, Canvas,
+SVG, WebGPU, browser font handling and editor geometry. It does not contain
 the standalone Next Story Lab, React/Ant Design UI, story assets, installed
 dependencies, generated dist, or application business logic.
 
@@ -13,7 +13,7 @@ dependencies, generated dist, or application business logic.
 
 The root pnpm-workspace.yaml includes packages/_. The root application depends
 on render-lattice: workspace:_; the package subpaths render-lattice/core,
-render-lattice/canvas, render-lattice/svg, render-lattice/webgl and
+render-lattice/canvas, render-lattice/svg, render-lattice/webgpu and
 render-lattice/editor point directly to this package's TypeScript sources.
 After ordinary installation, normal Next development and build and Vite+ tests
 consume the same in-tree sources. There is no manual package installation or
@@ -24,6 +24,15 @@ same imports natively.
 Type-check the engine independently with:
 
     pnpm --filter render-lattice check
+
+## GPU support
+
+The Canvas renderer automatically prepares the WebGPU material and perspective
+pipelines before painting. Direct users of the synchronous MaterialRenderer,
+PerspectivePainter, or CompositePainter may await `prepareGPU()` before their
+first draw. When WebGPU is unavailable, lost, or exceeds resource limits, the
+native Canvas 2D path remains available. GPU surfaces belong to the painter;
+call dispose() when finished. No intermediate graphics API is required.
 
 ## Sync and maintenance
 

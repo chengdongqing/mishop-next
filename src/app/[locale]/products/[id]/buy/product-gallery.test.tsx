@@ -246,3 +246,73 @@ it("large gallery pagination keeps every image accessible while constraining the
   expect(buttons[9].getAttribute("aria-pressed")).toBe("true");
   expect(buttons[9].getAttribute("aria-label")).toBe("查看图片 10");
 });
+
+it("live magnification uses the actual contained dimensions and unmounts on exit or slide change", async () => {
+  const rect = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute("data-live-gallery-surface")
+        ? new DOMRect(0, 0, 400, 400)
+        : new DOMRect(0, 100, 400, 200);
+    });
+  try {
+    const scene = (id: string) => ({
+      id,
+      label: id,
+      slide: (
+        <div data-native-mockup={id} data-mockup-readiness="ready">
+          Scene
+        </div>
+      ),
+      thumbnail: <span>{id}</span>,
+      magnified: { width: 800, height: 400, content: <canvas data-test-live-raster={id} /> },
+    });
+    await act(async () =>
+      root.render(<ProductGallery pictures={[]} live={[scene("one"), scene("two")]} />),
+    );
+    const lens = () => host.querySelector<HTMLElement>("[data-live-magnifier]");
+    expect(control().style.width).toBe("400px");
+    expect(control().style.top).toBe("100px");
+    await act(async () => control().click());
+    expect(
+      lens()?.querySelector("[data-test-live-raster]")?.getAttribute("data-test-live-raster"),
+    ).toBe("one");
+    expect((lens()?.firstElementChild as HTMLElement).style.width).toBe("1000px");
+    const content = lens()?.firstElementChild as HTMLElement;
+    expect(content.style.left).toBe("-410px");
+    const raster = content.firstElementChild;
+    vi.useFakeTimers();
+    try {
+      act(() =>
+        control().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })),
+      );
+      const dx = parseFloat(lens()!.style.transform.split("(")[1]);
+      expect(dx).toBeGreaterThan(0);
+      expect(parseFloat(content.style.transform.split("(")[1])).toBe(-dx * 2.5);
+      expect(content.style.left).toBe("-410px");
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(content.style.transform).toBe("");
+      expect(content.style.left).toBe(`${-410 - dx * 2.5}px`);
+      expect(lens()?.firstElementChild?.firstElementChild).toBe(raster);
+    } finally {
+      vi.useRealTimers();
+    }
+    await act(async () =>
+      control().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    );
+    expect(lens()).toBeNull();
+    await act(async () => control().click());
+    await act(async () =>
+      host.querySelectorAll<HTMLButtonElement>("[data-live-gallery-thumbnails] button")[1].click(),
+    );
+    expect(lens()).toBeNull();
+    await act(async () => control().click());
+    expect(
+      lens()?.querySelector("[data-test-live-raster]")?.getAttribute("data-test-live-raster"),
+    ).toBe("two");
+  } finally {
+    rect.mockRestore();
+  }
+});

@@ -36,3 +36,29 @@ export async function saveStorefrontAppearance(appearance: StorefrontAppearance,
     return true;
   });
 }
+
+export function readArtworkEngine() {
+  return publicData(["artwork-engine"], [APPEARANCE_TAG], async () => {
+    const [row] = await getDatabase()
+      .select({ engine: storefrontAppearanceSettings.artworkEngine })
+      .from(storefrontAppearanceSettings)
+      .where(eq(storefrontAppearanceSettings.id, 1));
+    return row?.engine ?? "canvas";
+  });
+}
+
+export async function saveArtworkEngine(artworkEngine: "canvas" | "svg", actorId: number) {
+  return getDatabase().transaction(async (tx) => {
+    const [grant] = await tx
+      .select({ allowed: adminReaders.canManageAppearance })
+      .from(adminReaders)
+      .where(eq(adminReaders.userId, actorId))
+      .for("share");
+    if (!grant?.allowed) return false;
+    await tx
+      .insert(storefrontAppearanceSettings)
+      .values({ id: 1, artworkEngine, updatedBy: actorId })
+      .onDuplicateKeyUpdate({ set: { artworkEngine, updatedBy: actorId } });
+    return true;
+  });
+}

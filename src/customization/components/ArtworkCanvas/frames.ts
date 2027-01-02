@@ -7,6 +7,7 @@ import {
   deferViewportZoom,
   needsViewportCommit,
   markViewportFrame,
+  viewportCoversScroll,
   stageViewportFrame,
   commitViewportFrame,
   disposeViewportStage,
@@ -94,6 +95,8 @@ export function paintCanvasFrame(
   if (target.width !== width) target.width = width;
   if (target.height !== height) target.height = height;
   drawing.resetTransform();
+  drawing.imageSmoothingEnabled = true;
+  drawing.imageSmoothingQuality = "high";
   drawing.clearRect(0, 0, width, height);
   try {
     drawing.save();
@@ -145,14 +148,17 @@ export function watchFrames(
   observer.observe(host ?? canvas);
   const resize = new ResizeObserver(schedule);
   resize.observe(host ?? canvas);
+  const onScroll = () => {
+    if (!interaction || !viewportCoversScroll(canvas, interaction)) schedule();
+  };
   if (viewport) {
     resize.observe(viewport);
-    viewport.addEventListener("scroll", schedule, { passive: true });
+    viewport.addEventListener("scroll", onScroll, { passive: true });
   }
   return () => {
     observer.disconnect();
     resize.disconnect();
-    viewport?.removeEventListener("scroll", schedule);
+    viewport?.removeEventListener("scroll", onScroll);
     stop.forEach((fn) => fn());
     cancelAnimationFrame(frame);
   };

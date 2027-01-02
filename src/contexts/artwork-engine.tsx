@@ -3,6 +3,16 @@ import { createContext, useContext } from "react";
 
 export type ArtworkEngine = "svg" | "canvas";
 export const ArtworkEngineContext = createContext<ArtworkEngine>("canvas");
+export const ARTWORK_ENGINE_EVENT = "mishop:artwork-engine";
+export const ARTWORK_ENGINE_STORAGE = "mishop:artwork-engine-updated";
+export function announceArtworkEngine(engine: ArtworkEngine) {
+  window.dispatchEvent(new CustomEvent(ARTWORK_ENGINE_EVENT, { detail: engine }));
+  try {
+    localStorage.setItem(ARTWORK_ENGINE_STORAGE, String(Date.now()));
+  } catch {
+    /* storage disabled */
+  }
+}
 export function useArtworkEngine() {
   return useContext(ArtworkEngineContext);
 }
@@ -10,7 +20,7 @@ export function useCanvasEngine() {
   return useArtworkEngine() === "canvas";
 }
 
-/** Temporary design-editor comparison. Outside an editor, WebGL stays the
+/** Temporary design-editor comparison. Outside an editor, WebGPU stays the
  * preferred material renderer; no persisted site or artwork setting. */
 export const ArtworkMaterial2DContext = createContext(false);
 export function useArtworkMaterial2D() {

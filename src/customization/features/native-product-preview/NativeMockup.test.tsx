@@ -175,7 +175,7 @@ it("pending mockup and thumbnail are skeletons at the real aspect, never waiting
       ),
     );
     await act(async () => instances[instances.length - 1].onerror?.());
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("样机图片不可用");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("模型图片不可用");
     expect(host.querySelector("[data-native-mockup-skeleton]")).toBeNull();
   } finally {
     await act(async () => root.unmount());

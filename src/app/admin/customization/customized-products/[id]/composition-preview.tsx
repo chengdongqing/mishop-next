@@ -37,7 +37,12 @@ import {
   type CatalogMockupImage,
 } from "@/modules/customization/catalog-mockup-images";
 import { adoptCatalogMockup, CatalogMockupAdoptionError } from "./catalog-mockup-asset";
-import { renderNativeMockupImage } from "@/modules/customization/native-mockup-raster";
+import {
+  renderNativeMockupPreview,
+  mockupPreviewDisplayWidth,
+  MOCKUP_PREVIEW_MODAL_WIDTH,
+} from "@/modules/customization/native-mockup-raster";
+import NativePreviewImages from "@pod/features/native-product-preview/NativePreviewImages";
 import { canvasToBlob } from "@pod/utils/file";
 import { getArtworkRasterSize } from "@pod/utils/artwork/artworkRasterSize";
 import {
@@ -72,7 +77,7 @@ const PodFront = dynamic(() => import("@pod/features/(front)"), {
   ssr: false,
   loading: AdminPersonalizationSkeleton,
 });
-type PreviewSlot = { name: string; fileName: string; width: number; height: number };
+type PreviewSlot = { id: number; name: string; fileName: string; width: number; height: number };
 type Generated = PreviewSlot & { url: string };
 type Loaded = { key: string; choiceKey: string; designs: ArtworkDetail[]; error: boolean };
 export default function CompositionPreview({
@@ -366,8 +371,9 @@ export default function CompositionPreview({
     const slots: PreviewSlot[] = mockup
       ? [
           {
+            id: mockup.id,
             name: mockup.name,
-            fileName: "mockup-" + mockup.id + ".webp",
+            fileName: "mockup-" + mockup.id + ".png",
             width: mockup.width,
             height: mockup.height,
           },
@@ -377,6 +383,7 @@ export default function CompositionPreview({
           if (!artwork?.width || !artwork?.height) return [];
           return [
             {
+              id: choice.artworkId,
               name: artwork.name,
               fileName: "design-" + choice.artworkId + ".png",
               ...getArtworkRasterSize(artwork.width, artwork.height, 1),
@@ -396,17 +403,21 @@ export default function CompositionPreview({
         setGenerated((previous) => [...previous, { ...item, url }]);
       };
       if (mockup && !designOnly)
-        append(await renderNativeMockupImage(mockup, render, presentation.display.previewQuality), {
-          name: mockup.name,
-          fileName: "mockup-" + mockup.id + ".webp",
-          width: mockup.width,
-          height: mockup.height,
-        });
+        append(
+          await renderNativeMockupPreview(
+            mockup,
+            render,
+            mockupPreviewDisplayWidth(window.innerWidth),
+            window.devicePixelRatio || 1,
+          ),
+          slots[0],
+        );
       else
         for (const choice of choices) {
           if (seq !== generation.current) return;
           const canvas = await render(choice.artworkId);
           append(await canvasToBlob(canvas, "image/png"), {
+            id: choice.artworkId,
             name:
               loaded?.designs.find((d) => d.id === choice.artworkId)?.name ??
               "#" + choice.artworkId,
@@ -884,47 +895,33 @@ export default function CompositionPreview({
         open={!!dialog}
         onCancel={close}
         footer={null}
-        width={790}
+        width={MOCKUP_PREVIEW_MODAL_WIDTH}
         destroyOnHidden
       >
         {error && <Alert type="error" title={error} />}
-        <div aria-busy={busy} className={styles.generatedImages}>
-          {(busy ? previewSlots : generated).map((slot) => {
-            const item = generated.find((image) => image.fileName === slot.fileName);
-            const dimensions = item ?? slot;
-            const ratio = dimensions.width / dimensions.height;
+        <NativePreviewImages
+          scenes={previewSlots}
+          exports={generated}
+          busy={busy}
+          loadingLabel={t("common.loading")}
+          errorLabel={t("binding.previewFailed")}
+          renderAction={(item) => {
+            const image = generated.find((result) => result.id === item.id);
+            if (!image) return null;
             return (
-              <figure
-                key={slot.fileName}
-                className={styles.generated}
-                style={{
-                  width: `min(100%, ${dimensions.width}px, ${55 * ratio}vh)`,
-                  aspectRatio: ratio,
-                }}
-              >
-                {item ? (
-                  <>
-                    <img src={item.url} alt={item.name} />
-                    <Tooltip title={t("binding.downloadPreview")}>
-                      <a
-                        className={styles.generatedDownload}
-                        href={item.url}
-                        download={item.fileName}
-                        aria-label={t("binding.downloadPreview") + " " + item.name}
-                      >
-                        <DownloadOutlined aria-hidden="true" />
-                      </a>
-                    </Tooltip>
-                  </>
-                ) : (
-                  <div className="absolute inset-0" role="status" aria-label={t("common.loading")}>
-                    <PreviewCanvasSkeleton />
-                  </div>
-                )}
-              </figure>
+              <Tooltip title={t("binding.downloadPreview")}>
+                <a
+                  className={styles.generatedDownload}
+                  href={image.url}
+                  download={image.fileName}
+                  aria-label={t("binding.downloadPreview") + " " + image.name}
+                >
+                  <DownloadOutlined aria-hidden="true" />
+                </a>
+              </Tooltip>
             );
-          })}
-        </div>
+          }}
+        />
       </Modal>
     </StepCard>
   );

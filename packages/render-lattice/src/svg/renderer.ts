@@ -35,7 +35,7 @@ import { svg, textNode, hrefRef, urlRef } from "./dom.js";
 import { shapeElement } from "./shapes.js";
 import { projectSvg } from "./perspective.js";
 import { materialPaint } from "./material.js";
-import { RetainedSvgLayer } from "./retained.js";
+import { RetainedSvgLayer, type PreparedSvgContent } from "./retained.js";
 import { fitSvgViewport, clearSvgViewport } from "./viewport.js";
 
 let namespace = 0;
@@ -68,6 +68,7 @@ async function dataUrl(url: string): Promise<string> {
 class SvgDocumentBuilder {
   readonly root = svg("svg");
   readonly defs = svg("defs");
+  textMaterial?: PreparedSvgContent["material"];
   private counter = 0;
   private readonly prefix = "rl-svg-" + namespace++ + "-";
   private resolved = new Map<string, Promise<ResolvedAsset>>();
@@ -576,7 +577,7 @@ class SvgDocumentBuilder {
     await fontReady(layer);
     cancellation(this.request);
     if (layer.material) {
-      const style = materialPaint(
+      const style = this.textMaterial?.paint ?? materialPaint(
         this.defs,
         this.id(),
         layer.material,
@@ -809,6 +810,37 @@ export class SvgRenderer implements Renderer {
     surface.setAttribute("height", String(target.height));
     surface.setAttribute("overflow", "hidden");
     surface.replaceChildren(...root.childNodes);
+  }
+  /** Only a single live text layer can borrow its own last committed paint.
+   * Detached preparation must never move definitions from the visible tree.
+   * Export, groups and other layers still build self-contained documents. */
+  async prepareMaterialText(
+    layer: TextLayer,
+    request: RenderRequest,
+    previous?: PreparedSvgContent,
+  ): Promise<PreparedSvgContent> {
+    if (this.disposed) throw Error("Renderer disposed");
+    if (!layer.material || layer.visible === false) return { node: null };
+    const builder = new SvgDocumentBuilder(request, false, this.fonts, true);
+    const size = layer.fontSize ?? 32, angle = layer.rotation ?? 0;
+    const key = JSON.stringify([layer.material, request.scene.lighting, size, angle]);
+    let material = previous?.material;
+    if (material?.key !== key) {
+      const defs = svg("defs");
+      const paint = materialPaint(defs, builder.id(), layer.material, request.scene.lighting, size, angle);
+      material = { key, defs, paint };
+    }
+    builder.textMaterial = material;
+    const node = await builder.layer(layer);
+    cancellation(request);
+    return {
+      material,
+      node: node && svg("g", {}, [builder.defs, node]),
+      retainText:
+        !!node &&
+        !builder.defs.childElementCount &&
+        !node.querySelector("animate, animateTransform, animateMotion, set"),
+    };
   }
   async prepareLayer(
     layer: Layer,

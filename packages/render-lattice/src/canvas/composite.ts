@@ -3,7 +3,7 @@ import type { BaseLayer, ImageLayer } from "../core/scene.js";
 import type { NativeMockupPerspective } from "../core/perspective.js";
 import type { Position, Size } from "../core/types.js";
 import { imagePlacement } from "./image.js";
-import { PerspectivePainter } from "../webgl/perspective.js";
+import { PerspectivePainter } from "../webgpu/perspective.js";
 
 /** Already available local raster frames, not asset URLs or serialized SVG.
  * Applications own loading, source frame subscriptions and business state. */
@@ -135,7 +135,7 @@ export class CompositePainter {
       top: number;
       width: number;
       height: number;
-      backend?: "webgl" | "canvas2d";
+      backend?: "webgpu" | "canvas2d";
     }
   >();
   private retainedPixels = 0;
@@ -154,7 +154,7 @@ export class CompositePainter {
     source: CanvasImageSource | undefined,
     signature: string,
     raster: { canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number },
-    backend?: "webgl" | "canvas2d",
+    backend?: "webgpu" | "canvas2d",
   ) {
     const pixels = raster.canvas.width * raster.canvas.height;
     if (pixels > 12_000_000) return;
@@ -176,12 +176,18 @@ export class CompositePainter {
   private perspective?: PerspectivePainter;
   private force2D = false;
   private disposed = false;
-  lastBackend: "webgl" | "canvas2d" | undefined;
+  lastBackend: "webgpu" | "canvas2d" | undefined;
   constructor(
     private readonly owner: Document = document,
     force2D = false,
   ) {
     this.force2D = force2D;
+  }
+  async prepareGPU() {
+    if (this.disposed || this.force2D) return false;
+    const ready = await (this.perspective ??= new PerspectivePainter(this.owner, this.force2D)).prepareGPU();
+    if (ready && !this.disposed) this.clearRetained();
+    return ready && !this.disposed;
   }
   setForce2D(value: boolean) {
     if (this.force2D === value) return;
@@ -209,6 +215,8 @@ export class CompositePainter {
       if (!layer.source && !layer.overlay) continue;
       ctx.save();
       try {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.globalAlpha *= opacity;
         ctx.transform(...layerAffine({ ...layer, id: "composite" }));
         const isolated =
@@ -280,6 +288,8 @@ export class CompositePainter {
         const target = local.getContext("2d");
         if (!target) throw Error("Composite scratch unavailable");
         target.resetTransform();
+        target.imageSmoothingEnabled = true;
+        target.imageSmoothingQuality = "high";
         target.clearRect(0, 0, lw, lh);
         target.setTransform(lw / layer.width, 0, 0, lh / layer.height, 0, 0);
         drawContent(target, layer);

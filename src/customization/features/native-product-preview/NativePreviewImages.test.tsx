@@ -64,3 +64,36 @@ it("keeps each proportional image skeleton until its own result, then clears pen
     vi.unstubAllGlobals();
   }
 });
+
+it("shares the full proportional preview slot and reveals the admin action only after decoding", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div"),
+    root = createRoot(host);
+  try {
+    await act(() =>
+      root.render(
+        <NativePreviewImages
+          scenes={scenes.slice(0, 1)}
+          exports={[{ id: 1, name: "Front", url: "blob:preview" }]}
+          busy={false}
+          loadingLabel="Loading"
+          errorLabel="Failed"
+          renderAction={(item) => (
+            <a href={item.url} download="preview.png">
+              Download
+            </a>
+          )}
+        />,
+      ),
+    );
+    const slot = host.querySelector<HTMLElement>("[data-native-preview-image-slot]")!;
+    expect(slot.style.aspectRatio).toBe("2 / 1");
+    expect(slot.className).toContain("w-full");
+    expect(slot.querySelector("a")).toBeNull();
+    await act(async () => slot.querySelector("img")!.dispatchEvent(new Event("load")));
+    expect(slot.querySelector("a")?.getAttribute("download")).toBe("preview.png");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

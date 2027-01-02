@@ -76,7 +76,7 @@ export function mockupHomography(
   inverseMockupHomography(m);
   return m;
 }
-/** CSS column-major matrix maps x,y,w identically to the WebGL inverse sampler.
+/** CSS column-major matrix maps x,y,w identically to the WebGPU inverse sampler.
  * Use transform-origin:0 0; rotate in the parent around the original layer center. */
 export function mockupPerspectiveCss(width: number, height: number, p: NativeMockupPerspective) {
   const [a, b, c, d, e, f, g, h, i] = mockupHomography(width, height, p);

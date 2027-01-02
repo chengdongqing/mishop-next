@@ -88,8 +88,6 @@ export function MishopSvgLayer({
   const rendererRef = useRef<ReturnType<typeof createSvgRenderer> | null>(null);
   type Input = { input: Projection; builtin: boolean };
   const retainedRef = useRef<RetainedSvgLayer<Input> | null>(null);
-  const [failure, setFailure] = useState(false);
-  const [ready, setReady] = useState(false);
   const zoom = options?.zoom ?? 1;
   const left = (options?.cachedRect?.left ?? layer.tools.left) * zoom;
   const top = (options?.cachedRect?.top ?? layer.tools.top) * zoom;
@@ -119,10 +117,20 @@ export function MishopSvgLayer({
     const same = (a: Input, b: Input) =>
       a.builtin === b.builtin && sameProjection(a.input, b.input);
     if (retained.matches(snapshot, same)) return;
-    setFailure(false);
-    setReady(false);
+    const host = target.current;
+    if (!host) return;
+    // Update readiness flags on the retained host itself, without another
+    // React render. The already-painted live text remains visible while its
+    // latest content is prepared.
+    const keepFrame =
+      !builtin &&
+      !options?.editor &&
+      (layer.type === "text" || layer.type === "paragraph") &&
+      host.hasAttribute("data-renderlattice-ready");
+    host.removeAttribute("data-renderlattice-error");
+    if (!keepFrame) host.removeAttribute("data-renderlattice-ready");
     void retained
-      .update(snapshot, same, async (signal) => {
+      .update(snapshot, same, async (signal, previous) => {
         const assets = new MishopAssetProvider(input.options?.loadImage);
         const projected = await projectMishopLayer(input.layer, assets, input.options);
         if (projected.unsupported) throw Error(projected.unsupported);
@@ -133,32 +141,41 @@ export function MishopSvgLayer({
           lighting: toSceneLighting(input.options?.light),
           layers: [projected.layer],
         };
-        const node = await renderer.prepareLayer(
-          projected.layer,
-          { scene, assets, signal, time: 0 },
-          { embed: builtin },
-        );
-        return { node };
+        const request = { scene, assets, signal, time: 0 };
+        if (
+          !builtin &&
+          !options?.editor &&
+          projected.layer.type === "text" &&
+          projected.layer.material
+        )
+          return renderer.prepareMaterialText(projected.layer, request, previous);
+        const node = await renderer.prepareLayer(projected.layer, request, { embed: builtin });
+        return {
+          node,
+          retainText:
+            !builtin &&
+            !options?.editor &&
+            projected.layer.type === "text" &&
+            !node.querySelector("defs > *, animate, animateTransform, animateMotion, set"),
+        };
       })
       .then(() => {
-        if (retainedRef.current === retained && retained.matches(snapshot, same)) setReady(true);
+        if (
+          retainedRef.current === retained &&
+          retained.matches(snapshot, same) &&
+          !host.hasAttribute("data-renderlattice-ready")
+        )
+          host.setAttribute("data-renderlattice-ready", "true");
       })
       .catch((error) => {
         if (retainedRef.current !== retained) return;
         console.warn("RenderLattice SVG layer unavailable", error);
         retained.clear();
-        setFailure(true);
+        host.removeAttribute("data-renderlattice-ready");
+        host.setAttribute("data-renderlattice-error", "true");
       });
   }, [layer, options, builtin, left, top]);
-  return (
-    <g
-      ref={target}
-      data-renderlattice-layer={layer.id}
-      data-renderlattice-error={failure || undefined}
-      data-renderlattice-ready={ready || undefined}
-      pointerEvents="none"
-    />
-  );
+  return <g ref={target} data-renderlattice-layer={layer.id} pointerEvents="none" />;
 }
 
 /** Render library-native auxiliary visuals such as material chips and the

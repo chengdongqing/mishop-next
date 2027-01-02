@@ -7,8 +7,17 @@ import { useProduct } from "@/contexts/product-context";
 import clsx from "clsx";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { containedImage, gallerySize, zoomAt, type ImageArea } from "./gallery-zoom";
+import {
+  useEffect,
+  useLayoutEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { containedImage, galleryZoom, zoomAt, type ImageArea } from "./gallery-zoom";
 
 export type LiveGallerySlide = {
   id: string;
@@ -16,6 +25,7 @@ export type LiveGallerySlide = {
   sourceUrl?: string;
   slide: ReactNode;
   thumbnail: ReactNode;
+  magnified?: { width: number; height: number; content: ReactNode };
 };
 
 export default function ProductGallery({
@@ -25,6 +35,8 @@ export default function ProductGallery({
   hiddenPictures = [],
   onPreviewSelection,
   compact = false,
+  loading = false,
+  mediaPending = false,
 }: {
   pictures: string[];
   live?: LiveGallerySlide[];
@@ -32,6 +44,8 @@ export default function ProductGallery({
   hiddenPictures?: string[];
   onPreviewSelection?: (id: string | null) => void;
   compact?: boolean;
+  loading?: boolean;
+  mediaPending?: boolean;
 }) {
   const carouselRef = useRef<CarouselInstance>(null);
   const [current, setCurrent] = useState(0);
@@ -52,11 +66,8 @@ export default function ProductGallery({
   const liveItem = (item: LiveGallerySlide) => ({
     key: item.id,
     name: item.label,
-    slide: (
-      <div key={item.id} className="grid size-full place-items-center overflow-hidden">
-        {item.slide}
-      </div>
-    ),
+    slide: item.slide,
+    liveItem: item,
     thumbnail: item.thumbnail,
   });
   const catalogItem = (url: string) => ({
@@ -100,33 +111,40 @@ export default function ProductGallery({
   const currentLive =
     activePreview && live.some((item) => item.id === activePreview) ? activePreview : null;
   useEffect(() => onPreviewSelection?.(currentLive), [onPreviewSelection, currentLive]);
-  const slides = gallery.map(
-    (item, index) =>
-      item.slide ?? (
-        <GalleryPhoto
-          key={item.key}
-          url={"url" in item ? item.url : ""}
-          name={product.name}
-          active={!compact && current === index}
-        />
-      ),
+  const slides = gallery.map((item, index) =>
+    "liveItem" in item ? (
+      <LiveGalleryPhoto
+        key={item.key}
+        item={item.liveItem}
+        active={!compact && current === index}
+      />
+    ) : (
+      <GalleryPhoto
+        key={item.key}
+        url={"url" in item ? item.url : ""}
+        name={product.name}
+        active={!compact && current === index}
+      />
+    ),
   );
   const frame = (
     <div
       className={clsx(
-        "relative ms-0 me-auto overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white",
+        "col-start-1 row-start-1 relative ms-0 me-auto overflow-hidden rounded-[var(--shop-card-radius)] ring-1 ring-[var(--color-border)] bg-white",
         live.length || compact
           ? "aspect-square w-full max-w-[560px]"
           : "size-[560px] self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static",
       )}
+      data-gallery-main=""
+      data-gallery-loading={loading || undefined}
       onFocusCapture={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
       onBlurCapture={() => setKeyboardFocus(false)}
     >
-      {slides.length > 1 ? (
+      {loading ? null : slides.length > 1 ? (
         <>
           <Carousel
             ref={carouselRef}
-            autoplay={!live.length && !keyboardFocus}
+            autoplay={!live.length && !keyboardFocus && !mediaPending}
             afterChange={setCurrent}
           >
             {slides}
@@ -149,7 +167,7 @@ export default function ProductGallery({
   if (!live.length) return frame;
   return (
     <div
-      className="min-w-0 self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static"
+      className="col-start-1 row-start-1 min-w-0 self-start lg:sticky lg:top-[81px] [@media(max-height:739px)]:static"
       data-live-product-gallery
     >
       {frame}
@@ -174,11 +192,78 @@ export default function ProductGallery({
   );
 }
 
+/** Only the active live scene mounts a separately rendered, high-density lens.
+ * Both surfaces subscribe to the existing artwork frame, never a new editor. */
+function LiveGalleryPhoto({ item, active }: { item: LiveGallerySlide; active: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [area, setArea] = useState<ImageArea | null>(null);
+  const [ready, setReady] = useState(false);
+  const width = item.magnified?.width,
+    height = item.magnified?.height;
+  useLayoutEffect(() => {
+    const el = host.current;
+    if (!el || !width || !height) return;
+    function update() {
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      const next = containedImage(width!, height!, box.width, box.height);
+      setArea((previous) =>
+        previous &&
+        next &&
+        previous.left === next.left &&
+        previous.top === next.top &&
+        previous.width === next.width &&
+        previous.height === next.height
+          ? previous
+          : next,
+      );
+      const mockup = el.querySelector("[data-native-mockup]");
+      setReady(
+        mockup
+          ? mockup.getAttribute("data-mockup-readiness") === "ready"
+          : !!el.querySelector("svg, canvas"),
+      );
+    }
+    update();
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    resize?.observe(el);
+    const mutations = new MutationObserver(update);
+    mutations.observe(el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-mockup-readiness", "data-ready"],
+    });
+    return () => {
+      resize?.disconnect();
+      mutations.disconnect();
+    };
+  }, [width, height, item.id]);
+  if (!item.magnified)
+    return <div className="grid size-full place-items-center overflow-hidden">{item.slide}</div>;
+  return (
+    <div
+      ref={host}
+      className="relative grid size-full place-items-center overflow-hidden"
+      data-live-gallery-surface=""
+    >
+      <div
+        className="grid place-items-center"
+        style={area ? { width: area.width, height: area.height } : { width: "100%" }}
+      >
+        {item.slide}
+      </div>
+      {active && ready && area && <Magnifier area={area} zoomContent={item.magnified.content} />}
+    </div>
+  );
+}
+
 function MissingPhoto({ name }: { name: string }) {
   const t = useShopT();
   return (
     <div
       role="img"
+      data-gallery-unavailable=""
       aria-label={name + " · " + t("shop.imageUnavailable")}
       className="grid size-full place-items-center rounded-lg bg-[var(--color-bg-secondary)] text-sm text-[var(--color-text-muted)]"
     >
@@ -203,9 +288,9 @@ function GalleryPhoto({ url, name, active }: { url: string; name: string; active
             unoptimized
             alt={name}
             className="size-full object-contain"
-            onLoad={({ currentTarget: img }) =>
-              setArea(containedImage(img.naturalWidth, img.naturalHeight))
-            }
+            onLoad={({ currentTarget: img }) => {
+              setArea(containedImage(img.naturalWidth, img.naturalHeight));
+            }}
             onError={() => setFailed(true)}
           />
           {active && area && <Magnifier area={area} url={url} />}
@@ -221,23 +306,41 @@ const offsets: Record<string, [number, number]> = {
   ArrowUp: [0, -28],
   ArrowDown: [0, 28],
 };
-function Magnifier({ area, url }: { area: ImageArea; url: string }) {
+function Magnifier({
+  area,
+  url,
+  zoomContent,
+}: {
+  area: ImageArea;
+  url?: string;
+  zoomContent?: ReactNode;
+}) {
   const t = useShopT();
   const [view, setView] = useState<ReturnType<typeof zoomAt> | null>(null);
+  const currentView = useRef<ReturnType<typeof zoomAt> | null>(null);
+  const liveLens = useRef<LiveLensHandle>(null);
+  function display(next: ReturnType<typeof zoomAt> | null) {
+    const wasOpen = currentView.current !== null;
+    currentView.current = next;
+    // Moving an already mounted live lens is only a compositor operation.
+    // Do not schedule React work for every pointer event or touch its SVG.
+    if (next && wasOpen && zoomContent && liveLens.current) liveLens.current.move(next);
+    else setView(next);
+  }
   function follow(event: PointerEvent<HTMLButtonElement>) {
     if (event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const x = (event.clientX - rect.left) / rect.width,
       y = (event.clientY - rect.top) / rect.height;
-    setView(
+    display(
       x < 0 || x > 1 || y < 0 || y > 1
         ? null
         : zoomAt(area, area.left + x * area.width, area.top + y * area.height),
     );
   }
   function reset() {
-    setView(null);
+    display(null);
   }
   return (
     <>
@@ -254,27 +357,136 @@ function Magnifier({ area, url }: { area: ImageArea; url: string }) {
         onBlur={reset}
         onClick={(event) => {
           if (event.detail === 0)
-            setView(view ? null : zoomAt(area, gallerySize / 2, gallerySize / 2));
+            display(
+              currentView.current
+                ? null
+                : zoomAt(area, area.left + area.width / 2, area.top + area.height / 2),
+            );
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             reset();
             return;
           }
-          if (!view || !Object.hasOwn(offsets, event.key)) return;
+          const latest = currentView.current;
+          if (!latest || !Object.hasOwn(offsets, event.key)) return;
           event.preventDefault();
           const [dx, dy] = offsets[event.key];
-          setView(zoomAt(area, view.left + view.width / 2 + dx, view.top + view.height / 2 + dy));
+          display(
+            zoomAt(area, latest.left + latest.width / 2 + dx, latest.top + latest.height / 2 + dy),
+          );
         }}
       />
-      {view && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute rounded-full bg-white bg-no-repeat shadow-lg ring-2 ring-white"
-          style={{ ...view, backgroundImage: "url(" + JSON.stringify(url) + ")" }}
-        />
-      )}
+      {view &&
+        (zoomContent ? (
+          <LiveLens ref={liveLens} area={area} view={view}>
+            {zoomContent}
+          </LiveLens>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute rounded-full bg-white bg-no-repeat shadow-lg ring-2 ring-white"
+            style={{ ...view, backgroundImage: "url(" + JSON.stringify(url) + ")" }}
+          />
+        ))}
     </>
+  );
+}
+
+type LensView = ReturnType<typeof zoomAt>;
+type LiveLensHandle = { move: (view: LensView) => void };
+
+/** Keep the live high-resolution surface mounted. Pointer motion only changes
+ * compositor transforms; settling restores exact layout coordinates. */
+function LiveLens({
+  area,
+  view,
+  children,
+  ref,
+}: {
+  area: ImageArea;
+  view: LensView;
+  children: ReactNode;
+  ref: Ref<LiveLensHandle>;
+}) {
+  const lens = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const anchor = useRef(view);
+  const latest = useRef(view);
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function position(point: LensView) {
+    return {
+      left: point.width / 2 - (point.left + point.width / 2 - area.left) * galleryZoom,
+      top: point.height / 2 - (point.top + point.height / 2 - area.top) * galleryZoom,
+    };
+  }
+  function commit(point: LensView) {
+    anchor.current = point;
+    const outer = lens.current,
+      inner = content.current;
+    if (!outer || !inner) return;
+    outer.style.left = `${point.left}px`;
+    outer.style.top = `${point.top}px`;
+    inner.style.left = `${position(point).left}px`;
+    inner.style.top = `${position(point).top}px`;
+    for (const element of [outer, inner]) {
+      element.style.transform = "";
+      element.style.willChange = "";
+    }
+  }
+  useImperativeHandle(ref, () => ({
+    move(next) {
+      latest.current = next;
+      const outer = lens.current,
+        inner = content.current;
+      if (!outer || !inner) return;
+      const dx = next.left - anchor.current.left,
+        dy = next.top - anchor.current.top;
+      if (settle.current !== undefined) clearTimeout(settle.current);
+      for (const [element, scale] of [
+        [outer, 1],
+        [inner, -galleryZoom],
+      ] as const) {
+        element.style.willChange = dx || dy ? "transform" : "";
+        element.style.transform = dx || dy ? `translate3d(${dx * scale}px,${dy * scale}px,0)` : "";
+      }
+      settle.current = setTimeout(() => {
+        settle.current = undefined;
+        commit(latest.current);
+      }, 120);
+    },
+  }));
+  useLayoutEffect(() => {
+    commit(latest.current);
+    return () => {
+      if (settle.current !== undefined) clearTimeout(settle.current);
+    };
+  }, [area.left, area.top, area.width, area.height]);
+  return (
+    <div
+      ref={lens}
+      aria-hidden="true"
+      data-live-magnifier=""
+      className="pointer-events-none absolute overflow-hidden rounded-full bg-white shadow-lg ring-2 ring-white"
+      style={{
+        left: anchor.current.left,
+        top: anchor.current.top,
+        width: view.width,
+        height: view.height,
+      }}
+    >
+      <div
+        ref={content}
+        className="absolute"
+        style={{
+          ...position(anchor.current),
+          width: area.width * galleryZoom,
+          height: area.height * galleryZoom,
+        }}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 

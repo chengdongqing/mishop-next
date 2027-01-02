@@ -24,13 +24,13 @@ import { paintShape } from "./shape.js";
 import { prepareTextPaint } from "./text.js";
 
 import { drawPerspective } from "./perspective.js";
-import { PerspectivePainter } from "../webgl/perspective.js";
-import { MaterialRenderer } from "../webgl/material.js";
+import { PerspectivePainter } from "../webgpu/perspective.js";
+import { MaterialRenderer } from "../webgpu/material.js";
 
 export interface PreparedLayer {
   readonly animated: boolean;
   readonly retainedAnimation: boolean;
-  readonly effects?: ReadonlySet<"webgl"|"canvas2d">;
+  readonly effects?: ReadonlySet<"webgpu"|"canvas2d">;
   draw(ctx: CanvasRenderingContext2D, time?: number): void;
   dispose(): void;
 }
@@ -94,13 +94,13 @@ export class CanvasRenderer implements Renderer {
   private readonly materialRenderer = new MaterialRenderer();
   private readonly perspectiveRenderer = new PerspectivePainter();
   private readonly latest = new WeakMap<HTMLCanvasElement, number>();
-  private readonly effects = new WeakMap<HTMLCanvasElement, ReadonlySet<"webgl" | "canvas2d">>();
+  private readonly effects = new WeakMap<HTMLCanvasElement, ReadonlySet<"webgpu" | "canvas2d">>();
   /** Shader-capable operations actually painted in the last committed frame of this surface. */
   effectBackends(canvas: HTMLCanvasElement) {
     return [...(this.effects.get(canvas) ?? [])];
   }
   recordEffects(canvas: HTMLCanvasElement, commands: readonly PreparedLayer[]) {
-    const effects = new Set<"webgl"|"canvas2d">();
+    const effects = new Set<"webgpu"|"canvas2d">();
     for(const command of commands)for(const effect of command.effects??[])effects.add(effect);
     this.effects.set(canvas,effects);
   }
@@ -170,6 +170,13 @@ export class CanvasRenderer implements Renderer {
     env.check();
     if (layer.visible === false || layer.opacity === 0)
       return { animated: false, retainedAnimation: false, draw() {}, dispose() {} };
+    if (!env.force2D && (layer.perspective || (layer.type === "text" && layer.material))) {
+      await Promise.all([
+        layer.type === "text" && layer.material ? this.materialRenderer.prepareGPU() : undefined,
+        layer.perspective ? this.perspectiveRenderer.prepareGPU() : undefined,
+      ]);
+      env.check();
+    }
     let content: (ctx: CanvasRenderingContext2D, time: number) => void;
     let animated = false,
       children: PreparedLayer[] = [];

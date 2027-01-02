@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Particle Lattice · standalone</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      margin: 4vh auto;
+      width: min(90vw, 480px);
+    }
+    main {
+      position: relative;
+      aspect-ratio: 1;
+    }
+    canvas,
+    #intro {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: white;
+    }
+  </style>
+  <h1>Particle Lattice</h1>
+  <main>
+    <canvas width="640" height="640" aria-label="Blue spiral"></canvas>
+    <div id="intro" aria-hidden="true"></div>
+  </main>
+  <label>Try an image <input type="file" accept="image/*" /></label>
+  <script type="module">
+    import { startParticles } from "../dist/index.js";
+    const host = document.querySelector("#intro");
+    const canvas = document.querySelector("canvas");
+    const ctx = canvas.getContext("2d");
+    for (let i = 0; i < 96; i++) {
+      ctx.fillStyle = "hsl(" + (185 + i) + " 74% 48%)";
+      ctx.beginPath();
+      ctx.arc(
+        320 + 2.7 * i * Math.cos(i * 0.24),
+        320 + 2.7 * i * Math.sin(i * 0.24),
+        6 + i * 0.16,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    let intro;
+    function run() {
+      intro?.dispose();
+      host.hidden = false;
+      intro = startParticles(host, {
+        onDone: () => {
+          host.hidden = true;
+        },
+      });
+      return intro;
+    }
+    const initial = run();
+    setTimeout(() => initial.ready(canvas), 800);
+    document.querySelector("input").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const current = run();
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      try {
+        await img.decode();
+        if (current !== intro) return;
+        const scale = 640 / Math.max(img.width, img.height);
+        const w = img.width * scale,
+          h = img.height * scale;
+        ctx.clearRect(0, 0, 640, 640);
+        ctx.drawImage(img, (640 - w) / 2, (640 - h) / 2, w, h);
+        current.ready(img);
+      } catch {
+        current.ready(null);
+      } finally {
+        URL.revokeObjectURL(img.src);
+      }
+    };
+  </script>
+</html>
