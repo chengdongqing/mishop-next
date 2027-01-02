@@ -19,7 +19,11 @@ import {
   type BuyerUploadDescriptor,
   type BuyerUploadScope,
 } from "./buyer-upload-image";
-import { isNativeBuyerUploadLayer } from "@pod/contracts/api/native-buyer-upload";
+import {
+  validUploadAnswer,
+  verifiedUploadPlacement,
+  isNativeBuyerUploadLayer,
+} from "@pod/contracts/api/native-buyer-upload";
 import type { RichNativePreviewSnapshot } from "./native-preview-rich";
 import type { RuntimeSelection } from "@pod/contracts/api/pod-runtime";
 const object = (x: unknown): Record<string, unknown> =>
@@ -147,7 +151,8 @@ export async function resolveBuyerUploadDescriptors(
         templateId: design.templateId,
         layerId: answer.layerId,
       };
-      approvedUploadLayer(artifact, scope);
+      if (!validUploadAnswer(approvedUploadLayer(artifact, scope), value))
+        throw Error("Invalid upload selection");
       if (guest && !(await guestOwnsUpload(guest, value.uploadId)))
         throw Error("Upload unavailable");
       const [rows] = await getDatabase().$client.execute<RowDataPacket[]>(
@@ -157,6 +162,7 @@ export async function resolveBuyerUploadDescriptors(
       const candidate = buyerUploadDescriptorSchema.parse(rows[0]);
       if (Object.entries(scope).some(([k, v]) => candidate[k as keyof BuyerUploadDescriptor] !== v))
         throw Error("Upload scope differs");
+      if (value.placement !== undefined) verifiedUploadPlacement(value.placement, candidate);
       descriptors.push(candidate);
     }
   return descriptors;

@@ -5,13 +5,16 @@ import type { ComponentType } from "react";
 import { CanvasMockup } from "./CanvasMockup";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SvgCompositeSurface } from "@/modules/customization/SvgCompositeSurface";
-import { nativeMockupSvgCompositeLayer } from "@/modules/customization/native-mockup-composite";
+import {
+  nativeMockupFrameId,
+  nativeMockupSvgCompositeLayer,
+} from "@/modules/customization/native-mockup-composite";
 import {
   nativeMockupPlacement,
   type NativeMockupComposition,
   type NativeMockupLayer,
 } from "@/modules/customization/native-mockup";
-import { mockupPerspectiveCss } from "@/modules/customization/native-mockup-perspective";
+import { mockupPerspectiveCss } from "render-lattice/core";
 import {
   mockupReadiness,
   positiveMockupScale,
@@ -20,13 +23,19 @@ import {
 import { observeNativeArtworkReadiness } from "./native-artwork-readiness";
 import { NativeMockupSkeleton } from "./NativePersonalizationSkeleton";
 
-type OverlayProps = { layers: NativeMockupLayer[]; width: number; height: number; local?: boolean };
-function SvgMockupOverlay({ layers, width, height, local }: OverlayProps) {
+type OverlayProps = {
+  layers: NativeMockupLayer[];
+  width: number;
+  height: number;
+  local?: boolean;
+  draftArtworkId?: number;
+};
+function SvgMockupOverlay({ layers, width, height, local, draftArtworkId }: OverlayProps) {
   return (
     <SvgCompositeSurface
       width={width}
       height={height}
-      layers={layers.map((layer) => nativeMockupSvgCompositeLayer(layer, local))}
+      layers={layers.map((layer) => nativeMockupSvgCompositeLayer(layer, local, draftArtworkId))}
       className={
         local ? undefined : "pointer-events-none absolute! inset-0 h-full w-full object-contain"
       }
@@ -47,11 +56,13 @@ export default function NativeMockup({
   labels,
   showCaption = true,
   thumbnail = false,
+  draftArtworkId,
 }: {
   composition: NativeMockupComposition;
   skuId: number;
   showCaption?: boolean;
   thumbnail?: boolean;
+  draftArtworkId?: number;
   labels?: {
     assetInvalid: string;
     perspectiveUnsupported: string;
@@ -66,9 +77,13 @@ export default function NativeMockup({
   const canvasRef = useRef<HTMLDivElement>(null);
   const artworkIds = useMemo(
     () => [
-      ...new Set(composition.layers.flatMap((l) => (l.type === "image" ? [] : [l.artworkId]))),
+      ...new Set(
+        composition.layers.flatMap((l) =>
+          l.type === "image" ? [] : [nativeMockupFrameId(l.artworkId, draftArtworkId)],
+        ),
+      ),
     ],
-    [composition.layers],
+    [composition.layers, draftArtworkId],
   );
   const hasPerspective = composition.layers.some((l) => !!l.perspective);
   const [ready, setReady] = useState(false),
@@ -187,6 +202,7 @@ export default function NativeMockup({
             layers={composition.layers}
             width={composition.width}
             height={composition.height}
+            draftArtworkId={draftArtworkId}
           />
         )}
         {show && hasPerspective && !nativeCanvas && (
@@ -226,7 +242,13 @@ export default function NativeMockup({
                         : undefined,
                     }}
                   >
-                    <Overlay layers={[layer]} width={layer.width} height={layer.height} local />
+                    <Overlay
+                      layers={[layer]}
+                      width={layer.width}
+                      height={layer.height}
+                      local
+                      draftArtworkId={draftArtworkId}
+                    />
                   </div>
                 </div>
               );

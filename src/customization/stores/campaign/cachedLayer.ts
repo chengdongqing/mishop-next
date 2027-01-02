@@ -1,6 +1,6 @@
 import { IPerspectiveTransform } from "@pod/types/campaign";
 import { BoundingRect, Position } from "@pod/types/common";
-import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
+import type { AlignmentGuide } from "render-lattice/core";
 import { create } from "zustand";
 
 interface CachedLayerStore {

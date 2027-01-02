@@ -8,7 +8,7 @@ import { ICampaignLayer } from "@pod/types/campaign";
 import { useContext, useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useModelSmartGuides } from "../model-smart-guides";
-import { normalizeMask } from "@pod/components/Controls/MaskControl/mask-geometry";
+import { normalizeMask } from "render-lattice/core";
 import { createPerspectiveMatrix3D } from "@pod/utils/geometry";
 
 export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; zoom: number }) {

@@ -5,7 +5,7 @@ import {
   type CodeHistory,
   type CodeSelection,
   type CodeEditMetadata,
-} from "@/components/ui/code-editor/history";
+} from "code-lattice/history";
 import type { DynamicPageDraft } from "./drafts";
 export type DynamicCodeTab = "source" | "css";
 type SourceSnapshot = {

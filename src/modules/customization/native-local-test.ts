@@ -33,11 +33,12 @@ export function hasNativeLocalTest(snapshot: CustomizationSnapshot | null | unde
   return !!snapshot?.production && Object.hasOwn(snapshot.production, "localTest");
 }
 
-/** Local-only explicit manual export can continue when the sole known issue is optical resolution. */
+/** Local exports can retry newly supported text operations against the immutable snapshot. */
 export function localTestPrintEligible(value: unknown) {
   const test = parseNativeLocalTest(value);
   return (
     test?.printStatus === "verified" ||
-    (test?.printStatus === "blocked" && test.reason === "source_resolution")
+    (test?.printStatus === "blocked" &&
+      ["source_resolution", "text_effects", "text_blank"].includes(test.reason))
   );
 }

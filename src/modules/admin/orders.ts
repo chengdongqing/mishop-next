@@ -126,7 +126,7 @@ export async function readAdminOrders(
   // MySQL may include the large underlying customization JSON in its filesort
   // even though only JSON_CONTAINS_PATH is projected. Sort the small result set
   // for this bounded page in memory to avoid exhausting the server sort buffer.
-  items.sort((a, b) => a.id - b.id);
+  items.sort((a, b) => b.id - a.id);
   const counts = await db
     .select({ status: orders.status, total: count() })
     .from(orders)
@@ -208,7 +208,7 @@ export async function readAdminOrder(id: number) {
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id));
   // Large native customization JSON does not fit MySQL’s common filesort
   // buffer; this query is still scoped to the one authorized order.
-  items.sort((a, b) => a.id - b.id);
+  items.sort((a, b) => b.id - a.id);
   const [events] = await db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).limit(1);
   const audit = await db
     .select()

@@ -179,6 +179,16 @@ it("isolates verified local test rendering from real payment and requires matchi
   }))
     vi.stubEnv(k, v);
   let paid = false;
+  let existing:
+    | {
+        event_id: string;
+        status: string;
+        snapshot_digest: string;
+        line_key: string;
+        plan: unknown;
+        proof: unknown;
+      }
+    | undefined;
   mocks.query.mockImplementation(async (sql: string, args: unknown[]) => {
     if (sql.includes("FROM admin_readers")) return [args[0] === 10 ? [{}] : []];
     if (sql.includes("FROM payment_attempts"))
@@ -190,7 +200,11 @@ it("isolates verified local test rendering from real payment and requires matchi
     if (sql.includes("FROM orders o INNER JOIN order_items")) return [[line]];
     if (sql.startsWith("SELECT") && sql.includes("FROM native_print_jobs"))
       return [
-        sql.includes("WHERE event_id=") ? [{ status: "rendering", snapshot_digest: key }] : [],
+        sql.includes("WHERE event_id=")
+          ? [{ status: "rendering", snapshot_digest: key }]
+          : existing
+            ? [existing]
+            : [],
       ];
     return [{ affectedRows: 1 }];
   });
@@ -211,6 +225,39 @@ it("isolates verified local test rendering from real payment and requires matchi
       status: "outputs_reported",
     });
     expect(mocks.render).toHaveBeenCalledOnce();
+    const priorProof = { testOnly: true, status: "outputs_reported", outputs: [] };
+    existing = {
+      event_id: "prior-event",
+      status: "outputs_reported",
+      snapshot_digest: key,
+      line_key: key,
+      plan: { regions: [] },
+      proof: priorProof,
+    };
+    await expect(runNativePrintJob(1, 2, 10, request)).resolves.toEqual(priorProof);
+    expect(mocks.render).toHaveBeenCalledOnce();
+    mocks.render.mockRejectedValueOnce(new Error("synthetic renderer failure"));
+    await expect(runNativePrintJob(1, 2, 10, request, true)).rejects.toThrow(
+      "Native rendering failed",
+    );
+    expect(
+      mocks.query.mock.calls.some(
+        ([sql, args]) =>
+          sql.includes("status='outputs_reported',plan=?,proof=?") &&
+          args[1] === JSON.stringify(priorProof),
+      ),
+    ).toBe(true);
+    await expect(runNativePrintJob(1, 2, 10, request, true)).resolves.toMatchObject({
+      testOnly: true,
+      status: "outputs_reported",
+    });
+    expect(
+      mocks.query.mock.calls.some(
+        ([sql]) =>
+          sql.startsWith("INSERT INTO native_print_outputs") &&
+          sql.includes("ON DUPLICATE KEY UPDATE"),
+      ),
+    ).toBe(true);
     line.status = "refunded";
     await expect(runNativePrintJob(1, 2, 10, request)).rejects.toThrow("Order is not eligible");
     vi.stubEnv("MISHOP_PAYMENT_ENABLED", "true");

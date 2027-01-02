@@ -1,6 +1,6 @@
 import { wrappedTextInset } from "@pod/utils/artwork/text-sizing";
 import { layoutParagraph, paragraphMeasureContext } from "@pod/utils/artwork/paragraph-layout";
-import { wrapMeasuredText } from "@pod/utils/artwork/wrap-measured-text";
+import { wrapMeasuredText } from "render-lattice/canvas";
 // 在`measureText`里面重复使用
 // 避免safari浏览器中因为频繁创建和销毁导致性能问题
 let measurements: [HTMLDivElement, HTMLDivElement] | null = null;

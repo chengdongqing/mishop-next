@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import type { CropRect, CropHandle } from "@/components/ui/canvas-crop-editor/geometry";
+import type { CropRect, CropHandle } from "crop-lattice/geometry";
 const work = mkdtempSync(join(tmpdir(), "mishop-crop-crossing-"));
 const browser = await chromium.launch({
   executablePath:

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../../packages/chart-lattice/src";
+@source "../../packages/code-lattice/src";
 @import "../styles/tokens.css";
 @import "../styles/glass.css";
 

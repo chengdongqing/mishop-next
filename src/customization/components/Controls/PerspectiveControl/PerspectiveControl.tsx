@@ -8,7 +8,7 @@ import {
   projectionCursor,
   updatePerspectiveCorner,
 } from "render-lattice/editor";
-import { createLayerPointerMapper } from "../layer-pointer-geometry";
+import { createLayerPointerMapper } from "render-lattice/core";
 import React from "react";
 import styles from "./PerspectiveControl.module.css";
 

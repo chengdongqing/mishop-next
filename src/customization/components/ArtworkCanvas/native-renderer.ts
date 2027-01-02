@@ -1,11 +1,9 @@
 import { publishFrame, onDemand, hasViewers } from "./frames";
 import type { LayerPaint } from "./paint";
 import type { NativeScene, SceneLayer } from "./native-scene";
-import { RetainedFrameCompositor, drawFrameItem } from "render-lattice/canvas";
-
-import type { CanvasInteraction } from "./interaction";
-import { paintEditorGrid } from "../EditorWorkspace/editor-grid-paint";
 import {
+  RetainedFrameCompositor,
+  drawFrameItem,
   canvasBackingRatio,
   editorViewport,
   interactiveRasterViewport,
@@ -17,7 +15,10 @@ import {
   stageViewportFrame,
   commitViewportFrame,
   disposeViewportStage,
-} from "./interactive-raster-viewport";
+} from "render-lattice/canvas";
+
+import type { CanvasInteraction } from "./interaction";
+import { paintEditorGrid } from "../EditorWorkspace/editor-grid-paint";
 
 function drawGuides(ctx: CanvasRenderingContext2D, scene: NativeScene, scale: number) {
   const { width, height } = scene;

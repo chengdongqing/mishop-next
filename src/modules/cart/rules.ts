@@ -74,3 +74,11 @@ export function skuQuantities<T extends { skuId: number; quantity: number }>(lin
   for (const line of lines) counts.set(line.skuId, (counts.get(line.skuId) ?? 0) + line.quantity);
   return counts;
 }
+
+/** Stable newest-first customer cart sequence, independent of SKU lock order. */
+export function compareCartNewest(
+  a: { id: number; createdAt?: Date | null },
+  b: { id: number; createdAt?: Date | null },
+) {
+  return (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0) || b.id - a.id;
+}

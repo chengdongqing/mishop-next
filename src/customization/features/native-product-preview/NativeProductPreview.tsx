@@ -23,6 +23,7 @@ import { useResolvedAdminAppearance } from "@/modules/admin/appearance/store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import NativeMockup from "./NativeMockup";
+import { NativeRepositionMockupContext } from "./NativeRepositionMockupContext";
 import { NativeArtworkRasterContext, type NativeArtworkRaster } from "./NativeArtworkRasterBridge";
 import { captureEffectPreview } from "./captureEffectPreview";
 import { renderNativeMockupImage } from "@/modules/customization/native-mockup-raster";
@@ -34,7 +35,8 @@ import { useCart } from "@/contexts/cart-context";
 import { addNativeCustomizedToCart } from "@/services/cart";
 import { addGuestNativeCustomizedToCart } from "@/services/guest-customization-cart";
 import { useUserInfoStatus } from "@/contexts/user-info-context";
-import { Alert, App, ConfigProvider, Button, Drawer, Modal, theme } from "antd";
+import { Alert, App, ConfigProvider, Button, Drawer, Modal } from "antd";
+import { artworkEditorTheme, darkArtworkEditorTheme } from "@pod/features/standalone/admin-theme";
 import { legacyCampaign } from "@pod/services/canonical-adapters";
 import { NotificationBridge } from "@pod/utils/notification";
 import {
@@ -378,193 +380,191 @@ export default function NativeProductPreview({
       )}
       <ConfigProvider
         direction={direction}
-        theme={{
-          algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-          token: { colorPrimary: "#be4900" },
-          components: { Form: { itemMarginBottom: 16 } },
-        }}
+        theme={dark ? darkArtworkEditorTheme : artworkEditorTheme}
       >
         <App>
           <NotificationBridge />
           <InlineNativePurchaseContext.Provider value={inlineContext ?? null}>
-            <NativeBuyerUploadContext.Provider value={uploadContext}>
-              <NativeCheckoutContext.Provider value={checkout ? addToCart : null}>
-                <NativePreviewValidationContext.Provider
-                  value={data.validationAvailable ? validate : null}
-                >
-                  <NativeArtworkRasterContext.Provider value={rasterRef}>
-                    <RuntimeHandoffContext.Provider value={binding}>
-                      {drawerMode ? (
-                        <>
-                          {inline?.actionTarget &&
-                            createPortal(
-                              <ShopButton
-                                {...nativePurchaseButtonProps}
-                                data-native-purchase-action-ready=""
-                                onClick={() => setDrawerOpen(true)}
-                              >
-                                {t("shop.customize")}
-                              </ShopButton>,
-                              inline.actionTarget,
-                            )}
-                          <NativePurchaseDrawer
-                            buyerAppearance
-                            open={drawerOpen}
-                            onClose={() => setDrawerOpen(false)}
-                            title={t("shop.customize")}
-                            previewAspect={drawerPreview?.aspect}
-                            preview={
-                              <>
-                                {drawerPreview?.main}
-                                {drawerPreviews.length > 1 && (
-                                  <div
-                                    data-native-drawer-thumbs
-                                    className="flex max-w-full flex-wrap justify-center gap-2"
-                                  >
-                                    {drawerPreviews.map((item, index) => (
-                                      <button
-                                        key={item.id}
-                                        type="button"
-                                        aria-label={item.label}
-                                        aria-pressed={index === drawerPreviewIndex}
-                                        onClick={() => setDrawerPreviewIndex(index)}
-                                        className="grid size-12 place-items-center overflow-hidden rounded border border-[var(--color-border)] bg-white cursor-pointer aria-pressed:border-[var(--action-text)]"
-                                      >
-                                        {item.thumb}
-                                      </button>
-                                    ))}
+            <NativeRepositionMockupContext.Provider value={{ mockups: data.mockups ?? [], skuId }}>
+              <NativeBuyerUploadContext.Provider value={uploadContext}>
+                <NativeCheckoutContext.Provider value={checkout ? addToCart : null}>
+                  <NativePreviewValidationContext.Provider
+                    value={data.validationAvailable ? validate : null}
+                  >
+                    <NativeArtworkRasterContext.Provider value={rasterRef}>
+                      <RuntimeHandoffContext.Provider value={binding}>
+                        {drawerMode ? (
+                          <>
+                            {inline?.actionTarget &&
+                              createPortal(
+                                <ShopButton
+                                  {...nativePurchaseButtonProps}
+                                  data-native-purchase-action-ready=""
+                                  onClick={() => setDrawerOpen(true)}
+                                >
+                                  {t("shop.customize")}
+                                </ShopButton>,
+                                inline.actionTarget,
+                              )}
+                            <NativePurchaseDrawer
+                              buyerAppearance
+                              open={drawerOpen}
+                              onClose={() => setDrawerOpen(false)}
+                              title={t("shop.customize")}
+                              previewAspect={drawerPreview?.aspect}
+                              preview={
+                                <>
+                                  {drawerPreview?.main}
+                                  {drawerPreviews.length > 1 && (
+                                    <div
+                                      data-native-drawer-thumbs
+                                      className="flex max-w-full flex-wrap justify-center gap-2"
+                                    >
+                                      {drawerPreviews.map((item, index) => (
+                                        <button
+                                          key={item.id}
+                                          type="button"
+                                          aria-label={item.label}
+                                          aria-pressed={index === drawerPreviewIndex}
+                                          onClick={() => setDrawerPreviewIndex(index)}
+                                          className="grid size-12 place-items-center overflow-hidden rounded border border-[var(--color-border)] bg-white cursor-pointer aria-pressed:border-[var(--action-text)]"
+                                        >
+                                          {item.thumb}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </>
+                              }
+                              footer={
+                                <div className="grid gap-3">
+                                  <div className="flex flex-wrap items-center gap-3 justify-between">
+                                    <strong className="text-primary shop-price text-2xl">
+                                      {t("shop.selectedTotal")}
+                                      {price(
+                                        inline.quote?.total ??
+                                          new Decimal(inline.basePrice)
+                                            .add(inline.estimate)
+                                            .mul(inline.quantity)
+                                            .toFixed(2),
+                                        true,
+                                      )}
+                                    </strong>
                                   </div>
-                                )}
-                              </>
-                            }
-                            footer={
-                              <div className="grid gap-3">
-                                <div className="flex flex-wrap items-center gap-3 justify-between">
-                                  <strong className="text-primary shop-price text-2xl">
-                                    {t("shop.selectedTotal")}
-                                    {price(
-                                      inline.quote?.total ??
-                                        new Decimal(inline.basePrice)
-                                          .add(inline.estimate)
-                                          .mul(inline.quantity)
-                                          .toFixed(2),
-                                      true,
-                                    )}
-                                  </strong>
+                                  {purchaseActions}
                                 </div>
-                                {purchaseActions}
-                              </div>
-                            }
+                              }
+                            >
+                              {ready ? (
+                                <PodFront
+                                  initialCampaign={native}
+                                  previewOnly
+                                  previewDirection={direction}
+                                />
+                              ) : (
+                                <NativePersonalizationSkeleton
+                                  label={t("shop.livePurchaseLoading")}
+                                />
+                              )}
+                            </NativePurchaseDrawer>
+                          </>
+                        ) : !inline && data.display?.formMode === "drawer" ? (
+                          <>
+                            {" "}
+                            <Button type="primary" onClick={() => setDrawerOpen(true)}>
+                              开始定制
+                            </Button>
+                            <Drawer
+                              title="商品定制"
+                              size={640}
+                              open={drawerOpen}
+                              forceRender
+                              onClose={() => setDrawerOpen(false)}
+                            >
+                              {ready ? (
+                                <PodFront
+                                  initialCampaign={native}
+                                  previewOnly
+                                  previewDirection={direction}
+                                />
+                              ) : (
+                                <NativePersonalizationSkeleton
+                                  label={t("shop.livePurchaseLoading")}
+                                />
+                              )}
+                            </Drawer>
+                          </>
+                        ) : ready ? (
+                          <>
+                            <PodFront
+                              initialCampaign={native}
+                              previewOnly
+                              previewDirection={direction}
+                            />
+                          </>
+                        ) : (
+                          <NativePersonalizationSkeleton label={t("shop.livePurchaseLoading")} />
+                        )}
+                        {inline &&
+                          !drawerMode &&
+                          inline.actionTarget &&
+                          createPortal(purchaseActions, inline.actionTarget)}
+                        {!inline && !!data.mockups?.length && (
+                          <section aria-label="商品样机" className="grid gap-4 sm:grid-cols-2">
+                            {mockupList()}
+                          </section>
+                        )}
+                        {!inline && !!data.mockups?.length && data.display?.previewButton && (
+                          <Button onClick={() => void showMockups()}>商品样机预览</Button>
+                        )}
+                        {!inline && !!data.mockups?.length && data.display?.mobilePreview && (
+                          <Button
+                            className="fixed end-4 bottom-6 z-30 md:hidden"
+                            onClick={() => void showMockups()}
                           >
-                            {ready ? (
-                              <PodFront
-                                initialCampaign={native}
-                                previewOnly
-                                previewDirection={direction}
-                              />
-                            ) : (
-                              <NativePersonalizationSkeleton
-                                label={t("shop.livePurchaseLoading")}
-                              />
-                            )}
-                          </NativePurchaseDrawer>
-                        </>
-                      ) : !inline && data.display?.formMode === "drawer" ? (
-                        <>
-                          {" "}
-                          <Button type="primary" onClick={() => setDrawerOpen(true)}>
-                            开始定制
+                            实时预览
                           </Button>
-                          <Drawer
-                            title="商品定制"
-                            size={640}
-                            open={drawerOpen}
-                            forceRender
-                            onClose={() => setDrawerOpen(false)}
+                        )}
+                        {inline && livePreviewOpen && (
+                          <Modal
+                            title={t("shop.effectPreview")}
+                            open
+                            footer={null}
+                            onCancel={() => setLivePreviewOpen(false)}
+                            width={760}
                           >
-                            {ready ? (
-                              <PodFront
-                                initialCampaign={native}
-                                previewOnly
-                                previewDirection={direction}
-                              />
-                            ) : (
-                              <NativePersonalizationSkeleton
-                                label={t("shop.livePurchaseLoading")}
-                              />
-                            )}
-                          </Drawer>
-                        </>
-                      ) : ready ? (
-                        <>
-                          <PodFront
-                            initialCampaign={native}
-                            previewOnly
-                            previewDirection={direction}
-                          />
-                        </>
-                      ) : (
-                        <NativePersonalizationSkeleton label={t("shop.livePurchaseLoading")} />
-                      )}
-                      {inline &&
-                        !drawerMode &&
-                        inline.actionTarget &&
-                        createPortal(purchaseActions, inline.actionTarget)}
-                      {!inline && !!data.mockups?.length && (
-                        <section aria-label="商品样机" className="grid gap-4 sm:grid-cols-2">
-                          {mockupList()}
-                        </section>
-                      )}
-                      {!inline && !!data.mockups?.length && data.display?.previewButton && (
-                        <Button onClick={() => void showMockups()}>商品样机预览</Button>
-                      )}
-                      {!inline && !!data.mockups?.length && data.display?.mobilePreview && (
-                        <Button
-                          className="fixed end-4 bottom-6 z-30 md:hidden"
-                          onClick={() => void showMockups()}
-                        >
-                          实时预览
-                        </Button>
-                      )}
-                      {inline && livePreviewOpen && (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              {drawerPreviews.map((scene) => (
+                                <div key={scene.id} className="min-w-0">
+                                  {scene.main}
+                                </div>
+                              ))}
+                            </div>
+                          </Modal>
+                        )}
                         <Modal
-                          title={t("shop.effectPreview")}
-                          open
+                          title={inline ? t("shop.effectPreview") : "商品样机预览"}
+                          open={mockupOpen}
                           footer={null}
-                          onCancel={() => setLivePreviewOpen(false)}
+                          onCancel={closeMockups}
                           width={760}
                         >
-                          <div className="grid gap-4 sm:grid-cols-2">
-                            {drawerPreviews.map((scene) => (
-                              <div key={scene.id} className="min-w-0">
-                                {scene.main}
-                              </div>
-                            ))}
-                          </div>
+                          {mockupError && <Alert type="error" title={mockupError} />}
+                          <NativePreviewImages
+                            scenes={data.mockups ?? []}
+                            exports={mockupExports}
+                            busy={mockupBusy}
+                            loadingLabel={t("shop.effectPreviewLoading")}
+                            errorLabel={t("shop.imageUnavailable")}
+                            showCaptions={!inline}
+                          />
                         </Modal>
-                      )}
-                      <Modal
-                        title={inline ? t("shop.effectPreview") : "商品样机预览"}
-                        open={mockupOpen}
-                        footer={null}
-                        onCancel={closeMockups}
-                        width={760}
-                      >
-                        {mockupError && <Alert type="error" title={mockupError} />}
-                        <NativePreviewImages
-                          scenes={data.mockups ?? []}
-                          exports={mockupExports}
-                          busy={mockupBusy}
-                          loadingLabel={t("shop.effectPreviewLoading")}
-                          errorLabel={t("shop.imageUnavailable")}
-                          showCaptions={!inline}
-                        />
-                      </Modal>
-                    </RuntimeHandoffContext.Provider>
-                  </NativeArtworkRasterContext.Provider>
-                </NativePreviewValidationContext.Provider>
-              </NativeCheckoutContext.Provider>
-            </NativeBuyerUploadContext.Provider>
+                      </RuntimeHandoffContext.Provider>
+                    </NativeArtworkRasterContext.Provider>
+                  </NativePreviewValidationContext.Provider>
+                </NativeCheckoutContext.Provider>
+              </NativeBuyerUploadContext.Provider>
+            </NativeRepositionMockupContext.Provider>
           </InlineNativePurchaseContext.Provider>
         </App>
       </ConfigProvider>

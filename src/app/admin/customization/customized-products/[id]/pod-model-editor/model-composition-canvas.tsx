@@ -2,15 +2,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { useHTMLControls } from "@pod/features/(admin)/artwork-editor/engine-control";
 import { useEditorControlMode } from "@/contexts/artwork-engine";
-import { releaseViewportPresentation } from "@pod/components/ArtworkCanvas/interactive-raster-viewport";
+import {
+  releaseViewportPresentation,
+  StaticLayerRasterCache,
+  CompositePainter,
+  type CompositeLayer,
+} from "render-lattice/canvas";
 import { CanvasControlOverlay } from "@pod/components/ArtworkCanvas/CanvasControlOverlay";
 import LayerControl from "./layer-control";
 import { useArtworkMaterial2D } from "@/contexts/artwork-engine";
 import { CanvasContext } from "@pod/components/ArtworkCanvas/interaction";
-import { StaticLayerRasterCache } from "@pod/components/ArtworkCanvas/raster-cache";
 import type { LayerPaint } from "@pod/components/ArtworkCanvas/paint";
 import { ModelCanvasInteraction } from "./model-canvas-interaction";
-import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
+import type { AlignmentGuide } from "render-lattice/core";
 import { paintEditorGrid } from "@pod/components/EditorWorkspace/editor-grid-paint";
 import {
   artworkFrameRevision,
@@ -20,7 +24,6 @@ import {
 import type { ICampaignLayer, IPerspectiveTransform } from "@pod/types/campaign";
 import type { BoundingRect, Position, Size } from "@pod/types/common";
 import { modelArtworkSourceId } from "./campaign-source";
-import { CompositePainter, type CompositeLayer } from "render-lattice/canvas";
 import { nativeMockupArtworkFrame } from "@/modules/customization/native-mockup-composite";
 import { modelLayerPresentation } from "./model-layer-presentation";
 

@@ -13,7 +13,7 @@ import { CanvasControlOverlay } from "./CanvasControlOverlay";
 import { useEditorControlMode } from "@/contexts/artwork-engine";
 import { mountNativeCanvas } from "./native-renderer";
 import { NativeScene, type SceneLayer } from "./native-scene";
-import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
+import type { AlignmentGuide } from "render-lattice/core";
 
 export const NativeSceneContext = createContext<NativeScene | null>(null);
 export function useNativeScene() {

@@ -437,6 +437,7 @@ export const shopMessages = {
     "Remove uploaded image",
     "إزالة الصورة المرفوعة",
   ],
+  "shop.buyerUploadReposition": ["重新定位", "重新定位", "Reposition", "تغيير موضع الصورة"],
   "shop.buyerUploadRecrop": ["重新裁剪", "重新裁剪", "Crop again", "أعد قص الصورة"],
   "shop.buyerUploadAuth": [
     "图片上传暂不可用，请刷新后重试。",

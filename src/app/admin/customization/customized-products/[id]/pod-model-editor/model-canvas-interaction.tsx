@@ -1,8 +1,6 @@
 import { useContext, useLayoutEffect } from "react";
 import { CanvasContext, CanvasInteraction } from "@pod/components/ArtworkCanvas/interaction";
-import { createLayerPointerMapper } from "@pod/components/Controls/layer-pointer-geometry";
-import { updateMaskGeometry } from "@pod/components/Controls/MaskControl/mask-geometry";
-import { sceneToLayer } from "render-lattice/core";
+import { createLayerPointerMapper, updateMaskGeometry, sceneToLayer } from "render-lattice/core";
 import {
   hitProjectionControl,
   projectionCursor,

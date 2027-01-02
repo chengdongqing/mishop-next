@@ -11,6 +11,7 @@ vi.mock("@/components/admin/antd-provider", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("antd", () => ({
+  Tooltip: ({ children }: { children: React.ReactNode }) => children,
   Button: ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
     <button type="button" onClick={onClick}>
       {children}

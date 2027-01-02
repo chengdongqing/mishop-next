@@ -1968,3 +1968,11 @@
   background: var(--glass-control-solid);
   color: var(--action-text);
 }
+
+:root {
+  --chart-overlay: var(--glass-overlay);
+  --chart-hairline: var(--glass-hairline);
+  --chart-highlight: var(--glass-highlight);
+  --chart-elevation: var(--glass-elevation);
+  --chart-control-solid: var(--glass-control-solid);
+}

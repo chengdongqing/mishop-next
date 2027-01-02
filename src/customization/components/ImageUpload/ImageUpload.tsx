@@ -495,7 +495,7 @@ function ArtworkPreviewImageUpload({
             >
               <Button
                 type={"primary"}
-                size={"middle"}
+                size="small"
                 loading={uploading}
                 icon={<UploadOutlined />}
                 aria-description={t("catalog.detailImageHint")}
@@ -510,7 +510,7 @@ function ArtworkPreviewImageUpload({
         {/* 重新裁剪 */}
         {cropEnabled && layer.__uploaded_url && originalFile && (
           <Button
-            size={"middle"}
+            size="small"
             disabled={uploading}
             onClick={() => {
               toggleCropperModal();
@@ -522,7 +522,7 @@ function ArtworkPreviewImageUpload({
         {/* 重新定位 */}
         {repositionEnabled && layer.__uploaded_url && (
           <Button
-            size={"middle"}
+            size="small"
             disabled={uploading}
             onClick={() => {
               toggleRepositionOpen();

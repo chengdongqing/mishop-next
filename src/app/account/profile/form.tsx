@@ -156,19 +156,19 @@ function EditableAvatar({
           openImageCropper(async (file) => {
             try {
               const res = await uploadAvatar(file);
-              if (res.ok) onChange(res.data);
-              else
-                shopDialog.alert(
-                  t(
-                    res.error === "avatar_auth_required"
-                      ? "shopHome.avatarAuthRequired"
-                      : res.error === "avatar_invalid_image"
-                        ? "shopHome.avatarInvalidImage"
-                        : "shopHome.avatarUploadFailed",
-                  ),
-                );
+              if (res.ok) {
+                onChange(res.data);
+                return undefined;
+              }
+              return t(
+                res.error === "avatar_auth_required"
+                  ? "shopHome.avatarAuthRequired"
+                  : res.error === "avatar_invalid_image"
+                    ? "shopHome.avatarInvalidImage"
+                    : "shopHome.avatarUploadFailed",
+              );
             } catch {
-              shopDialog.alert(t("shopHome.avatarUploadFailed"));
+              return t("shopHome.avatarUploadFailed");
             }
           }, t)
         }
@@ -220,18 +220,20 @@ function FormItem({ children, label }: PropsWithChildren<{ label?: string }>) {
 }
 
 function openImageCropper(
-  onChange: (file: File) => void,
+  onChange: (file: File) => Promise<string | undefined>,
   t: ReturnType<typeof import("@/i18n/shop/messages").createShopT>,
 ) {
-  const close = shopDialog.open({
+  shopDialog.open({
     width: 450,
     footer: null,
-    content: (
+    content: (close, setBusy) => (
       <ImageCropper
         t={t}
-        onChange={(value) => {
-          onChange(value);
-          close();
+        onPendingChange={setBusy}
+        onChange={async (value) => {
+          const error = await onChange(value);
+          if (!error) close();
+          return error;
         }}
       />
     ),

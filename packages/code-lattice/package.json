@@ -1,0 +1,22 @@
+{
+  "name": "code-lattice",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "src",
+    "!src/*.test.*",
+    "README.en.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./history": "./src/history.ts"
+  },
+  "peerDependencies": {
+    "@heroicons/react": "^2.2.0",
+    "antd": "^6.7.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
-import { useListDetailScope, useRetainedDetail } from "@/components/ui/list-detail-flow";
+import { useListDetailScope, useRetainedDetail } from "return-kit";
 import { normalizeInterceptedId } from "@/lib/intercepted-detail";
 import {
   useParams as useNextParams,

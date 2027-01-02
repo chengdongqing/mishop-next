@@ -15,10 +15,11 @@ import {
   shippingAddresses,
 } from "@/lib/schema";
 import { isNull, and, eq, gte, inArray, sql } from "drizzle-orm";
-import { randomInt, randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import {
   CartError,
+  compareCartNewest,
   matchesCheckout,
   sameSkuAttributeRevision,
   skuAttributeChanged,
@@ -36,6 +37,7 @@ import {
 import { lockCart } from "../cart/write";
 import { retryDeadlock } from "@/modules/product-launch/transaction";
 import { calcOrderSummary } from "./summary";
+import { insertWithOrderNumber } from "./order-number";
 import {
   lockFlashQuote,
   reserveFlashQuote,
@@ -80,6 +82,7 @@ export async function placeOrder(
       const selected = await tx
         .select({
           id: cartItems.id,
+          createdAt: cartItems.createdAt,
           skuId: cartItems.skuId,
           productId: cartItems.productId,
           quantity: cartItems.quantity,
@@ -198,7 +201,9 @@ export async function placeOrder(
       if (!matchesCheckout(lines, expected))
         throw new CartError("购物车或价格已变化，请返回购物车重新结算");
       for (const quote of reservations) await reserveFlashQuote(tx, quote);
-      const orderId = await persistReservedOrder(tx, userId, address, catalog, lines);
+      // Preserve cart chronology in generated item IDs without changing lock order.
+      const orderedLines = [...lines].sort((a, b) => compareCartNewest(b, a));
+      const orderId = await persistReservedOrder(tx, userId, address, catalog, orderedLines);
       if (lines.some((line) => line.lineKey)) await linkOrderEffectPreviews(tx, userId, orderId);
       if (
         lines.some(
@@ -280,14 +285,16 @@ export async function persistReservedOrder(
   }[],
 ) {
   const productMap = new Map(catalog.map((p) => [p.id, p]));
-  const [{ insertId: orderId }] = await tx.insert(orders).values({
-    orderNumber: Date.now().toString() + randomInt(10000, 100000),
-    userId,
-    ...calcOrderSummary(lines),
-    recipientName: address.recipientName,
-    recipientPhone: address.recipientPhone,
-    recipientAddress: [address.city.map((c) => c.name).join(" "), address.address].join(" "),
-  });
+  const [{ insertId: orderId }] = await insertWithOrderNumber((orderNumber) =>
+    tx.insert(orders).values({
+      orderNumber,
+      userId,
+      ...calcOrderSummary(lines),
+      recipientName: address.recipientName,
+      recipientPhone: address.recipientPhone,
+      recipientAddress: [address.city.map((c) => c.name).join(" "), address.address].join(" "),
+    }),
+  );
   await tx.insert(orderItems).values(
     lines.map(({ sku, price, quantity, lineKey, customization }) => {
       const product = productMap.get(sku.productId);

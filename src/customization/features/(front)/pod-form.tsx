@@ -19,7 +19,8 @@ import {
 import { isDebugMode } from "@pod/utils/common";
 import { useEventEmitter, useMemoizedFn } from "ahooks";
 import { EventEmitter } from "ahooks/lib/useEventEmitter";
-import { Empty, Form, FormInstance } from "antd";
+import { ConfigProvider, Empty, Form, FormInstance } from "antd";
+import { personalizationControlTheme } from "@pod/styles/personalization-theme";
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import {
@@ -86,75 +87,79 @@ export default function PodForm() {
           !inlinePurchase && !adminCampaign && !window.phpData && !isMobile ? "500px" : undefined,
       }}
     >
-      <Form
-        form={form}
-        data-customization-form=""
-        data-native-buyer-form={inlinePurchase && !adminCampaign ? "" : undefined}
-        data-native-admin-preview-form={adminCampaign ? "" : undefined}
-        size={"large"}
-        layout={"vertical"}
-        style={{ direction }}
-        initialValues={{}}
-        className={clsx(
-          styles.CustomizationForm,
-          inlinePurchase
-            ? "m-0 min-w-0 border-0 bg-transparent p-0"
-            : adminCampaign
-              ? "m-0 min-w-0 border-0 bg-transparent p-0 [--color-primary:var(--color-primary1,var(--action-text,#ae4200))]"
-              : !openByDrawer
-                ? "rounded-sm border border-[#ddd] bg-[#00000005] p-4 [--color-primary:var(--color-primary1,var(--action-text,#ae4200))]"
-                : "pb-[50px]",
-        )}
-        onFinishFailed={(errorInfo) => handleFormFailed(errorInfo, form)}
+      <ConfigProvider
+        theme={adminCampaign || inlinePurchase ? personalizationControlTheme : undefined}
       >
-        {filteredArtworks.map((artwork) => (
-          <ArtworkFormItems
-            key={artwork.id}
-            campaign={campaign}
-            artwork={artwork}
-            form={form}
-            images={images}
-            langData={langData}
-            direction={direction}
-            hasSkuTemplateConnection={hasSkuTemplateConnection}
-            productId={campaign?.products?.[0]?.product_id}
-            onChange={restoreImageIfNeed}
-            skuId={skuId}
-            emitter={emitter}
-            onReadinessChange={inlinePurchase ? reportReadiness : undefined}
-          />
-        ))}
-
-        <CustomizationFee1 direction={direction} langData={langData} />
-
-        {campaign && artwork && currentImage && (
-          <FormContext
-            artwork={artwork}
-            layers={[]}
-            formGroups={[]}
-            direction={direction}
-            langData={langData}
-            emitter={emitter}
-          >
-            {/* 预览按钮 */}
-            <PreviewButton
-              ref={previewButtonRef}
-              visible={showPreviewBtn && !openByDrawer}
+        <Form
+          form={form}
+          data-customization-form=""
+          data-native-buyer-form={inlinePurchase && !adminCampaign ? "" : undefined}
+          data-native-admin-preview-form={adminCampaign ? "" : undefined}
+          size={"large"}
+          layout={"vertical"}
+          style={{ direction }}
+          initialValues={{}}
+          className={clsx(
+            styles.CustomizationForm,
+            inlinePurchase
+              ? "m-0 min-w-0 border-0 bg-transparent p-0"
+              : adminCampaign
+                ? "m-0 min-w-0 border-0 bg-transparent p-0 [--color-primary:var(--color-primary1,var(--action-text,#ae4200))]"
+                : !openByDrawer
+                  ? "rounded-sm border border-[#ddd] bg-[#00000005] p-4 [--color-primary:var(--color-primary1,var(--action-text,#ae4200))]"
+                  : "pb-[50px]",
+          )}
+          onFinishFailed={(errorInfo) => handleFormFailed(errorInfo, form)}
+        >
+          {filteredArtworks.map((artwork) => (
+            <ArtworkFormItems
+              key={artwork.id}
               campaign={campaign}
-              productImage={currentImage}
+              artwork={artwork}
+              form={form}
               images={images}
-              unavailable={unavailable}
+              langData={langData}
+              direction={direction}
+              hasSkuTemplateConnection={hasSkuTemplateConnection}
+              productId={campaign?.products?.[0]?.product_id}
+              onChange={restoreImageIfNeed}
+              skuId={skuId}
+              emitter={emitter}
+              onReadinessChange={inlinePurchase ? reportReadiness : undefined}
             />
-          </FormContext>
-        )}
+          ))}
 
-        {previewOnly && (
-          <>
-            <NativeArtworkRasterBridge />
-            <RuntimeHandoffButton formReady={formReady} />
-          </>
-        )}
-      </Form>
+          <CustomizationFee1 direction={direction} langData={langData} />
+
+          {campaign && artwork && currentImage && (
+            <FormContext
+              artwork={artwork}
+              layers={[]}
+              formGroups={[]}
+              direction={direction}
+              langData={langData}
+              emitter={emitter}
+            >
+              {/* 预览按钮 */}
+              <PreviewButton
+                ref={previewButtonRef}
+                visible={showPreviewBtn && !openByDrawer}
+                campaign={campaign}
+                productImage={currentImage}
+                images={images}
+                unavailable={unavailable}
+              />
+            </FormContext>
+          )}
+
+          {previewOnly && (
+            <>
+              <NativeArtworkRasterBridge />
+              <RuntimeHandoffButton formReady={formReady} />
+            </>
+          )}
+        </Form>
+      </ConfigProvider>
     </div>
   );
 }

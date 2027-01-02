@@ -311,125 +311,245 @@ it("SKU dimensions override explicitly shared size, never borrow another SKU", (
 });
 
 import sharp from "sharp";
+import { readFileSync } from "node:fs";
+import { unzipSync } from "fflate";
+import { describeNativeImage } from "@pod/rendering/mishop-adapter/image-scene";
 import { normalizeBuyerUpload } from "./buyer-upload-image";
-it("materializes verified private buyer crop into the actual print plan with frozen SKU scope", async () => {
-  const art = JSON.parse(JSON.stringify(fixture.campaign.products[0].printAreas[0].artwork));
-  const layer = art.document.templates[0].layers.find((l: { type: string }) => l.type === "image");
-  layer.url = "";
-  layer.property = {
-    individuation_image: { option: 3 },
-    imageUpload: { type: 2, requiredOn: true },
-  };
-  art.document.templates = [{ ...art.document.templates[0], layers: [layer] }];
-  art.resources = [];
-  const prepared = await prepareRichNativePreview({
-    connection: { execute: vi.fn(async () => [[]]) } as unknown as PoolConnection,
-    product: { id: 100, name: "Synthetic print" },
-    designs: [
-      {
-        id: art.id,
-        payload: {
+it.each([
+  [2, "none"],
+  [3, "none"],
+  [2, "upload"],
+  [3, "upload"],
+  [3, "library"],
+] as const)(
+  "materializes verified private buyer mode %i (%s shape) with frozen SKU scope",
+  async (type, shapeKind) => {
+    const art = JSON.parse(JSON.stringify(fixture.campaign.products[0].printAreas[0].artwork));
+    const layer = art.document.templates[0].layers.find(
+      (l: { type: string }) => l.type === "image",
+    );
+    layer.url = "";
+    layer.property = {
+      individuation_image: { option: 3 },
+      imageUpload: { type, requiredOn: true },
+    };
+    const shapeSource =
+      shapeKind === "library"
+        ? "/pod-shapes/1.svg"
+        : "/api/customization/media/photo-memory-arch-mask";
+    const shapeBytes =
+      shapeKind === "library"
+        ? readFileSync("public/pod-shapes/1.svg")
+        : Buffer.from(
+            unzipSync(readFileSync("src/customization/builtin-templates/photo-memory.zip"))[
+              "assets/77afb77175e2166a7fcb612235cd87396590884dfdfc2e584e07a60de58ad301"
+            ],
+          );
+    const shapeMime = shapeKind === "library" ? "image/svg+xml" : "image/png";
+    const shapeData = `data:${shapeMime};base64,${shapeBytes.toString("base64")}`;
+    if (shapeKind !== "none")
+      layer.property.imageUpload.customShape =
+        shapeKind === "library"
+          ? { enabled: true, type: 1, libraryShapeUrl: shapeSource }
+          : { enabled: true, type: 2, uploadShapeUrl: shapeSource };
+    const shared = {
+      ...layer,
+      id: 4,
+      layer_id: 4,
+      index_layer: 4,
+      property: { individuation_image: { option: 4 }, anotherLayer: { layer: 3 } },
+      tools: { ...layer.tools, left: 20, top: 35, width: 80, height: 120, angle: 33 },
+    };
+    art.document.templates = [
+      { ...art.document.templates[0], layers: type === 3 ? [layer, shared] : [layer] },
+    ];
+    art.resources = [];
+    const prepared = await prepareRichNativePreview({
+      connection: {
+        execute: vi.fn(async (sql: string) => {
+          if (shapeKind === "upload" && sql.includes("OCTET_LENGTH"))
+            return [[{ mime: shapeMime, size: shapeBytes.length }]];
+          if (shapeKind === "upload" && sql.includes("SELECT mime,bytes"))
+            return [[{ mime: shapeMime, bytes: shapeBytes }]];
+          return [[]];
+        }),
+      } as unknown as PoolConnection,
+      product: { id: 100, name: "Synthetic print" },
+      designs: [
+        {
           id: art.id,
-          name: art.name,
-          width: art.width,
-          high: art.height,
-          style: "PNG-RGB",
-          type: "image",
-          templates: art.document.templates,
-          clipart_categories: [],
+          payload: {
+            id: art.id,
+            name: art.name,
+            width: art.width,
+            high: art.height,
+            style: "PNG-RGB",
+            type: "image",
+            templates: art.document.templates,
+            clipart_categories: [],
+          },
         },
-      },
-    ],
-  });
-  if (!prepared.ok) throw Error(prepared.message);
-  const snapshot = prepared.snapshot,
-    uploadId = "ab".repeat(16);
-  const original = await sharp({
-    create: { width: 500, height: 500, channels: 3, background: "#fa8000" },
-  })
-    .jpeg()
-    .toBuffer();
-  const normalized = await normalizeBuyerUpload(original, {
-    left: 10,
-    top: 10,
-    width: 400,
-    height: 400,
-  });
-  const upload = {
-    uploadId,
-    productId: 100,
-    skuId: 1000,
-    designRevision: snapshot.digest,
-    artworkId: art.id,
-    templateId: 1,
-    layerId: 3,
-    originalSha256: normalized.originalSha256,
-    printSha256: normalized.printSha256,
-    width: normalized.width,
-    height: normalized.height,
-  };
-  const selection = {
-    version: 1,
-    campaignId: 100,
-    podProductId: 100,
-    designRevision: snapshot.digest,
-    designs: [
-      {
-        artworkId: art.id,
-        templateId: 1,
-        answers: [{ layerId: 3, layerType: "image", value: { uploadId } }],
-      },
-    ],
-  };
-  const profile = parseNativePrintProfile(
-    {
-      v: 1,
+      ],
+    });
+    if (!prepared.ok) throw Error(prepared.message);
+    const snapshot = prepared.snapshot,
+      uploadId = "ab".repeat(16);
+    const original = await sharp({
+      create: { width: 500, height: 500, channels: 3, background: "#fa8000" },
+    })
+      .jpeg()
+      .toBuffer();
+    const placement = { left: -10.5, top: 25.75, width: 220, height: 220, angle: 17 };
+    const normalized = await normalizeBuyerUpload(
+      original,
+      type === 3
+        ? undefined
+        : {
+            left: 10,
+            top: 10,
+            width: 400,
+            height: 400,
+          },
+    );
+    const upload = {
+      uploadId,
       productId: 100,
+      skuId: 1000,
       designRevision: snapshot.digest,
-      regions: [{ printAreaId: art.id, widthMm: (400 * 25.4) / 300, heightMm: 25.4, dpi: 300 }],
-    },
-    snapshot,
-  );
-  const line = buildNativeCheckoutLine(snapshot, profile, 1000, selection, undefined, [upload]);
-  const event: OrderPaidEvent = {
-    v: 1,
-    eventId: "12345678-1234-1234-1234-123456789abc",
-    type: "order.paid",
-    occurredAt: "2026-01-01T00:00:00.000Z",
-    orderId: 1,
-    orderItemId: 2,
-    hostProductId: 100,
-    hostSkuId: 1000,
-    quantity: 1,
-    campaignId: 100,
-    podProductId: 100,
-    designRevision: snapshot.digest,
-    customizationId: line.lineKey.slice(0, 48),
-    selectionDigest: nativeDigest(selection),
-    snapshotDigest: line.lineKey,
-  };
-  const reader = vi.fn(async () => normalized.printBytes);
-  const plan = await materializeNativePrintPlan(
-    event,
-    line.snapshot,
-    async () => {
-      throw Error("no public assets expected");
-    },
-    reader,
-  );
-  expect(reader).toHaveBeenCalledWith(upload, { orderId: 1, orderItemId: 2 });
-  expect(JSON.stringify(plan)).toContain(normalized.printBytes.toString("base64"));
-  await expect(
-    materializeNativePrintPlan(
+      artworkId: art.id,
+      templateId: 1,
+      layerId: 3,
+      originalSha256: normalized.originalSha256,
+      printSha256: normalized.printSha256,
+      width: normalized.width,
+      height: normalized.height,
+    };
+    const selection = {
+      version: 1,
+      campaignId: 100,
+      podProductId: 100,
+      designRevision: snapshot.digest,
+      designs: [
+        {
+          artworkId: art.id,
+          templateId: 1,
+          answers: [
+            {
+              layerId: 3,
+              layerType: "image",
+              value: type === 3 ? { uploadId, placement } : { uploadId },
+            },
+          ],
+        },
+      ],
+    };
+    const profile = parseNativePrintProfile(
+      {
+        v: 1,
+        productId: 100,
+        designRevision: snapshot.digest,
+        regions: [{ printAreaId: art.id, widthMm: (400 * 25.4) / 300, heightMm: 25.4, dpi: 300 }],
+      },
+      snapshot,
+    );
+    const line = buildNativeCheckoutLine(snapshot, profile, 1000, selection, undefined, [upload]);
+    const event: OrderPaidEvent = {
+      v: 1,
+      eventId: "12345678-1234-1234-1234-123456789abc",
+      type: "order.paid",
+      occurredAt: "2026-01-01T00:00:00.000Z",
+      orderId: 1,
+      orderItemId: 2,
+      hostProductId: 100,
+      hostSkuId: 1000,
+      quantity: 1,
+      campaignId: 100,
+      podProductId: 100,
+      designRevision: snapshot.digest,
+      customizationId: line.lineKey.slice(0, 48),
+      selectionDigest: nativeDigest(selection),
+      snapshotDigest: line.lineKey,
+    };
+    const reader = vi.fn(async () => normalized.printBytes);
+    const plan = await materializeNativePrintPlan(
       event,
       line.snapshot,
-      async () => {
-        throw Error("no public assets");
+      async (artifact, key) => {
+        expect(shapeKind).not.toBe("none");
+        expect(artifact.assets.find((asset) => asset.publicKey === key)?.source).toBe(shapeSource);
+        return { bytes: shapeBytes, mime: shapeMime };
       },
-      async () => Buffer.from("tampered"),
-    ),
-  ).rejects.toThrow();
-});
+      reader,
+    );
+    if (shapeKind !== "none") {
+      for (const printed of plan.regions[0].layers) {
+        const shape = printed.property.imageUpload?.customShape;
+        expect(shape?.enabled).toBe(true);
+        expect(shape?.type === 1 ? shape.libraryShapeUrl : shape?.uploadShapeUrl).toBe(shapeData);
+        expect(describeNativeImage(printed, { layers: plan.regions[0].layers })?.mask?.url).toBe(
+          shapeData,
+        );
+      }
+    }
+    if (type === 3) {
+      const printed = plan.regions[0].layers[0];
+      expect(printed.tools).toMatchObject({
+        __width: 220,
+        __height: 220,
+        __left: -10.5,
+        __top: 25.75,
+        __angle: 17,
+        width: layer.tools.width,
+        height: layer.tools.height,
+      });
+      expect(printed.property.imageUpload?.type).toBe(3);
+      const preview = {
+        ...layer,
+        url: printed.url,
+        property: printed.property,
+        tools: {
+          ...layer.tools,
+          __left: placement.left,
+          __top: placement.top,
+          __width: placement.width,
+          __height: placement.height,
+          __angle: placement.angle,
+        },
+      };
+      const target = { ...shared, __image_updated: true };
+      for (const [index, input] of [preview, target].entries()) {
+        const expected = describeNativeImage(input, { layers: [preview, target] });
+        const actual = describeNativeImage(plan.regions[0].layers[index], {
+          layers: plan.regions[0].layers,
+        });
+        expect(expected?.contentRect).toBeDefined();
+        expect(actual?.mask).toEqual(expected?.mask);
+        expect(actual?.rect).toEqual(expected?.rect);
+        for (const k of ["width", "height", "left", "top", "angle"] as const)
+          expect(actual?.contentRect?.[k]).toBeCloseTo(expected!.contentRect![k], 8);
+      }
+      const tampered = structuredClone(line.snapshot);
+      Object.assign(
+        (tampered.production as typeof line.snapshot.production & { selection: typeof selection })
+          .selection.designs[0].answers[0].value,
+        { placement: { ...placement, angle: 45 } },
+      );
+      expect(() => readNativeCheckoutProduction(tampered)).toThrow();
+    }
+    expect(reader).toHaveBeenCalledWith(upload, { orderId: 1, orderItemId: 2 });
+    expect(JSON.stringify(plan)).toContain(normalized.printBytes.toString("base64"));
+    await expect(
+      materializeNativePrintPlan(
+        event,
+        line.snapshot,
+        async () => {
+          throw Error("no public assets");
+        },
+        async () => Buffer.from("tampered"),
+      ),
+    ).rejects.toThrow();
+  },
+);
 
 import { nativePrintDiagnostic } from "./customization-checkout";
 import { ProductionError } from "@pod/server/production/plan";

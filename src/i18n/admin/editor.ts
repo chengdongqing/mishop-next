@@ -113,7 +113,6 @@ export const editorMessages = {
     "- Select at least one condition option",
     "- اختر خيار شرط واحدًا على الأقل",
   ],
-  跳到设计画布: ["跳到设计画布", "跳至設計畫布", "Skip to design canvas", "انتقل إلى لوحة التصميم"],
   设计编辑器: ["设计编辑器", "設計編輯器", "Design editor", "محرر التصميم"],
   图片: ["图片", "圖片", "Image", "صورة"],
   文本: ["文本", "文字", "Text", "نص"],

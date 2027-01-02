@@ -2,7 +2,7 @@
  * or production raster; approved base image dimensions are supplied by the
  * server publication path. Layers are ordered from back to front. */
 export type NativeMockupRect = { left: number; top: number; width: number; height: number };
-import { mockupHomography, type NativeMockupPerspective } from "./native-mockup-perspective";
+import { mockupHomography, type NativeMockupPerspective } from "render-lattice/core";
 export type NativeMockupGeometry = NativeMockupRect & {
   id: number;
   angle: number;

@@ -52,7 +52,7 @@ it("uses storefront locale for the visible buyer image control despite the Chine
     tools: { width: 100, height: 100 },
     property: { individuation_image: { option: 3 }, imageUpload: { type: 1 } },
   } as unknown as IArtworkLayer;
-  const render = (locale: string) =>
+  const render = (locale: string, admin = false) =>
     root.render(
       <HostImageUpload
         layer={layer}
@@ -60,14 +60,20 @@ it("uses storefront locale for the visible buyer image control despite the Chine
         repositionEnabled={false}
         onChange={() => {}}
         onFileChange={() => {}}
-        buyer={{
-          pending: new Set(),
-          upload: vi.fn(),
-          labels: buyerUploadLabels(createShopT(locale)),
-        }}
+        buyer={
+          admin
+            ? null
+            : {
+                pending: new Set(),
+                upload: vi.fn(),
+                labels: buyerUploadLabels(createShopT(locale)),
+              }
+        }
       />,
     );
   try {
+    await act(async () => render("zh-CN", true));
+    expect(node.querySelector("button")?.dataset.size).toBe("small");
     await act(async () => render("en"));
     expect(node.textContent).toBe("Choose image");
     expect(node.querySelector("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(

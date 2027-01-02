@@ -1,6 +1,6 @@
 import type { Size } from "@pod/types/common";
 import { useEffect, useId } from "react";
-import type { AlignmentGuide } from "./smart-guide-geometry";
+import type { AlignmentGuide } from "render-lattice/core";
 import { editorGrid } from "./editor-grid-paint";
 export function useGuideCleanup(clear: () => void, enabled: boolean) {
   useEffect(() => {

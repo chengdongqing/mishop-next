@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { resolveNativeTextChoices } from "../../contracts/api/native-text-choices.ts";
 import {
   isNativeBuyerUploadLayer,
-  nativeUploadIdValid,
+  validUploadAnswer,
 } from "../../contracts/api/native-buyer-upload.ts";
 import type { CampaignDetail } from "../../contracts/api/v1";
 import type {
@@ -519,12 +519,9 @@ export function validateRuntimeSelection(
         fail("定制答案与发布图层不匹配");
       seen.add(note.layer_id);
       if (isNativeBuyerUploadLayer(layer)) {
-        if (
-          Object.keys(note.write).some((key) => key !== "uploadId") ||
-          (note.write.uploadId !== undefined && !nativeUploadIdValid(note.write.uploadId))
-        )
-          fail("上传答案必须是有效的授权图片编号");
-      } else if (note.write.uploadId !== undefined) fail("此图层不支持顾客上传图片");
+        if (!validUploadAnswer(layer, note.write)) fail("上传答案必须是有效的授权图片编号");
+      } else if (note.write.uploadId !== undefined || note.write.placement !== undefined)
+        fail("此图层不支持顾客上传图片");
       if (!["text", "paragraph", "image", "option", "color"].includes(note.layer_type))
         fail("不支持的预览答案类型");
     }

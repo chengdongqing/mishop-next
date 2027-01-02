@@ -7,10 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import {
-  mockupHomography,
-  projectMockupPoint,
-} from "../../src/modules/customization/native-mockup-perspective";
+import { mockupHomography, projectMockupPoint } from "render-lattice/core";
 const work = mkdtempSync(join(tmpdir(), "mishop-model-canvas-"));
 const browser = await chromium.launch({
   executablePath:

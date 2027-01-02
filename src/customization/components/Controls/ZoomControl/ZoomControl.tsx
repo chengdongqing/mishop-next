@@ -14,7 +14,7 @@ import {
   wheelEditorZoom,
   MAX_WHEEL_ZOOM_FRAME_PIXELS,
   MAX_WHEEL_ZOOM_PENDING_PIXELS,
-} from "./zoom-geometry";
+} from "render-lattice/core";
 
 interface ZoomControlProps {
   zoom: number;

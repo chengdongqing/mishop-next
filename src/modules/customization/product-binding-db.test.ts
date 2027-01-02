@@ -105,20 +105,25 @@ it.skipIf(!enabled)(
       await expect(writeNativePreviewPublication(pool, 2, 101, 2, true)).rejects.toThrow(
         "没有发布",
       );
-      expect(await writeNativePreviewPublication(pool, 1, 101, 2, true)).toBe(3);
+      await expect(writeNativePreviewPublication(pool, 1, 101, 2, true)).rejects.toThrow(
+        "数据表尚未初始化",
+      );
       const [published] = await pool.query<RowDataPacket[]>(
         "SELECT revision,published_revision,published_digest FROM product_customization_configs WHERE product_id=101",
       );
-      expect(published[0].published_revision).toBe(3);
-      expect(published[0].published_digest).toMatch(/^[a-f0-9]{64}$/);
+      expect(published[0]).toMatchObject({
+        revision: 2,
+        published_revision: null,
+        published_digest: null,
+      });
       expect(
-        await writeCustomizationDraft(pool, 1, { productId: 101, revision: 3, artworkIds: [] }),
-      ).toBe(4);
+        await writeCustomizationDraft(pool, 1, { productId: 101, revision: 2, artworkIds: [] }),
+      ).toBe(3);
       const [stale] = await pool.query<RowDataPacket[]>(
         "SELECT revision,published_revision FROM product_customization_configs WHERE product_id=101",
       );
-      expect(stale[0]).toMatchObject({ revision: 4, published_revision: 3 });
-      expect(await writeNativePreviewPublication(pool, 1, 101, 4, false)).toBe(5);
+      expect(stale[0]).toMatchObject({ revision: 3, published_revision: null });
+      expect(await writeNativePreviewPublication(pool, 1, 101, 3, false)).toBe(4);
       await pool.execute(
         "DELETE FROM customization_records WHERE collection='custom_template' AND id=8",
       );
@@ -143,7 +148,7 @@ it.skipIf(!enabled)(
       await expect(
         writeCustomizationDraft(pool, 1, {
           productId: 101,
-          revision: 5,
+          revision: 4,
           artworkIds: [7],
           presentation: { ...settings, skuRules: [{ skuId: 1001, designs: [{ artworkId: 7 }] }] },
         }),
@@ -151,12 +156,12 @@ it.skipIf(!enabled)(
       expect(
         await writeCustomizationDraft(pool, 1, {
           productId: 101,
-          revision: 5,
+          revision: 4,
           artworkIds: [7],
           presentation: settings,
         }),
-      ).toBe(6);
-      expect(await writeNativePreviewPublication(pool, 1, 101, 6, true)).toBe(7);
+      ).toBe(5);
+      expect(await writeNativePreviewPublication(pool, 1, 101, 5, true)).toBe(6);
       const [presentations] = await pool.query<RowDataPacket[]>(
         "SELECT draft,published FROM product_customization_presentation WHERE product_id=101",
       );
@@ -167,7 +172,7 @@ it.skipIf(!enabled)(
         publishedSkuRevisions: [{ skuId: 1000, attributeRevision: 1 }],
       });
       await expect(
-        writeCustomizationDraft(pool, 1, { productId: 101, revision: 6, artworkIds: [7] }),
+        writeCustomizationDraft(pool, 1, { productId: 101, revision: 5, artworkIds: [7] }),
       ).rejects.toThrow("已有更新");
       const [after] = await pool.query<RowDataPacket[]>("SELECT * FROM products ORDER BY id");
       expect(after).toEqual(before);

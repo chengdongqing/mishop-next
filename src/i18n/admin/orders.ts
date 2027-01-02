@@ -637,6 +637,12 @@ export const orderMessages = {
     "Simulated payment (no real charge)",
     "دفع تجريبي (لم يخصم مبلغ حقيقي)",
   ],
+  "order.regeneratePrintFiles": [
+    "重新生成 PNG",
+    "重新產生 PNG",
+    "Regenerate PNG",
+    "إعادة إنشاء PNG",
+  ],
   "order.generatePrintFiles": ["生成 PNG", "產生 PNG", "Generate PNG", "إنشاء PNG"],
   "order.downloadPrintFile": ["下载 PNG", "下載 PNG", "Download PNG", "تنزيل PNG"],
   "order.printQualityAspect": [

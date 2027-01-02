@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
-import { ListDetailFlow } from "@/components/ui/list-detail-flow";
+import { ListDetailFlow } from "return-kit";
 import { useNavigate, useParams } from "./navigation";
 
 const route = vi.hoisted(() => ({

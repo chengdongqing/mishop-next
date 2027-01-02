@@ -1,0 +1,19 @@
+{
+  "name": "chart-lattice",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "src",
+    "!src/*.test.*"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./ticks": "./src/ticks.ts",
+    "./donut-geometry": "./src/donut-geometry.ts"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "tailwindcss": "^4.0.0"
+  }
+}

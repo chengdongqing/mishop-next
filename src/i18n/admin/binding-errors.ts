@@ -4,6 +4,37 @@ type Phrase = readonly [string, string, string, string];
 // Domain exceptions are deliberately stable, safe server messages. Translate
 // them only at the UI boundary, without exposing arbitrary server exceptions.
 const known: Readonly<Record<string, Phrase>> = {
+  "商品没有规格，请先设置商品规格": [
+    "商品没有规格，请先设置商品规格",
+    "商品沒有規格，請先設定商品規格",
+    "Add product variants before publishing.",
+    "أضف خيارات المنتج قبل النشر.",
+  ],
+  请先绑定设计和商品规格: [
+    "请先绑定设计和商品规格",
+    "請先綁定設計和商品規格",
+    "Link artworks to product variants before publishing.",
+    "اربط التصاميم بخيارات المنتج قبل النشر.",
+  ],
+  请先设置打印尺寸: [
+    "请先设置打印尺寸",
+    "請先設定列印尺寸",
+    "Set the physical print size before publishing.",
+    "اضبط أبعاد الطباعة قبل النشر.",
+  ],
+  规格和打印区域数据表尚未初始化: [
+    "规格和打印区域数据表尚未初始化",
+    "規格與列印區域資料表尚未初始化",
+    "Variant and print-area tables are not initialized.",
+    "جداول الخيارات ومناطق الطباعة غير مهيأة.",
+  ],
+  "当前设计尚不支持购买验证，请调整设计": [
+    "当前设计尚不支持购买验证，请调整设计",
+    "目前設計尚不支援購買驗證，請調整設計",
+    "This design cannot yet be validated for purchase. Adjust the design.",
+    "لا يمكن التحقق من شراء هذا التصميم بعد. عدّل التصميم.",
+  ],
+
   定制设计选择无效: [
     "定制设计选择无效",
     "客製設計選擇無效",
@@ -515,7 +546,7 @@ export function localizeBindingError(locale: string, error: string) {
     // Asset diagnostics may carry only a bounded, allowlisted list of numeric
     // context IDs; preserve them without exposing untrusted titles or URLs.
     const context =
-      /^(.*)（((?:(?:设计|模板|图层|资源) [1-9]\d{0,15})(?:，(?:设计|模板|图层|资源) [1-9]\d{0,15}){0,3})）$/.exec(
+      /^(.*)（((?:(?:设计|模板|图层|资源|规格) [1-9]\d{0,15})(?:，(?:设计|模板|图层|资源|规格) [1-9]\d{0,15}){0,3})）$/.exec(
         raw,
       );
     if (context && Object.hasOwn(known, context[1])) {

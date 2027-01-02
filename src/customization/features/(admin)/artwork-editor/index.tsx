@@ -30,9 +30,6 @@ export default function ArtworkEditorPage({
 
   return (
     <div data-editor-shell className="pod-artwork-editor">
-      <a className="skip-link" href="#artwork-canvas-main">
-        {editorT("跳到设计画布")}
-      </a>
       <h1 className="sr-only">{editorT("设计编辑器")}</h1>
       {artworkId && (!artwork || Number(artwork.id) !== Number(artworkId)) ? (
         <ArtworkEditorLoading embedded />

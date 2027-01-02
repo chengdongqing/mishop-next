@@ -2,10 +2,7 @@
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
 import { Size } from "@pod/types/common";
 import { useEffect, useRef } from "react";
-import {
-  fitEditorZoom,
-  INITIAL_MAX_ZOOM,
-} from "@pod/components/Controls/ZoomControl/zoom-geometry";
+import { fitEditorZoom, INITIAL_MAX_ZOOM } from "render-lattice/core";
 
 export function useInitialZoom(
   containerSize: Size | undefined,

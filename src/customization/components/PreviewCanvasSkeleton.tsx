@@ -1,4 +1,4 @@
-import { PhotoIcon } from "@heroicons/react/24/outline";
+import styles from "./PreviewCanvasSkeleton.module.css";
 
 /** The containing preview slot owns its dimensions and loading announcement. */
 export default function PreviewCanvasSkeleton() {
@@ -6,9 +6,9 @@ export default function PreviewCanvasSkeleton() {
     <div
       aria-hidden="true"
       data-preview-canvas-skeleton=""
-      className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden rounded-[inherit] bg-[var(--color-bg-secondary)] [container-type:size]"
+      className={`${styles.surface} pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]`}
     >
-      <PhotoIcon className="size-[min(25cqmin,88px)] text-[var(--color-text-muted)] opacity-65 motion-safe:animate-pulse" />
+      <span data-preview-loading-shimmer="" className={styles.shimmer} />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import { act, useEffect, useState, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { DetailReturnLink, ListDetailFlow } from "./list-detail-flow";
+import { DetailReturnLink, ListDetailFlow, useReturnToList } from "./index";
 
 const mocks = vi.hoisted(() => ({
   slot: null as string | null,
@@ -158,4 +158,101 @@ it("recognizes sibling-resource interceptions by the final numeric URL segment",
   await render();
   expect(host.querySelector<HTMLElement>('[data-testid="source"]')?.style.display).not.toBe("none");
   expect(host.querySelector("a")).toBeNull();
+});
+
+it.each([
+  ["slug", "night-sky"],
+  ["uuid", "12345678-1234-1234-1234-123456789abc"],
+] as const)("retains %s details only on interception", async (matchDetail, id) => {
+  mocks.pathname = "/notes/" + id;
+  const render = () =>
+    act(async () =>
+      root.render(
+        <ListDetailFlow matchDetail={matchDetail} staticActions={["import"]} detail={<b>detail</b>}>
+          <main>list</main>
+        </ListDetailFlow>,
+      ),
+    );
+  await render();
+  expect(host.querySelector("b")).toBeNull();
+  mocks.slot = id;
+  await render();
+  expect(host.querySelector("main")?.style.display).toBe("none");
+  mocks.pathname = "/notes/import";
+  await render();
+  expect(host.querySelector("main")).toBeNull();
+  expect(host.querySelector("b")).toBeTruthy();
+});
+
+it("restores a panel after competing scroll in the navigation frame", async () => {
+  host.id = "panel";
+  const scrollTo = vi.fn();
+  host.scrollTo = scrollTo;
+  host.scrollTop = 321;
+  const render = () =>
+    act(async () =>
+      root.render(
+        <ListDetailFlow scrollContainer="#panel" detail="detail">
+          list
+        </ListDetailFlow>,
+      ),
+    );
+  await render();
+  mocks.slot = "42";
+  mocks.pathname = "/notes/42";
+  await render();
+  expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
+  const frame = vi.fn();
+  vi.stubGlobal("requestAnimationFrame", frame);
+  mocks.slot = null;
+  mocks.pathname = "/notes";
+  await render();
+  scrollTo.mockClear();
+  frame.mock.calls[0][0]();
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 321 }));
+});
+
+it("uses the direct fallback and respects modified or canceled intercepted clicks", async () => {
+  function Actions() {
+    const close = useReturnToList("/notes");
+    return (
+      <>
+        <button onClick={close}>Close</button>
+        <DetailReturnLink
+          href="#notes"
+          onClick={(event) => {
+            if (event.altKey) event.preventDefault();
+          }}
+        >
+          Notes
+        </DetailReturnLink>
+      </>
+    );
+  }
+  await act(async () => root.render(<Actions />));
+  host.querySelector("button")!.click();
+  expect(mocks.router.push).toHaveBeenCalledWith("/notes");
+  mocks.slot = "hello";
+  mocks.pathname = "/notes/hello";
+  await act(async () =>
+    root.render(
+      <ListDetailFlow matchDetail={(segment) => segment === "hello"} detail={<Actions />}>
+        List
+      </ListDetailFlow>,
+    ),
+  );
+  for (const options of [
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+  ]) {
+    host
+      .querySelector("a")!
+      .dispatchEvent(new MouseEvent("click", { ...options, bubbles: true, cancelable: true }));
+  }
+  expect(mocks.router.back).not.toHaveBeenCalled();
+  host.querySelector("button")!.click();
+  expect(mocks.router.back).toHaveBeenCalledTimes(1);
 });

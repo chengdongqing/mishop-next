@@ -1,8 +1,7 @@
 import { BoundingRect, Position } from "@pod/types/common";
 import { setMouseEventListener } from "@pod/utils/document";
 import type { IPerspectiveTransform } from "@pod/types/campaign";
-import { normalizeMask, updateMaskGeometry } from "./mask-geometry";
-import { createLayerPointerMapper } from "../layer-pointer-geometry";
+import { normalizeMask, updateMaskGeometry, createLayerPointerMapper } from "render-lattice/core";
 import React from "react";
 import styles from "./MaskControl.module.css";
 import {

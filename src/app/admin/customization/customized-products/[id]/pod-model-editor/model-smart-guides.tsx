@@ -7,11 +7,11 @@ import {
   getAlignmentBounds,
   snapAlignment,
   type AlignmentBounds,
-} from "@pod/components/EditorWorkspace/smart-guide-geometry";
+  layerBounds,
+} from "render-lattice/core";
 import { EditorGrid, SmartGuideLines } from "@pod/components/EditorWorkspace/EditorGridGuides";
 import type { ICampaignLayer } from "@pod/types/campaign";
 import type { BoundingRect } from "@pod/types/common";
-import { layerBounds } from "render-lattice/core";
 import { modelControlLayer } from "./model-control-paint";
 export function modelBounds(layer: ICampaignLayer, rect = layer.rect): AlignmentBounds {
   if (!layer.perspective_enabled || !layer.perspective_transform) return getAlignmentBounds(rect);

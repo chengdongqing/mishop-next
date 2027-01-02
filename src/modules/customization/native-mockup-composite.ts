@@ -29,16 +29,21 @@ export function nativeMockupCompositeLayer(
   return { ...nativeMockupGeometry(layer, local), source };
 }
 
+export function nativeMockupFrameId(artworkId: number, draftArtworkId?: number) {
+  return `artwork_${artworkId}${artworkId === draftArtworkId ? "_live" : ""}`;
+}
+
 export function nativeMockupSvgCompositeLayer(
   layer: NativeMockupLayer,
   local = false,
+  draftArtworkId?: number,
 ): SvgCompositeLayer {
   return {
     ...nativeMockupGeometry(layer, local),
     source:
       layer.type === "image"
         ? { kind: "image", href: layer.imageUrl }
-        : { kind: "reference", href: `#artwork_${layer.artworkId}` },
+        : { kind: "reference", href: `#${nativeMockupFrameId(layer.artworkId, draftArtworkId)}` },
   };
 }
 /** Live artwork frame; source readiness and subscriptions belong to MiShop. */

@@ -194,6 +194,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       );
       const skus = detail!.skus;
       const selected = defaultSku(skus);
+      if (!selected) throw new Error("Expected a default SKU in the fixture");
       expect(selected.name).toBe("蓝色大");
       expect(variantOptions(skus, selected)[1].children).toEqual(["大"]);
       expect(selectVariant(skus, selected, "颜色", "白色").name).toBe("白色小");

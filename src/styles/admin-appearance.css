@@ -900,3 +900,15 @@ body:has([data-admin-layout]) {
     overflow-x: auto;
   }
 }
+
+:root[data-mishop-admin-theme="dark"] [data-chart-readout] {
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+  color: var(--admin-muted);
+}
+:root[data-mishop-admin-theme="dark"] [data-chart-label] {
+  color: var(--admin-text);
+}
+:root[data-mishop-admin-theme="dark"] [data-chart-detail] {
+  color: var(--admin-secondary);
+}

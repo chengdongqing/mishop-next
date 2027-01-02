@@ -5,10 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import {
-  mockupHomography,
-  projectMockupPoint,
-} from "../../src/modules/customization/native-mockup-perspective";
+import { mockupHomography, projectMockupPoint } from "render-lattice/core";
 const work = mkdtempSync(join(tmpdir(), "mishop-native-composite-"));
 const browser = await chromium.launch({
   headless: true,
@@ -126,6 +123,13 @@ try {
   };
   const svg = await screen();
   check(svg);
+  const draft = page.locator("#draft-model-preview figure");
+  await draft.locator('use[href="#artwork_7_live"]').waitFor();
+  const draftScreen = async () => imageSamples(await draft.locator("div").first().screenshot());
+  check(await draftScreen());
+  await page.getByText("Change draft live").click();
+  check(await draftScreen(), true);
+  check(await screen());
   assert.equal(await figure.locator('use[href="#artwork_7"]').count(), 1);
   const cssCorners = await figure
     .locator("[data-mockup-layer='1'] [data-mockup-warp]")
@@ -162,6 +166,11 @@ try {
   assert.equal(await figure.locator("[data-mockup-warp],svg").count(), 0);
   const native = await screen();
   check(native, true);
+  await draft.locator("canvas").waitFor();
+  check(await draftScreen(), true);
+  await page.getByText("Change draft live").click();
+  check(await draftScreen());
+  check(await screen(), true);
   const calls = await page.evaluateHandle(() => {
     const counts = { gpu: 0, mesh: 0 };
     const draw = WebGLRenderingContext.prototype.drawArrays;

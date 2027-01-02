@@ -23,10 +23,13 @@
 .spin {
   flex: 1 1 auto;
   min-height: 0;
+  margin-inline: -4px;
 }
 .previewScroll {
   flex: 1 1 auto;
   min-height: 0;
+  /* Keep the existing content alignment while leaving room for upload shadows. */
+  padding-inline: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -72,4 +75,8 @@
 }
 :global(:root) .form {
   border-radius: 16px;
+}
+:global(:root.dark:not([data-mishop-admin-theme="light"])) .form,
+:global(:root[data-mishop-admin-theme="dark"]) .form {
+  background: transparent !important;
 }

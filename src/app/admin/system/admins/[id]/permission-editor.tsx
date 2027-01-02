@@ -2,7 +2,7 @@
 import { FormTextarea } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
-import { useReturnToList } from "@/components/ui/list-detail-flow";
+import { useReturnToList } from "return-kit";
 import Checkbox from "@/components/ui/checkbox";
 import { Radio } from "antd";
 import Button from "@/components/ui/button";

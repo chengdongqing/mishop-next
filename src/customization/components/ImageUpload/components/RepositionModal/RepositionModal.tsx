@@ -1,3 +1,4 @@
+import { placementTools } from "@pod/contracts/api/native-buyer-upload";
 import { useRenderer } from "@pod/rendering/engines";
 import { ArtworkMockup } from "@pod/components/ArtworkMockup/ArtworkMockup";
 import { CampaignMockup } from "@pod/components/CampaignMockup/CampaignMockup";
@@ -11,7 +12,13 @@ import { filterDependentLayers } from "./filterDependentLayers";
 import { useReactive, useSize } from "ahooks";
 import { Button, Modal, Row, Space } from "antd";
 import { cloneDeep } from "lodash";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, type CSSProperties } from "react";
+import { personalizationAccent } from "@pod/styles/personalization-theme";
+import NativeMockup from "@pod/features/native-product-preview/NativeMockup";
+import {
+  NativeRepositionMockupContext,
+  selectRepositionMockup,
+} from "@pod/features/native-product-preview/NativeRepositionMockupContext";
 import Toolbar from "./Toolbar";
 import { useLoadedImage, useSetupDimensions } from "./useSetupDimensions";
 
@@ -19,22 +26,54 @@ interface RepositionModalProps {
   open?: boolean;
   layerId: number;
   livePreview?: boolean;
+  replacementUrl?: string;
   onCancel: () => void;
   onChange: (rect: BoundingRect, imageSize: Size | null) => void;
 }
 
 const defaultSize = 600;
 
-export function RepositionModal({ open, layerId, onCancel, onChange }: RepositionModalProps) {
+export function RepositionModal({
+  open,
+  layerId,
+  replacementUrl,
+  onCancel,
+  onChange,
+}: RepositionModalProps) {
   "use no memo"; // Read the reactive draft on every gesture, not its stable proxy identity.
-  const containerSize = useContainerSize();
   const context = useFormContext();
   const lang = context.langData?.translate;
+  const nativeContext = useContext(NativeRepositionMockupContext);
+  const nativeMockup =
+    nativeContext &&
+    selectRepositionMockup(
+      nativeContext.mockups,
+      context.artwork.id,
+      nativeContext.skuId,
+      nativeContext.preferredId,
+    );
+  const hasProductPreview = !!nativeMockup || !!context.productImages?.length;
+  const bodySize = useSize(document.body);
+  const { containerSize, modalWidth, stacked } = repositionLayout(
+    bodySize?.width || document.body.clientWidth || 1280,
+    hasProductPreview,
+  );
 
   // 克隆一份layers
   const layers = useMemo(() => {
-    return cloneDeep(context.layers);
-  }, [context.layers]);
+    const draft = cloneDeep(context.layers);
+    const target = draft.find((item) => item.id === layerId);
+    if (target && replacementUrl) {
+      target.url = target.__uploaded_url = replacementUrl;
+      Object.assign(target.tools, placementTools());
+      for (const dependent of filterDependentLayers(draft, target)) {
+        dependent.url = replacementUrl;
+        dependent.__image_updated = true;
+        Object.assign(dependent.tools, placementTools());
+      }
+    }
+    return draft;
+  }, [context.layers, layerId, replacementUrl]);
 
   const layersRef = useReactive({
     current: layers,
@@ -46,7 +85,6 @@ export function RepositionModal({ open, layerId, onCancel, onChange }: Repositio
   // 初始化位置和大小
   useSetupDimensions(layer);
 
-  const modalWidth = `calc(${containerSize}px + 24px * 2 + ${context.productImages ? containerSize + 20 : 0}px)`;
   const image = useLoadedImage(layer?.__uploaded_url);
   const imageSize = useMemo(
     () => (image ? { width: image.naturalWidth, height: image.naturalHeight } : null),
@@ -59,7 +97,9 @@ export function RepositionModal({ open, layerId, onCancel, onChange }: Repositio
 
   const rect = getRect(layer.tools);
 
+  const waiting = !!replacementUrl && (!imageSize || layer.tools.__width === undefined);
   function handleConfirm() {
+    if (waiting) return;
     onChange(rect, imageSize);
   }
 
@@ -78,6 +118,7 @@ export function RepositionModal({ open, layerId, onCancel, onChange }: Repositio
       <Button
         size={"middle"}
         type={"primary"}
+        disabled={waiting}
         onClick={handleConfirm}
         onTouchEnd={(e) => {
           e.preventDefault();
@@ -106,17 +147,52 @@ export function RepositionModal({ open, layerId, onCancel, onChange }: Repositio
         },
       }}
     >
-      <Row justify={"center"}>
-        <LivePreview
-          artwork={context.artwork}
-          productImageList={context.productImages || null}
-          containerSize={containerSize}
-        />
+      <Row
+        justify="center"
+        wrap={false}
+        style={{
+          gap: hasProductPreview ? 20 : 0,
+          flexDirection: stacked ? "column" : "row",
+          alignItems: stacked ? "center" : "flex-start",
+        }}
+      >
+        {nativeMockup && nativeContext ? (
+          <>
+            <div
+              data-native-reposition-preview=""
+              className="flex items-center justify-center"
+              style={{ width: containerSize, height: containerSize }}
+            >
+              <div
+                style={{
+                  width: Math.min(
+                    containerSize,
+                    (containerSize * nativeMockup.width) / nativeMockup.height,
+                  ),
+                }}
+              >
+                <NativeMockup
+                  composition={nativeMockup}
+                  skuId={nativeContext.skuId}
+                  showCaption={false}
+                  draftArtworkId={context.artwork.id}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <LivePreview
+            artwork={context.artwork}
+            productImageList={context.productImages || null}
+            containerSize={containerSize}
+          />
+        )}
         <RepositionEditor
           containerSize={containerSize}
           layers={layersRef.current}
           layer={layer}
           rect={rect}
+          nativePreview={!!nativeMockup}
         />
       </Row>
     </Modal>
@@ -182,7 +258,6 @@ function LivePreview({
             </div>
           </div>
         </div>
-        <div className="min-h-5 basis-5 [@media(max-width:767px)]:min-w-full" />
       </>
     )
   );
@@ -193,11 +268,13 @@ function RepositionEditor({
   layers,
   layer,
   rect,
+  nativePreview,
 }: {
   containerSize: number;
   layers: IArtworkLayer[];
   layer: IArtworkLayer;
   rect: BoundingRect;
+  nativePreview: boolean;
 }) {
   "use no memo"; // Reposition tools change inside the reactive draft.
   const context = useFormContext();
@@ -245,32 +322,47 @@ function RepositionEditor({
     />
   );
 
+  const artworkSurface = (
+    <ArtworkMockup
+      {...context}
+      layers={previewLayers}
+      borderedLayerId={layer.id}
+      idSuffix={surfaceControls || nativePreview ? "_editor" : undefined}
+      controls={surfaceControls ? controls : undefined}
+    />
+  );
+
   return (
     <div>
       <div
         data-reposition-stage=""
+        data-editor-viewport=""
         className="relative mx-auto flex items-center justify-center overflow-hidden"
-        style={{ width: containerSize, height: containerSize }}
+        style={
+          {
+            width: containerSize,
+            height: containerSize,
+            "--editor-selection": personalizationAccent,
+            "--editor-selection-text": "#fff",
+          } as CSSProperties
+        }
       >
         <div
           data-reposition-artboard=""
           className="relative shrink-0 [background-image:url(/pod-assets/transparent1.png)]"
-          style={{
-            ...adjustedSize,
-            overflow: surfaceControls ? "visible" : "hidden",
-          }}
+          style={adjustedSize}
         >
-          <ArtworkMockup
-            {...context}
-            layers={previewLayers}
-            borderedLayerId={layer.id}
-            idSuffix={surfaceControls ? "_editor" : undefined}
-            controls={surfaceControls ? controls : undefined}
-          />
+          {/* Canvas clips artwork in its painter. Only the SVG content needs a CSS clip. */}
+          {surfaceControls ? (
+            artworkSurface
+          ) : (
+            <div className="absolute inset-0 overflow-hidden">{artworkSurface}</div>
+          )}
           {!surfaceControls && controls}
           {/* The product mockup must read a clean frame, without selection handles
               or the interactive canvas padding. Publish its own shared source. */}
-          {renderer.sharedFrame === "raster" && !!context.productImages?.length && (
+          {(nativePreview ||
+            (renderer.sharedFrame === "raster" && !!context.productImages?.length)) && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute size-px overflow-hidden opacity-0"
@@ -296,24 +388,19 @@ function getRect(tools: IArtworkLayerTools): BoundingRect {
   };
 }
 
-/**
- * 计算容器大小
- */
-function useContainerSize() {
-  const [size, setSize] = useState(defaultSize);
-  const bodySize = useSize(document.body);
-
-  useEffect(() => {
-    if (bodySize) {
-      setSize(
-        bodySize.width < defaultSize
-          ? bodySize.width - 65
-          : bodySize.width < defaultSize + 100
-            ? bodySize.width - 100
-            : defaultSize,
-      );
-    }
-  }, [bodySize]);
-
-  return size;
+/** Fit both panes inside the dialog's margins and horizontal padding.
+ * Only narrow mobile viewports intentionally stack. */
+export function repositionLayout(viewportWidth: number, hasProductPreview: boolean) {
+  const padding = 48,
+    margin = 40,
+    gap = 20;
+  const stacked = hasProductPreview && viewportWidth < 768;
+  const columns = hasProductPreview && !stacked ? 2 : 1;
+  const available = viewportWidth - margin - padding - (columns === 2 ? gap : 0);
+  const containerSize = Math.max(100, Math.min(defaultSize, Math.floor(available / columns)));
+  return {
+    containerSize,
+    modalWidth: containerSize * columns + (columns === 2 ? gap : 0) + padding,
+    stacked,
+  };
 }

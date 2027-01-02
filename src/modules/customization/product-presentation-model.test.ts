@@ -4,6 +4,9 @@ import {
   validatePresentation,
   nativePresentationSchema,
   isEmptyPresentation,
+  publicationIssues,
+  defaultPrintDimensions,
+  printRegionMatchesArtwork,
 } from "./product-presentation-model";
 const art = [
     {
@@ -150,6 +153,74 @@ it("bounds physical output by effective variant instead of summing independent S
       { ...emptyPresentation(), regions: [{ ...regions[0], widthMm: 1000, heightMm: 750 }] },
       art,
       variants,
+    ),
+  ).toThrow();
+});
+
+it("blocks publishing incomplete SKU binding and physical print dimensions, while draft validation still allows them", () => {
+  const empty = emptyPresentation();
+  expect(validatePresentation(empty, art, skus)).toEqual(empty);
+  expect(publicationIssues(empty, [10], [])).toEqual(["商品没有规格，请先设置商品规格"]);
+  expect(publicationIssues(empty, [10], skus)).toEqual([
+    "请先绑定设计和商品规格",
+    "请先设置打印尺寸（规格 100，设计 10）",
+  ]);
+  const partial = { ...empty, skuRules: [{ skuId: 100, designs: [{ artworkId: 10 }] }] };
+  expect(publicationIssues(partial, [10], skus)).toEqual(["请先设置打印尺寸（规格 100，设计 10）"]);
+  expect(
+    publicationIssues(
+      { ...partial, regions: [{ artworkId: 10, widthMm: 33.866667, heightMm: 25.4, dpi: 300 }] },
+      [10],
+      skus,
+    ),
+  ).toEqual([]);
+  const mapped = {
+    ...partial,
+    skuRules: [...partial.skuRules, { skuId: 101, designs: [{ artworkId: 10 }] }],
+  };
+  expect(publicationIssues(mapped, [10], skus)).toEqual(["请先设置打印尺寸（规格 100，设计 10）"]);
+  const perSku = {
+    ...mapped,
+    regions: [{ artworkId: 10, skuId: 100, widthMm: 33.866667, heightMm: 25.4, dpi: 300 }],
+  };
+  expect(publicationIssues(perSku, [10], skus)).toEqual(["请先设置打印尺寸（规格 101，设计 10）"]);
+  expect(
+    publicationIssues(
+      { ...perSku, regions: [{ artworkId: 10, widthMm: 33.866667, heightMm: 25.4, dpi: 300 }] },
+      [10],
+      skus,
+    ),
+  ).toEqual([]);
+  expect(
+    publicationIssues(
+      { ...perSku, regions: [{ artworkId: 10, widthMm: 33.866667, heightMm: 25.4, dpi: 300 }] },
+      [10, 20],
+      skus,
+    ),
+  ).toEqual([]);
+});
+it("suggests the native design size at 300 DPI without altering its aspect", () => {
+  const artwork = { ...art[0], width: 1080, height: 1350 };
+  expect(defaultPrintDimensions(artwork)).toEqual({ widthMm: 91.44, heightMm: 114.3 });
+  const suggested = defaultPrintDimensions(artwork)!;
+  expect(
+    printRegionMatchesArtwork({ artworkId: artwork.id, dpi: 300, ...suggested }, artwork),
+  ).toBe(true);
+});
+
+it("accepts a physical dimension over 1000 mm if the actual raster stays within safe limits", () => {
+  const wide = { ...art[0], width: 11870, height: 1187 };
+  const dimensions = defaultPrintDimensions(wide)!;
+  expect(dimensions.widthMm).toBeGreaterThan(1000);
+  const regions = [{ artworkId: wide.id, dpi: 300, ...dimensions }];
+  expect(validatePresentation({ ...emptyPresentation(), regions }, [wide], skus).regions).toEqual(
+    regions,
+  );
+  expect(() =>
+    validatePresentation(
+      { ...emptyPresentation(), regions: [{ ...regions[0], widthMm: 2000, heightMm: 200 }] },
+      [wide],
+      skus,
     ),
   ).toThrow();
 });

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { NativeMockupLayer } from "@/modules/customization/native-mockup";
 import {
   nativeMockupArtworkFrame,
+  nativeMockupFrameId,
   nativeMockupCompositeLayer,
 } from "@/modules/customization/native-mockup-composite";
 import { watchFrames, paintCanvasFrame } from "@pod/components/ArtworkCanvas/frames";
@@ -14,11 +15,13 @@ export function CanvasMockup({
   width,
   height,
   local = false,
+  draftArtworkId,
 }: {
   layers: NativeMockupLayer[];
   width: number;
   height: number;
   local?: boolean;
+  draftArtworkId?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const force2D = useArtworkMaterial2D();
@@ -39,7 +42,7 @@ export function CanvasMockup({
             const image =
               layer.type === "image"
                 ? images.get(layer.imageUrl)
-                : nativeMockupArtworkFrame("artwork_" + layer.artworkId);
+                : nativeMockupArtworkFrame(nativeMockupFrameId(layer.artworkId, draftArtworkId));
             const source =
               image instanceof HTMLImageElement && !(image.complete && image.naturalWidth)
                 ? undefined
@@ -56,7 +59,7 @@ export function CanvasMockup({
       if (ctx) paintCanvasFrame(canvas, ctx, paint);
     };
     for (const layer of layers) {
-      if (layer.type !== "image") ids.push("artwork_" + layer.artworkId);
+      if (layer.type !== "image") ids.push(nativeMockupFrameId(layer.artworkId, draftArtworkId));
       else if (!images.has(layer.imageUrl)) {
         const img = new Image();
         images.set(layer.imageUrl, img);
@@ -72,7 +75,7 @@ export function CanvasMockup({
         img.onload = null;
       });
     };
-  }, [width, height, layers, local, force2D]);
+  }, [width, height, layers, local, force2D, draftArtworkId]);
   return (
     <canvas
       ref={ref}

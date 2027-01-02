@@ -334,6 +334,17 @@ function writeLayer(
             height: tools.height,
             valueImageUrl: layer.__uploaded_url,
             uploadId: layer.__nativeUploadId,
+            ...(layer.__nativeUploadId && property.imageUpload?.type === 3
+              ? {
+                  placement: {
+                    left: tools.__left,
+                    top: tools.__top,
+                    width: tools.__width,
+                    height: tools.__height,
+                    angle: tools.__angle,
+                  },
+                }
+              : {}),
             original_img_url: property.imageUpload?.imageEffectSet?.original_img_url,
           };
         case ImageLayerOption.MAP:

@@ -1,1 +1,1 @@
-export { ListDetailFlow as default } from "@/components/ui/list-detail-flow";
+export { ListDetailFlow as default } from "return-kit";

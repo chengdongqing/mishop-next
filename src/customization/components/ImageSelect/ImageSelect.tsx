@@ -14,6 +14,7 @@ import { App, Row, Select, Tooltip } from "antd";
 import clsx from "clsx";
 import { memo, useContext, useMemo, useEffect, useState } from "react";
 import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
+import { AdminCampaignPreviewContext } from "@pod/features/native-product-preview/AdminCampaignPreviewContext";
 import buyerStyles from "@pod/features/(front)/styles.module.css";
 const choiceTile =
   "mb-2.5 me-2.5 flex cursor-pointer items-center justify-center rounded-[3px] border border-transparent shadow-[0_0_3px_rgba(0,0,0,0.2)] [&_img]:size-full [&_img]:object-contain";
@@ -257,6 +258,7 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
 }: ImageSelectProps<T>) {
   const { direction } = useFormContext();
   const buyer = useContext(InlineNativePurchaseContext);
+  const admin = useContext(AdminCampaignPreviewContext);
 
   return (
     <Select
@@ -269,7 +271,7 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
       options={options}
       fieldNames={{ label: "name", value: "id" }}
       virtual={false}
-      classNames={buyer ? { popup: { root: buyerStyles.BuyerDropdown } } : undefined}
+      classNames={buyer || admin ? { popup: { root: buyerStyles.BuyerDropdown } } : undefined}
       optionRender={(option) => {
         const item = option.data as T;
         const thumbnail = resourceThumbnail(item);

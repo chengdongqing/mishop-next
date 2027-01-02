@@ -10,7 +10,14 @@ if (mapboxPublicToken && !mapboxPublicToken.startsWith("pk.")) {
 const nextConfig: NextConfig = {
   env: { MAPBOX_ACCESS_TOKEN: mapboxPublicToken },
   reactCompiler: true,
-  transpilePackages: ["render-lattice"],
+  transpilePackages: [
+    "chart-lattice",
+    "code-lattice",
+    "crop-lattice",
+    "render-lattice",
+    "return-kit",
+    "sku-lattice",
+  ],
   turbopack: {
     rules: {
       "./packages/render-lattice/src/**/*.{ts,tsx}": {

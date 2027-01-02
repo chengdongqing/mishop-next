@@ -21,6 +21,8 @@ import { quoteNativeCustomizationPrice } from "@/services/customization-quote";
 import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 import { useFrontContext } from "@pod/contexts/front/FrontContext";
 import { createCustomizationForm } from "@pod/hooks/front/usePreviewJson";
+import { uploadPlacementSchema } from "@pod/contracts/api/native-buyer-upload";
+import type { JsonObject } from "@pod/contracts/api/v1";
 import type { RuntimeSelection } from "@pod/contracts/api/pod-runtime";
 
 /** Same-origin host preview validation uses the same actual form snapshot, no
@@ -64,7 +66,7 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
       if (!template || !groups) throw Error("设计尚未加载");
       const answers = createCustomizationForm(groups, artwork).map((note) => {
         const write = note.write as Record<string, unknown> | undefined;
-        const value: Record<string, string | number | null> = {};
+        const value: JsonObject = {};
         if (note.layer_type === "text" || note.layer_type === "paragraph") {
           const text = (write?.valueTextProperty as Record<string, unknown> | undefined)?.text;
           if (typeof text === "string") value.text = text;
@@ -79,8 +81,11 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
           note.layer_type === "color"
         ) {
           if (typeof write?.id === "number") value.id = write.id;
-          if (note.layer_type === "image" && typeof write?.uploadId === "string")
+          if (note.layer_type === "image" && typeof write?.uploadId === "string") {
             value.uploadId = write.uploadId;
+            if (write.placement !== undefined)
+              value.placement = uploadPlacementSchema.parse(write.placement);
+          }
           if (note.layer_type === "color" && typeof write?.color === "string")
             value.color = write.color;
         } else throw Error("交接暂不支持该定制字段");

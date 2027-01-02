@@ -1,4 +1,4 @@
-import CanvasCropEditor, { type CanvasCropSelection } from "@/components/ui/canvas-crop-editor";
+import CanvasCropEditor, { type CanvasCropSelection } from "crop-lattice";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { nativeCropPixels } from "@pod/contracts/api/native-buyer-upload";
 import {

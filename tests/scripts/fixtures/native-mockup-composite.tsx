@@ -65,7 +65,16 @@ function makeFrame(changed: boolean) {
   ctx.fillRect(40, 0, 40, 40);
   return canvas;
 }
-function Source({ engine, changed }: { engine: ArtworkEngine; changed: boolean }) {
+function Source({
+  engine,
+  changed,
+  draft = false,
+}: {
+  engine: ArtworkEngine;
+  changed: boolean;
+  draft?: boolean;
+}) {
+  const id = draft ? "artwork_7_live" : "artwork_7";
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     if (engine !== "canvas" || !ref.current) return;
@@ -79,12 +88,12 @@ function Source({ engine, changed }: { engine: ArtworkEngine; changed: boolean }
   return (
     <div style={{ position: "absolute", left: -10000, width: 80, height: 40 }}>
       {engine === "svg" ? (
-        <svg id="artwork_7" viewBox="0 0 80 40" width="80" height="40">
+        <svg id={id} viewBox="0 0 80 40" width="80" height="40">
           <rect width="40" height="40" fill={changed ? "cyan" : "red"} />
           <rect x="40" width="40" height="40" fill="blue" />
         </svg>
       ) : (
-        <canvas id="artwork_7" ref={ref} />
+        <canvas id={id} ref={ref} />
       )}
     </div>
   );
@@ -93,6 +102,7 @@ function Demo() {
   const defaultEngine = useArtworkEngine();
   const [override, setEngine] = useState<ArtworkEngine>(),
     [changed, setChanged] = useState(false),
+    [draftChanged, setDraftChanged] = useState(false),
     [cpu, setCPU] = useState(false);
   const engine = override ?? defaultEngine;
   Reflect.set(window, "__captureModel", async () =>
@@ -112,6 +122,11 @@ function Demo() {
         <button onClick={() => setCPU((v) => !v)}>GPU toggle</button>
         <button onClick={() => setChanged((v) => !v)}>Change artwork live</button>
         <Source engine={engine} changed={changed} />
+        <Source engine={engine} changed={draftChanged} draft />
+        <button onClick={() => setDraftChanged((v) => !v)}>Change draft live</button>
+        <section id="draft-model-preview" style={{ width: 240 }}>
+          <NativeMockup composition={composition} skuId={1} draftArtworkId={7} />
+        </section>
         <section id="model-preview" style={{ width: 240 }}>
           <NativeMockup composition={composition} skuId={1} />
         </section>

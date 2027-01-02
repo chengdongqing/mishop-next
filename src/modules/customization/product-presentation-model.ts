@@ -37,8 +37,8 @@ export const nativePresentationSchema = z
           .object({
             artworkId: id,
             skuId: id.optional(),
-            widthMm: z.number().positive().max(1000),
-            heightMm: z.number().positive().max(1000),
+            widthMm: z.number().positive(),
+            heightMm: z.number().positive(),
             dpi: z.number().int().min(300).max(600),
           })
           .strict(),
@@ -147,6 +147,59 @@ export function printRegionMatchesArtwork(
     Math.abs(w - (h * artwork.width) / artwork.height) <=
       Math.max(1, artwork.width / artwork.height)
   );
+}
+/** Publishing must cover actual sellable variants. Drafts may be incomplete. */
+export function publicationIssues(
+  presentation: NativeProductPresentation,
+  artworkIds: readonly number[],
+  skus: readonly PresentationSku[],
+) {
+  if (!artworkIds.length) return ["请选择有效设计"];
+  if (!skus.length) return ["商品没有规格，请先设置商品规格"];
+  const issues: string[] = [];
+  const hasMapping = presentation.skuRules.some(
+    (rule) =>
+      skus.some((sku) => sku.id === rule.skuId) &&
+      rule.designs.length &&
+      rule.designs.every((d) => artworkIds.includes(d.artworkId)),
+  );
+  if (!hasMapping) issues.push("请先绑定设计和商品规格");
+  for (const sku of skus) {
+    const ids =
+      presentation.skuRules
+        .find((rule) => rule.skuId === sku.id)
+        ?.designs.map((d) => d.artworkId) ?? artworkIds;
+    const regions = selectSkuPhysicalRegions(presentation.regions, ids, sku.id);
+    const missing = ids.find((id) => !regions.some((r) => r.artworkId === id));
+    if (missing !== undefined) {
+      issues.push(`请先设置打印尺寸（规格 ${sku.id}，设计 ${missing}）`);
+      break;
+    }
+  }
+  return issues;
+}
+export function defaultPrintDimensions(
+  artwork: Pick<PresentationArtwork, "width" | "height">,
+  dpi = 300,
+) {
+  if (!(
+    artwork.width > 0 &&
+    artwork.height > 0 &&
+    Number.isFinite(artwork.width) &&
+    Number.isFinite(artwork.height) &&
+    dpi >= 300 &&
+    dpi <= 600
+  ))
+    return null;
+  const scale = Math.min(
+    1,
+    12000 / Math.max(artwork.width, artwork.height),
+    Math.sqrt(40_000_000 / (artwork.width * artwork.height)),
+  );
+  return {
+    widthMm: Number(((artwork.width * scale * 25.4) / dpi).toFixed(6)),
+    heightMm: Number(((artwork.height * scale * 25.4) / dpi).toFixed(6)),
+  };
 }
 export function validatePresentation(
   raw: unknown,

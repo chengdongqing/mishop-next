@@ -26,8 +26,8 @@ function id(value: unknown) {
     throw Error("定制编号无效");
   return value;
 }
-/** Strict ID/text-only handoff, narrower than preview. Native condition validation
- * remains the authority. No user geometry, prices, URLs or client raster. */
+/** Only positioned uploads accept a rectangle. Native condition validation
+ * remains the authority. No prices, URLs or client raster. */
 export function canonicalHandoffSelection(
   artifact: PodRuntimeArtifact,
   raw: unknown,
@@ -91,7 +91,7 @@ export function canonicalHandoffSelection(
             )
               throw Error("文字无效");
           } else if (layerType === "image" || layerType === "option") {
-            keys(value, layerType === "image" ? ["id", "uploadId"] : ["id"]);
+            keys(value, layerType === "image" ? ["id", "uploadId", "placement"] : ["id"]);
             if (value.id !== undefined) id(value.id);
             if (
               value.uploadId !== undefined &&

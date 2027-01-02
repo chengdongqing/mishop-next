@@ -40,7 +40,7 @@ const authorizedOrderPrint = `
        AND ${verifiedPrintReceipt}))
     OR
     (?=1 AND ${localMarker}=1
-     AND (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='verified' OR (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='blocked' AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.reason'))='source_resolution'))
+     AND (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='verified' OR (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='blocked' AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.reason')) IN ('source_resolution','text_effects','text_blank')))
      AND (j.status<>'outputs_reported' OR JSON_UNQUOTE(JSON_EXTRACT(j.proof,'$.testOnly'))='true')
      AND EXISTS (SELECT 1 FROM payment_attempts p WHERE ${localPrintReceipt}))
   )

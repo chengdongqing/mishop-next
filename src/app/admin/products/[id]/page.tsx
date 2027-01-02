@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Bar } from "@/components/admin/admin-skeleton";
 import { getAdminT } from "@/i18n/admin/server";
 import { notFound } from "next/navigation";
-import { DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { DetailReturnLink } from "return-kit";
 import { getEditor } from "@/modules/admin/editor";
 import { readProductAudit } from "@/modules/admin/product-audit";
 import { getLocale } from "next-intl/server";

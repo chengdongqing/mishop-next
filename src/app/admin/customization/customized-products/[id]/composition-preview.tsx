@@ -24,6 +24,7 @@ import { getArtwork } from "@pod/services/rpc-actions";
 import type { ArtworkDetail } from "@pod/contracts/api/v1";
 import { legacyCampaign } from "@pod/services/canonical-adapters";
 import NativeMockup from "@pod/features/native-product-preview/NativeMockup";
+import { NativeRepositionMockupContext } from "@pod/features/native-product-preview/NativeRepositionMockupContext";
 import NativePersonalizationSkeleton from "@pod/features/native-product-preview/NativePersonalizationSkeleton";
 import NativePurchaseDrawer from "@pod/features/native-product-preview/NativePurchaseDrawer";
 import {
@@ -471,14 +472,18 @@ export default function CompositionPreview({
     <>
       {native ? (
         <NativeArtworkRasterContext.Provider value={raster}>
-          <AdminCampaignPreviewContext.Provider value={true}>
-            <PodFront
-              key={choiceKey}
-              initialCampaign={native}
-              previewOnly
-              previewDirection={locale === "ar" ? "rtl" : "ltr"}
-            />
-          </AdminCampaignPreviewContext.Provider>
+          <NativeRepositionMockupContext.Provider
+            value={{ mockups, skuId: sku?.id ?? 0, preferredId: mockup?.id }}
+          >
+            <AdminCampaignPreviewContext.Provider value={true}>
+              <PodFront
+                key={choiceKey}
+                initialCampaign={native}
+                previewOnly
+                previewDirection={locale === "ar" ? "rtl" : "ltr"}
+              />
+            </AdminCampaignPreviewContext.Provider>
+          </NativeRepositionMockupContext.Provider>
         </NativeArtworkRasterContext.Provider>
       ) : loaded?.key === loadKey ? (
         <Alert type="error" title={t("binding.previewFailed")} />
@@ -560,7 +565,7 @@ export default function CompositionPreview({
             <div
               className={styles.carousel}
               style={
-                mockup && previewReady
+                mockup
                   ? ({ "--mockup-aspect": mockup.width / mockup.height } as CSSProperties)
                   : undefined
               }
@@ -580,6 +585,17 @@ export default function CompositionPreview({
                     caption: t("binding.mockupCaption"),
                   }}
                 />
+              ) : mockup && loaded?.key !== loadKey ? (
+                <div
+                  data-native-mockup={mockup.id}
+                  role="status"
+                  aria-busy="true"
+                  aria-label={t("binding.artworkLoading")}
+                  className="relative w-full"
+                  style={{ aspectRatio: mockup.width / mockup.height }}
+                >
+                  <PreviewCanvasSkeleton />
+                </div>
               ) : hostImage ? (
                 <img className={styles.productImage} src={hostImage} alt={model.product.name} />
               ) : (

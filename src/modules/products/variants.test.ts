@@ -77,3 +77,22 @@ it("Xiaomi 18 Pro Max: 普通版本藏掉透明版，特别版仍展示真实缺
   );
   expect(selectVariant(catalog, transparent, "版本", "12GB+512GB")).toBe(black);
 });
+
+it("空目录没有默认项或规格", () => {
+  expect(defaultSku([])).toBeUndefined();
+  expect(variantOptions([])).toEqual([]);
+});
+
+it("相同库存状态和匹配数时按精确价格再按 ID，输入顺序不影响结果", () => {
+  const base = sku(9, "黑", "128", "标准", 1);
+  const expensive = { ...sku(1, "白", "256", "标准", 2), price: "1.000000000000000002" };
+  const cheap = { ...sku(2, "白", "128", "升级", 1), price: "1.000000000000000001" };
+  const tie = { ...sku(3, "白", "128", "特别", 4), price: cheap.price };
+  for (const rows of [
+    [base, expensive, tie, cheap],
+    [cheap, tie, expensive, base],
+  ]) {
+    expect(defaultSku(rows)).toBe(cheap);
+    expect(selectVariant(rows, base, "颜色", "白")).toBe(cheap);
+  }
+});

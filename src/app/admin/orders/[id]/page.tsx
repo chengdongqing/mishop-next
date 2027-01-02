@@ -1,4 +1,4 @@
-import { DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { DetailReturnLink } from "return-kit";
 import { Suspense } from "react";
 import { Bar } from "@/components/admin/admin-skeleton";
 import { currentUserId } from "@/modules/auth/session";
@@ -395,28 +395,38 @@ async function Details({ id }: { id: string }) {
                           <div className="mt-2 space-y-1 text-xs">
                             {printRows
                               .filter((file) => file.order_item_id === item.id)
-                              .map((file) =>
+                              .map((file, index, files) =>
                                 file.print_area_id ? (
-                                  <a
+                                  <div
                                     key={file.print_area_id}
-                                    className="block text-primary underline"
-                                    href={`/api/admin/orders/${order.id}/print-files/${item.id}/${file.print_area_id}`}
+                                    className="flex flex-wrap items-center gap-1"
                                   >
-                                    {t("order.downloadPrintFile")} · {file.width_px} ×{" "}
-                                    {file.height_px} · {file.dpi} DPI
-                                  </a>
+                                    <a
+                                      className="text-primary underline"
+                                      href={`/api/admin/orders/${order.id}/print-files/${item.id}/${file.print_area_id}`}
+                                    >
+                                      {t("order.downloadPrintFile")} · {file.width_px} ×{" "}
+                                      {file.height_px} · {file.dpi} DPI
+                                    </a>
+                                    {simulationPrint &&
+                                      !!order.paymentTime &&
+                                      paidPrintStatus(order.status) &&
+                                      file.test_only &&
+                                      file.status === "outputs_reported" &&
+                                      index === files.length - 1 && (
+                                        <PrintButton
+                                          orderId={order.id}
+                                          itemId={item.id}
+                                          regenerate
+                                        />
+                                      )}
+                                  </div>
                                 ) : file.status !== "failed" ? (
                                   <p role="status" key={file.status}>
                                     {t("order.printFilesRunning")}
                                   </p>
                                 ) : null,
                               )}
-                            {printRows.some(
-                              (file) =>
-                                file.order_item_id === item.id &&
-                                file.print_area_id &&
-                                file.test_only,
-                            ) && <p className="text-neutral-500">TEST</p>}
                             {printRows.some(
                               (file) =>
                                 file.order_item_id === item.id &&

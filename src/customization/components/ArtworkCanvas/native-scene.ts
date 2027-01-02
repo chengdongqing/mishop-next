@@ -1,6 +1,6 @@
 import { MishopCanvasSession } from "@pod/rendering/mishop-adapter/canvas-session";
 import type { LayerPaint } from "./paint";
-import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
+import type { AlignmentGuide } from "render-lattice/core";
 
 /** Engine-neutral, immutable drawing input. No element, XML or SVG geometry. */
 export interface SceneLayer {

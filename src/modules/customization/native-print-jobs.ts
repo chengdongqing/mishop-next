@@ -238,6 +238,7 @@ export async function runNativePrintJob(
   itemId: number,
   actorId?: number,
   request?: Pick<Headers, "get">,
+  regenerate = false,
 ) {
   const manual = actorId !== undefined;
   let config = manual ? manualRendererConfig() : nativeCheckoutTestConfig();
@@ -248,6 +249,7 @@ export async function runNativePrintJob(
   const pool = getDatabase().$client;
   const connection = await pool.getConnection();
   let event: OrderPaidEvent, snapshot: CustomizationSnapshot;
+  let previous: Pick<JobRow, "plan" | "proof"> | undefined;
   try {
     await connection.beginTransaction();
     if (manual) await assertManualPrintAccess(connection, actorId);
@@ -266,6 +268,7 @@ export async function runNativePrintJob(
       if (!localTestPrintMutation(request)) throw Error("Local test printing is unavailable");
       config = localTestRendererConfig();
     }
+    if (regenerate && !localTest) throw Error("Local test printing is unavailable");
     if (manual && !localTest && request) {
       const origin = manualCheckoutOrigin();
       if (!origin || !nativeCheckoutRequestAllowed({ mode: "manual", origin }, request))
@@ -296,15 +299,25 @@ export async function runNativePrintJob(
       if (existing.status === "outputs_reported") {
         const proof = parse(existing.proof) as { testOnly?: boolean } | null;
         if (!!proof?.testOnly !== localTest) throw Error("Existing proof category differs");
-        await connection.commit();
-        return proof;
+        if (!regenerate) {
+          await connection.commit();
+          return proof;
+        }
+        previous = { plan: existing.plan, proof: existing.proof };
+        eventId = existing.event_id;
+        await connection.execute(
+          "UPDATE native_print_jobs SET status='accepted',failure_code=NULL WHERE event_id=? AND status='outputs_reported'",
+          [eventId],
+        );
+      } else {
+        if (!manual || existing.status !== "failed")
+          throw Error("Production job is already running");
+        eventId = existing.event_id;
+        await connection.execute(
+          "UPDATE native_print_jobs SET status='accepted',plan=NULL,failure_code=NULL WHERE event_id=? AND status='failed'",
+          [eventId],
+        );
       }
-      if (!manual || existing.status !== "failed") throw Error("Production job is already running");
-      eventId = existing.event_id;
-      await connection.execute(
-        "UPDATE native_print_jobs SET status='accepted',plan=NULL,failure_code=NULL WHERE event_id=? AND status='failed'",
-        [eventId],
-      );
     } else {
       eventId = randomUUID();
       await connection.execute(
@@ -415,7 +428,10 @@ export async function runNativePrintJob(
         throw Error("Print job changed");
       for (const output of verified)
         await tx.execute(
-          "INSERT INTO native_print_outputs(event_id,print_area_id,artwork_id,template_id,sha256,width_px,height_px,dpi,mime,bytes) VALUES(?,?,?,?,?,?,?,?,?,?)",
+          "INSERT INTO native_print_outputs(event_id,print_area_id,artwork_id,template_id,sha256,width_px,height_px,dpi,mime,bytes) VALUES(?,?,?,?,?,?,?,?,?,?)" +
+            (previous
+              ? " ON DUPLICATE KEY UPDATE artwork_id=VALUES(artwork_id),template_id=VALUES(template_id),sha256=VALUES(sha256),width_px=VALUES(width_px),height_px=VALUES(height_px),dpi=VALUES(dpi),mime=VALUES(mime),bytes=VALUES(bytes)"
+              : ""),
           [
             event!.eventId,
             output.printAreaId,
@@ -442,10 +458,22 @@ export async function runNativePrintJob(
     }
     return proof;
   } catch (error) {
-    await pool.execute(
-      "UPDATE native_print_jobs SET status='failed',failure_code=? WHERE event_id=? AND status IN ('accepted','rendering')",
-      [manual ? nativePrintFailure(error) : "render_or_validation_failed", event!.eventId],
-    );
+    if (previous) {
+      // The prior output rows are replaced only in the final successful transaction.
+      await pool.execute(
+        "UPDATE native_print_jobs SET status='outputs_reported',plan=?,proof=?,failure_code=NULL WHERE event_id=? AND status IN ('accepted','rendering')",
+        [
+          JSON.stringify(parse(previous.plan)),
+          JSON.stringify(parse(previous.proof)),
+          event!.eventId,
+        ],
+      );
+    } else {
+      await pool.execute(
+        "UPDATE native_print_jobs SET status='failed',failure_code=? WHERE event_id=? AND status IN ('accepted','rendering')",
+        [manual ? nativePrintFailure(error) : "render_or_validation_failed", event!.eventId],
+      );
+    }
     throw error;
   }
 }
@@ -469,7 +497,7 @@ export async function readNativeRenderPlan(
   if (!fixtureAllowed && !localAllowed && !matches(manual)) return null;
   const marker = "JSON_CONTAINS_PATH(i.customization,'one','$.production.localTest')";
   const mode = localAllowed
-    ? `(JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='verified' OR (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='blocked' AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.reason'))='source_resolution'))
+    ? `(JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='verified' OR (JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.printStatus'))='blocked' AND JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.localTest.reason')) IN ('source_resolution','text_effects','text_blank')))
        AND EXISTS (SELECT 1 FROM payment_attempts p WHERE ${localPrintReceipt})`
     : `IFNULL(${marker},0)=0 AND IFNULL(JSON_UNQUOTE(JSON_EXTRACT(i.customization,'$.production.fulfillment'))='manual',0)=${fixtureAllowed ? 0 : 1}`;
   const [rows] = await getDatabase().$client.execute<JobRow[]>(

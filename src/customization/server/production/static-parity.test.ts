@@ -19,7 +19,7 @@ it("keeps default stable guards; candidate materializes exact Unicode, effects, 
   expect(plan.renderProfile).toBe("native-static-experimental-v1");
   expect(plan.regions[0]).toMatchObject({ widthPx: 400, heightPx: 300, dpi: 300 });
   const layers = plan.regions[0].layers;
-  expect(layers[0].tools).not.toHaveProperty("material");
+  expect(layers[0].tools).toHaveProperty("material.finish", "gold");
   expect(f.layers[1].tools).toHaveProperty("material.finish", "gold");
   expect(layers.map((l) => l.id)).toEqual([11, 12, 13, 21, 22]);
   expect(layers.every((l) => l.pid === 0)).toBe(true);
@@ -147,6 +147,80 @@ it("selected approved font ID and valid color materialize byte-identical font in
         designs: [{ ...raw.designs[0], answers: [{ ...raw.designs[0].answers[0], value }] }],
       }),
     ).toThrow();
+});
+
+it("allows installed system fonts without embedding a file, while requiring explicit font assets", async () => {
+  const f = await syntheticStaticParityFixture();
+  const art = f.artifact.campaign.products[0].printAreas[0].artwork!;
+  const template = art.document.templates[0] as unknown as { id: number; layers: typeof f.layers };
+  const layer = structuredClone(f.layers[1]);
+  layer.pid = 0;
+  Object.assign(layer.tools, {
+    fontType: 1,
+    fontFamily: "Courier New",
+    text: "旅行 Café",
+    curveEnable: false,
+    strokeEnable: false,
+  });
+  delete layer.tools.fontUrl;
+  layer.property = {
+    base_text: { text: "旅行 Café", option: 1, scaleOn: true, fixedWidth: 80 },
+    individuation_text: { option: 1, inputType: 1 },
+  };
+  layer.tools.text = "旅行 Café";
+  Object.assign(layer.tools, {
+    shadowEnabled: true,
+    shadowColor: "rgba(3,16,22,0.58)",
+    shadowBlur: 18,
+    shadowFollowLight: true,
+    shadowDistance: 22,
+    material: { finish: "deboss" },
+  });
+  art.document.planConfig = { materialLight: { angle: 225, power: 80, elevation: 40 } };
+  template.layers = [layer];
+  const selection = canonicalHandoffSelection(f.artifact, {
+    ...f.selection,
+    designs: [
+      {
+        artworkId: art.id,
+        templateId: Number(template.id),
+        answers: [{ layerId: layer.id, layerType: "text", value: { text: "" } }],
+      },
+    ],
+  });
+  const validation = validateRuntimeSelection(f.artifact, selection);
+  const run = () =>
+    materializePrintPlan(
+      f.event,
+      f.artifact,
+      selection,
+      validation,
+      f.profile,
+      f.assets,
+      "d".repeat(64),
+    );
+  const rendered = run().regions[0].layers[0];
+  expect(rendered.tools).toMatchObject({
+    fontType: 1,
+    fontFamily: "Courier New",
+    text: "旅行 Café",
+  });
+  expect(rendered.tools).not.toHaveProperty("fontUrl");
+  expect(rendered.tools).toMatchObject({
+    shadowEnabled: true,
+    shadowBlur: 18,
+    material: { finish: "deboss" },
+  });
+  expect(run().regions[0].artwork.plan_config?.materialLight).toEqual({
+    angle: 225,
+    power: 80,
+    elevation: 40,
+  });
+  expect(rendered.property.base_text).toMatchObject({ scaleOn: true, fixedWidth: 80 });
+  layer.tools.text = "Test";
+  layer.property.base_text = { text: "Test", option: 1 };
+  layer.tools.fontType = 2;
+  expect(run).toThrow("approved embedded font file");
 });
 
 it("stable optional unselected clipart keeps only its verified authored base image", async () => {

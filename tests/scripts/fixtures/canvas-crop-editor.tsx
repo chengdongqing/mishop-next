@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
-import CanvasCropEditor, { type CanvasCropSelection } from "@/components/ui/canvas-crop-editor";
+import CanvasCropEditor, { type CanvasCropSelection } from "crop-lattice";
 const source = document.createElement("canvas");
 source.width = 1000;
 source.height = 600;

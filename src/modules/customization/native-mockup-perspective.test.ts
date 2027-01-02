@@ -5,7 +5,7 @@ import {
   mockupHomography,
   mockupPerspectiveCss,
   projectMockupPoint,
-} from "./native-mockup-perspective";
+} from "render-lattice/core";
 import { mockupRasterFit } from "./native-mockup-raster";
 const corners = {
   tl: { x: 10, y: 15 },

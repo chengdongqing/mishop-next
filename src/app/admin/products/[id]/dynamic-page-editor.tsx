@@ -46,7 +46,7 @@ import CodeEditor, {
   type SelectorKind,
   referenceLocation,
   type CodeRange,
-} from "@/components/ui/code-editor";
+} from "code-lattice";
 import AdminAntdProvider from "@/components/admin/antd-provider";
 import SegmentedControl from "@/components/ui/segmented-control";
 import { EditorHeader } from "@pod/components/EditorWorkspace/EditorHeader";
@@ -62,7 +62,7 @@ import {
   moveDynamicCodeWorkspace,
   type DynamicCodeTab,
 } from "@/modules/admin/dynamic-page/code-history";
-import type { CodeEditMetadata } from "@/components/ui/code-editor/history";
+import type { CodeEditMetadata } from "code-lattice/history";
 import type { DynamicPageDraft, DynamicSourceFormat } from "@/modules/admin/dynamic-page/drafts";
 import {
   buildDynamicPreview,

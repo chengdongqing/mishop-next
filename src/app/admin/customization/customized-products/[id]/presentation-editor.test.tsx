@@ -44,7 +44,7 @@ describe("customization workspace sections", () => {
     expect(html).not.toContain("Red SKU");
     expect(html).not.toContain("Blue SKU");
   });
-  it("new print-size configuration requires measured dimensions and selects an actual SKU rather than creating pixel-derived values", () => {
+  it("new print-size configuration suggests pixel-derived dimensions without saving until confirmed", () => {
     const newRegion = renderToStaticMarkup(
       <PresentationEditor {...props} value={emptyPresentation()} section="regions" />,
     );
@@ -53,7 +53,8 @@ describe("customization workspace sections", () => {
     expect(newRegion).toContain("Choose print design");
     expect(newRegion).toContain("Width (mm)");
     expect(newRegion).toContain("Height (mm)");
-    expect(newRegion).not.toContain('value="25.4"');
+    expect(newRegion).toContain('value="25.4"');
+    expect(newRegion).toContain("Confirm against the actual product.");
     expect(props.onChange).not.toHaveBeenCalled();
     const savedShared = renderToStaticMarkup(<PresentationEditor {...props} section="regions" />);
     expect(savedShared).toContain("Shared print size");

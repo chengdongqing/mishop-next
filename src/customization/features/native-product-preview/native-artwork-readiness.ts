@@ -1,21 +1,21 @@
 /** One DOM observer for all live mockups. The design engine owns each source;
  * preview consumers only reference it, never clone or rasterize it. */
-type Subscription = { ids: readonly number[]; notify: (ready: boolean) => void };
+type Subscription = { ids: readonly string[]; notify: (ready: boolean) => void };
 const subscribers = new Set<Subscription>();
 let observer: MutationObserver | undefined;
 let frame: number | undefined;
-let readyIds = new Set<number>();
+let readyIds = new Set<string>();
 
 function update({ ids, notify }: Subscription) {
   notify(ids.every((id) => readyIds.has(id)));
 }
 
 function scan() {
-  const ids = new Map<number, { count: number; valid: boolean }>();
+  const ids = new Map<string, { count: number; valid: boolean }>();
   for (const node of document.querySelectorAll<SVGSVGElement | HTMLCanvasElement>(
     'svg[id^="artwork_"],canvas[id^="artwork_"]',
   )) {
-    const id = Number(node.id.slice("artwork_".length));
+    const id = node.id;
     const previous = ids.get(id);
     const box =
       node instanceof HTMLCanvasElement
@@ -34,7 +34,7 @@ function scan() {
   for (const subscriber of subscribers) update(subscriber);
 }
 export function observeNativeArtworkReadiness(
-  ids: readonly number[],
+  ids: readonly string[],
   notify: Subscription["notify"],
 ) {
   const subscription = { ids, notify };

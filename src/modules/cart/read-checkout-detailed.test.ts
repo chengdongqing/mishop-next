@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import type { Database } from "@/infrastructure/database";
 import type { CartProduct } from "@/types/product";
-import { readCheckoutDetailed, readCheckout } from "./read";
+import { readCart, readCheckoutDetailed, readCheckout } from "./read";
 import { quoteCartProducts } from "../flash-sale/cart-quote";
 vi.mock("./schema-readiness", () => ({ assertLineSchema: vi.fn(async () => {}) }));
 vi.mock("../flash-sale/cart-quote", () => ({
@@ -42,7 +42,7 @@ it("names both selected rows when shared SKU exceeds cumulative limits and does 
   const result = await readCheckoutDetailed(db, 7);
   expect(result).toEqual({
     ok: false,
-    issues: [1, 2].map((lineId) => ({
+    issues: [2, 1].map((lineId) => ({
       lineId,
       productName: "Synthetic cup",
       skuName: "Blue",
@@ -62,18 +62,18 @@ it("retains unavailable/missing selected rows with exact safe labels instead of 
     ok: false,
     issues: [
       {
-        lineId: 2,
-        productName: "Synthetic cup",
-        skuName: undefined,
-        skuId: 9,
-        reason: "商品不存在",
-      },
-      {
         lineId: 3,
         productName: "Synthetic cup",
         skuName: "Blue",
         skuId: 8,
         reason: "商品规格已变化，请删除后重新选择",
+      },
+      {
+        lineId: 2,
+        productName: "Synthetic cup",
+        skuName: undefined,
+        skuId: 9,
+        reason: "商品不存在",
       },
     ],
   });
@@ -84,7 +84,13 @@ it("preserves normal checkout summary and legacy null result contract on failure
   expect(await readCheckout(model([]), 7)).toBeNull();
 });
 
-it("sorts checked rows locally in stable id order without a database filesort on large customization JSON", async () => {
-  const result = await readCheckoutDetailed(model([row(3, 1, 9), row(1, 1, 8), row(2, 1, 7)]), 7);
-  expect(result.ok && result.data.products.map((p) => p.id)).toEqual([1, 2, 3]);
+it("uses the same newest-first order in the cart and checkout, including ID tie-breaks", async () => {
+  const rows = [
+    { ...row(3, 1, 9), createdAt: new Date("2026-01-01") },
+    { ...row(1, 1, 8), createdAt: new Date("2026-01-02") },
+    { ...row(2, 1, 7), createdAt: new Date("2026-01-02") },
+  ];
+  const result = await readCheckoutDetailed(model(rows), 7);
+  expect(result.ok && result.data.products.map((p) => p.id)).toEqual([2, 1, 3]);
+  expect((await readCart(model(rows), 7)).map((p) => p.id)).toEqual([2, 1, 3]);
 });

@@ -20,7 +20,7 @@ export async function findPendingReviewOrders() {
   const userId = await requireUserId();
 
   // 查询最后10条完成且未评价的订单
-  return getDatabase().query.orders.findMany({
+  const list = await getDatabase().query.orders.findMany({
     columns: {
       id: true,
       orderNumber: true,
@@ -46,6 +46,7 @@ export async function findPendingReviewOrders() {
     orderBy: desc(orders.createdAt),
     limit: 10,
   });
+  return list.map((order) => ({ ...order, items: order.items.sort((a, b) => b.id - a.id) }));
 }
 
 /**
@@ -71,7 +72,11 @@ export async function findOrderReview(id: number) {
     }),
   ]);
   const byProduct = new Map(reviews.map((r) => [r.productId, r]));
-  const items = [...new Map(products.map((p) => [p.productId, p])).values()].map((product) => {
+  const unique = new Map<number, (typeof products)[number]>();
+  for (const product of products.sort((a, b) => b.id - a.id)) {
+    if (!unique.has(product.productId)) unique.set(product.productId, product);
+  }
+  const items = [...unique.values()].map((product) => {
     const review = byProduct.get(product.productId);
     return {
       id: product.productId,

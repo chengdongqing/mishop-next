@@ -37,6 +37,8 @@ it("keeps each proportional image skeleton until its own result, then clears pen
       ),
     ).toEqual(["2 / 1", "0.5 / 1"]);
     expect(host.querySelectorAll("[data-preview-canvas-skeleton]")).toHaveLength(2);
+    expect(host.querySelectorAll("[data-preview-loading-shimmer]")).toHaveLength(2);
+    expect(host.querySelector("[data-preview-canvas-skeleton] svg")).toBeNull();
     const first = { id: 1, name: "Front", url: "blob:test-front" };
     await render(true, [first]);
     expect(host.querySelector("img")?.getAttribute("src")).toBe("blob:test-front");

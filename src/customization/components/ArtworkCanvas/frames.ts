@@ -1,6 +1,5 @@
-import { imagePlacement } from "render-lattice/canvas";
-import type { CanvasInteraction } from "./interaction";
 import {
+  imagePlacement,
   canvasBackingRatio,
   editorViewport,
   interactiveRasterViewport,
@@ -11,7 +10,8 @@ import {
   stageViewportFrame,
   commitViewportFrame,
   disposeViewportStage,
-} from "./interactive-raster-viewport";
+} from "render-lattice/canvas";
+import type { CanvasInteraction } from "./interaction";
 
 // A reference reads the most recent frame directly, without a copy or a data URL.
 const subscribers = new Map<string, Set<() => void>>();

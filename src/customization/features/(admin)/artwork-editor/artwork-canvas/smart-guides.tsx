@@ -9,10 +9,7 @@ import type { IArtworkLayer } from "@pod/types/artwork";
 import type { BoundingRect } from "@pod/types/common";
 import { useMemoizedFn } from "ahooks";
 import { SmartGuideLines, useGuideCleanup } from "@pod/components/EditorWorkspace/EditorGridGuides";
-import {
-  getAlignmentBounds,
-  snapAlignment,
-} from "@pod/components/EditorWorkspace/smart-guide-geometry";
+import { getAlignmentBounds, snapAlignment } from "render-lattice/core";
 
 const renderedTypes = new Set(["image", "text", "paragraph", "color", "calendar", "neon"]);
 

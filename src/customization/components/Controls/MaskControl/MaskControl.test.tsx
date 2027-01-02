@@ -5,9 +5,10 @@ import { expect, it } from "vite-plus/test";
 import {
   mockupHomography,
   projectMockupPoint,
-} from "@/modules/customization/native-mockup-perspective";
+  normalizeMask,
+  updateMaskGeometry,
+} from "render-lattice/core";
 import { MaskControl } from "./MaskControl";
-import { normalizeMask, updateMaskGeometry } from "./mask-geometry";
 import type { BoundingRect, Point, Position } from "@pod/types/common";
 
 const rect: BoundingRect = { left: 25, top: 30, width: 120, height: 90, angle: 0 };

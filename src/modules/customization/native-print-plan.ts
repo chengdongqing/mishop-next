@@ -9,6 +9,7 @@ import {
   parseNativeLocalTest,
   type NativeLocalTest,
 } from "./native-local-test";
+import { nativeUploadShape, verifiedUploadPlacement } from "@pod/contracts/api/native-buyer-upload";
 import { buyerUploadDescriptorSchema, type BuyerUploadDescriptor } from "./buyer-upload-image";
 import { readFrozenBuyerPrint } from "./buyer-upload-repository";
 import { createHash } from "node:crypto";
@@ -117,6 +118,7 @@ export function readNativeCheckoutProduction(
         ? [
             {
               uploadId: answer.value.uploadId,
+              placement: answer.value.placement,
               artworkId: design.artworkId,
               templateId: design.templateId,
               layerId: answer.layerId,
@@ -125,23 +127,21 @@ export function readNativeCheckoutProduction(
         : [],
     ),
   );
-  if (
-    uploads.length !== expected.length ||
-    expected.some(
-      (wanted) =>
-        uploads.filter(
-          (u) =>
-            u.uploadId === wanted.uploadId &&
-            u.artworkId === wanted.artworkId &&
-            u.templateId === wanted.templateId &&
-            u.layerId === wanted.layerId &&
-            u.productId === artifact.product.id &&
-            u.skuId === p.hostSkuId &&
-            u.designRevision === artifact.digest,
-        ).length !== 1,
-    )
-  )
-    throw Error("Unbound buyer upload snapshot");
+  if (uploads.length !== expected.length) throw Error("Unbound buyer upload snapshot");
+  for (const wanted of expected) {
+    const matches = uploads.filter(
+      (u) =>
+        u.uploadId === wanted.uploadId &&
+        u.artworkId === wanted.artworkId &&
+        u.templateId === wanted.templateId &&
+        u.layerId === wanted.layerId &&
+        u.productId === artifact.product.id &&
+        u.skuId === p.hostSkuId &&
+        u.designRevision === artifact.digest,
+    );
+    if (matches.length !== 1) throw Error("Unbound buyer upload snapshot");
+    if (wanted.placement !== undefined) verifiedUploadPlacement(wanted.placement, matches[0]);
+  }
   return {
     ...p,
     artifact,
@@ -180,6 +180,16 @@ export async function materializeNativePrintPlan(
     throw Error("paid event does not match frozen order snapshot");
   const artifact = richNativeArtifact(p.artifact);
   const assets = new Map<string, LoadedAsset>();
+  const libraryShapeRefs = new Set<string>();
+  for (const design of p.artifact.designs)
+    for (const template of design.document.templates)
+      for (const layer of Array.isArray(template.layers) ? template.layers : []) {
+        if (!layer || typeof layer !== "object" || Array.isArray(layer)) continue;
+        const property = layer.property;
+        if (!property || typeof property !== "object" || Array.isArray(property)) continue;
+        const shape = nativeUploadShape(property.imageUpload);
+        if (shape?.type === 1) libraryShapeRefs.add(shape.libraryShapeUrl);
+      }
   let total = 0;
   for (const a of p.artifact.assets) {
     total += a.bytes;
@@ -191,8 +201,14 @@ export async function materializeNativePrintPlan(
       createHash("sha256").update(loaded.bytes).digest("hex") !== a.sha256
     )
       throw Error("production asset integrity failed");
-    // SVG/vector and exotic raster formats have not been verified for print.
-    if (!/^(image\/(png|jpeg|webp)|font\/(woff2?|ttf|otf))$/.test(a.mime))
+    // The repository-provisioned shape library is a vetted alpha-mask source;
+    // all other vector or exotic assets remain unsupported for print.
+    const libraryMask =
+      a.kind === "builtin" &&
+      a.mime === "image/svg+xml" &&
+      /^\/pod-shapes\/\d+\.svg$/.test(a.source) &&
+      libraryShapeRefs.has(a.source);
+    if (!libraryMask && !/^(image\/(png|jpeg|webp)|font\/(woff2?|ttf|otf))$/.test(a.mime))
       throw Error("unsupported production asset format");
     const meta: { width?: number; height?: number } = a.mime.startsWith("image/")
       ? await sharp(loaded.bytes, { limitInputPixels: 40_000_000 }).metadata()

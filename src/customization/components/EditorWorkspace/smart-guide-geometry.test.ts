@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { getAlignmentBounds, snapAlignment } from "./smart-guide-geometry";
+import { getAlignmentBounds, snapAlignment } from "render-lattice/core";
 const rect = { left: 103, top: 97, width: 20, height: 20, angle: 0 };
 const targets = [{ left: 0, top: 0, right: 100, bottom: 100 }];
 it("both editors snap actual left/top to the canvas edge within 5 screen pixels and release at high zoom", () => {

@@ -2,7 +2,7 @@
 import { Button, Space, Tooltip, type ButtonProps } from "antd";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useListDetailScope } from "@/components/ui/list-detail-flow";
+import { useListDetailScope } from "return-kit";
 
 export function AdminRowActions({ children }: { children: ReactNode }) {
   return (

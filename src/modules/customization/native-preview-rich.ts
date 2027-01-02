@@ -1,6 +1,10 @@
 import { resolveNativeTextChoices } from "@pod/contracts/api/native-text-choices";
-import { isNativeBuyerUploadLayer } from "@pod/contracts/api/native-buyer-upload";
+import {
+  isNativeBuyerUploadLayer,
+  nativeUploadShape,
+} from "@pod/contracts/api/native-buyer-upload";
 import "server-only";
+import { material, type Material } from "@pod/utils/artwork/material";
 import type { NativeProductPresentation } from "./product-presentation-model";
 import type { NativeMockupComposition } from "./native-mockup";
 import { createHash } from "node:crypto";
@@ -272,10 +276,18 @@ function sanitizeDesign(raw: Data, id: number): ArtworkDetail {
           "uploadRemark",
           "minimumSize",
         ]);
+        const shape = nativeUploadShape(rawProperty.imageUpload);
+        if (shape) {
+          designAssetLocation(shape.type === 1 ? shape.libraryShapeUrl : shape.uploadShapeUrl);
+          upload.customShape = shape;
+        }
         property.imageUpload = upload;
       }
       l.property = property;
-      l.tools = select(l.tools, toolsFields);
+      const tools = select(l.tools, toolsFields);
+      const finish = material(obj(l.tools).material as Material | undefined);
+      if (finish) tools.material = finish;
+      l.tools = tools;
       if (l.url !== undefined) l.url = poolAsset(l.url, pool);
       return clean(l);
     });
@@ -446,6 +458,26 @@ function richRefs(value: CampaignDetail): string[] {
   };
   walk(value);
   return [...refs].sort();
+}
+function validateUploadShapeAssets(designs: ArtworkDetail[], assets: RichNativePreviewAsset[]) {
+  const bySource = new Map(assets.map((asset) => [asset.source, asset]));
+  for (const design of designs)
+    for (const template of design.document.templates)
+      for (const raw of array(obj(template).layers)) {
+        const shape = nativeUploadShape(obj(obj(raw).property).imageUpload);
+        if (!shape) continue;
+        const source = shape.type === 1 ? shape.libraryShapeUrl : shape.uploadShapeUrl;
+        const asset = bySource.get(source);
+        requireThat(
+          asset &&
+            (/^image\/(?:png|jpeg|webp)$/.test(asset.mime) ||
+              (shape.type === 1 &&
+                asset.kind === "builtin" &&
+                asset.mime === "image/svg+xml" &&
+                /^\/pod-shapes\/\d+\.svg$/.test(source))),
+          "上传形状必须为已授权的图片或内置形状",
+        );
+      }
 }
 function validateSanitizedDesign(d: ArtworkDetail) {
   const rebuilt = sanitizeDesign(
@@ -691,6 +723,7 @@ export async function prepareRichNativePreview({
         }
       }
     }
+    validateUploadShapeAssets(cleaned, assets);
     const payload = snapshotPayload(product, cleaned, assets);
     const snapshot = { ...payload, digest: runtimeRevision(payload) };
     return { ok: true, snapshot };
@@ -772,6 +805,7 @@ export function verifyRichNativePreview(raw: unknown): RichNativePreviewSnapshot
       total <= MAX_TOTAL && seen.size === refs.length && refs.every((ref) => seen.has(ref)),
       "incomplete asset manifest",
     );
+    validateUploadShapeAssets(designs, assets);
     return r as unknown as RichNativePreviewSnapshot;
   } catch {
     return null;

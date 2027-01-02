@@ -26,6 +26,7 @@ export default defineConfig({
     },
     ignorePatterns: [
       ".next/**",
+      "packages/*/node_modules/**",
       "out/**",
       "build/**",
       "next-env.d.ts",

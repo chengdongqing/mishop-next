@@ -6,7 +6,7 @@ import {
   identityMockupPerspective,
   mockupHomography,
   projectMockupPoint,
-} from "@/modules/customization/native-mockup-perspective";
+} from "render-lattice/core";
 
 const artwork = { id: 1, width: 100, high: 80, plan_config: {} } as IArtwork;
 const quadrants = [

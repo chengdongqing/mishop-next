@@ -30,17 +30,38 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 const flag = (value: unknown) => value === true || value === 1 || value === "1" || value === "true";
+/** Only the authored shape reference is carried to the released snapshot. */
+export function nativeUploadShape(raw: unknown) {
+  const shape = record(record(raw).customShape);
+  if (!flag(shape.enabled)) return undefined;
+  if (shape.type === 1 && typeof shape.libraryShapeUrl === "string" && shape.libraryShapeUrl)
+    return { enabled: true, type: 1 as const, libraryShapeUrl: shape.libraryShapeUrl };
+  if (shape.type === 2 && typeof shape.uploadShapeUrl === "string" && shape.uploadShapeUrl)
+    return { enabled: true, type: 2 as const, uploadShapeUrl: shape.uploadShapeUrl };
+  return undefined;
+}
 export function isNativeBuyerUploadLayer(raw: unknown): boolean {
   const layer = record(raw),
     p = record(layer.property),
     config = record(p.imageUpload);
-  const effects = record(config.imageEffectSet);
+  const effects = record(config.imageEffectSet),
+    tools = record(layer.tools);
   return (
     layer.type === "image" &&
     Number(record(p.individuation_image).option) === 3 &&
-    [1, 2].includes(Number(config.type)) &&
+    ([1, 2].includes(Number(config.type)) ||
+      (config.type === 3 &&
+        !p.anotherLayer &&
+        !flag(tools.shadowEnabled) &&
+        !flag(tools.flipX) &&
+        !flag(tools.flipY) &&
+        !tools.clipart_reposition &&
+        !tools.grouped_reposition &&
+        !p.map &&
+        !p.imageText)) &&
     !flag(config.useCutOut) &&
-    !flag(record(config.customShape).enabled) &&
+    (!flag(record(config.customShape).enabled) ||
+      ([2, 3].includes(Number(config.type)) && !!nativeUploadShape(config))) &&
     !(Array.isArray(effects.imageEffects) && effects.imageEffects.length) &&
     !(Array.isArray(effects.imageEffectList) && effects.imageEffectList.length)
   );
@@ -78,5 +99,48 @@ export function nativeCropPixels(
     top: top + Math.floor((availableHeight - height) / 2),
     width,
     height,
+  };
+}
+
+// Artwork-space rectangle, independent of display zoom and the print frame.
+const coordinate = z.number().finite().min(-1_000_000).max(1_000_000);
+export const uploadPlacementSchema = z
+  .object({
+    left: coordinate,
+    top: coordinate,
+    width: coordinate.positive(),
+    height: coordinate.positive(),
+    angle: z.number().finite().min(-360).max(360),
+  })
+  .strict();
+export type UploadPlacement = z.infer<typeof uploadPlacementSchema>;
+
+export function validUploadAnswer(layer: unknown, value: Record<string, unknown>) {
+  if (!isNativeBuyerUploadLayer(layer)) return false;
+  if (!Object.keys(value).length) return true;
+  const property = record(record(layer).property);
+  const reposition = record(property.imageUpload).type === 3;
+  return (
+    nativeUploadIdValid(value.uploadId) &&
+    Object.keys(value).every((k) => k === "uploadId" || (reposition && k === "placement")) &&
+    (!reposition || uploadPlacementSchema.safeParse(value.placement).success)
+  );
+}
+
+export function verifiedUploadPlacement(value: unknown, image: { width: number; height: number }) {
+  const rect = uploadPlacementSchema.parse(value);
+  const a = rect.width * image.height,
+    b = rect.height * image.width;
+  if (Math.abs(a - b) > Math.max(a, b) * 1e-6) throw Error("Upload aspect mismatch");
+  return rect;
+}
+
+export function placementTools(rect?: UploadPlacement) {
+  return {
+    __width: rect?.width,
+    __height: rect?.height,
+    __left: rect?.left,
+    __top: rect?.top,
+    __angle: rect?.angle,
   };
 }

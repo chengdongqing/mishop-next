@@ -2,7 +2,7 @@
 import { FormInput } from "@/components/ui/form-fields";
 import { useAdminT } from "@/i18n/admin/client";
 import { useState, useTransition } from "react";
-import { useReturnToList, DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { useReturnToList, DetailReturnLink } from "return-kit";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import {
   permissions,

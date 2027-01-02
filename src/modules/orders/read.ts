@@ -45,7 +45,7 @@ export async function readOrder(db: Database, userId: number, id: number): Promi
     return null;
   }
 
-  order.items.sort((a, b) => a.id - b.id);
+  order.items.sort((a, b) => b.id - a.id);
   // 手机号脱敏
   order.recipientPhone = maskPhone(order.recipientPhone);
 
@@ -107,7 +107,7 @@ export async function readOrders(
     : [];
   // Frozen native order items can carry large JSON. Scope remains the
   // already-paginated, authenticated list of order IDs.
-  items.sort((a, b) => a.id - b.id);
+  items.sort((a, b) => b.id - a.id);
   const grouped = Object.groupBy(items, (item) => item.orderId);
   const active = await activeOwnedAfterSaleOrders(
     db,

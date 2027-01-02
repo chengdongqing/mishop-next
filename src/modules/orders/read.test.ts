@@ -51,8 +51,8 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       ]);
       expect(result.total).toBe(2);
       expect(result.data.map((o) => [o.id, o.items.map((i) => i.id)])).toEqual([
-        [2, [3, 4]],
-        [1, [1, 2]],
+        [2, [4, 3]],
+        [1, [2, 1]],
       ]);
       expect(result.data[0].recipientPhone).toBe("139****0000");
       expect(await readOrder(db, 7, 3)).toBeNull();
@@ -83,7 +83,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(await readOwnedPaymentStatus(db, 7, id)).toBeNull();
       }
       // Direct own detail remains accessible for receipt/after-sale rights.
-      expect((await readOrder(db, 7, 1))?.id).toBe(1);
+      expect((await readOrder(db, 7, 1))?.items.map((item) => item.id)).toEqual([2, 1]);
       expect((await readOrder(db, 7, 2))?.afterSaleActive).toBe(true);
     } finally {
       await client.end();

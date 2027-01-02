@@ -1,7 +1,7 @@
 /** Real shared viewport and actual design/model components: zoom around current
  * visible artwork coordinate, preserve native scroll through backend toggles. */
 import assert from "node:assert/strict";
-import { PINCH_ZOOM_DOUBLING_PIXELS } from "../../src/customization/components/Controls/ZoomControl/zoom-geometry";
+import { PINCH_ZOOM_DOUBLING_PIXELS } from "render-lattice/core";
 import { createRequire } from "node:module";
 // vite-plus provides the same esbuild version as the CLI used by the other
 // browser fixtures; its API is needed for the test-only empty layer boundary.

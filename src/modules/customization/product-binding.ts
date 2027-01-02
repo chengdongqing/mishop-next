@@ -18,7 +18,11 @@ import {
   prepareNativeMockupPublication,
   type NativeMockupAsset,
 } from "./native-mockup-publication";
-import { validatePresentation, isEmptyPresentation } from "./product-presentation-model";
+import {
+  validatePresentation,
+  isEmptyPresentation,
+  publicationIssues,
+} from "./product-presentation-model";
 import { readPublishedNativeRecord } from "./published-customization";
 import { currentUserId } from "@/modules/auth/session";
 import { customizationPermission } from "@pod/server/auth";
@@ -307,6 +311,7 @@ export async function writeNativePreviewPublication(
         payload:
           typeof row.payload === "string" ? (JSON.parse(row.payload) as unknown) : row.payload,
       }));
+      if (!presentation.available) throw new BindingError("规格和打印区域数据表尚未初始化");
       if (presentation.available) {
         try {
           const scope = await loadPresentationOptions(
@@ -326,9 +331,16 @@ export async function writeNativePreviewPublication(
             scope.skus,
             products[0]?.picture_url,
           );
+          const [issue] = publicationIssues(
+            presentation.draft,
+            designs.map((d) => d.id),
+            scope.skus,
+          );
+          if (issue) throw new BindingError(issue);
           mockupAssets = (await prepareNativeMockupPublication(conn, presentation.draft.mockups))
             .assets;
-        } catch {
+        } catch (error) {
+          if (error instanceof BindingError) throw error;
           throw new BindingError("规格、设计模板或打印尺寸已变化，请更新配置");
         }
       }
@@ -338,6 +350,8 @@ export async function writeNativePreviewPublication(
       // only if the entire visible design is supported and no image is omitted.
       let snapshot: string | null = null;
       if (rich.ok) {
+        if (!rich.snapshot.validationAvailable)
+          throw new BindingError("当前设计尚不支持购买验证，请调整设计");
         snapshot = JSON.stringify(rich.snapshot);
         if (Buffer.byteLength(snapshot, "utf8") > 8 * 1024 * 1024)
           throw new BindingError("公开预览快照过大");

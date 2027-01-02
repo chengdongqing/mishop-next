@@ -49,3 +49,6 @@ yarn-error.log*
 .vitest/
 /.vite-hooks/_/
 next-env.d.ts
+
+/packages/*/node_modules/
+/.pnpm-store

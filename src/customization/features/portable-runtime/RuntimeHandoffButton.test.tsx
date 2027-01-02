@@ -13,6 +13,7 @@ import {
 } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
 
 const mocks = vi.hoisted(() => ({
+  notes: vi.fn(),
   validate: vi.fn(),
   quote: vi.fn(),
   checkout: vi.fn(),
@@ -38,7 +39,7 @@ vi.mock("@pod/contexts/front/FrontContext", () => {
   };
   return { useFrontContext: () => context };
 });
-vi.mock("@pod/hooks/front/usePreviewJson", () => ({ createCustomizationForm: () => [] }));
+vi.mock("@pod/hooks/front/usePreviewJson", () => ({ createCustomizationForm: mocks.notes }));
 vi.mock("@/services/customization-quote", () => ({
   quoteNativeCustomizationPrice: mocks.quote,
 }));
@@ -61,6 +62,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   mocks.locale = "zh-CN";
+  mocks.notes.mockReturnValue([]);
   mocks.validate.mockResolvedValue(undefined);
   mocks.checkout.mockResolvedValue(undefined);
   mocks.quote.mockResolvedValue(result("5.00"));
@@ -205,4 +207,26 @@ it("does not show or quote a purchase action before the actual current personali
   expect(mocks.checkout).not.toHaveBeenCalled();
   await act(async () => root.render(<Harness formReady />));
   expect(target.querySelector("[data-native-purchase-action-ready] button")).not.toBeNull();
+});
+
+it("quotes and submits only the upload identity and committed artwork placement", async () => {
+  const uploadId = "ab".repeat(16),
+    placement = { left: -13.125, top: 4, width: 300, height: 200, angle: -21.75 };
+  mocks.notes.mockReturnValue([
+    {
+      layer_type: "image",
+      layer_id: 3,
+      write: {
+        uploadId,
+        placement,
+        valueImageUrl: "data:image/png;base64,AA",
+        original_img_url: "https://example.invalid",
+      },
+    },
+  ]);
+  await act(async () => root.render(<Harness />));
+  await act(async () => button().click());
+  const answer = { layerId: 3, layerType: "image", value: { uploadId, placement } };
+  expect(mocks.quote.mock.calls[0][0].selection.designs[0].answers).toEqual([answer]);
+  expect(mocks.checkout.mock.calls[0][0].designs[0].answers).toEqual([answer]);
 });

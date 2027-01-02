@@ -5,10 +5,7 @@ import {
   useEditorActions,
 } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { useLayoutEffect, useRef } from "react";
-import {
-  fitEditorZoom,
-  INITIAL_MAX_ZOOM,
-} from "@pod/components/Controls/ZoomControl/zoom-geometry";
+import { fitEditorZoom, INITIAL_MAX_ZOOM } from "render-lattice/core";
 
 /**
  * 初始化缩放比例

@@ -100,10 +100,10 @@ export const bindingMessages = {
     "سيظهر مدخل التخصيص للعملاء؛ يبقى الشراء المخصص غير متاح.",
   ],
   "binding.confirmInfoManual": [
-    "发布后，买家可购买符合条件的定制规格。已付款订单可在后台请求高清图稿；缺少印刷参数时由管理员人工处理。",
-    "發佈後，買家可購買符合條件的客製規格。已付款訂單可在後台要求高清圖稿；缺少印刷參數時由管理員人工處理。",
-    "Eligible variants can be purchased after publication. Staff can request print files for paid orders and handle missing print settings manually.",
-    "يمكن شراء الخيارات المؤهلة بعد النشر. يستطيع المسؤول طلب ملفات الطباعة للطلبات المدفوعة ومعالجة الإعدادات الناقصة يدويًا.",
+    "发布后，买家可购买符合条件的定制规格。已付款订单可在后台请求高清图稿。",
+    "發佈後，買家可購買符合條件的客製規格。已付款訂單可在後台要求高清圖稿。",
+    "Eligible variants can be purchased after publication. Staff can request print files for paid orders.",
+    "يمكن شراء الخيارات المؤهلة بعد النشر. يستطيع المسؤول طلب ملفات الطباعة للطلبات المدفوعة.",
   ],
   "binding.confirmInfoLocal": [
     "发布后顾客可看到定制入口。已通过设计和打印尺寸校验的规格可以在本地测试下单，仅模拟支付。",
@@ -251,6 +251,12 @@ export const bindingMessages = {
     "Choose print design",
     "اختر تصميم الطباعة",
   ],
+  "binding.printResolutionLimit": [
+    "当前尺寸和 DPI 换算后的图像超出渲染像素上限，请缩小尺寸或降低 DPI。",
+    "目前尺寸與 DPI 換算後的影像超出渲染像素上限，請縮小尺寸或降低 DPI。",
+    "These dimensions and DPI exceed the render pixel budget. Reduce the size or DPI.",
+    "تتجاوز الأبعاد ودقة DPI ميزانية بكسلات العرض. قلّل الحجم أو الدقة.",
+  ],
   "binding.printAspectMismatch": [
     "实际宽高比例与设计不一致，请核对尺寸或调整设计比例。",
     "實際寬高比例與設計不一致，請核對尺寸或調整設計比例。",
@@ -288,6 +294,12 @@ export const bindingMessages = {
     "{name}: يستخدم الأبعاد المشتركة {width} × {height} مم · {dpi} DPI",
   ],
   "binding.region": ["打印区域", "列印區域", "Print area", "منطقة الطباعة"],
+  "binding.suggestedPrintSize": [
+    "已按设计像素比例填入参考尺寸，请按实际商品核对。",
+    "已按設計像素比例填入參考尺寸，請按實際商品核對。",
+    "Suggested from the design's pixel dimensions. Confirm against the actual product.",
+    "أبعاد مقترحة من بكسلات التصميم. تحقق من حجم المنتج الفعلي.",
+  ],
   "binding.physicalWidth": ["宽度 (mm)", "寬度 (mm)", "Width (mm)", "العرض (مم)"],
   "binding.physicalHeight": ["高度 (mm)", "高度 (mm)", "Height (mm)", "الارتفاع (مم)"],
   "binding.dpi": ["DPI", "DPI", "DPI", "DPI"],
@@ -327,10 +339,10 @@ export const bindingMessages = {
     "احفظ الأبعاد الفعلية بالملليمتر ودقة DPI؛ لن تبدأ الطباعة الآن.",
   ],
   "binding.skuHint": [
-    "未配置规格默认使用全部关联设计。",
-    "未設定的規格預設使用所有關聯設計。",
-    "Unmapped variants use all linked designs by default.",
-    "تستخدم الخيارات غير المرتبطة جميع التصاميم المرتبطة افتراضيًا.",
+    "发布前至少绑定一个商品规格；未单独绑定的规格默认使用全部关联设计。",
+    "發佈前至少綁定一個商品規格；未單獨綁定的規格預設使用所有關聯設計。",
+    "Link at least one variant before publishing; unmapped variants use all linked designs.",
+    "اربط خيارًا واحدًا على الأقل قبل النشر؛ تستخدم الخيارات غير المرتبطة جميع التصاميم.",
   ],
   "binding.mockups": ["商品样机", "商品樣機", "Product mockups", "نماذج عرض المنتج"],
   "binding.mockupUpload": [

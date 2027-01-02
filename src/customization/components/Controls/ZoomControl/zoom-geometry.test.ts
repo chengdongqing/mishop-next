@@ -8,7 +8,7 @@ import {
   wheelEditorZoom,
   MAX_WHEEL_ZOOM_PENDING_PIXELS,
   PINCH_ZOOM_DOUBLING_PIXELS,
-} from "./zoom-geometry";
+} from "render-lattice/core";
 
 describe("editor zoom geometry", () => {
   it("fits portrait and landscape artwork within both viewport axes", () => {

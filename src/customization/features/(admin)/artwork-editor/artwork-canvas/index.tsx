@@ -3,7 +3,7 @@ import { useRenderer, useEngineAdapter } from "@pod/rendering/engines";
 import { defineEngineAdapters } from "@pod/rendering/engine-contract";
 import { SceneGuides } from "@pod/components/ArtworkCanvas/NativeCanvasSurface";
 import type { Size } from "@pod/types/common";
-import type { AlignmentGuide } from "@pod/components/EditorWorkspace/smart-guide-geometry";
+import type { AlignmentGuide } from "render-lattice/core";
 import type { ComponentType } from "react";
 import { useGuideCleanup } from "@pod/components/EditorWorkspace/EditorGridGuides";
 import { useClearSmartGuides } from "./smart-guides";

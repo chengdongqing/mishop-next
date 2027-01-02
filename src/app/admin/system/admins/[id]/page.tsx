@@ -1,4 +1,4 @@
-import { DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { DetailReturnLink } from "return-kit";
 import { Suspense } from "react";
 import { Bar } from "@/components/admin/admin-skeleton";
 import { getAdminT } from "@/i18n/admin/server";

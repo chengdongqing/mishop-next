@@ -5,7 +5,7 @@ import {
   selectCurrentLayer,
 } from "@pod/stores/artwork/editor-store";
 import type { IArtwork, IArtworkLayer } from "@pod/types/artwork";
-import { wrapMeasuredText } from "./wrap-measured-text";
+import { wrapMeasuredText } from "render-lattice/canvas";
 import {
   createTextResizeSession,
   previewTextResize,

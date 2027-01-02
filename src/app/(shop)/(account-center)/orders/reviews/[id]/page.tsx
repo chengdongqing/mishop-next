@@ -1,5 +1,5 @@
 import { getShopT } from "@/i18n/shop/server";
-import { DetailReturnLink } from "@/components/ui/list-detail-flow";
+import { DetailReturnLink } from "return-kit";
 import { UserPanelHeading } from "@/components/ui/user-layout";
 import { findOrderReview } from "@/services/order-reviews";
 import { Metadata } from "next";

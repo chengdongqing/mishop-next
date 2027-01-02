@@ -4,6 +4,7 @@ import { findResourceOption } from "@pod/utils/resource-selection";
 import { Select } from "antd";
 import { memo, useContext } from "react";
 import { InlineNativePurchaseContext } from "@pod/features/native-product-preview/InlineNativePurchaseContext";
+import { AdminCampaignPreviewContext } from "@pod/features/native-product-preview/AdminCampaignPreviewContext";
 import buyerStyles from "@pod/features/(front)/styles.module.css";
 
 interface PureSelectProps<T extends ISelectOption> {
@@ -22,6 +23,7 @@ export const PureSelect = memo(function PureSelect<T extends ISelectOption>({
 }: PureSelectProps<T>) {
   const { direction } = useFormContext();
   const buyer = useContext(InlineNativePurchaseContext);
+  const admin = useContext(AdminCampaignPreviewContext);
 
   return (
     <Select
@@ -38,7 +40,7 @@ export const PureSelect = memo(function PureSelect<T extends ISelectOption>({
         popup: {
           root: [
             direction === "rtl" ? "[direction:rtl]!" : "",
-            buyer ? buyerStyles.BuyerDropdown : "",
+            buyer || admin ? buyerStyles.BuyerDropdown : "",
           ]
             .filter(Boolean)
             .join(" "),

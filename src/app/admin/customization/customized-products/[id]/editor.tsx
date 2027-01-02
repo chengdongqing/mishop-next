@@ -2,8 +2,7 @@
 import PresentationEditor from "./presentation-editor";
 import CompositionPreview from "./composition-preview";
 import { orderedGallery } from "@/modules/customization/presentation-gallery-order";
-import { selectSkuPhysicalRegions } from "@/modules/customization/product-print-regions";
-import { draftCompositionChoices } from "@/modules/customization/admin-draft-composition";
+import { publicationIssues } from "@/modules/customization/product-presentation-model";
 import { DropdownButton } from "@pod/components/DropdownButton/DropdownButton";
 import MockupEditor from "./mockup-editor";
 import ArtworkEditorModal from "./artwork-editor-modal";
@@ -41,7 +40,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Scaffold } from "@pod/components/Scaffold/Scaffold";
 import { useRouter } from "next/navigation";
-import { useReturnToList } from "@/components/ui/list-detail-flow";
+import { useReturnToList } from "return-kit";
 import StepCard from "./step-card";
 import DesignPicker from "./design-picker";
 import ProductAssociationModal from "./product-association-modal";
@@ -55,7 +54,7 @@ const thumbnailTextClass =
   "flex min-w-0 flex-1 flex-col gap-[4px] px-[12px] [&_strong]:truncate [&_strong]:font-medium [&_small]:text-[12px] [&_small]:text-[var(--pod-admin-muted)]";
 import { storefrontPreviewUrl } from "./storefront-preview";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   findCustomizationDesignOptions,
   openCustomizationProductDraft,
@@ -91,6 +90,7 @@ export default function ProductBindingEditor({
   const [editingArtworkId, setEditingArtworkId] = useState<number>();
   const [artworkRevisions, setArtworkRevisions] = useState<Record<number, number>>({});
   const closeArtworkEditor = useCallback(() => setEditingArtworkId(undefined), []);
+  const designSortId = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -203,6 +203,10 @@ export default function ProductBindingEditor({
     setSelected(next);
   }
   function save(andPublish = false) {
+    if (andPublish && publishIssues.length) {
+      setStatus(publishIssues[0]);
+      return;
+    }
     if (presentation.configurationName !== undefined && !presentation.configurationName.trim()) {
       message.error(t("binding.campaignNameRequired"));
       return;
@@ -297,6 +301,10 @@ export default function ProductBindingEditor({
     else backToList();
   }
   function publishCurrent() {
+    if (publishIssues.length) {
+      setStatus(publishIssues[0]);
+      return;
+    }
     setStatus("");
     start(async () => {
       const result = await publishProductCustomization(model.product.id, revision, true);
@@ -321,17 +329,27 @@ export default function ProductBindingEditor({
               ? t("binding.previewLoading")
               : undefined;
   const canConfigure = !editDisabledReason;
-  const allSkusHavePrintSizes =
-    model.skus.length > 0 &&
-    model.skus.every((sku) => {
-      const ids = draftCompositionChoices(selected, presentation, sku.id).map(
-        (choice) => choice.artworkId,
-      );
-      return (
-        ids.length > 0 &&
-        selectSkuPhysicalRegions(presentation.regions, ids, sku.id).length === ids.length
-      );
+  const publishIssues = publicationIssues(presentation, selected, model.skus);
+  function requestPublish() {
+    if (publishIssues.length) {
+      setStatus(publishIssues[0]);
+      if (publishIssues[0].startsWith("请先绑定") && canConfigure) setAllMappingOpen(true);
+      else if (publishIssues[0].startsWith("请先设置打印尺寸") && canConfigure)
+        setPrintSizeOpen(true);
+      return;
+    }
+    modal.confirm({
+      title: t("binding.confirmPublish"),
+      content: t(
+        checkoutTesting === "manual"
+          ? "binding.confirmInfoManual"
+          : checkoutTesting
+            ? "binding.confirmInfoLocal"
+            : "binding.confirmInfo",
+      ),
+      onOk: () => (dirty ? save(true) : publishCurrent()),
     });
+  }
   const storefrontUrl = storefrontPreviewUrl({
     productId: model.product.id,
     productEnabled: model.product.enabled,
@@ -399,21 +417,7 @@ export default function ProductBindingEditor({
                     (!dirty && revision === 0)
                   }
                   className="group-hover:!bg-[var(--color-primary)] group-hover:!text-white"
-                  onClick={() =>
-                    modal.confirm({
-                      title: t("binding.confirmPublish"),
-                      content: t(
-                        checkoutTesting === "manual"
-                          ? "binding.confirmInfoManual"
-                          : checkoutTesting
-                            ? allSkusHavePrintSizes
-                              ? "binding.confirmInfoLocal"
-                              : "binding.confirmInfoLocalMissingRegions"
-                            : "binding.confirmInfo",
-                      ),
-                      onOk: () => (dirty ? save(true) : publishCurrent()),
-                    })
-                  }
+                  onClick={requestPublish}
                 >
                   {t("binding.saveUpdate")}
                 </Button>
@@ -521,7 +525,20 @@ export default function ProductBindingEditor({
                 {t("binding.printSize")}
               </Button>
             </div>
-            <DndContext sensors={sensors} onDragEnd={dragEnd}>
+            {selected.length > 0 && publishIssues.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                title={
+                  <Space orientation="vertical" size={2}>
+                    {publishIssues.map((issue) => (
+                      <span key={issue}>{localizeBindingError(locale, issue)}</span>
+                    ))}
+                  </Space>
+                }
+              />
+            )}
+            <DndContext id={designSortId} sensors={sensors} onDragEnd={dragEnd}>
               <SortableContext items={selected} strategy={verticalListSortingStrategy}>
                 <div className="flex max-w-full flex-col gap-0 [@media(max-width:768px)]:w-full">
                   {selected.map((id) => {

@@ -1,10 +1,14 @@
 "use client";
 import { Alert, Button, Card, InputNumber, Radio, Select, Space, Slider, Typography } from "antd";
 import { useState } from "react";
-import { selectSkuPhysicalRegions } from "@/modules/customization/product-print-regions";
+import {
+  exceedsPrintPixelBudget,
+  selectSkuPhysicalRegions,
+} from "@/modules/customization/product-print-regions";
 import { useAdminT } from "@/i18n/admin/client";
 import {
   printRegionMatchesArtwork,
+  defaultPrintDimensions,
   type NativeProductPresentation,
   type PresentationArtwork,
   type PresentationSku,
@@ -48,10 +52,21 @@ export default function PresentationEditor({
           scopeArtworks.map((a) => a.id),
           regionSkuId,
         ).filter((region) => region.skuId === undefined);
-  const [newArtworkId, setNewArtworkId] = useState<number>();
-  const [widthMm, setWidthMm] = useState<number | null>(null);
-  const [heightMm, setHeightMm] = useState<number | null>(null);
+  const initialArtwork = available.length === 1 ? available[0] : undefined;
+  const [newArtworkId, setNewArtworkId] = useState<number | undefined>(initialArtwork?.id);
+  const [widthMm, setWidthMm] = useState<number | null>(() =>
+    initialArtwork ? (defaultPrintDimensions(initialArtwork)?.widthMm ?? null) : null,
+  );
+  const [heightMm, setHeightMm] = useState<number | null>(() =>
+    initialArtwork ? (defaultPrintDimensions(initialArtwork)?.heightMm ?? null) : null,
+  );
   const [dpi, setDpi] = useState<number | null>(300);
+  function chooseArtwork(artwork?: PresentationArtwork) {
+    setNewArtworkId(artwork?.id);
+    const suggested = artwork && defaultPrintDimensions(artwork, dpi ?? 300);
+    setWidthMm(suggested?.widthMm ?? null);
+    setHeightMm(suggested?.heightMm ?? null);
+  }
   const chosen = available.find((a) => a.id === newArtworkId);
   const added =
     chosen &&
@@ -59,9 +74,7 @@ export default function PresentationEditor({
     heightMm !== null &&
     dpi !== null &&
     widthMm > 0 &&
-    widthMm <= 1000 &&
     heightMm > 0 &&
-    heightMm <= 1000 &&
     Number.isInteger(dpi) &&
     dpi >= 300 &&
     dpi <= 600
@@ -74,6 +87,7 @@ export default function PresentationEditor({
         }
       : null;
   const aspectValid = added && printRegionMatchesArtwork(added, chosen);
+  const resolutionValid = added && !exceedsPrintPixelBudget([added]);
   const skuOptions = skus.filter((s) => !value.skuRules.some((r) => r.skuId === s.id));
   function region(index: number, patch: Partial<NativeProductPresentation["regions"][number]>) {
     onChange({
@@ -102,9 +116,14 @@ export default function PresentationEditor({
             ]}
             onChange={(scope) => {
               setRegionScope(scope);
-              setNewArtworkId(undefined);
-              setWidthMm(null);
-              setHeightMm(null);
+              const nextSku = scope === "shared" ? undefined : scope;
+              const nextRule = value.skuRules.find((rule) => rule.skuId === nextSku);
+              const nextAvailable = artworks.filter(
+                (a) =>
+                  (!nextRule || nextRule.designs.some((d) => d.artworkId === a.id)) &&
+                  !value.regions.some((r) => r.artworkId === a.id && r.skuId === nextSku),
+              );
+              chooseArtwork(nextAvailable.length === 1 ? nextAvailable[0] : undefined);
             }}
           />
           <Typography.Text type="secondary">
@@ -136,7 +155,6 @@ export default function PresentationEditor({
                   <InputNumber
                     aria-label={t("binding.physicalWidth")}
                     min={0.01}
-                    max={1000}
                     value={r.widthMm}
                     disabled={disabled}
                     onChange={(v) => {
@@ -153,7 +171,6 @@ export default function PresentationEditor({
                   <InputNumber
                     aria-label={t("binding.physicalHeight")}
                     min={0.01}
-                    max={1000}
                     value={r.heightMm}
                     disabled={disabled}
                     onChange={(v) => {
@@ -200,22 +217,29 @@ export default function PresentationEditor({
                   disabled={disabled}
                   style={{ width: "100%" }}
                   options={available.map((a) => ({ value: a.id, label: a.name }))}
-                  onChange={(id: number) => {
-                    setNewArtworkId(id);
-                    setWidthMm(null);
-                    setHeightMm(null);
-                  }}
+                  onChange={(id: number) => chooseArtwork(available.find((a) => a.id === id))}
                 />
+                {chosen && (
+                  <Typography.Text type="secondary">
+                    {t("binding.suggestedPrintSize")}
+                  </Typography.Text>
+                )}
                 <Space wrap align="end">
                   <label>
                     {t("binding.physicalWidth")}
                     <InputNumber
                       aria-label={t("binding.physicalWidth")}
                       min={0.01}
-                      max={1000}
                       value={widthMm}
                       disabled={disabled || !chosen}
-                      onChange={setWidthMm}
+                      onChange={(v) => {
+                        setWidthMm(v);
+                        setHeightMm(
+                          v !== null && chosen
+                            ? Number(((v * chosen.height) / chosen.width).toFixed(6))
+                            : null,
+                        );
+                      }}
                     />
                   </label>
                   <label>
@@ -223,10 +247,16 @@ export default function PresentationEditor({
                     <InputNumber
                       aria-label={t("binding.physicalHeight")}
                       min={0.01}
-                      max={1000}
                       value={heightMm}
                       disabled={disabled || !chosen}
-                      onChange={setHeightMm}
+                      onChange={(v) => {
+                        setHeightMm(v);
+                        setWidthMm(
+                          v !== null && chosen
+                            ? Number(((v * chosen.width) / chosen.height).toFixed(6))
+                            : null,
+                        );
+                      }}
                     />
                   </label>
                   <label>
@@ -243,9 +273,9 @@ export default function PresentationEditor({
                   </label>
                   <Button
                     type="primary"
-                    disabled={disabled || !aspectValid}
+                    disabled={disabled || !aspectValid || !resolutionValid}
                     onClick={() => {
-                      if (!added || !aspectValid) return;
+                      if (!added || !aspectValid || !resolutionValid) return;
                       onChange({ ...value, regions: [...value.regions, added] });
                       setNewArtworkId(undefined);
                       setWidthMm(null);
@@ -255,6 +285,11 @@ export default function PresentationEditor({
                     {t("binding.addRegion")}
                   </Button>
                 </Space>
+                {!!added && !resolutionValid && (
+                  <Typography.Text type="warning">
+                    {t("binding.printResolutionLimit")}
+                  </Typography.Text>
+                )}
                 {!!added && !aspectValid && (
                   <Typography.Text type="warning">
                     {t("binding.printAspectMismatch")}

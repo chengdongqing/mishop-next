@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import createArtworkSvg from "@pod/utils/artwork/createArtworkSvg";
+import { FontType } from "@pod/enums/layer";
+import { getText, getLetterSpacing } from "@pod/utils/artwork/textLayerUtils";
+import { measureText } from "@pod/utils/text";
 import { fitWrappedText } from "@pod/utils/artwork/text-resize-layout";
 import type { PrintPlan } from "@pod/server/production/plan";
 
@@ -33,6 +36,7 @@ export default function ProductionRenderer({ plan }: { plan: PrintPlan }) {
         for (const layer of region.layers) {
           if (layer.type !== "text" && layer.type !== "paragraph") continue;
           const { fontFamily, fontUrl } = layer.tools;
+          if (layer.tools.fontType === FontType.SYSTEM_FONT && !fontUrl) continue;
           if (!fontFamily || !fontUrl?.startsWith("data:font/"))
             throw Error("embedded approved font missing");
           const existing = fonts.get(fontFamily);
@@ -49,6 +53,26 @@ export default function ProductionRenderer({ plan }: { plan: PrintPlan }) {
         }
       await document.fonts.ready;
       if (cancelled) return;
+      // The buyer editor measures the final text at the authored font size,
+      // then scales down only when the configured fixed width is exceeded.
+      for (const region of clone.regions) {
+        for (const layer of region.layers) {
+          const base = layer.property.base_text,
+            tools = layer.tools;
+          if (layer.type !== "text" || !base?.scaleOn || !base.fixedWidth) continue;
+          const { width } = measureText(
+            getText(layer),
+            tools.fontSize!,
+            tools.fontFamily || "Arial",
+            {
+              letterSpacing: getLetterSpacing(tools),
+            },
+          );
+          tools.__width = width;
+          tools.__fontSize =
+            width > base.fixedWidth ? (tools.fontSize! * base.fixedWidth) / width : tools.fontSize;
+        }
+      }
       if (clone.renderProfile === "native-static-experimental-v1") {
         for (const region of clone.regions)
           for (const layer of region.layers) {
@@ -154,7 +178,10 @@ export default function ProductionRenderer({ plan }: { plan: PrintPlan }) {
           }
         } else {
           const bbox = texts[0].getBBox();
-          if (bbox.width > layer.tools.width + 0.5 || bbox.height > layer.tools.height + 0.5)
+          const width = layer.property.base_text?.scaleOn
+            ? (layer.property.base_text.fixedWidth ?? layer.tools.width)
+            : layer.tools.width;
+          if (bbox.width > width + 0.5 || bbox.height > layer.tools.height + 0.5)
             throw Error("text exceeds approved layer bounds");
         }
       }

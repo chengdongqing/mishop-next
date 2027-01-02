@@ -78,7 +78,7 @@ vi.mock("./Toolbar", () => ({ default: () => null }));
 vi.mock("@pod/utils/artwork/imageLayerUtils", () => ({
   calculateRelativePosition: () => ({ x: 0, y: 0 }),
 }));
-import { RepositionModal } from "./RepositionModal";
+import { RepositionModal, repositionLayout } from "./RepositionModal";
 
 for (const canvas of [false, true]) {
   it(`refreshes the memoized reposition image and saves the latest rectangle in ${canvas ? "Canvas" : "SVG"} mode`, async () => {
@@ -92,6 +92,16 @@ for (const canvas of [false, true]) {
       await act(async () =>
         root.render(<RepositionModal open layerId={7} onCancel={() => {}} onChange={save} />),
       );
+      const stage = host.querySelector<HTMLElement>("[data-reposition-stage]");
+      expect(stage?.style.getPropertyValue("--editor-selection")).toBe("#be4900");
+      const board = host.querySelector<HTMLElement>("[data-reposition-artboard]")!;
+      expect(board.closest("[data-editor-viewport]")).toBe(stage);
+      expect(board.style.overflow).not.toBe("hidden");
+      if (!canvas) {
+        const clip = board.querySelector("[data-mode]")?.closest(".overflow-hidden");
+        expect(clip?.parentElement).toBe(board);
+        expect(clip?.contains(board.querySelector("[data-move]"))).toBe(false);
+      }
       expect(host.querySelector("[data-image-left]")?.textContent).toBe("10");
       expect(host.querySelector("[data-mode]")?.getAttribute("data-mode")).toBe(
         canvas ? "canvas" : "svg",
@@ -112,3 +122,16 @@ for (const canvas of [false, true]) {
     }
   });
 }
+
+it("fits both preview panels side by side on desktop and stacks only on narrow mobile", () => {
+  for (const width of [768, 1024, 1200, 1280, 1440, 2560]) {
+    const layout = repositionLayout(width, true);
+    expect(layout.stacked).toBe(false);
+    expect(layout.modalWidth).toBeLessThanOrEqual(width - 40);
+    expect(layout.containerSize * 2 + 20 + 48).toBe(layout.modalWidth);
+  }
+  const mobile = repositionLayout(390, true);
+  expect(mobile.stacked).toBe(true);
+  expect(mobile.modalWidth).toBeLessThanOrEqual(350);
+  expect(repositionLayout(1200, false).containerSize).toBe(600);
+});

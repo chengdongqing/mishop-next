@@ -1,8 +1,8 @@
 import { createShopT } from "@/i18n/shop/messages";
 import Button from "@/components/ui/button";
-import CanvasCropEditor, { type CanvasCropSelection } from "@/components/ui/canvas-crop-editor";
+import CanvasCropEditor, { type CanvasCropSelection } from "crop-lattice";
 import toast from "@/components/ui/toast";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const boxSize = 360;
 
@@ -10,30 +10,49 @@ export default function CropPanel({
   file,
   onReset,
   onChange,
+  onPendingChange,
   t = createShopT("zh-CN"),
 }: {
   file: File;
   onReset: () => void;
-  onChange: (file: File) => void;
+  onChange: (file: File) => void | string | Promise<void | string>;
+  onPendingChange?: (pending: boolean) => void;
   t?: ReturnType<typeof createShopT>;
 }) {
   const src = useFileSrc(file);
   const [selection, setSelection] = useState<CanvasCropSelection | null>(null);
   const current = src && selection?.image.src === src ? selection : null;
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const pendingRef = useRef(false);
 
-  function handleCrop() {
-    if (!current || isPending) return;
-    startTransition(async () => {
+  async function handleCrop() {
+    if (!current || pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    setError("");
+    onPendingChange?.(true);
+    try {
+      let cropped: File;
       try {
         // The editor reports original image coordinates directly, so portrait
         // and landscape sources never include display gutters or distortions.
-        const file = await cropImage(current);
-        onChange(file);
+        cropped = await cropImage(current);
       } catch {
-        toast.warning(t("shopHome.avatarInvalidImage"));
+        setError(t("shopHome.avatarInvalidImage"));
+        return;
       }
-    });
+      try {
+        const failure = await onChange(cropped);
+        if (failure) setError(failure);
+      } catch {
+        setError(t("shopHome.avatarUploadFailed"));
+      }
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+      onPendingChange?.(false);
+    }
   }
 
   return (
@@ -48,6 +67,11 @@ export default function CropPanel({
         onChange={setSelection}
         onError={() => toast.warning(t("shopHome.avatarInvalidImage"))}
       />
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-[var(--color-error)]">
+          {error}
+        </p>
+      )}
       <div className={"mt-[30] flex gap-x-5"}>
         <Button
           data-avatar-crop-action

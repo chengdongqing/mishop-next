@@ -1,0 +1,19 @@
+{
+  "name": "return-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./core": "./src/core.tsx"
+  },
+  "peerDependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  }
+}

@@ -2,15 +2,22 @@ import {
   mapClipartPlacement,
   resolveClipartPlacement,
 } from "../../utils/artwork/clipart-placement";
+import { mapUploadPlacement, uploadRepositionToWorld } from "../../utils/artwork/upload-placement";
 import type { BoundingRect } from "../../types/common";
 import { resolveNativeTextChoices } from "../../contracts/api/native-text-choices";
 import {
   isNativeBuyerUploadLayer,
+  nativeUploadShape,
   nativeUploadIdValid,
+  placementTools,
+  verifiedUploadPlacement,
+  validUploadAnswer,
 } from "../../contracts/api/native-buyer-upload";
 import { createPublicKey, verify } from "node:crypto";
 import { join } from "node:path";
 import sharp from "sharp";
+import { FontType } from "../../enums/layer";
+import { lighting, type Lighting } from "../../utils/artwork/material";
 import { createFontCoverage } from "./font-coverage.ts";
 import { getText } from "../../utils/artwork/textLayerUtils.ts";
 import type { IArtwork, IArtworkLayer } from "../../types/artwork";
@@ -127,8 +134,6 @@ function printProfile(raw: unknown, revision: string) {
       !Number.isFinite(r.heightMm) ||
       r.widthMm <= 0 ||
       r.heightMm <= 0 ||
-      r.widthMm > 1000 ||
-      r.heightMm > 1000 ||
       typeof r.dpi !== "number" ||
       !Number.isInteger(r.dpi) ||
       r.dpi < 300 ||
@@ -457,6 +462,17 @@ function materializeLayers(
       sourceTools: tools,
     };
   };
+  function printUploadShape(config: unknown) {
+    const shape = nativeUploadShape(config);
+    if (!shape) return undefined;
+    const source = shape.type === 1 ? shape.libraryShapeUrl : shape.uploadShapeUrl;
+    const asset = assets.get(source);
+    if (!asset?.mime.startsWith("image/") || !asset.width || !asset.height)
+      fail("asset_missing", "approved upload shape unavailable");
+    return shape.type === 1
+      ? { ...shape, libraryShapeUrl: asset.data }
+      : { ...shape, uploadShapeUrl: asset.data };
+  }
   function applyResolvedImage(layer: Data, tools: Data, p: Data) {
     const resolved = resolveImage(layer);
     const r = resolved.reposition;
@@ -486,11 +502,70 @@ function materializeLayers(
       });
     }
     layer.url = embedImage(resolved.source, tools, !!r || !!resolved.buyerUpload);
-    if (resolved.buyerUpload) delete p.imageUpload;
+    const shape = resolved.buyerUpload ? printUploadShape(p.imageUpload) : undefined;
+    if (resolved.buyerUpload) {
+      if (shape) p.imageUpload = { type: 2, customShape: shape };
+      else delete p.imageUpload;
+    }
     delete tools.clipart_reposition;
     delete tools.grouped_reposition;
     delete p.anotherLayer;
-    p.individuation_image = { ...obj(p.individuation_image), option: 0 };
+    p.individuation_image = { ...obj(p.individuation_image), option: shape ? 3 : 0 };
+  }
+  // Resolve a direct shared upload against the source answer, even when the
+  // source itself is hidden. Freeze each frame independently for the SVG worker.
+  function repositionSource(layer: Data) {
+    const property = obj(layer.property);
+    const source =
+      Number(obj(property.individuation_image).option) === 4
+        ? rawLayers.find(
+            (item) => Number(item.layer_id ?? item.id) === Number(obj(property.anotherLayer).layer),
+          )
+        : layer;
+    return source &&
+      isNativeBuyerUploadLayer(source) &&
+      Number(obj(obj(source.property).imageUpload).type) === 3
+      ? source
+      : undefined;
+  }
+  function applyUploadPlacement(layer: Data, source: Data, tools: Data, p: Data) {
+    const answer = obj(note.get(Number(source.layer_id ?? source.id)));
+    if (!validUploadAnswer(source, answer)) fail("validation_failed", "Invalid positioned upload");
+    if (!nativeUploadIdValid(answer.uploadId)) {
+      if (obj(obj(source.property).imageUpload).requiredOn)
+        fail("validation_failed", "Missing positioned upload");
+      if (!source.url) return false;
+      layer.url = embedImage(source.url, tools, true);
+    } else {
+      const key = "buyer-upload:" + answer.uploadId;
+      const asset = assets.get(key);
+      if (!asset?.width || !asset.height)
+        fail("asset_missing", "Private buyer upload not verified");
+      const rect = verifiedUploadPlacement(answer.placement, {
+        width: asset.width,
+        height: asset.height,
+      });
+      const frame = clipartRect(tools);
+      const local = mapUploadPlacement(frame, {
+        ...clipartRect(obj(source.tools)),
+        ...placementTools(rect),
+      });
+      if (!local) fail("validation_failed", "Invalid positioned upload frame");
+      const placement = layer === source ? rect : uploadRepositionToWorld(frame, local);
+      if (
+        Object.values(placement).some(
+          (v) => typeof v === "number" && (!Number.isFinite(v) || Math.abs(v) > 1_000_000),
+        )
+      )
+        fail("validation_failed", "Invalid mapped placement");
+      layer.url = embedImage(key, { ...placement }, true);
+      Object.assign(tools, placementTools(placement));
+    }
+    delete p.anotherLayer;
+    p.individuation_image = { option: 3 };
+    const shape = printUploadShape(obj(source.property).imageUpload);
+    p.imageUpload = { type: 3, ...(shape ? { customShape: shape } : {}) };
+    return true;
   }
   const groupsAllowed = experimental || !!qualityWarnings;
   if (groupsAllowed) {
@@ -525,6 +600,7 @@ function materializeLayers(
         tools = obj(layer.tools),
         p = obj(layer.property),
         value = obj(note.get(id));
+      const uploadSource = layer.type === "image" ? repositionSource(layer) : undefined;
       if (
         !positiveId(layer.id) ||
         !Number.isFinite(number(layer.index_layer)) ||
@@ -542,17 +618,22 @@ function materializeLayers(
             !(experimental && layer.type === "paragraph" && k === "__fontSize"),
         ) ||
         (p.anotherLayer &&
+          !(uploadSource && uploadSource !== layer) &&
           !(
             experimental &&
             layer.type === "image" &&
             Number(obj(p.individuation_image).option) === 4
           )) ||
         rows(layer.multiple_control).length ||
-        bool(tools.shadowEnabled)
+        (bool(tools.shadowEnabled) &&
+          tools.shadowBlur !== undefined &&
+          (!Number.isFinite(number(tools.shadowBlur)) ||
+            number(tools.shadowBlur) < 0 ||
+            number(tools.shadowBlur) > 999))
       )
         fail("unsupported_design", "unverified layer geometry or effects");
-      // Simulated material shading must never be baked into production ink.
-      delete tools.material;
+      // Render the authored material and shadows in the same PNG as the
+      // customer preview; never discard valid appearance settings.
       delete p.condition;
       layer.visible = true;
       if (groupsAllowed) layer.pid = 0;
@@ -561,7 +642,10 @@ function materializeLayers(
         const cfg = obj(paragraph ? p.individuation_paragraph : p.individuation_text),
           base = obj(paragraph ? p.base_paragraph : p.base_text);
         if (
-          base.scaleOn ||
+          (base.scaleOn &&
+            (paragraph ||
+              !Number.isFinite(number(base.fixedWidth)) ||
+              number(base.fixedWidth) <= 0)) ||
           base.backgroundEnabled ||
           base.option === 2 ||
           cfg.inputType === 3 ||
@@ -613,56 +697,65 @@ function materializeLayers(
           tools.fontFamily = "BuyerFont-" + selectedAsset!.sha256.slice(0, 32);
           tools.fontUrl = selectedStyle.font.url;
         }
+        // System fonts are rendered by the browser using its installed fonts and
+        // ordinary fallback. They do not reference an embedded asset.
+        const systemFont =
+          !selectedStyle.font && Number(tools.fontType) === FontType.SYSTEM_FONT && !tools.fontUrl;
         const text = value.text ?? tools.text;
         if (
           typeof text !== "string" ||
           text.length > 2000 ||
-          (!experimental && !/^[\x20-\x7e]*$/.test(text)) ||
+          (!experimental && !systemFont && !/^[\x20-\x7e]*$/.test(text)) ||
+          (systemFont && !paragraph && /[\r\n]/.test(text)) ||
           (experimental && !paragraph && /[\r\n]/.test(text))
         )
           fail(
             "unsupported_design",
             "production text requires vetted glyph coverage (ASCII profile v1)",
           );
-        if (text === "" && base.text && !experimental)
-          fail("unsupported_design", "blank/default native text needs production parity");
-        tools.text = experimental ? text || (typeof base.text === "string" ? base.text : "") : text;
+        // The customer form intentionally falls back to the authored text when empty.
+        tools.text = text || (typeof base.text === "string" ? base.text : "");
         // A personalized paragraph must be re-fit with the real approved font
         // in the isolated renderer, not against an arbitrary system fallback.
         if (experimental && paragraph && value.text !== undefined) delete tools.__fontSize;
         delete cfg.layerToggleOn;
-        const font = typeof tools.fontUrl === "string" ? assets.get(tools.fontUrl) : undefined;
-        if (
-          !font ||
-          !font.mime.startsWith("font/") ||
-          typeof tools.fontFamily !== "string" ||
-          !/^[A-Za-z0-9 _-]{1,80}$/.test(tools.fontFamily)
-        )
-          fail("asset_missing", "text requires an approved embedded font file");
-        const previous = fonts.get(tools.fontFamily as string);
-        if (previous && previous !== font!.sha256)
-          fail("unsupported_design", "font family maps to multiple files");
-        fonts.set(tools.fontFamily as string, font!.sha256);
-        if (experimental || selectedStyle.font) {
-          let covers = coverage.get(font!.sha256);
-          if (!covers) {
-            try {
-              if (coverage.size >= 32)
-                fail("asset_missing", "candidate approved font budget exceeded");
-              const raw = Buffer.from(font!.data.slice(font!.data.indexOf(",") + 1), "base64");
-              if (digest(raw) !== font!.sha256)
-                fail("asset_missing", "embedded approved font bytes changed");
-              covers = createFontCoverage(raw);
-              coverage.set(font!.sha256, covers);
-            } catch {
-              fail("asset_missing", "invalid approved font cmap");
+        if (systemFont) {
+          // Retain the authored font name; never create a fake downloadable asset.
+          delete tools.fontUrl;
+        } else {
+          const font = typeof tools.fontUrl === "string" ? assets.get(tools.fontUrl) : undefined;
+          if (
+            !font ||
+            !font.mime.startsWith("font/") ||
+            typeof tools.fontFamily !== "string" ||
+            !/^[A-Za-z0-9 _-]{1,80}$/.test(tools.fontFamily)
+          )
+            fail("asset_missing", "text requires an approved embedded font file");
+          const previous = fonts.get(tools.fontFamily as string);
+          if (previous && previous !== font!.sha256)
+            fail("unsupported_design", "font family maps to multiple files");
+          fonts.set(tools.fontFamily as string, font!.sha256);
+          if (experimental || selectedStyle.font) {
+            let covers = coverage.get(font!.sha256);
+            if (!covers) {
+              try {
+                if (coverage.size >= 32)
+                  fail("asset_missing", "candidate approved font budget exceeded");
+                const raw = Buffer.from(font!.data.slice(font!.data.indexOf(",") + 1), "base64");
+                if (digest(raw) !== font!.sha256)
+                  fail("asset_missing", "embedded approved font bytes changed");
+                covers = createFontCoverage(raw);
+                coverage.set(font!.sha256, covers);
+              } catch {
+                fail("asset_missing", "invalid approved font cmap");
+              }
             }
+            const rendered = getText(layer as unknown as IArtworkLayer);
+            if (!covers!(rendered))
+              fail("unsupported_design", "approved font lacks a printable glyph");
           }
-          const rendered = getText(layer as unknown as IArtworkLayer);
-          if (!covers!(rendered))
-            fail("unsupported_design", "approved font lacks a printable glyph");
+          tools.fontUrl = font!.data;
         }
-        tools.fontUrl = font!.data;
       } else if (layer.type === "color") {
         const cfg = obj(p.base_color);
         delete cfg.layerToggleOn;
@@ -677,6 +770,21 @@ function materializeLayers(
           mode = Number(cfg.option ?? 0);
         delete cfg.layerToggle;
         if (cfg.renderToCanvas === false) continue;
+        if (uploadSource) {
+          if (
+            tools.flipX ||
+            tools.flipY ||
+            tools.clipart_reposition ||
+            tools.grouped_reposition ||
+            p.map ||
+            p.imageText ||
+            (mode === 4 && p.imageUpload)
+          )
+            fail("unsupported_design", "Unsupported positioned upload transform");
+          if (applyUploadPlacement(layer, uploadSource, tools, p))
+            chosen.push({ ...layer, tools, property: p });
+          continue;
+        }
         if (
           mode === 3 &&
           isNativeBuyerUploadLayer(layer) &&
@@ -912,7 +1020,14 @@ export function materializePrintPlan(
       preview_image: "",
       clipart_categories: [],
       templates: [],
-      plan_config: { type: 1, title: "", placeholder: "" },
+      plan_config: {
+        type: 1,
+        title: "",
+        placeholder: "",
+        ...(obj(art!.document.planConfig).materialLight
+          ? { materialLight: lighting(obj(art!.document.planConfig).materialLight as Lighting) }
+          : {}),
+      },
     } as IArtwork;
     regions.push({
       ...s,

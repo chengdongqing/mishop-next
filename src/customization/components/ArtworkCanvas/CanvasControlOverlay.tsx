@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { CanvasInteraction } from "./interaction";
-import { canvasBackingRatio, editorViewport } from "./interactive-raster-viewport";
+import { canvasBackingRatio, editorViewport } from "render-lattice/canvas";
 
 /** A separate, viewport-sized native Canvas. It does not serialize artwork or
  * expand the main artboard raster. The same interaction controller drives

@@ -9,6 +9,7 @@ import { assertLineSchema } from "./schema-readiness";
 import { nativeUnitPrice, nativeFeePerUnit } from "@/modules/customization/native-fee-snapshot";
 import { validCustomization } from "./customization";
 import {
+  compareCartNewest,
   quantityError,
   skuQuantities,
   sameSkuAttributeRevision,
@@ -68,11 +69,7 @@ async function readOwnedCartRows(db: Database, userId: number, selectedOnly: boo
     .where(
       and(eq(cartItems.userId, userId), selectedOnly ? eq(cartItems.checked, true) : undefined),
     );
-  return result.sort((a, b) =>
-    selectedOnly
-      ? a.id - b.id
-      : (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0) || b.id - a.id,
-  );
+  return result.sort(compareCartNewest);
 }
 function projectCartProduct(
   {

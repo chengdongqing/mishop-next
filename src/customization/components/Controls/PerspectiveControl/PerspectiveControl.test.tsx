@@ -2,10 +2,7 @@
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vite-plus/test";
-import {
-  identityMockupPerspective,
-  mockupHomography,
-} from "@/modules/customization/native-mockup-perspective";
+import { identityMockupPerspective, mockupHomography } from "render-lattice/core";
 import type { BoundingRect, Point } from "@pod/types/common";
 import type { IPerspectiveTransform } from "@pod/types/campaign";
 import { PerspectiveControl } from "./PerspectiveControl";

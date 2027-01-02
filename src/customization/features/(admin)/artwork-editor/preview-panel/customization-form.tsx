@@ -9,13 +9,13 @@ import { CustomizationFee, TemplateFormItem } from "@pod/utils/artwork/renderFor
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { editorChromeClasses as chrome } from "@pod/components/EditorWorkspace/editor-chrome-classes";
 import { useMemoizedFn } from "ahooks";
-import { App, ConfigProvider, Form, Row, Space, Tooltip, type ThemeConfig } from "antd";
+import { App, ConfigProvider, Form, Row, Space, Tooltip } from "antd";
 import { memo, useMemo } from "react";
 import { useNavigate, useParams } from "@pod/routing/navigation";
 import { editorSideClasses as styles } from "../right-side/editor-side-classes";
 import overrides from "./preview-overrides.module.css";
 
-const previewTheme: ThemeConfig = { token: { colorPrimary: "#be4900" } };
+import { personalizationControlTheme } from "@pod/styles/personalization-theme";
 
 const CustomizationForm = memo(function CustomizationForm({
   templateId: currentTemplateId,
@@ -34,12 +34,12 @@ const CustomizationForm = memo(function CustomizationForm({
   });
 
   return (
-    <ConfigProvider theme={previewTheme}>
+    <ConfigProvider theme={personalizationControlTheme}>
       <Form
         data-customization-form=""
         size={"large"}
         layout={"vertical"}
-        className={`bg-[var(--editor-surface)] rounded-[6px] mt-[12px] p-[16px] [--color-primary:var(--color-primary1)] ${overrides.form}`}
+        className={`bg-[var(--editor-surface)] dark:bg-transparent rounded-[6px] mt-[12px] p-[16px] [--color-primary:var(--color-primary1)] ${overrides.form}`}
       >
         {templates.length > 1 && (
           <TemplateFormItem

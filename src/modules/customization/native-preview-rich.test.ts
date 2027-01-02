@@ -140,6 +140,39 @@ it("publishes actual scoped resource choices and multiple native templates; clie
   leaked.digest = runtimeRevision(rest2);
   expect(verifyRichNativePreview(leaked)).toBeNull();
 });
+it("preserves advanced text material and lighting in the public snapshot and client campaign", async () => {
+  const s = source();
+  const text = s.designs[0].payload.templates[0].layers.find(
+    (l: { type: string }) => l.type === "text",
+  );
+  const lighting = { angle: 130, power: 68, elevation: 35 };
+  for (const finish of ["deboss", "gold", "silver", "laser", "emboss"]) {
+    const configured = {
+      finish,
+      intensity: 81,
+      depth: 62,
+      texture: 27,
+      roughness: 15,
+      color: "#632f17",
+      lighting,
+    };
+    text.tools.material = { ...configured, privateNote: "not for buyer" };
+    const prepared = await prepareRichNativePreview({ ...s, product });
+    if (!prepared.ok) throw Error(prepared.message);
+    const snapshot = prepared.snapshot;
+    expect(verifyRichNativePreview(snapshot)).toEqual(snapshot);
+    const publicLayer = snapshot.designs[0].document.templates[0].layers as {
+      type: string;
+      tools: { material?: unknown };
+    }[];
+    expect(publicLayer.find((l) => l.type === "text")?.tools.material).toEqual(configured);
+    const client = richNativeClientData(snapshot, 3);
+    const clientLayer = client.campaign.products[0].printAreas[0].artwork!.document.templates[0]
+      .layers as typeof publicLayer;
+    expect(clientLayer.find((l) => l.type === "text")?.tools.material).toEqual(configured);
+    expect(JSON.stringify(client)).not.toContain("privateNote");
+  }
+});
 it("rejects external source and missing/unapproved media rather than silently publishing incomplete preview", async () => {
   const s = source();
   const layer = s.designs[0].payload.templates[0].layers.find(
@@ -200,8 +233,8 @@ it("returns the concrete safe unsupported buyer-upload reason, not a generic pre
   });
 });
 
-it("prepares the actual rich native campaign with explicitly supported direct/crop buyer upload", async () => {
-  for (const type of [1, 2]) {
+it("prepares the actual rich native campaign with explicitly supported direct/crop/reposition buyer upload", async () => {
+  for (const type of [1, 2, 3]) {
     const s = source();
     const image = s.designs[0].payload.templates[0].layers.find(
       (l: { type: string }) => l.type === "image",
@@ -212,6 +245,8 @@ it("prepares the actual rich native campaign with explicitly supported direct/cr
     expect(prepared.ok).toBe(true);
     if (!prepared.ok) throw Error(prepared.message);
     const uploadId = "ab".repeat(16);
+    const placement = { left: -12.5, top: 5, width: 120.25, height: 120.25, angle: -17.5 };
+    const answer = type === 3 ? { uploadId, placement } : { uploadId };
     const selection = {
       version: 1,
       campaignId: 154,
@@ -223,17 +258,23 @@ it("prepares the actual rich native campaign with explicitly supported direct/cr
           templateId: 1,
           answers: [
             { layerId: 2, layerType: "option", value: { id: 101 } },
-            { layerId: 3, layerType: "image", value: { uploadId } },
+            { layerId: 3, layerType: "image", value: answer },
           ],
         },
       ],
     };
     expect(
       validateRichNativeSelection(prepared.snapshot, selection).designs[0].answers[1].value,
-    ).toEqual({ uploadId });
+    ).toEqual(answer);
     for (const value of [
       {},
       { uploadId: "bad" },
+      type === 3 ? { uploadId } : { uploadId, placement },
+      { placement },
+      { uploadId, placement: { ...placement, width: 0 } },
+      { uploadId, placement: { ...placement, angle: 361 } },
+      { uploadId, placement: { ...placement, top: 1e8 } },
+      { uploadId, placement: { ...placement, src: "data:image/png;base64,AAAA" } },
       { uploadId, url: "https://untrusted.example/file" },
     ]) {
       const changed = structuredClone(selection);

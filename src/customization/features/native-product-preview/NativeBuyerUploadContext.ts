@@ -14,6 +14,7 @@ export function buyerUploadLabels(t: ReturnType<typeof createShopT>) {
     choose: t("shop.buyerUploadChoose"),
     replace: t("shop.buyerUploadReplace"),
     remove: t("shop.buyerUploadRemove"),
+    reposition: t("shop.buyerUploadReposition"),
     recrop: t("shop.buyerUploadRecrop"),
     hint: t("shop.buyerUploadHint"),
     format: t("shop.buyerUploadFormat"),
