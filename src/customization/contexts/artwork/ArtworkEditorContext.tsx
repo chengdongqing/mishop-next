@@ -42,6 +42,10 @@ export function useEditor<T>(selector: (state: EditorState) => T): T {
 export function useEditorActions() {
   return useEditor((state) => state.actions);
 }
+/** Shared standalone controls can use editor gestures when a provider is present. */
+export function useOptionalEditorActions() {
+  return useContext(Context)?.getState().actions;
+}
 
 export function ArtworkEditorContext({
   children,

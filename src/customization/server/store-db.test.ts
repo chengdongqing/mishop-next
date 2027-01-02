@@ -207,10 +207,9 @@ it.skipIf(
       legacy.design.category_id = 999;
       const restored = await importDesignArchive(writeDesignZip(JSON.stringify(legacy), assets));
       expect(restored.status).toBe("imported");
-      await expect(importDesignArchive(archive)).resolves.toEqual({
-        id: restored.id,
-        status: "skipped",
-      });
+      const repeated = await importDesignArchive(archive);
+      expect(repeated.status).toBe("imported");
+      expect(repeated.id).not.toBe(restored.id);
       const restoredGraph = await accessState(
         false,
         (state) => ({

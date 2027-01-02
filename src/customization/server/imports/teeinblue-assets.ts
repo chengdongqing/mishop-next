@@ -1,7 +1,7 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { getMedia, putMedia } from "../store";
+import { accessState, getMedia, putMedia } from "../store";
 import { fontMimeOf } from "../google-fonts";
 import { sourceFontMetadata } from "./teeinblue-text";
 import type { TeeinblueImportWarning } from "../../contracts/api/imports";
@@ -249,7 +249,26 @@ export async function downloadTeeinblueAssets(
           await image.resize({ width: 1, height: 1, fit: "inside" }).png().toBuffer();
           dimensions = { width: meta.width, height: meta.height };
         }
-        const key = createHash("sha256").update(buffer).digest("hex");
+        const sha256 = createHash("sha256").update(buffer).digest("hex");
+        // ZIP and link imports may have different storage keys for the same
+        // authorized bytes. Match by MIME, length and SHA-256, not URL.
+        const matched = await accessState(
+          false,
+          async (state, media) => {
+            const privateKeys = new Set(
+              (state.records.media ?? [])
+                .filter((m) => m.upload_scope === "storefront")
+                .map((m) => m.key),
+            );
+            const candidates = await media.match([{ sha256, mime, bytes: buffer.length }]);
+            return {
+              key: candidates.find((item) => !privateKeys.has(item.media_key))?.media_key,
+              privateHash: privateKeys.has(sha256),
+            };
+          },
+          ["media"],
+        );
+        const key = matched.key ?? (matched.privateHash ? randomUUID() : sha256);
         if (!known.has(key)) {
           const existing = await getMedia(key);
           if (!existing) {

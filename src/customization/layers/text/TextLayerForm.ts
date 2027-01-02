@@ -14,6 +14,7 @@ import { EMPTY_IMAGE } from "@pod/utils/common";
 import { getShowType, handleMultipleControl, loadResourceCategory } from "@pod/utils/resource";
 import { loadFont, measureText } from "@pod/utils/text";
 import Decimal from "decimal.js";
+import { material } from "@pod/utils/artwork/material";
 import { cloneDeep } from "lodash";
 import { RefObject } from "react";
 
@@ -151,15 +152,15 @@ export class TextLayerForm implements ILayerForm {
     this.addSwitch();
 
     const it = this.property.individuation_text;
-    if (it?.option === 0) {
-      return;
-    }
+    if (it?.option !== 1) return;
 
     await this.addInputFormItem();
+    if (it?.inputMaterialChangeOn)
+      this.addMaterialFormItem(!this.formItems.some((item) => item.type !== "switch"));
     if (it?.inputFontChangeOn) {
       await this.addFontFormItem();
     }
-    if (it?.inputColorChangeOn) {
+    if (it?.inputColorChangeOn && !it.inputMaterialChangeOn) {
       await this.addColorFormItem();
     }
   }
@@ -202,6 +203,70 @@ export class TextLayerForm implements ILayerForm {
     );
     const formGroup = await form.create(this.keyPrefix, this.withSharedLayer);
     if (formGroup) this.formGroups.push(formGroup);
+  }
+
+  private addMaterialFormItem(standalone = false) {
+    const cfg = this.property.individuation_text!,
+      config = cfg.materialSelectCategory;
+    const category = this.resourceCategories.find(
+      (c) => c.id === config?.value && c.category_type === ResourceCategory.MATERIAL_CATEGORY,
+    );
+    const options =
+      category?.list.filter(
+        (option) => option.type === "material" && !!material(option.material),
+      ) ?? [];
+    if (!options.length) return;
+    const selected = options.find((item) => item.id === config?.selectID);
+    const layer = this.layer,
+      key = standalone ? this.keyPrefix : this.keyPrefix + "4";
+    if (selected) layer.tools.material = material(selected.material);
+    const formItem: IFormItem = {
+      key: key + "_material",
+      type: getShowType(Number(category?.type ?? 2), true),
+      value: selected?.id ?? null,
+      placeholder: category?.json?.placeholder,
+      select: {
+        options,
+        showTooltip:
+          category?.json?.switch === true ||
+          category?.json?.switch === "true" ||
+          category?.json?.switch === "1",
+        showThumbnails: category?.json?.showThumbnails ?? "1",
+        dropdownMode: Number(category?.type) === 2,
+        allowUnselect: true,
+      },
+      updateLayer: (raw) => {
+        const id = typeof raw === "number" ? raw : (raw as IResource | undefined)?.id;
+        const chosen = options.find((item) => item.id === id);
+        if (chosen) {
+          layer.tools.material = material(chosen.material);
+          formItem.value = chosen.id;
+        } else if (raw == null) {
+          delete layer.tools.material;
+          formItem.value = null;
+        }
+      },
+    };
+    formItem.updateByIndex = (index) => formItem.updateLayer(options[index]);
+    if (standalone) {
+      this.group.label = cfg.materialTitle || "Material finish";
+      this.group.required = false;
+      this.formItems.push(formItem);
+      return;
+    }
+    this.formGroups.push({
+      key,
+      layer,
+      withSharedLayer: this.withSharedLayer,
+      layerId: layer.id,
+      layer_id: layer.layer_id,
+      condition_layer_id: this.property.condition?.layer?.value,
+      condition_target_ids: this.property.condition?.layer?.valueTargetIds,
+      required: false,
+      depKey: this.keyPrefix,
+      label: cfg.materialTitle || "Material finish",
+      children: [formItem],
+    });
   }
 
   async create() {

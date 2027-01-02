@@ -3,7 +3,14 @@ import type { IFormGroup } from "@pod/types/preview";
 import lodash from "lodash";
 const { cloneDeep } = lodash;
 
-const labelKeys = new Set(["title", "fontTitle", "colorTitle", "styleTitle", "text"]);
+const labelKeys = new Set([
+  "title",
+  "fontTitle",
+  "materialTitle",
+  "colorTitle",
+  "styleTitle",
+  "text",
+]);
 /** Only title-bearing form fields have a safe synchronous label-only update. */
 export function changedLabelPaths(before: IArtworkLayer, after: IArtworkLayer): string[][] | null {
   const paths: string[][] = [];
@@ -52,6 +59,8 @@ function labelFor(group: IFormGroup): string {
           : layer.type === "calendar"
             ? p.calendar
             : p.neon;
+    if (child?.key.endsWith("_material"))
+      return p.individuation_text?.materialTitle || "Material finish";
     if (child?.key.endsWith("_font")) return cfg?.fontTitle || "Select a Font";
     if (child?.key.endsWith("_color")) return cfg?.colorTitle || "Select a Color";
     if (child?.key.endsWith("_map_styles")) return p.map?.styleTitle || "Select map style";

@@ -75,6 +75,11 @@ const groups = [
             label: "nav.multicolor",
             permission: "catalog",
           },
+          {
+            href: "/admin/customization/material-categories",
+            label: "nav.materialCategories",
+            permission: "catalog",
+          },
           { href: "/admin/customization/map-styles", label: "nav.maps", permission: "catalog" },
         ],
       },

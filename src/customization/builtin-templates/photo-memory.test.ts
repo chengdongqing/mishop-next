@@ -93,7 +93,9 @@ it("imports the generated travel photo composition with actual editable upload/r
   expect(layers.filter((layer) => layer.property.individuation_text?.option === 1)).toHaveLength(4);
   expect(layers.filter((layer) => layer.tools.shadowEnabled)).toHaveLength(2);
   expect(fixture.media.get(designDigest(thumbnail))?.bytes).toEqual(thumbnail);
-  await expect(importDesignArchive(zip)).resolves.toEqual({ id: imported.id, status: "skipped" });
+  const duplicate = await importDesignArchive(zip);
+  expect(duplicate.status).toBe("imported");
+  expect(duplicate.id).not.toBe(imported.id);
   const exported = readDesignZip(await exportDesignArchive(imported.id));
   expect(exported.assets.size).toBe(4);
 });

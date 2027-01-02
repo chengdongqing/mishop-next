@@ -1,6 +1,8 @@
 import type { BaseLayer, ShapeLayer, SceneDocument, EditIntent } from "render-lattice/core";
 import { applyEditIntent } from "render-lattice/core";
 import type { IArtworkLayer } from "@pod/types/artwork";
+import { material } from "@pod/utils/artwork/material";
+import { toMaterial } from "./material";
 import type { BoundingRect } from "@pod/types/common";
 
 /** Layer IDs in save files remain numeric; neutral render IDs are strings and
@@ -47,10 +49,23 @@ export function toMishopColorLayer(
   editor = false,
   cachedRect?: BoundingRect | null,
   zoom = 1,
+  register?: (url: string) => string,
 ): ShapeLayer | undefined {
   const geometry = toMishopLayerBox(layer, cachedRect, editor, zoom);
   return geometry
-    ? { ...geometry, type: "shape", shape: "rect", fill: layer.tools.fill || "transparent" }
+    ? {
+        ...geometry,
+        type: "shape",
+        shape:
+          layer.tools.shapeKind &&
+          ["rect", "circle", "ellipse", "triangle", "star", "heart", "polygon"].includes(
+            layer.tools.shapeKind,
+          )
+            ? layer.tools.shapeKind
+            : "rect",
+        fill: layer.tools.fill || "transparent",
+        material: toMaterial(material(layer.tools.material), register),
+      }
     : undefined;
 }
 /** Apply a library geometry edit back to MiShop's persisted anchor fields. The

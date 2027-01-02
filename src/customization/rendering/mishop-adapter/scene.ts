@@ -6,7 +6,6 @@ import type {
   ImageLayer,
   Layer,
   Lighting as SceneLighting,
-  Material as SceneMaterial,
   SceneDocument,
   Shadow,
   TextLayer,
@@ -14,13 +13,7 @@ import type {
 } from "render-lattice/core";
 import type { IArtwork, IArtworkLayer } from "@pod/types/artwork";
 import type { BoundingRect } from "@pod/types/common";
-import {
-  lighting,
-  material,
-  newMaterial,
-  type Finish,
-  type Lighting,
-} from "@pod/utils/artwork/material";
+import { lighting, material, type Lighting } from "@pod/utils/artwork/material";
 import { getText, getLetterSpacing } from "@pod/utils/artwork/textLayerUtils";
 import { curveCircle } from "@pod/utils/geometry";
 import { textFitInset, wrappedTextInset } from "@pod/utils/artwork/text-sizing";
@@ -36,6 +29,7 @@ import {
 import { calculateTranslate } from "@pod/features/(admin)/artwork-editor/artwork-canvas/utils";
 import { describeNativeImage, type NativeImageScene } from "./image-scene";
 import { neutralLayerId, toMishopColorLayer, toMishopLayerBox } from "./geometry";
+import { toMaterial } from "./material";
 
 /** Application-authorized URLs never become public neutral scene properties.
  * Only the host provider can map opaque per-projection IDs to actual assets. */
@@ -104,7 +98,6 @@ export interface MishopProjectionOptions {
   cachedRect?: BoundingRect | null;
   layers?: IArtworkLayer[];
   light?: Lighting;
-  hoverFinish?: Finish | "none" | null;
   sharedLayer?: IArtworkLayer;
   linkedCalendar?: IArtworkLayer;
   isActive?: boolean;
@@ -117,18 +110,7 @@ export function toSceneLighting(value?: Lighting): SceneLighting {
   const l = lighting(value);
   return { angle: l.angle, elevation: l.elevation, intensity: l.power };
 }
-export function toMaterial(value: ReturnType<typeof material>): SceneMaterial | undefined {
-  if (!value) return;
-  return {
-    type: value.finish === "laser" ? "engrave" : value.finish,
-    color: value.color,
-    intensity: value.intensity,
-    depth: value.depth,
-    texture: value.texture,
-    roughness: value.roughness,
-    ...(value.lighting ? { lighting: toSceneLighting(value.lighting) } : {}),
-  };
-}
+export { toMaterial } from "./material";
 /** Library shadow accepts CSS Canvas blur; the old MiShop SVG stdDeviation is
  * half that value. World-coordinate offsets are resolved by business light. */
 function toShadow(value: ReturnType<typeof shadowPaint> | undefined): Shadow | undefined {
@@ -194,6 +176,7 @@ export async function toMishopImageScene(
         type: "image",
         assetId: assets.register(item.url),
         fit: "stretch",
+        material: toMaterial(material(layer.tools?.material), (url) => assets.register(url)),
       };
       if (!item.clip) return node;
       // Clip is in the parent coordinate system, not the decoded image's crop.
@@ -285,16 +268,7 @@ export function toMishopTextLayer(
               (options.editor ? tools.width : (tools.__width ?? tools.width)))
         : zoom,
     ) ?? 0;
-  const saved = material(tools.material),
-    effect =
-      paragraph || (options.editor && options.hoverFinish === "none")
-        ? undefined
-        : options.editor &&
-            options.hoverFinish &&
-            options.hoverFinish !== "none" &&
-            options.hoverFinish !== saved?.finish
-          ? newMaterial(options.hoverFinish)
-          : saved;
+  const effect = material(tools.material);
   const curved = !paragraph && !!tools.curveEnable && !!tools.curveRadius;
   const sx = Math.tan(((!curved && tools.skewEnable ? (tools.skewX ?? 0) : 0) * Math.PI) / 180),
     sy = Math.tan(((!curved && tools.skewEnable ? (tools.skewY ?? 0) : 0) * Math.PI) / 180);
@@ -345,7 +319,7 @@ export function toMishopTextLayer(
           placement: { x: 0, baseline: "font-center", anchor: align },
           inkTransform: [1, 0, sx, 1, pivot.x + inkX, pivot.y - inkX * sy],
         }),
-    material: toMaterial(effect),
+    material: toMaterial(effect, (url) => assets.register(url)),
     shadow: tools.shadowEnabled ? toShadow(shadowPaint(tools, options.light, 0, zoom)) : undefined,
   };
   if (curved) {
@@ -580,7 +554,13 @@ export async function projectMishopLayer(
   switch (layer.type) {
     case "color":
       return {
-        layer: toMishopColorLayer(layer, !!options.editor, options.cachedRect, options.zoom),
+        layer: toMishopColorLayer(
+          layer,
+          !!options.editor,
+          options.cachedRect,
+          options.zoom,
+          (url) => assets.register(url),
+        ),
       };
     case "image": {
       if (

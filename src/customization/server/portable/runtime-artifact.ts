@@ -203,8 +203,24 @@ export function collectRuntimeAssets(campaign: unknown): string[] {
       }
       return;
     }
-    if (value && typeof value === "object")
+    if (value && typeof value === "object") {
+      if (key === "maps")
+        for (const [slot, item] of Object.entries(value))
+          if (
+            [
+              "baseColor",
+              "normal",
+              "height",
+              "roughness",
+              "metallic",
+              "occlusion",
+              "emission",
+              "opacity",
+            ].includes(slot)
+          )
+            add(item);
       for (const [child, item] of Object.entries(value)) walk(item, child);
+    }
   }
   walk(campaign);
   return [...found].sort();

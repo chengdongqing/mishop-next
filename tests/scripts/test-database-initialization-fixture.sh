@@ -44,11 +44,11 @@ test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM flash_sale_sessions WHERE id=9100
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM flash_sale_items WHERE sku_id=910003 AND reserved=0')" = 1
 test "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM products WHERE id=910004 AND launch_status='scheduled' AND launch_starts_at>UTC_TIMESTAMP()")" = 1
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM oauth_accounts')" = 0
-test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM customization_records')" = 2
+test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM customization_records')" = 21
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM product_customization_configs WHERE product_id=910002 AND published_revision IS NULL')" = 1
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM product_customization_designs WHERE product_id=910002 AND artwork_id=2')" = 1
 test "$("${MYSQL[@]}" -e 'SELECT COUNT(*) FROM product_customization_presentation WHERE product_id=910002 AND published IS NULL')" = 1
-test "$("${MYSQL[@]}" -e 'SELECT next_id FROM customization_meta')" = 4
+test "$("${MYSQL[@]}" -e 'SELECT next_id FROM customization_meta')" = 23
 test "$("${MYSQL[@]}" -e "SELECT COUNT(*) FROM customization_media WHERE mime='image/png' AND OCTET_LENGTH(bytes)>0")" = 1
 test "$("${MYSQL[@]}" -e 'SELECT completed FROM mishop_local_initialization')" = 1
 "${MYSQL[@]}" -e 'UPDATE products SET sales=73 WHERE id=1;'

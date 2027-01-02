@@ -85,12 +85,8 @@ export default function ImportModal(props: {
           throw new Error(t("nativeLibrary.templateDownloadFailed"));
         }
       }
-      const status = await importArtworkZip(file);
-      notification.success({
-        title: t(
-          status === "skipped" ? "nativeLibrary.importExists" : "nativeLibrary.archiveImported",
-        ),
-      });
+      await importArtworkZip(file);
+      notification.success({ title: t("nativeLibrary.archiveImported") });
       props.onImported();
       props.onCancel();
     } catch (error) {
@@ -120,7 +116,7 @@ export default function ImportModal(props: {
       notification.success({
         title:
           job.status === "completed"
-            ? t("nativeLibrary.importExists")
+            ? t("nativeLibrary.archiveImported")
             : t("nativeLibrary.importStarted"),
         description: t("nativeLibrary.checkImport"),
       });

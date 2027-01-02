@@ -16,6 +16,7 @@ type HoverMode = "boolean" | "style";
 const presentation = {
   "color-categories": { preview: "color", hoverMode: "boolean" },
   "font-categories": { preview: "font", hoverMode: "boolean" },
+  "material-categories": { preview: "font", hoverMode: "boolean" },
   "multicolor-categories": { preview: "color", hoverMode: "boolean" },
   "additional-options": { preview: "additional", hoverMode: "boolean" },
   "additional-products": { preview: "additional", hoverMode: "style" },

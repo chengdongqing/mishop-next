@@ -119,5 +119,7 @@ it("imports and re-exports Neon Flow ID 20 with its trusted swatch, without touc
     { ref, sha256: hash, mime: "image/svg+xml", bytes: bytes.length },
   ]);
   expect(designDigest(exported.assets.get(`assets/${hash}`)!)).toBe(hash);
-  await expect(importDesignArchive(pack)).resolves.toEqual({ id: imported.id, status: "skipped" });
+  const duplicate = await importDesignArchive(pack);
+  expect(duplicate.status).toBe("imported");
+  expect(duplicate.id).not.toBe(imported.id);
 });

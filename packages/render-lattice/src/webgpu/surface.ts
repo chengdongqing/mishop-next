@@ -23,7 +23,9 @@ async function acquireDevice(): Promise<GPUDevice | undefined> {
         available.clear();
       });
       return acquired;
-    } catch { return undefined; }
+    } catch {
+      return undefined;
+    }
   })();
   return pending;
 }
@@ -47,7 +49,16 @@ export function readyGPUProgram(fragment: string): GPUProgram | undefined {
 function bounded<T>(promise: Promise<T | undefined>): Promise<T | undefined> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(undefined), 2000);
-    void promise.then((value) => { clearTimeout(timer); resolve(value); }, () => { clearTimeout(timer); resolve(undefined); });
+    void promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(undefined);
+      },
+    );
   });
 }
 export async function prepareGPUProgram(fragment: string): Promise<GPUProgram | undefined> {
@@ -71,7 +82,9 @@ export async function prepareGPUProgram(fragment: string): Promise<GPUProgram | 
       const result = { device: gpu, pipeline, format };
       available.set(fragment, result);
       return result;
-    } catch { return undefined; }
+    } catch {
+      return undefined;
+    }
   })();
   const result = bounded(promise);
   programs.set(fragment, result);
@@ -86,45 +99,114 @@ export class GPUTextureSurface {
   private readonly sampler: GPUSampler;
   private texture?: GPUTexture;
   private bind?: GPUBindGroup;
+  private auxTexture?: GPUTexture;
+  private uploadedAuxiliary?: HTMLCanvasElement;
   private disposed = false;
-  constructor(readonly canvas: HTMLCanvasElement, readonly program: GPUProgram, uniformBytes: number) {
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly program: GPUProgram,
+    uniformBytes: number,
+  ) {
     const context = canvas.getContext("webgpu");
     if (!context) throw Error("WebGPU canvas unavailable");
     this.context = context;
     const { device, format } = program;
     context.configure({ device, format, alphaMode: "premultiplied" });
-    this.uniform = device.createBuffer({ size: uniformBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    this.sampler = device.createSampler({ minFilter: "linear", magFilter: "linear", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge" });
+    this.uniform = device.createBuffer({
+      size: uniformBytes,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+    this.sampler = device.createSampler({
+      minFilter: "linear",
+      magFilter: "linear",
+      addressModeU: "clamp-to-edge",
+      addressModeV: "clamp-to-edge",
+    });
   }
-  draw(source: HTMLCanvasElement, width: number, height: number, uniforms: Float32Array<ArrayBuffer>) {
+  draw(
+    source: HTMLCanvasElement,
+    width: number,
+    height: number,
+    uniforms: Float32Array<ArrayBuffer>,
+    auxiliary?: HTMLCanvasElement,
+  ) {
     if (this.disposed || this.program.device !== device) throw Error("Render device unavailable");
     const { device: gpu, pipeline } = this.program;
     const max = gpu.limits.maxTextureDimension2D;
-    if (Math.max(width,height,source.width,source.height) > max) throw Error("Texture exceeds GPU limits");
+    if (Math.max(width, height, source.width, source.height) > max)
+      throw Error("Texture exceeds GPU limits");
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
-    if (!this.texture || this.texture.width !== source.width || this.texture.height !== source.height) {
+    const auxiliaryChanged =
+      !!auxiliary &&
+      (!this.auxTexture ||
+        this.auxTexture.width !== auxiliary.width ||
+        this.auxTexture.height !== auxiliary.height);
+    if (auxiliary && auxiliaryChanged) {
+      this.auxTexture?.destroy();
+      this.uploadedAuxiliary = undefined;
+      this.auxTexture = gpu.createTexture({
+        size: [auxiliary.width, auxiliary.height],
+        format: "rgba8unorm",
+        usage:
+          GPUTextureUsage.COPY_DST |
+          GPUTextureUsage.TEXTURE_BINDING |
+          GPUTextureUsage.RENDER_ATTACHMENT,
+      });
+      this.bind = undefined;
+    }
+    if (
+      !this.texture ||
+      this.texture.width !== source.width ||
+      this.texture.height !== source.height
+    ) {
       this.texture?.destroy();
       this.texture = gpu.createTexture({
         size: [source.width, source.height],
         format: "rgba8unorm",
-        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+        usage:
+          GPUTextureUsage.COPY_DST |
+          GPUTextureUsage.TEXTURE_BINDING |
+          GPUTextureUsage.RENDER_ATTACHMENT,
       });
+      this.bind = undefined;
+    }
+    if (!this.bind) {
       this.bind = gpu.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
         entries: [
-          { binding: 0, resource: this.texture.createView() },
+          { binding: 0, resource: this.texture!.createView() },
           { binding: 1, resource: this.sampler },
           { binding: 2, resource: { buffer: this.uniform } },
+          ...(this.auxTexture ? [{ binding: 3, resource: this.auxTexture.createView() }] : []),
         ],
       });
     }
-    gpu.queue.copyExternalImageToTexture({ source }, { texture: this.texture, premultipliedAlpha: false }, [source.width, source.height]);
+    gpu.queue.copyExternalImageToTexture(
+      { source },
+      { texture: this.texture, premultipliedAlpha: false },
+      [source.width, source.height],
+    );
+    if (auxiliary && this.auxTexture && this.uploadedAuxiliary !== auxiliary) {
+      gpu.queue.copyExternalImageToTexture(
+        { source: auxiliary },
+        { texture: this.auxTexture, premultipliedAlpha: false },
+        [auxiliary.width, auxiliary.height],
+      );
+      this.uploadedAuxiliary = auxiliary;
+    }
     gpu.queue.writeBuffer(this.uniform, 0, uniforms);
     const encoder = gpu.createCommandEncoder();
-    const pass = encoder.beginRenderPass({ colorAttachments: [{
-      view: this.context.getCurrentTexture().createView(), clearValue: {r:0,g:0,b:0,a:0}, loadOp: "clear", storeOp: "store",
-    }] });
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [
+        {
+          view: this.context.getCurrentTexture().createView(),
+          clearValue: { r: 0, g: 0, b: 0, a: 0 },
+          loadOp: "clear",
+          storeOp: "store",
+        },
+      ],
+    });
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, this.bind!);
     pass.draw(3);
@@ -136,6 +218,7 @@ export class GPUTextureSurface {
     if (this.disposed) return;
     this.disposed = true;
     this.texture?.destroy();
+    this.auxTexture?.destroy();
     this.uniform.destroy();
     this.context.unconfigure();
     this.canvas.width = this.canvas.height = 0;

@@ -189,6 +189,8 @@ function displaySnapshot(artifact: RichNativePreviewSnapshot, selection: Runtime
         const style = resolveNativeTextChoices(layer, art.resources, value);
         if (style.font)
           display.push({ label: label + " · 字体", value: style.font.name.slice(0, 200) });
+        if (style.material)
+          display.push({ label: label + " · 工艺", value: style.material.name.slice(0, 200) });
         if (style.color) display.push({ label: label + " · 颜色", value: style.color });
       }
     }

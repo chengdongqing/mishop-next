@@ -17,7 +17,17 @@ const manifest = JSON.parse(strFromU8(archive["manifest.json"]));
 const { design, assets } = manifest;
 const editableLayers = JSON.stringify(design.templates.map((t: { layers: unknown }) => t.layers));
 assert.equal(design.name, "钱包刻字 · 工艺样例");
-assert.equal(design.templates.length, 5);
+assert.equal(design.templates.length, 1);
+const coverTemplates = manifest.options
+  .slice(0, 5)
+  .map((option: { name: string; material: unknown }, index: number) => {
+    const template = structuredClone(design.templates[0]);
+    template.name = option.name;
+    const text = template.layers.find((layer: { type: string }) => layer.type === "text");
+    text.tools.material = option.material;
+    text.tools.text = ["A. LIN", "LU", "M & J", "NORTH", "No. 07"][index];
+    return template;
+  });
 const sources = new Map<string, string>();
 for (const asset of assets) {
   const bytes = archive["assets/" + asset.sha256];
@@ -31,7 +41,7 @@ function replace(value: unknown): unknown {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replace(v)]));
   return value;
 }
-const artwork = replace({ id: 10, publish: true, ...design });
+const artwork = replace({ id: 10, publish: true, ...design, templates: coverTemplates });
 const work = mkdtempSync(join(tmpdir(), "mishop-wallet-cover-"));
 const browser = await chromium.launch({
   executablePath:
@@ -94,9 +104,7 @@ try {
     .toBuffer();
   const tiles = [first];
   for (let i = 0; i < frames.length; i++) {
-    const source = design.templates[i].layers.find(
-      (l: { type: string }) => l.type === "text",
-    ).tools;
+    const source = coverTemplates[i].layers.find((l: { type: string }) => l.type === "text").tools;
     const cropWidth = 650,
       cropHeight = Math.round((cropWidth * tileHeight) / tileWidth);
     const left = Math.min(1440 - cropWidth, Math.max(0, Math.round(source.left - cropWidth / 2)));
@@ -138,7 +146,7 @@ try {
   if ("thumb_image_url" in design) design.thumb_image_url = design.thumb_image;
   design.preview_image = addPreview(await sharp(frames[0]).webp({ quality: 91 }).toBuffer());
   if ("preview_image_url" in design) design.preview_image_url = design.preview_image;
-  for (let i = 0; i < frames.length; i++) {
+  for (let i = 0; i < design.templates.length; i++) {
     const template = design.templates[i];
     const ref = addPreview(
       await sharp(frames[i]).resize(760, 528, { fit: "inside" }).webp({ quality: 90 }).toBuffer(),

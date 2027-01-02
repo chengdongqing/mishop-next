@@ -24,6 +24,8 @@ it("shared editable font preview forwards the real font ref and input for each o
           </FontPreviewCard>,
         ),
       );
+      expect(host.firstElementChild?.className).toContain("bg-[var(--pod-admin-surface)]");
+      expect(ref.current?.className).toContain("bg-[var(--pod-admin-subtle)]");
       expect(ref.current).toBe(host.querySelector("[contenteditable]"));
       expect(ref.current?.style.fontFamily).toBe("Cookie");
       ref.current!.textContent = "Edited sample";

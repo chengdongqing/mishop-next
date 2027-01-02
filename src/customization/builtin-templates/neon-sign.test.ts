@@ -107,7 +107,9 @@ it("imports the editable neon sign, verifies assets, preserves direct animation 
   );
   expect(layers.find((layer) => layer.tools.curveEnable)?.tools.fill).toContain(",");
   expect(layers.find((layer) => layer.tools.material)?.tools.material?.finish).toBe("gold");
-  expect(await importDesignArchive(zip)).toEqual({ id: result.id, status: "skipped" });
+  const duplicate = await importDesignArchive(zip);
+  expect(duplicate.status).toBe("imported");
+  expect(duplicate.id).not.toBe(result.id);
   // A genuine export can fetch all assets from the isolated store.
   const exported = readDesignZip(await exportDesignArchive(result.id));
   expect(exported.assets.size).toBe(4);

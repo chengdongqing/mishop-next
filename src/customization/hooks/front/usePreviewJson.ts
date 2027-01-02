@@ -456,7 +456,9 @@ function writeLayer(
       }> = {};
 
       // 获取文本值
-      const formItem = group?.children[group.children.length - 1];
+      const formItem = group?.children.find((item) =>
+        ["input", "textarea", "numberInput", "date"].includes(item.type),
+      );
       const rawTextValue = formItem?.value;
       let textValue =
         typeof rawTextValue === "string"
@@ -553,6 +555,17 @@ function writeLayer(
         valueTextProperty: textProperties,
         ...nativeFontChoice,
         ...nativeColorChoice,
+        ...(layer.type === "text" &&
+        property.individuation_text?.option === 1 &&
+        property.individuation_text?.inputMaterialChangeOn
+          ? {
+              materialId:
+                groups
+                  .filter((g) => g.layerId === layer.id)
+                  .flatMap((g) => g.children)
+                  .find((item) => item.key.endsWith("_material"))?.value ?? null,
+            }
+          : {}),
         ...(formItem?.type === "date" && typeof formItem.value === "string"
           ? { conditionValue: formItem.value }
           : {}),

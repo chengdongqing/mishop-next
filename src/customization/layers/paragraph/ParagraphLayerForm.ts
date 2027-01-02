@@ -380,17 +380,27 @@ class ParagraphColorForm {
     const key = keyPrefix + 3;
     const layer = this.layer;
     const { tools, property } = layer;
+    const tint = (value: string | undefined) => {
+      if (
+        property.fixedMaterial?.enabled &&
+        tools.material &&
+        typeof value === "string" &&
+        /^#[0-9a-f]{6}$/i.test(value)
+      )
+        tools.material.color = value;
+    };
     const children: IFormItem[] = [];
 
     switch (ivp?.colorOption) {
       case ColorOption.COLOR_CATEGORY:
-        tools.__fill = tools.fill;
+        tools.__fill = tools.material?.color ?? tools.fill;
 
         const defaultValue = ivp?.colorSelectCategory?.selectID;
         if (defaultValue) {
           const color = options.find((item) => item.id === defaultValue)?.color;
           if (color) {
             tools.fill = color;
+            tint(color);
           }
         }
 
@@ -411,10 +421,12 @@ class ParagraphColorForm {
           updateLayer: (res: IResource, stopMultipleControl = false) => {
             if (!res) {
               tools.fill = tools.__fill;
+              tint(tools.__fill);
               return;
             }
 
             tools.fill = res.color;
+            tint(res.color);
 
             if (!stopMultipleControl) {
               handleMultipleControl({
@@ -433,10 +445,11 @@ class ParagraphColorForm {
         children.push({
           key: key + "_color",
           type: "color",
-          value: tools.fill,
-          defaultValue: tools.fill,
+          value: tools.material?.color ?? tools.fill,
+          defaultValue: tools.material?.color ?? tools.fill,
           updateLayer: (value: string) => {
             tools.fill = value;
+            tint(value);
           },
         });
     }

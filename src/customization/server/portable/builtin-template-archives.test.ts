@@ -58,7 +58,7 @@ it.each(designTemplates)(
     expect(manifest.kind).toBe("mishop.design-archive");
     expect(manifest.version).toBe(1);
     expect(manifest.design.templates.length).toBeGreaterThan(0);
-    if (slug === "wallet-craft") expect(manifest.design.templates).toHaveLength(5);
+    if (slug === "wallet-craft") expect(manifest.design.templates).toHaveLength(1);
     const paths = new Set<string>();
     for (const item of manifest.assets) {
       const path = "assets/" + item.sha256;
@@ -108,6 +108,8 @@ it.each(designTemplates)(
         layers.some((layer: { tools: { fill?: string } }) => layer.tools.fill?.includes(",")),
       ).toBe(true);
     }
-    await expect(importDesignArchive(bytes)).resolves.toEqual({ id: result.id, status: "skipped" });
+    const duplicate = await importDesignArchive(bytes);
+    expect(duplicate.status).toBe("imported");
+    expect(duplicate.id).not.toBe(result.id);
   },
 );

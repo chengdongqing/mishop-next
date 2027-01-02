@@ -42,7 +42,7 @@ vi.mock("@/infrastructure/database", () => ({
             ) {
               sql = sql.replace(
                 " ORDER BY collection,id",
-                " AND (collection <> 'custom_template' OR id = 10) ORDER BY collection,id",
+                " AND (collection <> 'custom_template' OR id = 928) ORDER BY collection,id",
               );
             }
             return connection.execute(sql, params);
@@ -97,8 +97,17 @@ vi.mock("@pod/server/store", async (importOriginal) => {
 
 const zipPath = join(process.cwd(), "src/customization/builtin-templates/wallet-craft.zip");
 const thumbnailPath = join(process.cwd(), "public/pod-templates/wallet-craft.webp");
-const templateNames = ["01 · 压印", "02 · 烫金", "03 · 烫银", "04 · 激光雕刻", "05 · 浮雕"];
-const finishes = ["deboss", "gold", "silver", "laser", "emboss"];
+const templateNames = ["钱包刻字"];
+const finishes = [
+  "deboss",
+  "gold",
+  "silver",
+  "laser",
+  "emboss",
+  "brushed",
+  "titanium",
+  "holographic",
+];
 type ArchiveManifest = {
   design: {
     name: string;
@@ -106,6 +115,7 @@ type ArchiveManifest = {
     high: number;
     preview_image?: string;
     thumb_image?: string;
+    plan_config: Record<string, unknown>;
     templates: {
       name: string;
       thumb_image?: string;
@@ -116,6 +126,8 @@ type ArchiveManifest = {
       }[];
     }[];
   };
+  categories: { collection: string; row: { id: number } }[];
+  options: { id: number; material: { finish: string } }[];
   assets: { ref: string; sha256: string; mime: string; bytes: number }[];
 };
 function parse(input: Uint8Array) {
@@ -133,12 +145,15 @@ async function verifyImport(input: Uint8Array) {
     (t) => t.layers.find((l) => l.type === "image")?.url,
   );
   expect(backgrounds.every(Boolean)).toBe(true);
-  expect(new Set(backgrounds).size).toBe(5);
+  expect(new Set(backgrounds).size).toBe(1);
+  expect(manifest.design.plan_config).not.toHaveProperty("materialPresets");
+  expect(manifest.options.map((item) => item.material.finish)).toEqual(finishes);
+  expect(manifest.categories[0].collection).toBe("custom_material_category");
   expect(
     manifest.design.templates.map(
       (t) => t.layers.find((l) => l.type === "text")?.tools.material?.finish,
     ),
-  ).toEqual(finishes);
+  ).toEqual(["deboss"]);
   for (const ref of backgrounds) {
     const asset = manifest.assets.find((a) => a.ref === ref);
     expect(asset).toBeDefined();
@@ -151,6 +166,17 @@ async function verifyImport(input: Uint8Array) {
   expect(imported?.name).toBe(manifest.design.name);
   expect(imported?.publish).toBe(false);
   expect(imported?.templates.map((t: { name: string }) => t.name)).toEqual(templateNames);
+  const importedCategory = context.memory.state.records.custom_material_category![0];
+  const importedOptions = context.memory.state.records.custom_resource_relation!;
+  expect(importedOptions).toHaveLength(8);
+  const text = imported!.templates[0].layers.find(
+    (layer: { type: string }) => layer.type === "text",
+  );
+  expect(text.property.individuation_text).toMatchObject({
+    inputMaterialChangeOn: true,
+    inputColorChangeOn: false,
+    materialSelectCategory: { value: importedCategory.id, selectID: importedOptions[0].id },
+  });
   const importedLayers = imported!.templates.map(
     (t: ArchiveManifest["design"]["templates"][number]) =>
       t.layers.find((l) => l.type === "text")!.tools,
@@ -167,7 +193,11 @@ async function verifyImport(input: Uint8Array) {
     const importedKey = importedBackgrounds[i]!.split("/").pop()!;
     expect(designDigest(context.memory.media.get(importedKey)!.bytes)).toBe(fingerprint.sha256);
   }
-  expect(await importDesignArchive(input)).toEqual({ id: result.id, status: "skipped" });
+  const duplicate = await importDesignArchive(input);
+  expect(duplicate.status).toBe("imported");
+  expect(duplicate.id).not.toBe(result.id);
+  expect(context.memory!.state.records.custom_material_category).toHaveLength(1);
+  expect(context.memory!.state.records.custom_resource_relation).toHaveLength(8);
   return { manifest, contents };
 }
 
@@ -182,7 +212,7 @@ it.skipIf(process.env.MISHOP_GENERATE_WALLET_TEMPLATE !== "1")(
     context.pool = mysql.createPool({ uri: url.href, connectionLimit: 1 });
     context.memory = undefined;
     try {
-      const result = await exportDesignArchiveDownload(10);
+      const result = await exportDesignArchiveDownload(928);
       const { manifest, contents } = await verifyImport(result.bytes);
       await mkdir(join(process.cwd(), "src/customization/builtin-templates"), { recursive: true });
       await mkdir(join(process.cwd(), "public/pod-templates"), { recursive: true });
@@ -208,7 +238,7 @@ it.skipIf(process.env.MISHOP_GENERATE_WALLET_TEMPLATE !== "1")(
 );
 
 it.skipIf(process.env.MISHOP_GENERATE_WALLET_TEMPLATE === "1")(
-  "imports the bundled wallet archive into isolated memory with all five material templates and real previews",
+  "imports the bundled wallet archive into isolated memory with one template and eight shared material resources and real previews",
   async () => {
     const { manifest, contents } = await verifyImport(await readFile(zipPath));
     const thumb = manifest.assets.find((asset) => asset.ref === manifest.design.thumb_image);

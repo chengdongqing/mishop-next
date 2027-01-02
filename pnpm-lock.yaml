@@ -288,6 +288,9 @@ importers:
       lodash:
         specifier: ^4.17.21
         version: 4.18.1
+      material-lattice:
+        specifier: workspace:*
+        version: link:packages/material-lattice
       motion:
         specifier: ^12.43.0
         version: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -446,9 +449,19 @@ importers:
         specifier: ^19.0.0
         version: 19.3.1
 
+  packages/material-lattice:
+    dependencies:
+      react:
+        specifier: '>=18'
+        version: 19.3.1
+
   packages/particle-lattice: {}
 
-  packages/render-lattice: {}
+  packages/render-lattice:
+    dependencies:
+      material-lattice:
+        specifier: workspace:*
+        version: link:../material-lattice
 
   packages/return-kit:
     dependencies:

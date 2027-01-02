@@ -1,6 +1,5 @@
 import { shadowPaint } from "@pod/utils/artwork/shadow";
 import { useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
-import { newMaterial } from "@pod/utils/artwork/material";
 import { MaterialPaint, paint } from "./MaterialPaint";
 import { material } from "@pod/utils/artwork/material";
 import {
@@ -65,14 +64,7 @@ export default function TextLayer({
 
   const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const light = useEditor((state) => state.artwork?.plan_config?.materialLight);
-  const hover = useEditor((state) => (isActive ? state.hoverFinish : null));
-  const saved = material(tools.material);
-  const effect =
-    layer.type !== "text" || hover === "none"
-      ? undefined
-      : hover && hover !== saved?.finish
-        ? newMaterial(hover)
-        : saved;
+  const effect = layer.type === "text" ? material(tools.material) : undefined;
   // 曲线路径元素的id
   const curvePathElId = `editor-curve-path-${svgId}`;
   // 阴影滤镜id

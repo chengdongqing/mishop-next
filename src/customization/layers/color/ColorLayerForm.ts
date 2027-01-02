@@ -138,13 +138,20 @@ class ColorForm {
     const { tools, property } = this.layer;
 
     // 保存原始值
-    tools.__fill = tools.fill;
+    tools.__fill = tools.material?.color ?? tools.fill;
 
     const defaultValue = property.base_color?.colorSelectCategory?.selectID;
     if (defaultValue) {
       const res = this.options.find((item) => item.id === defaultValue);
       if (res) {
         tools.fill = res.color;
+        if (
+          tools.material &&
+          property.fixedMaterial?.enabled &&
+          typeof res.color === "string" &&
+          /^#[0-9a-f]{6}$/i.test(res.color)
+        )
+          tools.material.color = res.color;
       }
     }
   }
@@ -156,7 +163,16 @@ class ColorForm {
     const options = this.options;
 
     const key = keyPrefix + 3;
-    const { tools } = this.layer;
+    const { tools, property } = this.layer;
+    const tint = (value: string | undefined) => {
+      if (
+        tools.material &&
+        property.fixedMaterial?.enabled &&
+        typeof value === "string" &&
+        /^#[0-9a-f]{6}$/i.test(value)
+      )
+        tools.material.color = value;
+    };
 
     if (bc?.colorOption === ColorOption.COLOR_CATEGORY) {
       return {
@@ -173,8 +189,10 @@ class ColorForm {
         updateLayer(res: IResource) {
           if (res) {
             tools.fill = res.color;
+            tint(res.color);
           } else {
             tools.fill = tools.__fill;
+            tint(tools.__fill);
           }
         },
       };
@@ -183,10 +201,11 @@ class ColorForm {
     return {
       key: key + "_color",
       type: "color",
-      value: tools.fill,
-      defaultValue: tools.fill,
+      value: tools.material?.color ?? tools.fill,
+      defaultValue: tools.material?.color ?? tools.fill,
       updateLayer(value: string) {
         tools.fill = value;
+        tint(value);
       },
     };
   }

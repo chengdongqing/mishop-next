@@ -20,7 +20,7 @@ import {
   type CanvasPaintEnvironment,
 } from "./environment.js";
 import { prepareImagePaint, paintMaskedSync } from "./image.js";
-import { paintShape } from "./shape.js";
+import { prepareShapePaint } from "./shape.js";
 import { prepareTextPaint } from "./text.js";
 
 import { drawPerspective } from "./perspective.js";
@@ -170,9 +170,9 @@ export class CanvasRenderer implements Renderer {
     env.check();
     if (layer.visible === false || layer.opacity === 0)
       return { animated: false, retainedAnimation: false, draw() {}, dispose() {} };
-    if (!env.force2D && (layer.perspective || (layer.type === "text" && layer.material))) {
+    if (!env.force2D && (layer.perspective || ("material" in layer && layer.material))) {
       await Promise.all([
-        layer.type === "text" && layer.material ? this.materialRenderer.prepareGPU() : undefined,
+        "material" in layer && layer.material ? this.materialRenderer.prepareGPU() : undefined,
         layer.perspective ? this.perspectiveRenderer.prepareGPU() : undefined,
       ]);
       env.check();
@@ -182,7 +182,7 @@ export class CanvasRenderer implements Renderer {
       children: PreparedLayer[] = [];
     switch (layer.type) {
       case "shape":
-        content = (ctx) => paintShape(ctx, layer);
+        content = await prepareShapePaint(layer,env);
         break;
       case "image":
         content = await prepareImagePaint(layer, env);

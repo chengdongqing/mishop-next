@@ -82,3 +82,49 @@ describe("native text choices", () => {
     expect(normalizeNativeTextColor("#a0F")).toBe("#aa00ff");
   });
 });
+
+it("checks material choices against the released resource category, never buyer-supplied effect data", () => {
+  const layer = structuredClone(base);
+  Object.assign(layer.property.individuation_text, {
+    inputMaterialChangeOn: true,
+    materialSelectCategory: { value: 990, selectID: 991 },
+  });
+  const gold = {
+    finish: "gold",
+    color: "#dca638",
+    intensity: 90,
+    depth: 30,
+    texture: 12,
+    roughness: 12,
+  };
+  const titanium = {
+    finish: "titanium",
+    color: "#4a4f54",
+    intensity: 100,
+    depth: 40,
+    texture: 30,
+    roughness: 40,
+  };
+  const pool = [
+    ...resources,
+    {
+      id: 990,
+      category_type: "material_category",
+      list: [
+        { id: 991, type: "material", name: "Gold", material: gold },
+        { id: 992, type: "material", name: "Titanium", material: titanium },
+      ],
+    },
+  ];
+  expect(resolveNativeTextChoices(layer, pool, {}).material?.effect.finish).toBe("gold");
+  expect(resolveNativeTextChoices(layer, pool, {}).color).toBeUndefined();
+  expect(resolveNativeTextChoices(layer, pool, { fontId: 678 }).font?.id).toBe(678);
+  expect(() => resolveNativeTextChoices(layer, pool, { color: "#123456" })).toThrow();
+  expect(resolveNativeTextChoices(layer, pool, { materialId: 992 }).material).toEqual({
+    id: 992,
+    name: "Titanium",
+    effect: titanium,
+  });
+  expect(() => resolveNativeTextChoices(layer, pool, { materialId: 677 })).toThrow();
+  expect(() => resolveNativeTextChoices(base, pool, { materialId: 992 })).toThrow();
+});

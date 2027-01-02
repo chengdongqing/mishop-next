@@ -31,6 +31,7 @@ type CategoryTable =
   | "custom_color_category"
   | "custom_multicolor_category"
   | "custom_font_category"
+  | "custom_material_category"
   | "custom_additional_options"
   | "custom_additional_products"
   | "custom_map_styles";

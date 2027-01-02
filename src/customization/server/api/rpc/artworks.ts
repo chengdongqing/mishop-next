@@ -8,6 +8,7 @@ import type {
 } from "@pod/contracts/api/v1";
 import type { Row } from "@pod/server/seed";
 import { runDomain } from "@pod/server/api/operations";
+import { DomainError } from "@pod/server/domain";
 import {
   assetUrl,
   enumValue,
@@ -166,7 +167,24 @@ export const updateArtwork = async (artworkId: number, input: Partial<ArtworkInp
   );
 export const deleteArtwork = async (artworkId: number) => {
   const id = integer(artworkId, "id");
-  await runDomain(table, "delete", { id }, true);
+  try {
+    await runDomain(table, "delete", { id }, true);
+  } catch (error) {
+    // The native product/design foreign key protects current product bindings.
+    // Preserve that protection while reporting the actionable conflict.
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "ER_ROW_IS_REFERENCED_2" &&
+      String(
+        "sqlMessage" in error ? error.sqlMessage : "message" in error ? error.message : "",
+      ).includes("product_customization_artwork_fk")
+    ) {
+      throw new DomainError("设计仍被商品使用，请先解除商品绑定");
+    }
+    throw error;
+  }
   return { id };
 };
 export const cloneArtwork = async (artworkId: number) =>

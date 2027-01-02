@@ -3,6 +3,7 @@ import { invokeBusinessRpc } from "@pod/server/api/rpc/policy";
 import * as artworks from "@pod/server/api/rpc/artworks";
 import * as assets from "@pod/server/api/rpc/assets";
 import * as resources from "@pod/server/api/rpc/resources";
+import * as materialResources from "@pod/server/api/rpc/material-categories";
 import * as extras from "@pod/server/api/rpc/resource-extras";
 import * as jobs from "@pod/server/api/rpc/teeinblue-imports";
 import type {
@@ -399,4 +400,44 @@ export async function shopConfig() {
 }
 export async function translations() {
   return invokeBusinessRpc(extras.translations, "read");
+}
+
+export async function listMaterialCategoryRecords(filters: CategoryListInput = {}) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_material_category").list,
+    "read",
+    filters,
+  );
+}
+export async function getMaterialCategoryRecord(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_material_category").get,
+    "read",
+    id,
+  );
+}
+export async function createMaterialCategoryRecord(input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_material_category").create,
+    "edit",
+    input,
+  );
+}
+export async function updateMaterialCategoryRecord(id: number, input: ResourceCategoryInput) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_material_category").update,
+    "edit",
+    id,
+    input,
+  );
+}
+export async function cloneMaterialCategoryRecord(id: number) {
+  return invokeBusinessRpc(
+    resources.categoryOperations("custom_material_category").clone,
+    "edit",
+    id,
+  );
+}
+export async function removeMaterialCategoryRecord(id: number) {
+  return invokeBusinessRpc(materialResources.deleteMaterialCategory, "edit", id);
 }

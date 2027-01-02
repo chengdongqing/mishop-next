@@ -65,7 +65,7 @@ export function useLayerPropertyFields<
           field,
           key === "base_text" && field === "fixedWidth" && patch?.fixedWidth !== undefined
             ? patch.fixedWidth
-            : group[field],
+            : (group as Record<PropertyKey, unknown>)[field],
         ]),
       ) as Pick<NonNullable<IArtworkLayerProperty[K]>, F>;
     }),

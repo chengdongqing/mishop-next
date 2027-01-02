@@ -1,3 +1,5 @@
+import { Swatch } from "@pod/components/MaterialSwatch";
+import { defaultLight, type Material } from "@pod/utils/artwork/material";
 import { CheckIcon } from "@/components/icons/customization/common";
 import { useFormContext } from "@pod/contexts/front/FormContext";
 import { loadImage } from "@pod/utils/file";
@@ -28,6 +30,7 @@ import choiceStyles from "@pod/styles/personalization-choice.module.css";
 
 export type BasicImageSelectOption = ISelectOption & {
   type?: string;
+  material?: Material;
   image_url?: string;
   thumb_image_url?: string;
   color?: string;
@@ -210,7 +213,9 @@ function ImageSelectGridItem<T extends BasicImageSelectOption>({
         }}
       >
         {/* 缩略图 */}
-        {isFont ? (
+        {item.type === "material" ? (
+          <Swatch effect={item.material} light={defaultLight} />
+        ) : isFont ? (
           fontThumbnail(item) ? (
             <img src={fontThumbnail(item)} alt="" draggable={false} />
           ) : (
@@ -276,7 +281,8 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
         const item = option.data as T;
         const thumbnail = resourceThumbnail(item);
         const hasThumbnail =
-          showThumbnails !== "0" && !!(thumbnail || item.type === "font" || item.color);
+          showThumbnails !== "0" &&
+          !!(thumbnail || item.type === "font" || item.type === "material" || item.color);
         const name = (
           <div
             className={
@@ -305,7 +311,9 @@ function ImageSelectDropdownMode<T extends BasicImageSelectOption>({
                 data-native-option-preview=""
                 dir={direction}
               >
-                {item.type === "font" ? (
+                {item.type === "material" ? (
+                  <Swatch effect={item.material} light={defaultLight} />
+                ) : item.type === "font" ? (
                   fontThumbnail(item) ? (
                     <img
                       src={fontThumbnail(item)}

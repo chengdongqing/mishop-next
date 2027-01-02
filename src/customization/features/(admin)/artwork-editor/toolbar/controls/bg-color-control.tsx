@@ -8,15 +8,18 @@ import { memo } from "react";
 const BgColorControl = memo(function BgColorControl() {
   const editorT = useEditorT();
 
-  const tools = useToolbarFields("fill");
+  const tools = useToolbarFields("fill", "material");
+  const current = tools.material?.color ?? tools.fill;
   const edit = useLayerEdit();
 
   return (
     <ColorPicker
-      value={tools.fill}
+      value={current}
       onChangeComplete={(color) => {
         edit((draft) => {
           draft.tools.fill = color.toHexString();
+          if (draft.tools.material && draft.property.fixedMaterial?.enabled)
+            draft.tools.material.color = color.toHexString();
         });
       }}
     >
@@ -25,7 +28,7 @@ const BgColorControl = memo(function BgColorControl() {
           style={{
             fontSize: "14px",
             padding: "0 4px",
-            borderBottom: `3px solid ${tools.fill}`,
+            borderBottom: `3px solid ${current}`,
           }}
         >
           A

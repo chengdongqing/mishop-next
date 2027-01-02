@@ -14,32 +14,43 @@ import { MaterialPaint } from "../../../../../../../tests/scripts/fixtures/legac
 import { newMaterial, material } from "@pod/utils/artwork/material";
 
 vi.mock("@/i18n/admin/editor-client", () => ({ useEditorT: () => (phrase: string) => phrase }));
-it("previews finishes without touching history and restores original ink on undo", async () => {
+vi.mock("@pod/services/material-categories", () => ({
+  fetchMaterialCategories: async () => ({
+    ok: true,
+    data: [
+      {
+        id: 10,
+        name: "钱包工艺",
+        type: "2",
+        list: [
+          { id: 11, name: "烫金", material: newMaterial("gold") },
+          { id: 12, name: "镭射", material: newMaterial("holographic") },
+        ],
+      },
+    ],
+  }),
+}));
+it("keeps a disabled material panel empty and preserves saved legacy material", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addListener() {},
-    removeListener() {},
-    addEventListener() {},
-    removeEventListener() {},
-  }));
   const artwork = {
     id: 12,
     templates: [
-      { id: 1, layers: [{ id: 2, type: "text", tools: { fill: "#554433" }, property: {} }] },
+      {
+        id: 1,
+        layers: [
+          {
+            id: 2,
+            type: "text",
+            tools: { fill: "#554433", material: newMaterial("gold") },
+            property: { individuation_text: { inputMaterialChangeOn: false } },
+          },
+        ],
+      },
     ],
     plan_config: {},
   } as unknown as IArtwork;
-  const host = document.createElement("div");
-  const root = createRoot(host);
+  const host = document.createElement("div"),
+    root = createRoot(host);
   let api!: ReturnType<typeof useEditorApi>;
   function Panel() {
     api = useEditorApi();
@@ -53,50 +64,14 @@ it("previews finishes without touching history and restores original ink on undo
         </ArtworkEditorContext>,
       ),
     );
-    const get = () => selectCurrentLayer(api.getState())!.tools;
-    const button = (name: string) =>
-      Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.endsWith(name))!;
-    expect(host.querySelectorAll("svg[viewBox='0 0 80 44']")).toHaveLength(6);
-    act(() => {
-      button("烫金").dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    });
-    expect(api.getState().hoverFinish).toBe("gold");
-    expect(get().material).toBeUndefined();
-    expect(api.getState().canUndo).toBe(false);
-    await act(async () => button("烫金").click());
-    expect(get().material?.finish).toBe("gold");
-    expect(api.getState().hoverFinish).toBeNull();
-    expect(host.textContent).toContain("工艺颜色");
-    expect(host.textContent).not.toContain("画布工艺预览");
-    act(() => api.getState().actions.undo());
-    expect(get().material).toBeUndefined();
-    act(() => api.getState().actions.redo());
-    expect(get().material?.finish).toBe("gold");
-    const name = host.querySelector<HTMLInputElement>('input[aria-label="名称"]')!;
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-        name,
-        "Honey",
-      );
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => button("保存预设").click());
-    expect(api.getState().artwork?.plan_config.materialPresets?.[0].effect.finish).toBe("gold");
-    await act(async () => button("普通").click());
-    expect(get().material).toBeUndefined();
-    expect(get().fill).toBe("#554433");
-    await act(async () => button("Honey").click());
-    expect(get().material?.finish).toBe("gold");
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('button[aria-label="删除 Honey"]')!.click(),
-    );
-    expect(api.getState().artwork?.plan_config.materialPresets).toEqual([]);
-    expect(get().material?.finish).toBe("gold");
+    expect(host.textContent).toBe("");
+    expect(selectCurrentLayer(api.getState())!.tools.material?.finish).toBe("gold");
   } finally {
     act(() => root.unmount());
     vi.unstubAllGlobals();
   }
 });
+
 it("respects local light overrides, layer rotation and safe color inputs", () => {
   const effect = newMaterial("silver");
   const render = () =>

@@ -79,7 +79,7 @@ export function canonicalHandoffSelection(
             layerType = String(answer.layerType);
           const value = object(answer.value ?? {});
           if (layerType === "text" || layerType === "paragraph") {
-            keys(value, ["text", "fontId", "colorId", "color"]);
+            keys(value, ["text", "fontId", "colorId", "color", "materialId"]);
             const layer = layers.find(
               (l) => Number(object(l).layer_id ?? object(l).id) === layerId,
             );

@@ -1,4 +1,3 @@
-import { MaterialSettings } from "./material-settings";
 import { EditorLabel } from "@/i18n/admin/editor-client";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { useShallow } from "zustand/react/shallow";
@@ -34,7 +33,6 @@ import { layerFormClasses as styles } from "@pod/features/(admin)/artwork-editor
 
 export function TextLayerCollapse() {
   const items = useCollapseItems();
-
   return (
     <Collapse
       ghost
@@ -91,7 +89,6 @@ const items = [
 
 function useCollapseItems() {
   const option = useLayerValue((layer) => layer?.property.base_text?.option);
-
   return useMemo(() => {
     const finalItems = Array.from(items);
 
@@ -105,12 +102,6 @@ function useCollapseItems() {
         break;
     }
 
-    const insertAt = finalItems.findIndex((item) => item.key > 2);
-    finalItems.splice(insertAt < 0 ? finalItems.length : insertAt, 0, {
-      key: 5,
-      label: <EditorLabel phrase="材质工艺" />,
-      children: <MaterialSettings />,
-    });
     return finalItems;
   }, [option]);
 }

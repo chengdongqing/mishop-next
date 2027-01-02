@@ -1,6 +1,6 @@
 import type { TeeinblueJobStatus } from "../../contracts/api/imports";
 
-// History is a presentation concern. Keep the original job for deduplication,
+// History is a presentation concern. Keep the original job for provenance,
 // asset denial tracking and repair, and never archive queued/running jobs.
 export type ImportHistoryRow = {
   id: number;

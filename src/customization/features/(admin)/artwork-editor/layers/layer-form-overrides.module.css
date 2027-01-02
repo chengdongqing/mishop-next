@@ -148,5 +148,68 @@
   .insetPanel {
     border-radius: 14px;
     background: var(--glass-soft);
+
+    :global(
+      .ant-input-outlined:not(:disabled, .ant-input-status-error, .ant-input-status-warning):not(
+          :focus-within
+        )
+    ) {
+      border-color: color-mix(in srgb, var(--glass-ink) 25%, transparent) !important;
+    }
+    :global(
+      .ant-input-outlined:not(:disabled, .ant-input-status-error, .ant-input-status-warning):not(
+          :focus-within
+        ):hover
+    ) {
+      border-color: color-mix(in srgb, var(--glass-ink) 45%, transparent) !important;
+    }
+    :global(
+      .ant-input-outlined:not(
+          :disabled,
+          .ant-input-status-error,
+          .ant-input-status-warning
+        ):focus-within
+    ) {
+      border-color: var(--color-focus) !important;
+      box-shadow: 0 0 0 1px var(--color-focus) !important;
+    }
+
+    /* Nested selectors need their own boundary; the global capsule rule
+       intentionally removes borders in flatter toolbar contexts. */
+    :global(.ant-input-outlined),
+    :global(.ant-select-outlined) {
+      background: var(--glass-control-solid) !important;
+    }
+
+    :global(
+      .ant-select-outlined:not(
+          .ant-select-disabled,
+          .ant-select-status-error,
+          .ant-select-status-warning
+        ):not(.ant-select-focused, .ant-select-open)
+    ) {
+      border-color: color-mix(in srgb, var(--glass-ink) 25%, transparent) !important;
+    }
+
+    :global(
+      .ant-select-outlined:not(
+          .ant-select-disabled,
+          .ant-select-status-error,
+          .ant-select-status-warning
+        ):not(.ant-select-focused, .ant-select-open):hover
+    ) {
+      border-color: color-mix(in srgb, var(--glass-ink) 45%, transparent) !important;
+    }
+
+    :global(
+      .ant-select-outlined:is(.ant-select-focused, .ant-select-open):not(
+          .ant-select-disabled,
+          .ant-select-status-error,
+          .ant-select-status-warning
+        )
+    ) {
+      border-color: var(--color-focus) !important;
+      box-shadow: 0 0 0 1px var(--color-focus) !important;
+    }
   }
 }

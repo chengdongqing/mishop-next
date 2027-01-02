@@ -212,8 +212,54 @@ class SvgDocumentBuilder {
     this.defs.append(filter);
     return svg("g", { filter: urlRef(id) }, [content]);
   }
-  shape(layer: ShapeLayer) {
+  async materialMaps(material: TextLayer["material"]) {
+    return Object.fromEntries(
+      await Promise.all(
+        Object.entries(material?.surface?.maps ?? {}).map(async ([slot, id]) => {
+          const source = await this.request.assets.resolve(id);
+          cancellation(this.request);
+          return [slot, this.embed ? await dataUrl(source.url) : source.url];
+        }),
+      ),
+    );
+  }
+  async materialStyle(
+    layer: Pick<TextLayer, "material" | "width" | "height" | "rotation" | "inkTransform">,
+    size: number,
+  ) {
+    const maps = await this.materialMaps(layer.material);
+    return materialPaint(
+      this.defs,
+      this.id(),
+      layer.material!,
+      this.request.scene.lighting,
+      size,
+      layer.rotation ?? 0,
+      layer,
+      maps,
+    );
+  }
+  async shape(layer: ShapeLayer) {
     const element = shapeElement(layer.shape, layer.width, layer.height, layer);
+    if (layer.material) {
+      const style = await this.materialStyle(
+        layer,
+        Math.max(12, Math.min(layer.width, layer.height)),
+      );
+      if (layer.shape === "line") {
+        element.setAttribute("fill", "none");
+        element.setAttribute("stroke", style.fill);
+        element.setAttribute("stroke-width", String(layer.strokeWidth ?? 4));
+        element.setAttribute("stroke-linecap", "round");
+      } else {
+        element.setAttribute("fill", style.fill);
+        if (layer.stroke) {
+          element.setAttribute("stroke", layer.stroke);
+          element.setAttribute("stroke-width", String(layer.strokeWidth ?? 1));
+        }
+      }
+      return svg("g", { filter: style.filter, opacity: style.opacity }, [element]);
+    }
     if (layer.shape === "line") {
       element.setAttribute("fill", "none");
       element.setAttribute("stroke", layer.stroke ?? layer.fill ?? "#000");
@@ -577,14 +623,8 @@ class SvgDocumentBuilder {
     await fontReady(layer);
     cancellation(this.request);
     if (layer.material) {
-      const style = this.textMaterial?.paint ?? materialPaint(
-        this.defs,
-        this.id(),
-        layer.material,
-        this.request.scene.lighting,
-        layer.fontSize ?? 32,
-        layer.rotation ?? 0,
-      );
+      const style =
+        this.textMaterial?.paint ?? (await this.materialStyle(layer, layer.fontSize ?? 32));
       return svg("g", { filter: style.filter, opacity: style.opacity }, [
         this.textContent(layer, style.fill),
       ]);
@@ -728,11 +768,43 @@ class SvgDocumentBuilder {
     let content: SVGElement;
     switch (layer.type) {
       case "shape":
-        content = this.shape(layer);
+        content = await this.shape(layer);
         break;
       case "image":
         content = await this.image(layer);
         if (layer.mask) content = await this.masked(content, layer, layer.mask);
+        if (layer.material) {
+          const style = await this.materialStyle(
+            layer,
+            Math.max(12, Math.min(layer.width, layer.height)),
+          );
+          const id = this.id();
+          this.defs.append(
+            svg(
+              "mask",
+              {
+                id,
+                maskUnits: "userSpaceOnUse",
+                x: 0,
+                y: 0,
+                width: layer.width,
+                height: layer.height,
+                style: "mask-type:alpha",
+              },
+              [content],
+            ),
+          );
+          content = svg("g", { filter: style.filter, opacity: style.opacity }, [
+            svg("rect", {
+              x: 0,
+              y: 0,
+              width: layer.width,
+              height: layer.height,
+              fill: style.fill,
+              mask: urlRef(id),
+            }),
+          ]);
+        }
         break;
       case "text":
         content = await this.text(layer);
@@ -822,12 +894,33 @@ export class SvgRenderer implements Renderer {
     if (this.disposed) throw Error("Renderer disposed");
     if (!layer.material || layer.visible === false) return { node: null };
     const builder = new SvgDocumentBuilder(request, false, this.fonts, true);
-    const size = layer.fontSize ?? 32, angle = layer.rotation ?? 0;
-    const key = JSON.stringify([layer.material, request.scene.lighting, size, angle]);
+    const size = layer.fontSize ?? 32,
+      angle = layer.rotation ?? 0;
+    const procedural = ["brushed", "titanium", "holographic", "custom"].includes(
+      layer.material.type,
+    );
+    const maps = await builder.materialMaps(layer.material);
+    const key = JSON.stringify([
+      layer.material,
+      maps,
+      request.scene.lighting,
+      size,
+      angle,
+      ...(procedural ? [layer.width, layer.height, layer.inkTransform] : []),
+    ]);
     let material = previous?.material;
     if (material?.key !== key) {
       const defs = svg("defs");
-      const paint = materialPaint(defs, builder.id(), layer.material, request.scene.lighting, size, angle);
+      const paint = materialPaint(
+        defs,
+        builder.id(),
+        layer.material,
+        request.scene.lighting,
+        size,
+        angle,
+        layer,
+        maps,
+      );
       material = { key, defs, paint };
     }
     builder.textMaterial = material;
@@ -865,7 +958,11 @@ export class SvgRenderer implements Renderer {
   async renderRetained(
     target: RenderTarget,
     request: RenderRequest,
-    options: { revision?: unknown; viewport?: { board: HTMLElement; viewport: HTMLElement }; compositedLayerIds?: ReadonlySet<string> } = {},
+    options: {
+      revision?: unknown;
+      viewport?: { board: HTMLElement; viewport: HTMLElement };
+      compositedLayerIds?: ReadonlySet<string>;
+    } = {},
   ): Promise<void> {
     if (this.disposed) throw Error("Renderer disposed");
     if (!(target.surface instanceof SVGSVGElement))

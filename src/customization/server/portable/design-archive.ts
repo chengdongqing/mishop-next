@@ -3,6 +3,7 @@ import { z } from "zod";
 import { domain, domainCollections, DomainError, resourcePool, rows } from "@pod/server/domain";
 import type { Row, State } from "@pod/server/seed";
 import { registerImportedFonts } from "../imports/font-library-registration";
+import { resourceContent as content, resourceSignature } from "../imports/resource-content";
 import { accessState, type StateMedia } from "@pod/server/store";
 import { canonicalRuntimeJson, collectRuntimeAssets } from "./runtime-artifact";
 import { designAssetLocation, designAssetMime, readBuiltinDesignAsset } from "./design-assets";
@@ -233,6 +234,7 @@ const categoryKeys = new Set([
 ]);
 const categoryContainers = new Set([
   "category",
+  "materialSelectCategory",
   "fontSelectCategory",
   "colorSelectCategory",
   "multicolorSelectCategory",
@@ -268,19 +270,6 @@ function remapDesign(design: Row, mapping: ReadonlyMap<number, number>) {
   );
 }
 
-const recordMetadata = new Set([
-  "id",
-  "pid",
-  "relation_id",
-  "createtime",
-  "updatetime",
-  "createtime_text",
-  "updatetime_text",
-]);
-function content(row: Row) {
-  return Object.fromEntries(Object.entries(row).filter(([key]) => !recordMetadata.has(key)));
-}
-
 function importResources(
   state: State,
   categories: ResourceCategory[],
@@ -309,15 +298,18 @@ function importResources(
     const { collection, row } = queue.splice(index, 1)[0];
     const parent = mapping.get(Number(row.pid)) ?? 0;
     const children = byCategory.get(Number(row.id)) ?? [];
-    const childSignatures = children.map((item) => stable(content(item)));
+    const childSignatures = children.map((item) => resourceSignature(item));
     const orderedSignatures = [...childSignatures].sort();
     const candidates = rows(state, collection);
-    const categorySignature = stable(content(row));
+    const categorySignature = resourceSignature(row, true);
     const existing = candidates.find((candidate) => {
-      if (Number(candidate.pid || 0) !== parent || stable(content(candidate)) !== categorySignature)
+      if (
+        Number(candidate.pid || 0) !== parent ||
+        resourceSignature(candidate, true) !== categorySignature
+      )
         return false;
       const signatures = (targetOptions.get(Number(candidate.id)) ?? []).map((item) =>
-        stable(content(item)),
+        resourceSignature(item),
       );
       return (
         signatures.length === childSignatures.length &&
@@ -328,7 +320,7 @@ function importResources(
       mapping.set(Number(row.id), Number(existing.id));
       const available = [...(targetOptions.get(Number(existing.id)) ?? [])];
       children.forEach((child, i) => {
-        const found = available.findIndex((item) => stable(content(item)) === childSignatures[i]);
+        const found = available.findIndex((item) => resourceSignature(item) === childSignatures[i]);
         mapping.set(Number(child.id), Number(available.splice(found, 1)[0].id));
       });
     } else {
@@ -400,14 +392,13 @@ export async function importDesignArchive(input: Uint8Array) {
     }
   }
   if (expected.size || paths.size !== archive.assets.size) fail("设计包资源不完整或存在多余内容");
-  const revision = designDigest(stable(parsed.data));
   const replaceAssets = (value: unknown) =>
     mapTree(value, (node) => (typeof node === "string" ? (urls.get(node) ?? node) : node));
   return accessState(
     true,
     async (state, media) => {
-      const existing = rows(state, artworkTable).find((row) => row.archive_digest === revision);
-      if (existing) return { id: Number(existing.id), status: "skipped" as const };
+      // Every intentional import creates a new editable design. Resources and
+      // media are still matched by content inside the same transaction.
       const privateKeys = new Set(
         rows(state, "media")
           .filter((item) => item.upload_scope === "storefront")
@@ -447,6 +438,14 @@ export async function importDesignArchive(input: Uint8Array) {
         rewritten.options,
         rewritten.fonts,
       );
+      const names = new Set(rows(state, artworkTable).map((entry) => entry.name));
+      const baseName =
+        typeof rewritten.design.name === "string" ? rewritten.design.name.trim().slice(0, 200) : "";
+      let name = baseName;
+      for (let n = 2; names.has(name); n++) {
+        const suffix = " (" + n + ")";
+        name = baseName.slice(0, 200 - suffix.length) + suffix;
+      }
       const row = json.parse(
         domain(
           state,
@@ -454,9 +453,9 @@ export async function importDesignArchive(input: Uint8Array) {
           "create",
           {
             ...remapDesign(rewritten.design, mapping),
+            name,
             status: "0",
             publish: false,
-            archive_digest: revision,
           },
           true,
         ),

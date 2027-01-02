@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Swatch } from "@pod/features/(admin)/artwork-editor/layers/text-layer/material-settings";
+import { Swatch } from "@pod/components/MaterialSwatch";
 import { SvgRepositioningLayer } from "@pod/features/(admin)/artwork-editor/artwork-canvas/layers/artwork-layers";
 import { newMaterial } from "@pod/utils/artwork/material";
 import type { IEditorClipartReposition } from "@pod/types/artwork";

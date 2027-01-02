@@ -1,3 +1,4 @@
+import { material, type Material } from "../../utils/artwork/material.ts";
 /** Server-side text personalization resolver shared by preview validation, canonical handoff and print.
  * All URLs originate in the immutable authorized resource list, never buyer input. */
 const object = (x: unknown): Record<string, unknown> =>
@@ -40,15 +41,21 @@ export function resolveNativeTextChoices(
   rawLayer: unknown,
   resources: readonly unknown[],
   rawValue: unknown,
-): { font?: { id: number; name: string; url: string }; color?: string } {
+): {
+  font?: { id: number; name: string; url: string };
+  color?: string;
+  material?: { id: number; name: string; effect: Material };
+} {
   const layer = object(rawLayer),
     p = object(layer.property),
     tools = object(layer.tools);
   const cfg = object(layer.type === "paragraph" ? p.individuation_paragraph : p.individuation_text),
     value = object(rawValue);
   const enabled = Number(cfg.option) === 1;
+  const materialOn = enabled && layer.type === "text" && flag(cfg.inputMaterialChangeOn);
   const fontOn = enabled && flag(cfg.inputFontChangeOn),
-    colorOn = enabled && flag(cfg.inputColorChangeOn);
+    colorOn = enabled && flag(cfg.inputColorChangeOn) && !materialOn;
+  if (!materialOn && value.materialId !== undefined) fail("该文字不允许自选工艺");
   if (!fontOn && value.fontId !== undefined) fail("该文字不允许自选字体");
   if (!colorOn && (value.colorId !== undefined || value.color !== undefined))
     fail("该文字不允许自选颜色");
@@ -83,7 +90,11 @@ export function resolveNativeTextChoices(
     if (!option) fail("自选文字资源不属于已发布分类");
     return option;
   }
-  const result: { font?: { id: number; name: string; url: string }; color?: string } = {};
+  const result: {
+    font?: { id: number; name: string; url: string };
+    color?: string;
+    material?: { id: number; name: string; effect: Material };
+  } = {};
   if (fontOn) {
     const config = object(cfg.fontSelectCategory),
       options = category(config, "font_category");
@@ -113,6 +124,25 @@ export function resolveNativeTextChoices(
       if (!color) fail("自选文字颜色无效");
       result.color = color;
     } else fail("暂不支持此文字颜色选择方式");
+  }
+  if (materialOn) {
+    const config = object(cfg.materialSelectCategory),
+      options = category(config, "material_category");
+    if (
+      options.some(
+        (o) =>
+          o.type !== "material" || typeof o.name !== "string" || !material(o.material as Material),
+      )
+    )
+      fail("工艺资源无效");
+    pick(options, undefined, config.selectID);
+    const selected = pick(options, value.materialId, config.selectID);
+    if (selected)
+      result.material = {
+        id: Number(selected.id),
+        name: String(selected.name),
+        effect: material(selected.material as Material)!,
+      };
   }
   return result;
 }

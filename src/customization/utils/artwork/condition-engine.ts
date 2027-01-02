@@ -307,7 +307,10 @@ export function conditionNodes(
         )
           choice = applied;
       } else if (layer.type === "text" || layer.type === "paragraph") {
-        if (typeof item.value === "string" || typeof item.value === "number")
+        if (
+          !item.key.endsWith("_material") &&
+          (typeof item.value === "string" || typeof item.value === "number")
+        )
           text = String(item.value);
       } else if (["image", "option", "product", "color"].includes(layer.type)) {
         choice = selectedId(item);

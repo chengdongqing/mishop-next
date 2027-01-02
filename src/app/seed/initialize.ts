@@ -12,6 +12,8 @@ import { missingBaselineObjects } from "./schema-readiness";
 import { seedOwner } from "./users";
 import { seedLegalDocuments } from "@/modules/legal/repository";
 import { seedDemoData } from "./demo";
+import { seedMaterials } from "./material-resources";
+import { seedFonts } from "./font-resources";
 
 const marker = "mishop_local_initialization";
 export class InitializationError extends Error {}
@@ -173,6 +175,10 @@ export async function initializeLocalDatabase(options: { production?: boolean } 
         await seedOwner(tx, email, passwordHash);
         stage = "local synthetic demo data";
         if (demo) await seedDemoData(tx);
+        stage = "built-in material resources";
+        await seedMaterials(tx);
+        stage = "built-in font resources";
+        await seedFonts(tx);
         stage = "initialization completion";
         await tx.execute(`UPDATE ${marker} SET completed=TRUE WHERE id=1`);
       });

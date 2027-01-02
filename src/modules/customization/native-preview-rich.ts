@@ -72,6 +72,7 @@ const categoryTables = [
   "custom_color_category",
   "custom_multicolor_category",
   "custom_font_category",
+  "custom_material_category",
   "custom_additional_options",
   "custom_map_styles",
 ];
@@ -113,6 +114,8 @@ const propsFields = [
   "individuation_paragraph",
   "base_option",
   "base_color",
+  "fixedMaterial",
+  "materialSelectCategory",
   "anotherLayer",
 ];
 const toolsFields = [
@@ -125,6 +128,7 @@ const toolsFields = [
   "originY",
   "matrix3d",
   "fill",
+  "shapeKind",
   "border",
   "borderWidth",
   "opacity",
@@ -202,6 +206,7 @@ const optionFields = [
   "order",
   "relation_id",
   "origin_name",
+  "material",
 ];
 const secret =
   /^(?:api[_-]?key|password|secret|authorization|credential|access[_-]?token|session[_-]?token|headers|selection_token)$/i;
@@ -321,6 +326,11 @@ function sanitizeDesign(raw: Data, id: number): ArtworkDetail {
     r.children = [];
     r.list = array(r.list).map((item) => {
       const o = select(item, optionFields);
+      if (o.type === "material") {
+        const effect = material(o.material as Material);
+        requireThat(effect, "工艺资源无效");
+        o.material = effect;
+      }
       requireThat(o.type !== "product" && o.type !== "map", "此预览不支持附加商品或地图服务");
       for (const key of ["image", "image_url", "thumb_image", "thumb_image_url", "origin_image"])
         if (o[key] !== undefined) o[key] = poolAsset(o[key], pool);
@@ -556,6 +566,7 @@ function categoryIds(designs: { payload: unknown }[]) {
         ids.add(Number(v));
       if (
         [
+          "materialSelectCategory",
           "fontSelectCategory",
           "colorSelectCategory",
           "multicolorSelectCategory",

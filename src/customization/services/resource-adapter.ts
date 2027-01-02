@@ -25,6 +25,14 @@ const categoryActions = {
     clone: rpc.cloneFontCategories,
     remove: rpc.removeFontCategories,
   },
+  "material-categories": {
+    list: rpc.listMaterialCategoryRecords,
+    create: rpc.createMaterialCategoryRecord,
+    get: rpc.getMaterialCategoryRecord,
+    update: rpc.updateMaterialCategoryRecord,
+    clone: rpc.cloneMaterialCategoryRecord,
+    remove: rpc.removeMaterialCategoryRecord,
+  },
   "color-categories": {
     list: rpc.listColorCategories,
     create: rpc.createColorCategories,

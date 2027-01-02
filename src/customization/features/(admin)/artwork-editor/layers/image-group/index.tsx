@@ -19,6 +19,7 @@ export interface ImageGroupProps<T extends BaseImageProps<ImageId>, V extends Im
   spacing?: number | string;
   /** Upload styles preserve their caption and ignore clicking the current single selection. */
   getCaption?: (item: T) => ReactNode;
+  renderPreview?: (item: T) => ReactNode;
   ignoreSameSingleSelection?: boolean;
   onChange?(value: V, item: T): void;
 }
@@ -34,6 +35,7 @@ const ImageGroupWithoutMemo = function <
   spacing,
   onChange,
   getCaption,
+  renderPreview,
   ignoreSameSingleSelection,
 }: ImageGroupProps<T, V>) {
   function handleClick(id: T["id"], item: T) {
@@ -76,7 +78,9 @@ const ImageGroupWithoutMemo = function <
               }}
               onClick={() => handleClick(item.id, item)}
             >
-              {item.color ? (
+              {renderPreview ? (
+                renderPreview(item)
+              ) : item.color ? (
                 !item.color.includes(",") || item.color.includes("gradient") ? (
                   <div className="w-full h-full" style={{ background: item.color }} />
                 ) : (

@@ -439,6 +439,12 @@ export const nativeLibraryMessages = {
     "فئات الرسومات الجاهزة",
   ],
   "nativeLibrary.colors": ["颜色", "顏色", "Colors", "الألوان"],
+  "nativeLibrary.materialCategories": [
+    "材质类别",
+    "材質類別",
+    "Material categories",
+    "فئات الخامات",
+  ],
   "nativeLibrary.colorCategories": ["颜色类别", "顏色類別", "Color categories", "فئات الألوان"],
   "nativeLibrary.multicolor": ["彩色", "多色", "Multicolor", "متعدد الألوان"],
   "nativeLibrary.multicolorCategories": [

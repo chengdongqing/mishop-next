@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vite-plus/test";
 import { invokeBusinessRpc } from "./policy";
-import { getArtworkExport } from "./artworks";
+import { deleteArtwork, getArtworkExport } from "./artworks";
 const mocks = vi.hoisted(() => ({ permission: vi.fn(), runDomain: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
@@ -87,4 +87,24 @@ it("the actual design list client sends typed list filters to the named action, 
     error: { code: "FORBIDDEN" },
   });
   expect(mocks.runDomain).not.toHaveBeenCalled();
+});
+
+it("reports a product-bound artwork deletion as a conflict while still allowing unbound deletions", async () => {
+  mocks.permission.mockResolvedValue("editor");
+  mocks.runDomain.mockReset();
+  mocks.runDomain.mockRejectedValueOnce(
+    Object.assign(new Error("Foreign key constraint"), {
+      code: "ER_ROW_IS_REFERENCED_2",
+      sqlMessage: "Cannot delete: CONSTRAINT product_customization_artwork_fk",
+    }),
+  );
+  expect(await invokeBusinessRpc(deleteArtwork, "edit", 928)).toMatchObject({
+    ok: false,
+    error: { code: "CONFLICT", message: "设计仍被商品使用，请先解除商品绑定" },
+  });
+  mocks.runDomain.mockResolvedValueOnce(true);
+  expect(await invokeBusinessRpc(deleteArtwork, "edit", 929)).toEqual({
+    ok: true,
+    data: { id: 929 },
+  });
 });

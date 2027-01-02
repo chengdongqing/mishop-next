@@ -160,10 +160,12 @@ function OptionItem({
   children,
   option,
   onRemove,
+  remove,
 }: {
   children: ReactNode;
   option: IResource;
   onRemove: () => void;
+  remove?: (id: number) => Promise<unknown>;
 }) {
   const t = useAdminT();
   const id = option.id;
@@ -177,7 +179,7 @@ function OptionItem({
   };
 
   async function handleRemove() {
-    await deleteRelationResource(id);
+    await (remove ? remove(id) : deleteRelationResource(id));
     onRemove();
   }
 

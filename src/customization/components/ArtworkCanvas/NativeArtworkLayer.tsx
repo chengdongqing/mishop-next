@@ -4,7 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useArtworkMaterial2D } from "@/contexts/artwork-engine";
 import type { IArtworkLayer, IEditorClipartReposition } from "@pod/types/artwork";
 import type { BoundingRect } from "@pod/types/common";
-import type { Lighting, Finish } from "@pod/utils/artwork/material";
+import type { Lighting } from "@pod/utils/artwork/material";
 import { prepareNativeRepositionPaint } from "./native-image-paint";
 import { useSceneLayer, useNativeScene } from "./NativeCanvasSurface";
 import type { SceneLayer } from "./native-scene";
@@ -15,7 +15,6 @@ export function NativeArtworkLayer({
   editor = false,
   cachedRect,
   light,
-  hoverFinish,
   isActive,
   sharedLayer,
   linkedCalendar,
@@ -27,7 +26,6 @@ export function NativeArtworkLayer({
   editor?: boolean;
   cachedRect?: BoundingRect | null;
   light?: Lighting;
-  hoverFinish?: Finish | "none" | null;
   isActive?: boolean;
   sharedLayer?: IArtworkLayer;
   linkedCalendar?: IArtworkLayer;
@@ -40,10 +38,7 @@ export function NativeArtworkLayer({
   const nativeScene = useNativeScene();
   // Reprepare only material-bearing layers. This also invalidates their
   // composed raster cache without disturbing unrelated animation clocks.
-  const material2D =
-    useArtworkMaterial2D() &&
-    layer.type === "text" &&
-    (!!layer.tools.material || !!(hoverFinish && hoverFinish !== "none"));
+  const material2D = useArtworkMaterial2D() && layer.type === "text" && !!layer.tools.material;
   // The editor's authored left/top are a world translation, never a resource
   // or glyph-layout change. Keep a normalized immutable input and move only
   // its scene placement, including the cachedRect used by selection gestures.
@@ -73,7 +68,6 @@ export function NativeArtworkLayer({
         editor,
         cachedRect: stableRect,
         light,
-        hoverFinish,
         isActive,
         sharedLayer,
         linkedCalendar,
@@ -89,7 +83,6 @@ export function NativeArtworkLayer({
       editor,
       stableRect,
       light,
-      hoverFinish,
       isActive,
       sharedLayer,
       linkedCalendar,

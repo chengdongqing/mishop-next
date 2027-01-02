@@ -77,3 +77,61 @@ it("patches same-shape native text in place, retaining the referenced SVG tree",
   expect(host.firstElementChild).not.toBe(old);
   expect(host.querySelectorAll("text")).toHaveLength(2);
 });
+
+it("renders the three procedural finishes as native SVG and reacts to lighting", () => {
+  const render = (type: "brushed" | "titanium" | "holographic", angle: number) => {
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    const paint = materialPaint(
+      defs,
+      "surface",
+      { type, intensity: 100 },
+      { angle, elevation: 45 },
+      84,
+    );
+    expect(paint.fill).toBe("url(#surface-surface)");
+    expect(paint.opacity).toBe(1);
+    expect(defs.querySelector("image,foreignObject,canvas")).toBeNull();
+    expect(defs.querySelector("feTurbulence")).not.toBeNull();
+    return Array.from(defs.querySelectorAll("stop"), (stop) =>
+      stop.getAttribute("stop-color"),
+    ).join(",");
+  };
+  const types = ["brushed", "titanium", "holographic"] as const;
+  const signatures = types.map((type) => {
+    const first = render(type, 30);
+    expect(render(type, 160)).not.toBe(first);
+    return first;
+  });
+  expect(new Set(signatures).size).toBe(3);
+});
+
+it("renders free material with independent colour, signed relief and reflection", () => {
+  function render(depth: number, metallic: number, iridescence: number) {
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    materialPaint(
+      defs,
+      "custom",
+      {
+        type: "custom",
+        color: "#808080",
+        depth,
+        metallic,
+        iridescence,
+        texture: 0,
+        intensity: 100,
+      },
+      undefined,
+      84,
+    );
+    expect(defs.querySelector("image,canvas,foreignObject")).toBeNull();
+    return {
+      colors: [...defs.querySelectorAll("stop")].map((stop) => stop.getAttribute("stop-color")),
+      dx: Number(defs.querySelector("feOffset")!.getAttribute("dx")),
+    };
+  }
+  const flat = render(0, 0, 0);
+  expect(new Set(flat.colors)).toEqual(new Set(["#808080"]));
+  expect(render(50, 100, 0).colors).not.toEqual(flat.colors);
+  expect(render(50, 0, 100).colors).not.toEqual(flat.colors);
+  expect(render(-50, 0, 0).dx).toBeCloseTo(-render(50, 0, 0).dx);
+});

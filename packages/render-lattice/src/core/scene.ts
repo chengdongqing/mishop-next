@@ -1,3 +1,4 @@
+import type { PbrSurface } from "material-lattice";
 import type { Point, Size, Position, OriginX, OriginY } from "./types.js";
 import type { AffineMatrix } from "./affine.js";
 import type { NativeMockupPerspective } from "./perspective.js";
@@ -59,12 +60,15 @@ export interface Neon {
 }
 /** Material controls use 0–100 percentages, including depth, roughness, intensity and texture. */
 export interface Material {
-  type: "gold" | "silver" | "emboss" | "deboss" | "engrave";
+  type: "gold" | "silver" | "emboss" | "deboss" | "engrave" | "brushed" | "titanium" | "holographic" | "custom";
   color?: string;
   depth?: number;
   roughness?: number;
   intensity?: number;
   texture?: number;
+  metallic?: number;
+  iridescence?: number;
+  surface?: PbrSurface;
   lighting?: Lighting;
 }
 export type ShapeKind =
@@ -150,6 +154,7 @@ export interface TextLayer extends BaseLayer {
   texture?: { assetId: string; fit?: "cover" | "contain" | "stretch"; rect?: Position };
 }
 export interface ImageLayer extends BaseLayer {
+  material?: Material;
   type: "image";
   assetId: string;
   fit?: "cover" | "contain" | "stretch";
@@ -157,6 +162,7 @@ export interface ImageLayer extends BaseLayer {
   mask?: Mask;
 }
 export interface ShapeLayer extends BaseLayer {
+  material?: Material;
   type: "shape";
   shape: ShapeKind;
   fill?: string;

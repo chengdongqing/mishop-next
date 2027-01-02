@@ -1,6 +1,6 @@
 import { Slider, theme } from "antd";
 import { useEffect, useRef, type PointerEvent } from "react";
-import { useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
+import { useOptionalEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { lighting, type Lighting } from "@pod/utils/artwork/material";
 
@@ -8,13 +8,17 @@ export function MaterialRange({
   label,
   value,
   onChange,
+  min = 0,
   max = 100,
+  step = 1,
   unit = max === 360 ? "°" : "%",
 }: {
   label: string;
   value: number;
+  min?: number;
   max?: number;
-  unit?: "%" | "°";
+  step?: number;
+  unit?: "%" | "°" | "";
   onChange: (next: number) => void;
 }) {
   return (
@@ -26,7 +30,15 @@ export function MaterialRange({
           {unit}
         </span>
       </div>
-      <Slider ariaLabelForHandle={label} value={value} max={max} onChange={onChange} />
+      <Slider
+        style={{ marginInline: 16 }}
+        ariaLabelForHandle={label}
+        value={value}
+        min={min}
+        max={max}
+        step={step}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -41,7 +53,9 @@ export function LightDial({
 }) {
   const t = useEditorT();
   const { token } = theme.useToken();
-  const { beginGesture, endGesture } = useEditorActions();
+  const actions = useOptionalEditorActions();
+  const beginGesture = actions?.beginGesture;
+  const endGesture = actions?.endGesture;
   const active = useRef<number | null>(null);
   const last = useRef(lighting(light));
   const resolved = lighting(light);
@@ -70,14 +84,14 @@ export function LightDial({
   function finish(pointerId: number) {
     if (active.current !== pointerId) return;
     active.current = null;
-    endGesture();
+    endGesture?.();
   }
 
   useEffect(
     () => () => {
       if (active.current !== null) {
         active.current = null;
-        endGesture();
+        endGesture?.();
       }
     },
     [endGesture],
@@ -115,7 +129,7 @@ export function LightDial({
           event.preventDefault();
           event.currentTarget.focus({ preventScroll: true });
           event.currentTarget.setPointerCapture(event.pointerId);
-          beginGesture();
+          beginGesture?.();
           active.current = event.pointerId;
           last.current = resolved;
           // The editor already groups touchstart/end. Delay the first touch edit

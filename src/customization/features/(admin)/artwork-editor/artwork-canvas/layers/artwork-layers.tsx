@@ -5,7 +5,7 @@ import { useEngineAdapter } from "@pod/rendering/engines";
 import { defineEngineAdapters } from "@pod/rendering/engine-contract";
 import type { ComponentType, ReactNode } from "react";
 import type { BoundingRect } from "@pod/types/common";
-import type { Lighting, Finish } from "@pod/utils/artwork/material";
+import type { Lighting } from "@pod/utils/artwork/material";
 import type { OnDragMouseDown } from "@pod/components/Controls/types";
 import { SceneOrder } from "@pod/components/ArtworkCanvas/NativeCanvasSurface";
 import {
@@ -189,7 +189,6 @@ function useRenderLayer(layer: IArtworkLayer, isActive: boolean) {
   );
 
   const light = useEditor((state) => state.artwork?.plan_config?.materialLight);
-  const hoverFinish = useEditor((state) => (isActive ? state.hoverFinish : null));
   const linkedCalendar = useEditor((state) => {
     if (layer.type !== "calendar") return undefined;
     const source = findSharedLayer(selectLayers(state), layer.property) ?? layer;
@@ -208,7 +207,6 @@ function useRenderLayer(layer: IArtworkLayer, isActive: boolean) {
     isActive,
     cacheRect: isActive ? cachedRect : null,
     light,
-    hoverFinish,
     sharedLayer: layer.type === "calendar" ? calendarShared : sharedLayer,
     linkedCalendar,
     handleClick,
@@ -221,7 +219,6 @@ interface EditorLayerProps {
   isActive: boolean;
   cacheRect: BoundingRect | null;
   light?: Lighting;
-  hoverFinish?: Finish | "none" | null;
   sharedLayer?: IArtworkLayer;
   linkedCalendar?: IArtworkLayer;
   handleClick: (layer: IArtworkLayer, event: Pick<MouseEvent, "metaKey" | "ctrlKey">) => void;
@@ -233,7 +230,6 @@ function CanvasEditorLayer({
   isActive,
   cacheRect,
   light,
-  hoverFinish,
   sharedLayer,
   linkedCalendar,
   handleClick,
@@ -266,7 +262,6 @@ function CanvasEditorLayer({
       editor
       cachedRect={cacheRect}
       light={light}
-      hoverFinish={hoverFinish}
       isActive={isActive}
       sharedLayer={sharedLayer}
       linkedCalendar={linkedCalendar}
@@ -301,7 +296,6 @@ function renderSvgContent({
   isActive,
   cacheRect,
   light,
-  hoverFinish,
   sharedLayer,
   linkedCalendar,
   handleClick,
@@ -324,7 +318,6 @@ function renderSvgContent({
           editor: true,
           cachedRect: cacheRect,
           light,
-          hoverFinish,
           sharedLayer,
           linkedCalendar,
           isActive,

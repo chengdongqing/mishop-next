@@ -1,6 +1,8 @@
+import { defaultSurface, hexRgb, shadePbr, surfaceAlpha, surfacePattern, texturePatterns, sampleTexture, textureUV, type MaterialTextureAtlas } from "material-lattice";
 import { GPUTextureSurface, prepareGPUProgram, readyGPUProgram } from "./surface.js";
 import { materialShader } from "./material-shader.js";
 import { finishes, type ResolvedLighting, type ResolvedMaterial } from "./material-parameters.js";
+import { isProceduralFinish, proceduralChannel } from "./procedural-material.js";
 import type { Point } from "../core/types.js";
 
 export type MaterialMask = (context: CanvasRenderingContext2D) => void;
@@ -10,6 +12,7 @@ export type MaterialRenderScene = {
   light: ResolvedLighting;
   size: number;
   force2D?: boolean;
+  atlas?: MaterialTextureAtlas;
 };
 type Scene = MaterialRenderScene;
 type Paint = MaterialMask;
@@ -23,10 +26,14 @@ function parameters(scene: Scene, matrix: DOMMatrix, origin: Point, stroke: stri
   const pos = new DOMPoint(origin.x, origin.y).matrixTransform(matrix);
   const radians = (light.angle * Math.PI) / 180,
     elev = (light.elevation * Math.PI) / 180;
-  const foil = effect.finish === "gold" || effect.finish === "silver",
+  const procedural = isProceduralFinish(effect.finish);
+  const foil = effect.finish === "gold" || effect.finish === "silver" || procedural,
     laser = effect.finish === "laser",
     raised = effect.finish === "emboss";
   return {
+    finish: effect.finish,
+    surface: effect.surface,
+    atlas: scene.atlas,
     fontSize,
     pos,
     lx: Math.cos(radians) * Math.cos(elev),
@@ -35,13 +42,16 @@ function parameters(scene: Scene, matrix: DOMMatrix, origin: Point, stroke: stri
     colors: rgb(effect.color),
     strokeColor: rgb(stroke),
     power: light.power / 100,
-    opacity: (effect.intensity / 100) * (1 - effect.texture / 125),
-    depth: effect.depth / 100,
+    opacity: (effect.intensity / 100) * (procedural ? 1 : 1 - effect.texture / 125),
+    depth: Math.abs(effect.depth) / 100,
+    direction: effect.finish === "custom" ? Math.sign(effect.depth) || 1 : raised || foil ? 1 : -1,
+    metallic: (effect.metallic ?? 0) / 100,
+    iridescence: (effect.iridescence ?? 0) / 100,
     roughness: effect.roughness / 100,
     texture: effect.texture / 100,
     radius: Math.min(
       128,
-      ((fontSize * effect.depth) / 100) * (foil ? 0.022 : laser ? 0.013 : 0.065),
+      ((fontSize * Math.abs(effect.depth)) / 100) * (effect.finish === "custom" ? 0.065 : foil ? 0.022 : laser ? 0.013 : 0.065),
     ),
     foil,
     laser,
@@ -61,6 +71,7 @@ export class MaterialRenderer {
   lastBackend: "webgpu" | "canvas2d" | undefined;
   private gpu?: GPUTextureSurface;
   private disposed = false;
+  private fallbackAtlas?: HTMLCanvasElement;
 
   constructor(owner: Document = document) {
     this.surface = owner.createElement("canvas");
@@ -161,17 +172,24 @@ export class MaterialRenderer {
     if (w * h > 12_000_000) return false;
     if (this.gpu?.program !== program) {
       this.gpu?.dispose();
-      this.gpu = new GPUTextureSurface(this.surface, program, 96);
+      this.gpu = new GPUTextureSurface(this.surface, program, 176);
     }
+    const surface=p.surface ?? defaultSurface();
     const uniforms = new Float32Array([
       w,h,p.pos.x,p.pos.y,
       ...p.colors,p.power,
       ...p.strokeColor,p.opacity,
       p.lx,p.ly,p.lz,p.depth,
       p.roughness,p.texture,p.radius,p.fontSize,
-      finishes.indexOf(scene.effect.finish),0,0,0,
+      finishes.indexOf(scene.effect.finish),p.direction,p.metallic,p.iridescence,
+      surface.specular,surface.ior,surface.opacity,surface.transmission,
+      surface.occlusion,surface.emission,surface.clearcoat,surface.subsurface,
+      ...hexRgb(surface.emissionColor),surface.anisotropy,
+      texturePatterns.indexOf(surface.pattern),surface.textureScale,surface.textureAngle,p.surface?1:0,
+      surface.normalStrength,surface.heightStrength,scene.atlas&&scene.atlas.tile>1?1:0,0,
     ]);
-    this.gpu.draw(this.mask,w,h,uniforms);
+    if(!this.fallbackAtlas){this.fallbackAtlas=this.surface.ownerDocument.createElement("canvas");this.fallbackAtlas.width=4;this.fallbackAtlas.height=2;const ctx=this.fallbackAtlas.getContext("2d")!;ctx.fillStyle="#fff";ctx.fillRect(0,0,4,2);ctx.fillStyle="#8080ff";ctx.fillRect(1,0,1,1);ctx.fillStyle="#808080";ctx.fillRect(2,0,1,1);}
+    this.gpu.draw(this.mask,w,h,uniforms,scene.atlas?.canvas??this.fallbackAtlas);
     ctx.save();
     ctx.resetTransform();
     try { ctx.drawImage(this.surface, offsetX, offsetY); }
@@ -222,7 +240,7 @@ export class MaterialRenderer {
       laser,
       raised,
     } = p;
-    const direction = raised || foil ? 1 : -1;
+    const direction = p.direction;
     const d = Math.max(0.65, radius * (0.22 + roughness * 0.6));
     const relief = radius * Math.min(1.414, Math.hypot(lx, ly) * 1.414);
     const shiftX = lx * relief * direction;
@@ -273,8 +291,28 @@ export class MaterialRenderer {
             ? field(x + shiftX * 1.4, y + shiftY * 1.4) * (1 - a) * power * depth * 0.55
             : 0;
         if (a + lip + shadow < 1 / 255) continue;
-        const nx = -(field(x + d, y) - field(x - d, y)) * direction * depth * 5,
+        let nx = -(field(x + d, y) - field(x - d, y)) * direction * depth * 5,
           ny = -(field(x, y + d) - field(x, y - d)) * direction * depth * 5;
+        const scale=Math.max(fontSize,1), ux=(x-pos.x)/scale, uy=(y-pos.y)/scale;
+        const surface=p.surface;
+        const pattern=surface ? surfacePattern(surface.pattern,ux,uy,surface.textureScale,surface.textureAngle):.5;
+        if(surface && surface.pattern!=="none"){
+          const s=(a:number,b:number)=>surfacePattern(surface.pattern,a,b,surface.textureScale,surface.textureAngle);
+          const delta=1/scale;
+          nx-=(s(ux+delta,uy)-s(ux-delta,uy))*surface.heightStrength/100*texture*1.8;
+          ny-=(s(ux,uy+delta)-s(ux,uy-delta))*surface.heightStrength/100*texture*1.8;
+        }
+        const uv=surface&&p.atlas&&p.atlas.tile>1 ? textureUV(ux,uy,surface):undefined;
+        const map=(slot:import("material-lattice").TextureSlot)=>uv&&p.atlas?sampleTexture(p.atlas,slot,...uv):[1,1,1] as const;
+        if(surface&&p.atlas&&uv){
+          const normal=map("normal");
+          nx+=(normal[0]*2-1)*surface.normalStrength/100;
+          ny+=(normal[1]*2-1)*surface.normalStrength/100;
+          const delta=1/Math.max(1,p.atlas.tile);
+          const height=(a:number,b:number)=>sampleTexture(p.atlas!,"height",a,b)[0];
+          nx-=(height(uv[0]+delta,uv[1])-height(uv[0]-delta,uv[1]))*surface.heightStrength/40;
+          ny-=(height(uv[0],uv[1]+delta)-height(uv[0],uv[1]-delta))*surface.heightStrength/40;
+        }
         const normalLength = Math.hypot(nx, ny, 1);
         const edge = clamp(((nx * lx + ny * ly + lz) / normalLength - lz) * power * 1.6, -0.8, 0.8);
         const gx = Math.floor((x - pos.x) / grainScale),
@@ -290,9 +328,24 @@ export class MaterialRenderer {
         const bands = foil ? Math.pow(0.5 + 0.5 * Math.cos(t * 10 + edge * 0.6), bandExponent) : 0;
         if (laser) a *= 1 - texture * 0.22 * n;
         const alpha = a + lip + shadow;
+        let pbr:ReturnType<typeof shadePbr>|undefined;
+        if(surface){
+          const baseMap=uv?map("baseColor"):[1,1,1];
+          const emissionMap=uv?map("emission"):[1,1,1];
+          const shadedSurface=uv?{...surface,occlusion:100*(1-(1-surface.occlusion/100)*map("occlusion")[0]),emissionColor:"#"+hexRgb(surface.emissionColor).map((c,i)=>Math.round(c*emissionMap[i]*255).toString(16).padStart(2,"0")).join("")}:surface;
+          pbr=shadePbr(colors.map((c,i)=>c*baseMap[i]*(1+(pattern-.5)*texture*1.15)) as unknown as [number,number,number],[nx,ny,1],[lx,ly,lz],[0,0,1],p.metallic*(uv?map("metallic")[0]:1),roughness*(uv?map("roughness")[0]:1),shadedSurface,power);
+        }
         for (let c = 0; c < 3; c++) {
           let color = colors[c];
-          if (foil) {
+          if (pbr) {
+            const phase=ux*.52+uy*.23+lx*.64-ly*.31;
+            color=mix(pbr[c],.64+.22*Math.cos(2*Math.PI*(phase+c/3)),p.iridescence*power*.6);
+          } else if (isProceduralFinish(p.finish)) {
+            const scale = Math.max(fontSize, 1);
+            const line = Math.sin(Math.floor((y - pos.y) / Math.max(1, scale / 180)) * 12.9898) * 437.58545;
+            const brush = (line - Math.floor(line) - 0.5) * 0.15 * texture;
+            color = proceduralChannel(p.finish, color, c, (x - pos.x) / scale, (y - pos.y) / scale, lx, ly, power, roughness, brush, edge, p.metallic, p.iridescence);
+          } else if (foil) {
             color = mix(color, color * mix(0.62, 1, 0.45 + 0.55 * bands), power);
             color = mix(
               color,
@@ -312,7 +365,7 @@ export class MaterialRenderer {
               (color * a + lipColor[c] * lip + colors[c] * 0.2 * shadow) / Math.max(alpha, 0.0001),
             ) * 255;
         }
-        output[j + 3] = clamp(alpha) * opacity * 255;
+        output[j + 3] = clamp(alpha) * opacity * (surface ? surfaceAlpha(surface,1/normalLength)*map("opacity")[0]:1) * 255;
       }
     scratch.putImageData(image, 0, 0);
     ctx.save();

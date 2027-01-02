@@ -1,4 +1,7 @@
-import type { ShapeKind, ShapeLayer } from "../core/scene.js";
+import type { Lighting, ShapeKind, ShapeLayer } from "../core/scene.js";
+import { prepareTextureAtlas } from "material-lattice";
+import { createMaterialPainter } from "./material.js";
+import type { CanvasPaintEnvironment } from "./environment.js";
 import { regularPolygonPoints } from "../core/shapes.js";
 import type { Point } from "../core/types.js";
 
@@ -74,7 +77,70 @@ export function shapePath(
   }
   return p;
 }
-export function paintShape(ctx: CanvasRenderingContext2D, layer: ShapeLayer): void {
+export async function prepareShapePaint(layer: ShapeLayer, env: CanvasPaintEnvironment) {
+  if (!layer.material) return (ctx: CanvasRenderingContext2D) => paintShape(ctx, layer);
+  const atlas = await prepareTextureAtlas(
+    layer.material.surface,
+    env.image,
+    document,
+    Math.max(256, Math.min(1024, Math.max(layer.width, layer.height) * env.pixelRatio)),
+  );
+  const path = shapePath(layer.shape, layer.width, layer.height, layer);
+  const draw = createMaterialPainter(
+    (mask) => {
+      mask.fillStyle = "#fff";
+      mask.strokeStyle = "#fff";
+      if (layer.shape === "line") {
+        mask.lineWidth = layer.strokeWidth ?? 4;
+        mask.lineCap = "round";
+        mask.stroke(path);
+      } else {
+        mask.fill(path);
+        if (layer.stroke && layer.stroke !== "none") {
+          mask.strokeStyle = "#000";
+          mask.lineWidth = layer.strokeWidth ?? 1;
+          mask.stroke(path);
+        }
+      }
+    },
+    {
+      effect: layer.material,
+      light: env.request.scene.lighting,
+      size: Math.max(12, Math.min(layer.width, layer.height)),
+      force2D: env.force2D,
+      renderer: env.materialRenderer,
+      atlas,
+    },
+    layer.stroke ?? "#000",
+    { x: 0, y: 0 },
+    { left: -2, top: -2, right: layer.width + 2, bottom: layer.height + 2 },
+  );
+  return (ctx: CanvasRenderingContext2D) => {
+    draw(ctx);
+    if (env.materialRenderer.lastBackend) env.effects?.add(env.materialRenderer.lastBackend);
+  };
+}
+export function paintShape(
+  ctx: CanvasRenderingContext2D,
+  layer: ShapeLayer,
+  light?: Lighting,
+): void {
+  if (layer.material) {
+    const path = shapePath(layer.shape, layer.width, layer.height, layer);
+    createMaterialPainter(
+      (mask) => {
+        mask.fillStyle = "#fff";
+        mask.strokeStyle = "#fff";
+        if (layer.shape === "line") {
+          mask.lineWidth = layer.strokeWidth ?? 4;
+          mask.stroke(path);
+        } else mask.fill(path);
+      },
+      { effect: layer.material, light, size: Math.max(12, Math.min(layer.width, layer.height)) },
+      layer.stroke ?? "#000",
+    )(ctx);
+    return;
+  }
   const path = shapePath(layer.shape, layer.width, layer.height, layer);
   if (layer.shape === "line") {
     const ink = layer.stroke ?? layer.fill ?? "#000";

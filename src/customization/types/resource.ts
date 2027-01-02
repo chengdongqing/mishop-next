@@ -43,6 +43,7 @@ export interface IResource {
   origin_image: string;
   color: string;
   type: ResourceType;
+  material?: import("@pod/utils/artwork/material").Material;
   order: number;
   relation_id: number;
   list?: IResource[];

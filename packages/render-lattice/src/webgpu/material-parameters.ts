@@ -1,6 +1,7 @@
+import { normalizeSurface, type PbrSurface } from "material-lattice";
 import type { Lighting, Material } from "../core/scene.js";
 
-export const finishes = ["deboss", "gold", "silver", "laser", "emboss"] as const;
+export const finishes = ["deboss", "gold", "silver", "laser", "emboss", "brushed", "titanium", "holographic", "custom"] as const;
 export type Finish = (typeof finishes)[number];
 export type ResolvedLighting = { angle: number; elevation: number; power: number };
 export type ResolvedMaterial = {
@@ -11,6 +12,9 @@ export type ResolvedMaterial = {
   intensity: number;
   texture: number;
   lighting?: Lighting;
+  metallic?: number;
+  iridescence?: number;
+  surface?: PbrSurface;
 };
 
 const palette: Record<Finish, string> = {
@@ -19,6 +23,10 @@ const palette: Record<Finish, string> = {
   laser: "#301608",
   emboss: "#b56e42",
   deboss: "#632f17",
+      brushed: "#9eadbd",
+      titanium: "#4a4f54",
+      holographic: "#7a91ab",
+      custom: "#808080",
 };
 function clamp(value: number | undefined, fallback: number, max = 100): number {
   return typeof value === "number" && Number.isFinite(value)
@@ -44,7 +52,9 @@ export function resolveMaterial(value: Material): ResolvedMaterial {
   return {
     finish,
     color,
-    depth: clamp(value.depth, 55),
+    depth: finish === "custom" ? Math.min(100, Math.max(-100, Number.isFinite(value.depth) ? value.depth! : 0)) : clamp(value.depth, 55),
+    ...(finish === "custom" ? { metallic: clamp(value.metallic, 0), iridescence: clamp(value.iridescence, 0) } : {}),
+    ...(finish === "custom" && value.surface ? { surface: normalizeSurface(value.surface) } : {}),
     roughness: clamp(value.roughness, 20),
     intensity: clamp(value.intensity, 75),
     texture: clamp((value as Material & {texture?:number}).texture, 25),

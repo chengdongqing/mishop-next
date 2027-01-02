@@ -1,3 +1,4 @@
+import { MaterialControl } from "./material-settings";
 import { useEditorT } from "@/i18n/admin/editor-client";
 import { TEXT_DATE_FORMATS } from "@pod/contracts/text-date-formats";
 import { useResourceEdit } from "../use-layer-edit";
@@ -322,6 +323,7 @@ function PersonalizedItems() {
         </Form.Item>
       )}
       <MemoAffixControl />
+      <MaterialControl />
       {ivt.inputType !== TextInputType.DATE && <MemoPriceControl />}
       <MemoColorControl />
       <MemoFontControl />
@@ -550,6 +552,11 @@ function ColorControl() {
             const ivt = draft.property.individuation_text!;
 
             ivt.inputColorChangeOn = value;
+            if (value) {
+              ivt.inputMaterialChangeOn = false;
+              delete ivt.materialSelectCategory;
+              delete draft.tools.material;
+            }
           });
         }}
         label={editorT("允许用户更改颜色")}

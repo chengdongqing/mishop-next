@@ -41,7 +41,6 @@ export interface IArtwork extends IBasicArtwork {
   simple_templates?: IArtworkTemplate[];
   plan_config: {
     materialLight?: import("@pod/utils/artwork/material").Lighting;
-    materialPresets?: { name: string; effect: import("@pod/utils/artwork/material").Material }[];
     type: number;
     title: string;
     placeholder: string;
@@ -118,6 +117,8 @@ export type MultipleControlType =
  * 图层属性模型
  */
 export interface IArtworkLayerProperty {
+  fixedMaterial?: { enabled: boolean };
+  materialSelectCategory?: { value: number | null; selectID: number | null };
   // 条件控制
   condition: Partial<{
     // 类型：1.基础 2.高级
@@ -201,6 +202,9 @@ export interface IArtworkLayerProperty {
     colorTitle: string;
     colorSelectCategory: Partial<IColorSelectCategory>;
     multicolorSelectCategory: Partial<IColorSelectCategory>;
+    inputMaterialChangeOn: boolean;
+    materialTitle: string;
+    materialSelectCategory: { value: number | null; selectID: number | null };
     inputFontChangeOn: boolean;
     fontTitle: string;
     frontText: string;
@@ -622,6 +626,7 @@ export interface IArtworkLayerTools extends BoundingRect {
   /** Independent world-space light and baseline projection for this shadow. */
   shadowLighting?: import("@pod/utils/artwork/material").Lighting & { distance: number };
   material?: import("@pod/utils/artwork/material").Material;
+  shapeKind?: import("render-lattice/core").ShapeKind;
   shadowColor?: string;
   shadowBlur?: number;
 

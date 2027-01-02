@@ -394,7 +394,6 @@ function Workspace() {
         editor: true,
         cachedRect: state.currentLayerId === id ? state.rect : null,
         light,
-        hoverFinish: state.currentLayerId === id ? state.hoverFinish : null,
       });
       if (!projected.layer) throw Error("Missing proof layer");
       const renderer = new SvgRenderer();

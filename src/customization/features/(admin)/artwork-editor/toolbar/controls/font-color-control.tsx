@@ -8,7 +8,8 @@ import { memo } from "react";
 const FontColorControl = memo(function FontColorControl() {
   const editorT = useEditorT();
 
-  const { fill: color } = useToolbarFields("fill");
+  const { fill, material } = useToolbarFields("fill", "material");
+  const color = material?.color ?? fill;
   const edit = useLayerEdit();
   return (
     <ColorPicker
@@ -16,6 +17,8 @@ const FontColorControl = memo(function FontColorControl() {
       onChangeComplete={(value) => {
         edit((draft) => {
           draft.tools.fill = value.toHexString();
+          if (draft.tools.material && draft.property.fixedMaterial?.enabled)
+            draft.tools.material.color = value.toHexString();
         });
       }}
     >

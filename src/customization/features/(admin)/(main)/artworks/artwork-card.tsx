@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { ArtworkRequest, cloneArtwork, deleteArtwork, exportArtwork } from "@pod/services/artwork";
 import { IBasicArtwork } from "@pod/types/artwork";
 import { downloadBlobFile } from "@pod/utils/file";
+import { RpcResponseError } from "@pod/utils/request";
 import {
   DocumentDuplicateIcon,
   TrashIcon,
@@ -218,7 +219,7 @@ function ActionBar(props: ArtworkCardProps) {
             });
           }
         } catch (e) {
-          console.error(e);
+          if (!(e instanceof RpcResponseError && e.code === "CONFLICT")) console.error(e);
         }
       },
     });

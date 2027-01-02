@@ -1,219 +1,259 @@
-import { DeleteOutlined } from "@ant-design/icons";
-import { Button, ColorPicker, Input, Switch } from "antd";
-import { useId, useMemo, useState } from "react";
+import { useState } from "react";
+import { LazyContainer } from "@pod/components/LazyContainer/LazyContainer";
+import AddButton from "../resource-edits/add-button";
+import EditButton from "../resource-edits/edit-button";
+import ImageGroup from "../image-group";
+import MiniButton from "@pod/features/(admin)/artwork-editor/mini-button";
+import { MaterialCategoryDialog } from "@pod/components/MaterialCategoryDialog";
+import { Button, Input, Select, Alert, Form } from "antd";
+import Switch from "../switch";
+import { layerFormClasses as styles } from "../editor-layer-form-classes";
+import { useRequest } from "ahooks";
 import { useEditorT } from "@/i18n/admin/editor-client";
-import { LightFields, MaterialRange } from "../../lighting-fields";
-import { NeutralSvgLayer } from "@pod/rendering/mishop-adapter/svg-layer";
-import { toMaterial, toSceneLighting } from "@pod/rendering/mishop-adapter/scene";
-import type { TextLayer } from "render-lattice/core";
-import { useEditor, useEditorActions } from "@pod/contexts/artwork/ArtworkEditorContext";
-import {
-  finishes,
-  lighting,
-  material,
-  newMaterial,
-  type Finish,
-  type Material,
-  type Lighting,
-} from "@pod/utils/artwork/material";
-import { useLayerEdit, useLayerValue } from "../use-layer-edit";
+import { Swatch } from "@pod/components/MaterialSwatch";
+import { fetchMaterialCategories } from "@pod/services/material-categories";
+import { lighting, material } from "@pod/utils/artwork/material";
+import { useEditor } from "@pod/contexts/artwork/ArtworkEditorContext";
+import { useLayerEdit, useLayerValue, useResourceEdit } from "../use-layer-edit";
+import type { IResourceCategory } from "@pod/types/resource";
 
-const names = {
-  none: "普通",
-  deboss: "压印",
-  gold: "烫金",
-  silver: "烫银",
-  laser: "激光雕刻",
-  emboss: "浮雕",
-} as const;
-export function Swatch({ effect, light }: { effect?: Material; light: Lighting }) {
-  const id = "sample" + useId().replace(/[^a-z0-9_-]/gi, "");
-  const layer = useMemo<TextLayer>(
-    () => ({
-      id,
-      type: "text",
-      x: 0,
-      y: 0,
-      width: 80,
-      height: 44,
-      text: "Aa",
-      fontFamily: "Georgia,serif",
-      fontSize: 29,
-      fill: "#f9ebd8",
-      wrap: false,
-      autoFit: false,
-      placement: { x: 40, baseline: 31, anchor: "center" },
-      material: toMaterial(effect),
-    }),
-    [id, effect],
+export function MaterialSettings({ fixed = false }: { fixed?: boolean } = {}) {
+  const t = useEditorT(),
+    edit = useLayerEdit(),
+    editResources = useResourceEdit();
+  const textConfig = useLayerValue((layer) => layer?.property.individuation_text);
+  const fixedCategory = useLayerValue((layer) => layer?.property.materialSelectCategory);
+  const config = fixed
+    ? {
+        option: 1,
+        inputMaterialChangeOn: true,
+        materialSelectCategory: fixedCategory,
+        materialTitle: "",
+      }
+    : textConfig;
+  function updateChoice(
+    layer: import("@pod/types/artwork").IArtworkLayer,
+    value: { value: number | null; selectID: number | null },
+  ) {
+    if (fixed) layer.property.materialSelectCategory = value;
+    else {
+      layer.property.individuation_text ??= {};
+      layer.property.individuation_text.inputMaterialChangeOn = true;
+      layer.property.individuation_text.materialSelectCategory = value;
+    }
+  }
+  const global = lighting(useEditor((s) => s.artwork?.plan_config?.materialLight));
+  const {
+    data: categories,
+    loading,
+    error,
+    refresh,
+    mutate,
+  } = useRequest(
+    async () => {
+      const result = await fetchMaterialCategories();
+      if (!result.ok) throw Error(result.error.message);
+      return result.data;
+    },
+    { refreshOnWindowFocus: true },
   );
-  const lighting = useMemo(() => toSceneLighting(light), [light]);
-  return (
-    <svg
-      aria-hidden="true"
-      width="100%"
-      height="44"
-      viewBox="0 0 80 44"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <rect width="80" height="44" fill="#995533" />
-      <NeutralSvgLayer layer={layer} lighting={lighting} />
-    </svg>
-  );
-}
-export function MaterialSettings() {
-  const t = useEditorT();
-  const effect = material(useLayerValue((l) => l?.tools.material));
-  const globalLight = lighting(useEditor((s) => s.artwork?.plan_config?.materialLight));
-  const { previewFinish } = useEditorActions();
-  const edit = useLayerEdit();
-  function apply(value?: Material) {
-    previewFinish(null);
-    edit((draft) => {
-      if (draft.type !== "text") return;
-      if (value) draft.tools.material = value;
-      else delete draft.tools.material;
+  const [categoryDraft, setCategoryDraft] = useState<{ id: number | null; key: number }>({
+    id: null,
+    key: 0,
+  });
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  function openCategory(id: number | null) {
+    setCategoryDraft((old) => ({ id, key: old.key + 1 }));
+    setCategoryOpen(true);
+  }
+  const selected = categories?.find((c) => c.id === config?.materialSelectCategory?.value);
+  const remember = (category: IResourceCategory) => {
+    editResources((resources) => {
+      const index = resources.findIndex((r) => r.id === category.id);
+      if (index >= 0) resources[index] = category;
+      else resources.push(category);
+    });
+  };
+  const choose = (category: IResourceCategory, id: number) => {
+    const choice = category.list.find((item) => item.id === id);
+    if (!choice?.material) return;
+    remember(category);
+    edit((layer) => {
+      updateChoice(layer, { value: category.id, selectID: id });
+      layer.tools.material = material(choice.material);
+    });
+  };
+  function selectCategory(category?: IResourceCategory) {
+    if (category) remember(category);
+    edit((layer) => {
+      updateChoice(layer, { value: category?.id ?? null, selectID: null });
+      delete layer.tools.material;
     });
   }
-  function choose(finish: Finish | "none") {
-    apply(finish === "none" ? undefined : effect?.finish === finish ? effect : newMaterial(finish));
+  function clearDefault() {
+    edit((layer) => {
+      updateChoice(layer, { value: config?.materialSelectCategory?.value ?? null, selectID: null });
+      delete layer.tools.material;
+    });
   }
+  if (config?.option !== 1 || !config.inputMaterialChangeOn) return null;
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2" onMouseLeave={() => previewFinish(null)}>
-        {(["none", ...finishes] as const).map((finish) => {
-          const active = (effect?.finish ?? "none") === finish;
-          return (
-            <button
-              type="button"
-              key={finish}
-              aria-pressed={active}
-              className="min-w-0 cursor-pointer overflow-hidden rounded-md border border-neutral-400/50 text-xs aria-pressed:border-blue-500 aria-pressed:ring-1 aria-pressed:ring-blue-500"
-              onMouseEnter={() => previewFinish(finish)}
-              onClick={() => choose(finish)}
-            >
-              <Swatch
-                effect={finish === "none" ? undefined : active ? effect : newMaterial(finish)}
-                light={globalLight}
-              />
-              <span className="block py-1">{t(names[finish])}</span>
-            </button>
-          );
-        })}
-      </div>
-      {effect && (
-        <>
-          <MaterialRange
-            label={t("工艺强度")}
-            value={effect.intensity}
-            onChange={(intensity) => apply({ ...effect, intensity })}
+      {error && (
+        <Alert
+          type="error"
+          title={error.message}
+          action={
+            <Button size="small" onClick={refresh}>
+              {t("刷新")}
+            </Button>
+          }
+        />
+      )}
+      {!fixed && (
+        <Form.Item label={t("选项标题:")}>
+          <Input
+            value={config.materialTitle ?? ""}
+            placeholder={t("高级材质")}
+            onChange={(e) =>
+              edit((layer) => {
+                layer.property.individuation_text!.materialTitle = e.target.value;
+              })
+            }
           />
-          <div className="flex items-center justify-between">
-            {t("工艺颜色")}
-            <ColorPicker
-              disabledAlpha
-              value={effect.color}
-              onChange={(c) => apply({ ...effect, color: c.toHexString() })}
-            />
+        </Form.Item>
+      )}
+      <Form.Item
+        label={<AddButton label={t("材质类别")} onClick={() => openCategory(null)} />}
+        required
+      >
+        <Select
+          aria-label={t("材质类别")}
+          allowClear
+          loading={loading}
+          showSearch={{ optionFilterProp: "label" }}
+          value={config.materialSelectCategory?.value ?? undefined}
+          placeholder={t("请选择")}
+          options={categories?.map((c) => ({ label: c.name, value: c.id }))}
+          onChange={(id) => selectCategory(categories?.find((c) => c.id === id))}
+        />
+        {selected && (
+          <div className="mt-2">
+            <span className="break-words">{selected.name}</span>
+            <EditButton onClick={() => openCategory(selected.id)} />
           </div>
-          {(["depth", "texture", "roughness"] as const).map((key) => (
-            <MaterialRange
-              key={key}
-              label={t(
-                ({ depth: "凹凸深度", texture: "纹理保留", roughness: "表面粗糙度" } as const)[key],
-              )}
-              value={effect[key]}
-              onChange={(v) => apply({ ...effect, [key]: v })}
-            />
-          ))}
-          <div className="my-2 flex items-center justify-between gap-1 text-xs">
-            {t("继承全局光照")}
-            <Switch
-              size="small"
-              aria-label={t("继承全局光照")}
-              checked={!effect.lighting}
-              onChange={(inherit) => {
-                const next = { ...effect };
-                if (inherit) delete next.lighting;
-                else next.lighting = globalLight;
-                apply(next);
-              }}
-            />
-          </div>
-          {effect.lighting && (
-            <LightFields
-              light={effect.lighting}
-              change={(value) => apply({ ...effect, lighting: value })}
-            />
+        )}
+      </Form.Item>
+      {!!selected?.list.length && (
+        <>
+          <ImageGroup
+            selectable
+            options={selected.list}
+            value={config.materialSelectCategory?.selectID}
+            onChange={(id) => choose(selected, id)}
+            renderPreview={(item) => (
+              <div className="flex h-full w-full items-center justify-center bg-[var(--glass-control-solid)]">
+                <Swatch effect={item.material} light={global} height={40} />
+              </div>
+            )}
+          />
+          {!!config.materialSelectCategory?.selectID && (
+            <div className="mt-5 text-center">
+              <MiniButton onClick={clearDefault}>{t("清除默认值")}</MiniButton>
+            </div>
           )}
-          <Button size="small" onClick={() => apply(newMaterial(effect.finish))}>
-            {t("恢复默认")}
-          </Button>
         </>
       )}
-      <Presets effect={effect} apply={apply} />
-      <p className="mt-2 text-xs opacity-75">{t("仅模拟外观，不改变生产图稿")}</p>
+      <LazyContainer open={categoryOpen} destroyOnHidden>
+        <MaterialCategoryDialog
+          key={categoryDraft.key}
+          id={categoryDraft.id}
+          onClose={() => setCategoryOpen(false)}
+          onSaved={(category) => {
+            mutate((previous) => [
+              ...(previous ?? []).filter((item) => item.id !== category.id),
+              category,
+            ]);
+            const id =
+              category.id === config.materialSelectCategory?.value
+                ? category.list.find((item) => item.id === config.materialSelectCategory?.selectID)
+                    ?.id
+                : undefined;
+            if (id) choose(category, id);
+            else selectCategory(category);
+            refresh();
+          }}
+        />
+      </LazyContainer>
     </div>
   );
 }
-function Presets({ effect, apply }: { effect?: Material; apply: (value: Material) => void }) {
-  const t = useEditorT();
-  const presets = useEditor((s) => s.artwork?.plan_config?.materialPresets);
-  const { editDocument } = useEditorActions();
-  const [name, setName] = useState("");
-  const trimmed = name.trim();
-  const list = Array.isArray(presets) ? presets : [];
-  function save() {
-    if (!effect || !trimmed) return;
-    editDocument((draft) => {
-      draft.plan_config ??= { type: 1, title: "", placeholder: "" };
-      (draft.plan_config.materialPresets ??= []).push({ name: trimmed, effect });
-    });
-    setName("");
-  }
+
+export function MaterialControl() {
+  const t = useEditorT(),
+    edit = useLayerEdit();
+  const cfg = useLayerValue((layer) => layer?.property.individuation_text);
+  if (cfg?.option !== 1) return null;
   return (
-    <div className="mt-3 border-t border-neutral-400/30 pt-2">
-      <strong>{t("工艺预设")}</strong>
-      {list.map((item, index) => {
-        const value = material(item?.effect);
-        if (!value || typeof item.name !== "string") return null;
-        return (
-          <div className="flex items-center justify-between" key={index}>
-            <Button type="link" className="min-w-0" onClick={() => apply(value)}>
-              <span className="truncate">{item.name}</span>
-            </Button>
-            <Button
-              type="text"
-              icon={<DeleteOutlined />}
-              aria-label={t("删除") + " " + item.name}
-              onClick={() =>
-                editDocument((draft) => {
-                  draft.plan_config.materialPresets?.splice(index, 1);
-                })
-              }
-            />
-          </div>
-        );
-      })}
-      {effect && (
-        <div className="mt-2 flex gap-1">
-          <Input
-            size="small"
-            aria-label={t("名称")}
-            placeholder={t("请输入名称")}
-            maxLength={36}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Button
-            size="small"
-            disabled={!trimmed || list.some((item) => item?.name === trimmed)}
-            onClick={save}
-          >
-            {t("保存预设")}
-          </Button>
+    <Form.Item>
+      <Switch
+        style={{ margin: 0 }}
+        checked={!!cfg?.inputMaterialChangeOn}
+        label={t("启用高级材质")}
+        onChange={(enabled) =>
+          edit((layer) => {
+            const cfg = (layer.property.individuation_text ??= {});
+            cfg.inputMaterialChangeOn = enabled;
+            if (enabled) {
+              cfg.inputColorChangeOn = false;
+              cfg.materialTitle ||= t("高级材质");
+              cfg.materialSelectCategory ??= { value: null, selectID: null };
+            } else {
+              delete cfg.materialSelectCategory;
+              delete layer.tools.material;
+            }
+          })
+        }
+      />
+      {cfg?.inputMaterialChangeOn && (
+        <div className={styles.insetPanel + " " + styles.spacedPanel}>
+          <MaterialSettings />
         </div>
       )}
-    </div>
+    </Form.Item>
+  );
+}
+
+/** Static layer finish. Unlike buyer personalization this only changes the
+ * authored layer pixels, never creates a buyer form or replaces an image. */
+export function FixedMaterialControl() {
+  const t = useEditorT(),
+    edit = useLayerEdit();
+  const enabled = useLayerValue(
+    (layer) => !!(layer?.property.fixedMaterial?.enabled ?? layer?.tools.material),
+  );
+  return (
+    <Form layout="vertical" size="large">
+      <Form.Item>
+        <Switch
+          checked={enabled}
+          label={t("启用高级材质")}
+          onChange={(on) =>
+            edit((layer) => {
+              layer.property.fixedMaterial = { enabled: on };
+              if (!on) {
+                delete layer.property.materialSelectCategory;
+                delete layer.tools.material;
+              }
+            })
+          }
+        />
+      </Form.Item>
+      {enabled && (
+        <div className={styles.insetPanel}>
+          <MaterialSettings fixed />
+        </div>
+      )}
+    </Form>
   );
 }

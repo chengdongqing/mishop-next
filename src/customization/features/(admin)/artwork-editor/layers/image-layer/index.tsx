@@ -22,6 +22,7 @@ import {
 } from "@ant-design/icons";
 import { Collapse, Form, Radio, Select, Space } from "antd";
 import { useEffect, useMemo } from "react";
+import { FixedMaterialControl } from "../text-layer/material-settings";
 import ConditionSettings from "../condition-settings";
 import Switch from "../switch";
 import ClipartGroupSettings from "./clipart-group-settings";
@@ -163,7 +164,18 @@ function useCollapseItems() {
         finalItems.splice(2, 1);
     }
 
-    return finalItems;
+    return [
+      ...finalItems,
+      {
+        key: 9,
+        label: (
+          <Space>
+            <EditorLabel phrase="图形材质" />
+          </Space>
+        ),
+        children: <FixedMaterialControl />,
+      },
+    ];
   }, [option]);
 }
 

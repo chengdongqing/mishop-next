@@ -2,6 +2,8 @@ import type { ImageLayer, Mask } from "../core/scene.js";
 import type { Position, Size } from "../core/types.js";
 import type { CanvasPaintEnvironment } from "./environment.js";
 import { resolution, withScratch, withScratchSync } from "./environment.js";
+import { prepareTextureAtlas } from "material-lattice";
+import { createMaterialPainter } from "./material.js";
 import { shapePath } from "./shape.js";
 
 export interface ImagePlacement {
@@ -181,6 +183,41 @@ export async function prepareImagePaint(
     target.imageSmoothingQuality = "high";
     target.drawImage(image, s.left, s.top, s.width, s.height, d.left, d.top, d.width, d.height);
   };
+  if (layer.material) {
+    const atlas = await prepareTextureAtlas(
+      layer.material.surface,
+      env.image,
+      document,
+      Math.max(256, Math.min(1024, Math.max(layer.width, layer.height) * env.pixelRatio)),
+    );
+    const maskPaint = (ctx: CanvasRenderingContext2D) => {
+      if (layer.mask) paintMaskedSync(ctx, layer, layer.mask, env, draw, maskImage);
+      else draw(ctx);
+      ctx.save();
+      ctx.globalCompositeOperation = "source-in";
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, layer.width, layer.height);
+      ctx.restore();
+    };
+    const paint = createMaterialPainter(
+      maskPaint,
+      {
+        effect: layer.material,
+        light: env.request.scene.lighting,
+        size: Math.max(12, Math.min(layer.width, layer.height)),
+        force2D: env.force2D,
+        renderer: env.materialRenderer,
+        atlas,
+      },
+      "#000",
+      { x: 0, y: 0 },
+      { left: 0, top: 0, right: layer.width, bottom: layer.height },
+    );
+    return (ctx) => {
+      paint(ctx);
+      if (env.materialRenderer.lastBackend) env.effects?.add(env.materialRenderer.lastBackend);
+    };
+  }
   if (!layer.mask) return draw;
   const mask = layer.mask,
     key = JSON.stringify([

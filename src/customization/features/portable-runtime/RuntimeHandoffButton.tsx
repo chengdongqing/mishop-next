@@ -72,6 +72,8 @@ export function RuntimeHandoffButton({ formReady = true }: { formReady?: boolean
           if (typeof text === "string") value.text = text;
           if (write?.fontId === null || typeof write?.fontId === "number")
             value.fontId = write.fontId;
+          if (write?.materialId === null || typeof write?.materialId === "number")
+            value.materialId = write.materialId;
           if (write?.colorId === null || typeof write?.colorId === "number")
             value.colorId = write.colorId;
           if (typeof write?.color === "string") value.color = write.color;

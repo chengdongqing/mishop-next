@@ -162,8 +162,18 @@ it("round-trips multiple templates and shared resources, reuses bytes, and prese
       ],
     })),
   );
-  await expect(importDesignArchive(zip)).resolves.toEqual({ id: result.id, status: "skipped" });
-  expect(current.database).toEqual(imported);
+  const duplicate = await importDesignArchive(zip);
+  expect(duplicate.status).toBe("imported");
+  expect(duplicate.id).not.toBe(result.id);
+  expect(current.database?.media).toEqual(imported?.media);
+  expect(current.database?.state.records.custom_cli_part_category).toEqual(
+    imported?.state.records.custom_cli_part_category,
+  );
+  expect(current.database?.state.records.custom_resource_relation).toEqual(
+    imported?.state.records.custom_resource_relation,
+  );
+  expect(current.database?.state.records.custom_template).toHaveLength(2);
+  expect(current.database?.state.records.custom_template[1].name).toBe(record?.name + " (2)");
 });
 
 it("rolls back staged records and media when a referenced option is missing", async () => {

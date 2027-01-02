@@ -1,3 +1,4 @@
+import { resourceSignature } from "./resource-content.ts";
 import { registerImportedFonts } from "./font-library-registration.ts";
 import { sourceDependency } from "./teeinblue-dependencies.ts";
 import { textSourceMetadata } from "./teeinblue-text.ts";
@@ -150,6 +151,83 @@ function addResource(
   if (isFont && !image)
     warn(warnings, "font-license", item, "字体文件未验证授权，保留字体名称供手动替换");
 }
+/** Coalesce only fully verified resource trees. An unresolved source image
+ * is not evidence of identical content, even when both use a placeholder. */
+function reuseEquivalentTrees(state: State, r: Resources, unresolved: Set<number>) {
+  const staged = new Set(r.categoryIds);
+  const optionRows = state.records.custom_resource_relation ?? [];
+  function options(id: number) {
+    return optionRows.filter((row) => Number(row.relation_id) === id);
+  }
+  function treeSignature(table: string, row: Row, path = new Set<number>()): string {
+    if (path.has(row.id)) return "cycle:" + row.id;
+    const next = new Set([...path, row.id]);
+    const children = (state.records[table] ?? []).filter((child) => Number(child.pid) === row.id);
+    return JSON.stringify([
+      resourceSignature(row, true),
+      options(row.id)
+        .map((o) => resourceSignature(o))
+        .sort(),
+      children.map((child) => treeSignature(table, child, next)).sort(),
+    ]);
+  }
+  function verified(table: string, row: Row): boolean {
+    if (unresolved.has(row.id)) return false;
+    return !(state.records[table] ?? []).some(
+      (child) => Number(child.pid) === row.id && staged.has(child.id) && !verified(table, child),
+    );
+  }
+  function remap(table: string, from: Row, to: Row) {
+    const oldId = from.id,
+      newId = to.id;
+    const available = options(newId).slice();
+    const ids = new Map<number, number>();
+    for (const o of options(oldId)) {
+      const index = available.findIndex((item) => resourceSignature(item) === resourceSignature(o));
+      if (index < 0) throw new DomainError("相同资源选项映射失败");
+      ids.set(o.id, available.splice(index, 1)[0].id);
+    }
+    for (const category of r.categories.values()) {
+      if (category.id === oldId) {
+        category.id = newId;
+        for (const option of category.options) {
+          option.id = ids.get(option.id) ?? option.id;
+          option.categoryId = newId;
+        }
+      }
+      if (category.parentId === oldId) category.parentId = newId;
+    }
+    const children = (state.records[table] ?? []).filter((child) => Number(child.pid) === oldId);
+    const candidates = (state.records[table] ?? [])
+      .filter((child) => Number(child.pid) === newId)
+      .slice();
+    for (const child of children) {
+      const index = candidates.findIndex(
+        (c) => treeSignature(table, c) === treeSignature(table, child),
+      );
+      if (index < 0) throw new DomainError("相同资源子类别映射失败");
+      remap(table, child, candidates.splice(index, 1)[0]);
+    }
+    const list = state.records[table];
+    list.splice(list.indexOf(from), 1);
+    for (let i = optionRows.length - 1; i >= 0; i--)
+      if (Number(optionRows[i].relation_id) === oldId) optionRows.splice(i, 1);
+    r.categoryIds = r.categoryIds.map((id) => (id === oldId ? newId : id));
+  }
+  for (const table of new Set(Object.values(categoryTable))) {
+    const list = state.records[table] ?? [];
+    for (const row of list.filter((row) => staged.has(row.id) && !Number(row.pid))) {
+      if (!verified(table, row)) continue;
+      const candidate = list.find(
+        (other) =>
+          !staged.has(other.id) &&
+          !Number(other.pid) &&
+          treeSignature(table, row) === treeSignature(table, other),
+      );
+      if (candidate) remap(table, row, candidate);
+    }
+  }
+}
 function importResources(
   state: State,
   config: RecordValue,
@@ -167,6 +245,7 @@ function importResources(
       .filter((m) => typeof m.key === "string")
       .map((m) => [String(m.key), m]),
   );
+  const unresolved = new Set<number>();
   const source = records(config.clipart_categories),
     pending = new Map<string, RecordValue>();
   for (const c of source) {
@@ -204,6 +283,14 @@ function importResources(
     const cat = { id: nid, parentId, type, options: [] };
     r.categories.set(cid, cat);
     r.categoryIds.push(nid);
+    if (
+      (typeof c.thumbnail === "string" && c.thumbnail && !localAsset(c.thumbnail, assets)) ||
+      records(c.options).some((o) => {
+        const path = typeof o.url === "string" && o.url ? o.url : o.thumbnail;
+        return typeof path === "string" && !!path && !localAsset(path, assets);
+      })
+    )
+      unresolved.add(nid);
     records(c.options).forEach((o, index) =>
       addResource(
         state,
@@ -243,6 +330,7 @@ function importResources(
       pending.clear();
     }
   }
+  reuseEquivalentTrees(state, r, unresolved);
   return r;
 }
 function descendants(r: Resources, root: number): Set<number> {
@@ -349,6 +437,37 @@ function addInlineOptions(
         item + " option " + sourceId,
         "附加收费规则须手动核对，未启用收费",
       );
+  }
+  const table = "custom_additional_options";
+  const group = state.records[table].find((row) => row.id === cid)!;
+  const relationRows = state.records.custom_resource_relation ?? [];
+  const children = relationRows.filter((row) => row.relation_id === cid);
+  const signature = JSON.stringify(children.map((row) => resourceSignature(row)).sort());
+  const existing = state.records[table].find(
+    (row) =>
+      row.id !== cid &&
+      resourceSignature(row, true) === resourceSignature(group, true) &&
+      JSON.stringify(
+        relationRows
+          .filter((o) => o.relation_id === row.id)
+          .map((o) => resourceSignature(o))
+          .sort(),
+      ) === signature,
+  );
+  if (existing) {
+    const available = relationRows.filter((row) => row.relation_id === existing.id);
+    for (const option of cat.options) {
+      const child = children.find((row) => row.id === option.id)!;
+      const index = available.findIndex(
+        (row) => resourceSignature(row) === resourceSignature(child),
+      );
+      option.id = available.splice(index, 1)[0].id;
+      option.categoryId = existing.id;
+    }
+    cat.id = existing.id;
+    r.categoryIds = r.categoryIds.map((id) => (id === cid ? existing.id : id));
+    state.records[table] = state.records[table].filter((row) => row.id !== cid);
+    state.records.custom_resource_relation = relationRows.filter((row) => row.relation_id !== cid);
   }
   return cat;
 }

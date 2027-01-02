@@ -16,6 +16,7 @@ export enum ResourceCategory {
   MULTICOLOR_CATEGORY = "multicolor_category",
   /** 字体类别*/
   FONT_CATEGORY = "font_category",
+  MATERIAL_CATEGORY = "material_category",
 }
 
 /**
@@ -30,6 +31,7 @@ export enum ResourceType {
   MULTICOLOR = "multicolor",
   /** 字体类型*/
   FONT = "font",
+  MATERIAL = "material",
   /** 附加选项类型*/
   ADDITION = "addition",
   /** 附加商品类型*/

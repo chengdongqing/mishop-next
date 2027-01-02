@@ -75,6 +75,7 @@ export function normalizeError(error: unknown, requestId: string): ApiError {
         "分类仍包含设计",
         "请先删除子分类",
         "设计仍被营销活动使用",
+        "设计仍被商品使用，请先解除商品绑定",
         "商品仍被营销活动使用",
         "提交标识已使用",
         "无效的订单状态",

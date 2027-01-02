@@ -104,6 +104,7 @@ export const coreMessages = {
   "nav.fontUpload": ["上传字体", "上傳字型", "Upload fonts", "رفع الخطوط"],
   "nav.additionalOptions": ["附加选项", "附加選項", "Additional options", "خيارات إضافية"],
   "nav.additionalProducts": ["附加商品", "附加商品", "Additional products", "منتجات إضافية"],
+  "nav.materialCategories": ["材质类别", "材質類別", "Material categories", "فئات الخامات"],
   "nav.colors": ["颜色类别", "色彩", "Colors", "الألوان"],
   "nav.multicolor": ["彩色类别", "多色", "Multicolor", "ألوان متعددة"],
   "nav.maps": ["地图样式", "地圖樣式", "Map styles", "أنماط الخرائط"],

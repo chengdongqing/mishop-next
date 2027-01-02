@@ -103,7 +103,7 @@ async function completed(id: number) {
   }
   throw Error("job timeout");
 }
-it("native URL job creates only reusable artwork draft; idempotent reimport and explicit repair never create legacy commerce", async () => {
+it("native URL job creates new artwork drafts, and explicit repair never creates legacy commerce", async () => {
   const input = {
     sourceUrl: "https://fixture-shop.myshopify.com/products/synthetic-fixture",
     downloadAssets: true,
@@ -122,8 +122,11 @@ it("native URL job creates only reusable artwork draft; idempotent reimport and 
   expect(h.assetCalls[0]).toMatchObject({ campaign_products: [], campaign_artworks: [] });
   expect("sourceFingerprint" in first).toBe(false);
   const repeat = await startTeeinblueJob(input);
-  expect(repeat.id).toBe(started.id);
-  expect(h.state.records.custom_template).toHaveLength(1);
+  expect(repeat.id).not.toBe(started.id);
+  const reimport = await completed(repeat.id);
+  expect(reimport.status).toBe("completed");
+  expect(reimport.result?.artworkIds).not.toEqual(first.result?.artworkIds);
+  expect(h.state.records.custom_template).toHaveLength(2);
   const repair = await startTeeinblueRepair(started.id),
     second = await completed(repair.id);
   expect(second.status).toBe("completed");
@@ -134,10 +137,10 @@ it("native URL job creates only reusable artwork draft; idempotent reimport and 
     artworkIds: first.result!.artworkIds,
     repair: { mockupsFixed: 0, productsFixed: 0 },
   });
-  expect(h.state.records.custom_template).toHaveLength(1);
+  expect(h.state.records.custom_template).toHaveLength(2);
   expect(h.state.records.custom_activity ?? []).toHaveLength(0);
   expect(h.state.records.product ?? []).toHaveLength(0);
-  expect(h.assetCalls[1]).toMatchObject({ campaign_products: [], campaign_artworks: [] });
+  expect(h.assetCalls[2]).toMatchObject({ campaign_products: [], campaign_artworks: [] });
 });
 
 // Imported form rank follows explicit source global positions, then template
@@ -203,4 +206,23 @@ it("imports verified primary raster dimensions and never invents unknown option 
   expect(options.find((o) => o.name === "Known")).toMatchObject({ width: "300", height: "400" });
   expect(options.find((o) => o.name === "Unknown")).not.toHaveProperty("width");
   expect(options.find((o) => o.name === "Unknown")).not.toHaveProperty("height");
+});
+
+it("reuses verified identical resource category contents across newly imported designs", () => {
+  const key = "b".repeat(64),
+    url = "https://example.com/verified.png";
+  const state: State = { nextId: 1, records: {} };
+  const config = {
+    ...structuredClone(h.config),
+    clipart_categories: [
+      { id: "c", name: "Verified", type: "clipart", options: [{ id: "o", name: "Image", url }] },
+    ],
+  };
+  const assets = new Map([[url, "/api/customization/media/" + key]]);
+  const first = importArtworks(state, config, [], assets);
+  const second = importArtworks(state, config, [], assets);
+  expect(first.artworkIds).not.toEqual(second.artworkIds);
+  expect(first.categoryIds).toEqual(second.categoryIds);
+  expect(state.records.custom_cli_part_category).toHaveLength(1);
+  expect(state.records.custom_resource_relation).toHaveLength(1);
 });

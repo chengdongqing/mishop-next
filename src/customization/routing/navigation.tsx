@@ -54,6 +54,7 @@ const localRoutes = new Set([
   "color-categories",
   "multicolor-categories",
   "font-categories",
+  "material-categories",
   "font-upload",
   "additional-options",
   "additional-products",

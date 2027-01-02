@@ -1,5 +1,5 @@
 import { notification } from "@pod/utils/notification";
-import type { ApiResult } from "@pod/contracts/api/v1";
+import type { ApiErrorCode, ApiResult } from "@pod/contracts/api/v1";
 
 /** On success the UI adapter returns real RPC data; failures throw. No fabricated
  * status code, message or timestamp. */
@@ -17,9 +17,20 @@ export interface PageRequest {
   orderType?: "asc" | "desc";
 }
 
-function rejectResponse(message: string): never {
-  notification?.error({ message: "错误", description: message });
-  throw new Error(message);
+export class RpcResponseError extends Error {
+  constructor(
+    message: string,
+    public readonly code: ApiErrorCode,
+  ) {
+    super(message);
+    this.name = "RpcResponseError";
+  }
+}
+function rejectResponse(message: string, code: ApiErrorCode, conflictAsWarning = false): never {
+  if (conflictAsWarning && code === "CONFLICT")
+    notification?.warning({ message: "提示", description: message });
+  else notification?.error({ message: "错误", description: message });
+  throw new RpcResponseError(message, code);
 }
 
 /** Abort only the local waiter: a submitted Server Action may still complete. */
@@ -49,7 +60,7 @@ export async function awaitRpc<T>(
 export async function requestRpc<T, U>(
   invoke: () => Promise<ApiResult<T>>,
   adapt: (value: T) => U,
-  options?: { signal?: AbortSignal; timeout?: number },
+  options?: { signal?: AbortSignal; timeout?: number; conflictAsWarning?: boolean },
 ): Promise<ActionData<U>> {
   let res: ApiResult<T>;
   try {
@@ -60,6 +71,7 @@ export async function requestRpc<T, U>(
     notification?.error({ message: "操作失败", description: message });
     throw new Error(message);
   }
-  if (!res.ok) rejectResponse(res.error.message || "操作失败");
+  if (!res.ok)
+    rejectResponse(res.error.message || "操作失败", res.error.code, options?.conflictAsWarning);
   return { ok: true, data: adapt(res.data) };
 }

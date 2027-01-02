@@ -316,7 +316,11 @@ function validateArtwork(
             layer.type === LayerType.TEXT
               ? property.individuation_text
               : property.individuation_paragraph;
-          if (p?.inputColorChangeOn && p.colorOption === ColorOption.COLOR_CATEGORY) {
+          if (
+            p?.inputColorChangeOn &&
+            !property.individuation_text?.inputMaterialChangeOn &&
+            p.colorOption === ColorOption.COLOR_CATEGORY
+          ) {
             if (!p.colorSelectCategory?.value) {
               notification.warning({
                 message,
@@ -325,7 +329,11 @@ function validateArtwork(
               return false;
             }
           }
-          if (p?.inputColorChangeOn && p.colorOption === ColorOption.MULTICOLOR_CATEGORY) {
+          if (
+            p?.inputColorChangeOn &&
+            !property.individuation_text?.inputMaterialChangeOn &&
+            p.colorOption === ColorOption.MULTICOLOR_CATEGORY
+          ) {
             if (!property.individuation_text?.multicolorSelectCategory?.value) {
               notification.warning({
                 message,
@@ -333,6 +341,16 @@ function validateArtwork(
               });
               return false;
             }
+          }
+          const craft = property.individuation_text;
+          if (
+            layer.type === LayerType.TEXT &&
+            craft?.option === 1 &&
+            craft?.inputMaterialChangeOn &&
+            !craft.materialSelectCategory?.value
+          ) {
+            notification.warning({ message, description: editorT("请选择材质类别") });
+            return false;
           }
           if (p?.inputFontChangeOn) {
             if (!p.fontSelectCategory?.value) {

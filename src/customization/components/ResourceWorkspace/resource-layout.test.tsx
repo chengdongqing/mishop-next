@@ -49,12 +49,13 @@ describe("resource management constrained panes", () => {
     expect(html).toContain(resources[59].name);
   });
 
-  it("all seven real resource screens use the bounded grid and their nested list scroll region", () => {
+  it("all eight real resource screens use the bounded grid and their nested list scroll region", () => {
     for (const category of [
       "cliparts",
       "colors",
       "multicolors",
       "fonts",
+      "materials",
       "map-styles",
       "additional-products",
       "additional-options",
@@ -93,6 +94,13 @@ describe("resource management constrained panes", () => {
       const child = readFileSync(root + "category-children.tsx", "utf8");
       expect(child).not.toContain("listHeight=");
     }
+    const materialModal = readFileSync(
+      "src/customization/components/MaterialCategoryDialog.tsx",
+      "utf8",
+    );
+    expect(materialModal).toContain("<FormModal");
+    expect(materialModal).toContain("<ResourceCategoryDetails");
+    expect(materialModal).toContain("<CategoryChildren");
     const css = readFileSync(
       "src/customization/components/ResourceWorkspace/styles.module.css",
       "utf8",

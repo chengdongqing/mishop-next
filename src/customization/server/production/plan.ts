@@ -256,6 +256,34 @@ export type LoadedAsset = {
   height?: number;
   sha256: string;
 };
+function embedMaterialMaps(
+  tools: Record<string, unknown>,
+  assets: ReadonlyMap<string, LoadedAsset>,
+) {
+  const material = obj(tools.material),
+    surface = obj(material.surface),
+    maps = obj(surface.maps);
+  for (const [slot, url] of Object.entries(maps)) {
+    if (
+      ![
+        "baseColor",
+        "normal",
+        "height",
+        "roughness",
+        "metallic",
+        "occlusion",
+        "emission",
+        "opacity",
+      ].includes(slot) ||
+      typeof url !== "string"
+    )
+      fail("unsupported_design", "invalid material texture");
+    const asset = assets.get(url as string);
+    if (!asset || !["image/png", "image/jpeg", "image/webp"].includes(asset.mime))
+      fail("asset_missing", "material texture not in approved image assets");
+    maps[slot] = asset!.data;
+  }
+}
 async function verifiedAssets(artifact: PodRuntimeArtifact, root: string) {
   const map = new Map<string, LoadedAsset>();
   let total = 0;
@@ -601,6 +629,7 @@ function materializeLayers(
         p = obj(layer.property),
         value = obj(note.get(id));
       const uploadSource = layer.type === "image" ? repositionSource(layer) : undefined;
+      if (layer.type !== "text" && layer.type !== "paragraph") embedMaterialMaps(tools, assets);
       if (
         !positiveId(layer.id) ||
         !Number.isFinite(number(layer.index_layer)) ||
@@ -687,7 +716,14 @@ function materializeLayers(
             "text effects/autosize/shared/date require production verification",
           );
         const selectedStyle = resolveNativeTextChoices(layer, resources, value);
-        if (selectedStyle.color !== undefined) tools.fill = selectedStyle.color;
+        if (selectedStyle.material) tools.material = selectedStyle.material.effect;
+        else if (value.materialId === null) delete tools.material;
+        embedMaterialMaps(tools, assets);
+        if (selectedStyle.color !== undefined) {
+          tools.fill = selectedStyle.color;
+          if (obj(p.fixedMaterial).enabled && tools.material)
+            obj(tools.material).color = selectedStyle.color;
+        }
         if (selectedStyle.font) {
           const selectedAsset = assets.get(selectedStyle.font.url);
           if (!selectedAsset?.mime.startsWith("font/"))
@@ -763,6 +799,8 @@ function materializeLayers(
           if (Number(cfg.colorOption) !== 2 || !color(value.color))
             fail("unsupported_design", "only verified hex color choices are supported");
           tools.fill = value.color;
+          if (obj(p.fixedMaterial).enabled && tools.material)
+            obj(tools.material).color = value.color;
         }
         if (!color(tools.fill)) fail("unsupported_design", "invalid print fill");
       } else {

@@ -68,6 +68,7 @@ export function deleteArtwork(id: number) {
   return requestRpc<{ id: number }, boolean>(
     () => rpc.deleteArtwork(id),
     () => true,
+    { conflictAsWarning: true },
   );
 }
 
@@ -96,7 +97,7 @@ export async function importArtworkZip(file: File) {
     result.data &&
     typeof result.data === "object" &&
     "status" in result.data &&
-    (result.data.status === "imported" || result.data.status === "skipped")
+    result.data.status === "imported"
   )
     return result.data.status;
   throw new Error();

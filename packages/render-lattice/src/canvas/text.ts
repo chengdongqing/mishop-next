@@ -1,3 +1,4 @@
+import { prepareTextureAtlas } from "material-lattice";
 import { applyAffine } from "../core/affine.js";
 import type { NeonInkBounds } from "../core/neon.js";
 import type { TextLayer } from "../core/scene.js";
@@ -113,6 +114,13 @@ export async function prepareTextPaint(
     };
   }
   if (layer.material) {
+    const atlas = await prepareTextureAtlas(
+      layer.material.surface,
+      env.image,
+      document,
+      Math.max(256, Math.min(1024, Math.max(layer.width, layer.height) * env.pixelRatio)),
+    );
+    env.check();
     const b = textInkBounds(layer, geometry);
     // Stroke is painted together with the glyph mask, so conservatively
     // include joins before mapping into native device-space shader tiles.
@@ -125,6 +133,7 @@ export async function prepareTextPaint(
         size: geometry.size,
         force2D: env.force2D,
         renderer: env.materialRenderer,
+        atlas,
       },
       layer.stroke ?? "#000",
       { x: 0, y: 0 },

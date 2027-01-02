@@ -1,6 +1,6 @@
 import type { IArtworkLayer } from "@pod/types/artwork";
 import type { BoundingRect } from "@pod/types/common";
-import type { Lighting, Finish } from "@pod/utils/artwork/material";
+import type { Lighting } from "@pod/utils/artwork/material";
 import {
   prepareMishopCanvasLayer,
   type MishopCanvasSession,
@@ -11,7 +11,6 @@ export interface NativeArtworkLayerOptions {
   editor?: boolean;
   cachedRect?: BoundingRect | null;
   light?: Lighting;
-  hoverFinish?: Finish | "none" | null;
   isActive?: boolean;
   sharedLayer?: IArtworkLayer;
   linkedCalendar?: IArtworkLayer;
@@ -30,7 +29,6 @@ export function describeNativeArtworkLayer(
     editor = false,
     cachedRect,
     light,
-    hoverFinish,
     isActive,
     sharedLayer,
     linkedCalendar,
@@ -71,7 +69,6 @@ export function describeNativeArtworkLayer(
         editor,
         cachedRect,
         light,
-        hoverFinish,
         isActive,
         sharedLayer,
         linkedCalendar,

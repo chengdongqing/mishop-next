@@ -8,6 +8,7 @@ import { ParagraphLayer } from "@pod/layers";
 import { BranchesOutlined, DeploymentUnitOutlined, SettingOutlined } from "@ant-design/icons";
 import { Collapse, Form, Input, Radio, Space } from "antd";
 import { useEffect } from "react";
+import { FixedMaterialControl } from "../text-layer/material-settings";
 import ConditionSettings from "../condition-settings";
 import Switch from "../switch";
 import PersonalizedSettings from "./personalized-settings";
@@ -18,7 +19,7 @@ export function ParagraphLayerCollapse() {
     <Collapse
       ghost
       expandIconPosition={"end"}
-      defaultActiveKey={[1, 2]}
+      defaultActiveKey={[1, 2, 4]}
       className={styles.collapse}
       items={items}
     />
@@ -26,6 +27,15 @@ export function ParagraphLayerCollapse() {
 }
 
 const items = [
+  {
+    key: 4,
+    label: (
+      <Space>
+        <EditorLabel phrase="图形材质" />
+      </Space>
+    ),
+    children: <FixedMaterialControl />,
+  },
   {
     key: 1,
     label: (

@@ -1,3 +1,4 @@
+import type { MaterialTextureAtlas } from "material-lattice";
 import type { Lighting, Material } from "../core/scene.js";
 import type { Point } from "../core/types.js";
 import { MaterialRenderer, type MaterialMask, type MaterialInkBounds } from "../webgpu/material.js";
@@ -9,6 +10,7 @@ export interface MaterialScene {
   size: number;
   force2D?: boolean;
   renderer?: MaterialRenderer;
+  atlas?: MaterialTextureAtlas;
 }
 const resources = new WeakMap<Document, MaterialRenderer>();
 
@@ -58,6 +60,7 @@ export function createMaterialPainter(
     light: resolveLighting(effect.lighting ?? scene.light),
     size: scene.size,
     force2D: scene.force2D,
+    atlas: scene.atlas,
   };
   let parsed: string | undefined;
   return (ctx) => {

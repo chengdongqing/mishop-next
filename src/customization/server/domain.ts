@@ -6,6 +6,7 @@ const categories: Record<string, string> = {
   custom_color_category: "color_category",
   custom_multicolor_category: "multicolor_category",
   custom_font_category: "font_category",
+  custom_material_category: "material_category",
   custom_additional_options: "additional_options",
   custom_additional_products: "additional_products",
   custom_map_styles: "map_styles",
@@ -219,6 +220,7 @@ export function resourcePool(state: State, artwork: Row): Row[] {
         ids.add(Number(v));
       if (
         [
+          "materialSelectCategory",
           "fontSelectCategory",
           "colorSelectCategory",
           "multicolorSelectCategory",

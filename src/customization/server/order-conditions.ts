@@ -226,7 +226,11 @@ export function missingRequiredConditionAnswer(
       : typeof value === "string" && !!value.trim();
   switch (layer.type) {
     case "text":
-      return !!p.individuation_text?.requiredOn && (!note || !filled(node.text));
+      return (
+        p.individuation_text?.option === 1 &&
+        !!p.individuation_text?.requiredOn &&
+        (!note || !filled(node.text))
+      );
     case "paragraph":
       return !!p.individuation_paragraph?.requiredOn && (!note || !filled(node.text));
     case "option":

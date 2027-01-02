@@ -13,7 +13,6 @@ import type { State } from "../seed";
 import { downloadTeeinblueAssets, type AssetDenial } from "./teeinblue-assets";
 import { googleFonts } from "../google-fonts-instance";
 import { planImportedGoogleFonts, resolveImportedGoogleFonts } from "./teeinblue-google-fonts";
-import { registerImportedFonts } from "./font-library-registration";
 import { importArtworks, repairImportedArtworks, reuseImportedAssets } from "./teeinblue-artworks";
 import {
   fetchTeeinblueConfig,
@@ -48,10 +47,11 @@ const now = () => new Date().toISOString();
 function jobs(state: State): StoredJob[] {
   return (state.records[COLLECTION] ??= []) as StoredJob[];
 }
-function originalImport(state: State, identity: string, currentId: number) {
+function originalImport(state: State, id: number | undefined, identity: string) {
+  if (!id) return;
   return jobs(state).find(
     (j) =>
-      j.id !== currentId &&
+      j.id === id &&
       !j.repairOfJobId &&
       j.status === "completed" &&
       j.sourceIdentity === identity &&
@@ -222,12 +222,11 @@ async function run(job: Claim) {
       [COLLECTION],
     );
 
-    // Avoid asset retrieval on already imported sources. An import never
-    // overwrites an edited draft, even when the source changed.
+    // Only explicit repair targets an existing design. Normal imports always create a new draft.
     const existing = await accessState(
       false,
       (state) => {
-        const original = originalImport(state, source.sourceIdentity, jobId);
+        const original = originalImport(state, job.repairOfJobId, source.sourceIdentity);
         if (!original || !original.result) return;
         if (job.repairOfJobId && original.id !== job.repairOfJobId)
           throw new DomainError("补全任务与原导入设计不匹配");
@@ -265,13 +264,9 @@ async function run(job: Claim) {
       throw new DomainError("此来源已有导入设计，配置已变更。请先核对原设计，避免覆盖本地编辑。");
     noCommerceWarning(warnings);
     await update("assets", 20);
-    // Structure-only imports and duplicate idempotent imports must not
-    // initiate new provider requests. Resolve Google files only when the
-    // operator explicitly opted to acquire assets for this job.
-    const fontRequests =
-      job.downloadAssets && (!existing || job.repairOfJobId)
-        ? planImportedGoogleFonts(source.config, warnings)
-        : [];
+    // Structure-only imports never initiate resource downloads. Each explicit
+    // import acquires permitted resource bytes to verify content identity.
+    const fontRequests = job.downloadAssets ? planImportedGoogleFonts(source.config, warnings) : [];
     let mediaProgress = { processed: 0, total: 0, succeeded: 0 };
     const combinedProgress = (processed: number, total: number, succeeded: number) =>
       writer(jobId, token, (j) => {
@@ -280,33 +275,29 @@ async function run(job: Claim) {
         if (!j.assetProgress || processed >= j.assetProgress.processed)
           j.assetProgress = { processed, total, succeeded };
       });
-    const assets =
-      existing && !job.repairOfJobId
-        ? { assetUrls: new Map<string, string>(), media: [] }
-        : await downloadTeeinblueAssets(
-            { ...source.config, campaign_products: [], campaign_artworks: [] },
-            job.downloadAssets,
-            warnings,
-            (done, total, succeeded) => {
-              if (done >= mediaProgress.processed)
-                mediaProgress = { processed: done, total, succeeded };
-              return combinedProgress(
-                mediaProgress.processed,
-                mediaProgress.total + fontRequests.length,
-                mediaProgress.succeeded,
-              );
-            },
-            existing?.assets,
-            new Set(
-              [...priorAssets.denials, ...(existing?.priorDenials || [])].map((d) => d.fingerprint),
-            ),
-            new Set([...priorAssets.items, ...(existing?.deniedItems || [])]),
-            (entry) =>
-              writer(jobId, token, (j) => {
-                const denials = (j.assetDenials ??= []);
-                if (!denials.some((d) => d.fingerprint === entry.fingerprint)) denials.push(entry);
-              }),
-          );
+    const assets = await downloadTeeinblueAssets(
+      { ...source.config, campaign_products: [], campaign_artworks: [] },
+      job.downloadAssets,
+      warnings,
+      (done, total, succeeded) => {
+        if (done >= mediaProgress.processed) mediaProgress = { processed: done, total, succeeded };
+        return combinedProgress(
+          mediaProgress.processed,
+          mediaProgress.total + fontRequests.length,
+          mediaProgress.succeeded,
+        );
+      },
+      existing?.assets,
+      new Set(
+        [...priorAssets.denials, ...(existing?.priorDenials || [])].map((d) => d.fingerprint),
+      ),
+      new Set([...priorAssets.items, ...(existing?.deniedItems || [])]),
+      (entry) =>
+        writer(jobId, token, (j) => {
+          const denials = (j.assetDenials ??= []);
+          if (!denials.some((d) => d.fingerprint === entry.fingerprint)) denials.push(entry);
+        }),
+    );
     // Cache validated Google font bytes before the native write transaction.
     // Downloaded files are immutable/reusable if a job is interrupted.
     const resolvedGoogleFonts = await resolveImportedGoogleFonts(
@@ -327,7 +318,7 @@ async function run(job: Claim) {
         const stored = jobs(state).find((j) => j.id === jobId);
         if (!stored || stored.status !== "running" || stored.leaseToken !== token)
           throw new SourceError("导入任务已被接管", 409);
-        const prior = originalImport(state, source.sourceIdentity, jobId);
+        const prior = originalImport(state, job.repairOfJobId, source.sourceIdentity);
         let result: TeeinblueCommitResult;
         if (prior?.result) {
           if (
@@ -361,21 +352,7 @@ async function run(job: Claim) {
               warnings: warnings.slice(0, 1000),
             };
           } else {
-            registerImportedFonts(state, recorded.categoryIds, recorded.artworkIds);
-            result = {
-              ...recorded,
-              campaignId: 0,
-              productIds: [],
-              reused: true,
-              warnings: [...recorded.warnings],
-            };
-            noCommerceWarning(result.warnings);
-            if ((prior.downloadAssets || Boolean(latest)) !== job.downloadAssets)
-              result.warnings.push({
-                code: "asset-mode",
-                item: "artwork",
-                message: "已有导入设计，未覆盖图片或本地编辑；如需补全资源请使用原任务的补全功能",
-              });
+            throw new DomainError("原导入任务与补全请求不匹配");
           }
         } else {
           if (job.repairOfJobId) throw new DomainError("原导入设计不存在");
@@ -462,21 +439,6 @@ export async function startTeeinblueJob(input: TeeinblueJobInput): Promise<Teein
     true,
     (state) => {
       const all = jobs(state);
-      const same = all.find(
-        (j) =>
-          j.sourceUrl === parsed.sourceUrl &&
-          j.downloadAssets === downloadAssets &&
-          !j.repairOfJobId &&
-          j.status !== "failed",
-      );
-      if (
-        same &&
-        (same.status !== "completed" || (same.result && allDraftsExist(state, same.result)))
-      ) {
-        // An explicit reimport restores the deduplicated record to history.
-        delete same.historyHiddenAt;
-        return publicJob(same);
-      }
       if (all.filter((j) => j.status === "queued" || j.status === "running").length >= MAX_PENDING)
         throw new SourceError("导入队列已满，请等待已有任务完成", 429);
       const job: StoredJob = {

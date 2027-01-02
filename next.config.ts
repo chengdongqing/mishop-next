@@ -15,12 +15,16 @@ const nextConfig: NextConfig = {
     "code-lattice",
     "crop-lattice",
     "particle-lattice",
+    "material-lattice",
     "render-lattice",
     "return-kit",
     "sku-lattice",
   ],
   turbopack: {
     rules: {
+      "./packages/material-lattice/src/**/*.{ts,tsx}": {
+        loaders: ["./packages/render-lattice/turbopack-esm-ts.cjs"],
+      },
       "./packages/render-lattice/src/**/*.{ts,tsx}": {
         loaders: ["./packages/render-lattice/turbopack-esm-ts.cjs"],
       },
