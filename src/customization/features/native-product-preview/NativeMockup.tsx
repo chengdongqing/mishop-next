@@ -40,7 +40,7 @@ function SvgMockupOverlay({ layers, width, height, local, draftArtworkId }: Over
       className={
         local ? undefined : "pointer-events-none absolute! inset-0 h-full w-full object-contain"
       }
-      style={local ? { display: "block" } : undefined}
+      style={local ? { display: "block", overflow: "visible" } : undefined}
     />
   );
 }

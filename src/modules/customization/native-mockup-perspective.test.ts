@@ -5,6 +5,13 @@ import {
   mockupHomography,
   mockupPerspectiveCss,
   projectMockupPoint,
+  projectCylinderX,
+  projectSurfaceLocal,
+  inverseSurfaceLocal,
+  mockupProjectedBoundary,
+  inverseCylinderX,
+  layerToScene,
+  sceneToLayer,
 } from "render-lattice/core";
 import {
   mockupRasterFit,
@@ -83,4 +90,54 @@ it("calculates preview resolution from the device and source artwork without har
   expect(mockupRasterDimensions(800, 500, undefined, 1424)).toEqual({ width: 1424, height: 890 });
   expect(mockupRasterDimensions(2200, 1100, 1024)).toEqual({ width: 1024, height: 512 });
   expect(mockupRasterDimensions(800, 800, 1024)).toEqual({ width: 800, height: 800 });
+});
+
+it("cylindrical projection compresses edges, preserves endpoints and inverts exactly", () => {
+  for (const curve of [0, 25, 70, 100]) {
+    expect(projectCylinderX(0, curve)).toBeCloseTo(0, 10);
+    expect(projectCylinderX(0.5, curve)).toBeCloseTo(0.5, 10);
+    expect(projectCylinderX(1, curve)).toBeCloseTo(1, 10);
+    for (let i = -20; i <= 120; i++) {
+      const x = i / 100;
+      expect(inverseCylinderX(projectCylinderX(x, curve), curve)).toBeCloseTo(x, 8);
+    }
+  }
+  expect(projectCylinderX(0.25, 100)).toBeLessThan(0.25);
+  expect(projectCylinderX(0.75, 100)).toBeGreaterThan(0.75);
+  expect(() => projectCylinderX(0.2, 101)).toThrow();
+  const layer = {
+    id: "curve",
+    type: "shape",
+    x: 20,
+    y: 30,
+    width: 120,
+    height: 90,
+    rotation: 18,
+    perspective: { ...corners, curvature: 85 },
+  } as Parameters<typeof layerToScene>[1];
+  for (const p of [
+    { x: 20, y: 22 },
+    { x: 90, y: 70 },
+    { x: 110, y: 20 },
+  ]) {
+    const actual = sceneToLayer(layerToScene(p, layer), layer);
+    expect(actual.x).toBeCloseTo(p.x, 8);
+    expect(actual.y).toBeCloseTo(p.y, 8);
+  }
+});
+
+it("bows both edges independently, preserves corners and inverts the combined geometry", () => {
+  const p = { ...identityMockupPerspective(120, 90), curvature: 90, bendTop: 20, bendBottom: -10 };
+  expect(projectSurfaceLocal({ x: 60, y: 0 }, 120, 90, p)).toEqual({ x: 60, y: 18 });
+  expect(projectSurfaceLocal({ x: 60, y: 90 }, 120, 90, p)).toEqual({ x: 60, y: 81 });
+  expect(projectSurfaceLocal({ x: 0, y: 0 }, 120, 90, p)).toEqual({ x: 0, y: 0 });
+  for (const x of [0, 1, 30, 60, 90, 120])
+    for (const y of [0, 20, 45, 90]) {
+      const actual = inverseSurfaceLocal(projectSurfaceLocal({ x, y }, 120, 90, p), 120, 90, p);
+      expect(actual.x).toBeCloseTo(x, 8);
+      expect(actual.y).toBeCloseTo(y, 8);
+    }
+  const boundary = mockupProjectedBoundary(120, 90, { ...p, bendTop: -40, bendBottom: 40 });
+  expect(Math.min(...boundary.map((v) => v.y))).toBeCloseTo(-36);
+  expect(Math.max(...boundary.map((v) => v.y))).toBeCloseTo(126);
 });

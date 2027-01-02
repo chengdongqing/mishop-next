@@ -99,7 +99,7 @@ async function readAssets(signal: AbortSignal): Promise<DynamicCompilerAssets> {
   const assets = await res.json();
   if (
     !assets ||
-    ["watch", "speaker", "fragrance"].some(
+    ["watch", "speaker", "fragrance", "material", "wrap", "vehicle"].some(
       (key) => typeof assets.samples?.[key] !== "string" || !assets.samples[key].trim(),
     ) ||
     ["compiler", "runtime", "theme"].some((key) => typeof assets[key] !== "string")

@@ -5,6 +5,7 @@ import { orderedGallery } from "@/modules/customization/presentation-gallery-ord
 import { publicationIssues } from "@/modules/customization/product-presentation-model";
 import { DropdownButton } from "@pod/components/DropdownButton/DropdownButton";
 import MockupEditor from "./mockup-editor";
+import { cloneMockupDraft } from "./native-model-adapter";
 import ArtworkEditorModal from "./artwork-editor-modal";
 import UnlinkArtworkButton from "./unlink-artwork-button";
 import type { IBasicArtwork } from "@pod/types/artwork";
@@ -616,14 +617,14 @@ export default function ProductBindingEditor({
             onEditMockup={(id) => {
               if (!canConfigure) return;
               setMockupEditorId(id);
-              setMockupDraft(structuredClone(presentation.mockups));
+              setMockupDraft(cloneMockupDraft(presentation.mockups));
             }}
             onAddMockup={(name, image, skuIds = []) => {
               if (!canConfigure || presentation.mockups.length >= 30) return;
               const id = Math.max(0, ...presentation.mockups.map((c) => c.id)) + 1;
               setMockupEditorId(id);
               setMockupDraft([
-                ...structuredClone(presentation.mockups),
+                ...cloneMockupDraft(presentation.mockups),
                 { id, name, ...image, skuIds, layers: [] },
               ]);
               return id;

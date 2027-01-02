@@ -10,6 +10,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useModelSmartGuides } from "../model-smart-guides";
 import { normalizeMask } from "render-lattice/core";
 import { createPerspectiveMatrix3D } from "@pod/utils/geometry";
+import { resizeModelPerspective } from "../model-layer-presentation";
 
 export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; zoom: number }) {
   const canvas = useContext(CanvasContext);
@@ -35,6 +36,41 @@ export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; z
     useCachedLayerStore.getState().setGuides([]);
   }, [currentLayerId]);
 
+  if (layer.sample_editing) {
+    const draft = layer.sample_editing,
+      mask = normalizeMask(cachedMask ?? draft.mask, draft.rect);
+    const onStart = () => setCachedMask({ ...draft.mask });
+    const onEnd = () => {
+      const next = useCachedLayerStore.getState().cachedMask;
+      if (next && layer.sample_editing) layer.sample_editing.mask = normalizeMask(next, draft.rect);
+      setCachedMask(null);
+    };
+    if (canvas)
+      return (
+        <ModelProjectionRegistration
+          control={{
+            mode: "mask",
+            highlight: true,
+            rect: draft.rect,
+            mask,
+            onStart,
+            onEnd,
+            onChange: updateMask,
+          }}
+        />
+      );
+    return (
+      <MaskControl
+        highlight
+        zoom={zoom}
+        containerRect={draft.rect}
+        position={mask}
+        onMouseDown={onStart}
+        onMouseUp={onEnd}
+        onChange={updateMask}
+      />
+    );
+  }
   if (layer?.mask_editing) {
     const mask = normalizeMask(cachedMask || layer.mask_position, layer.rect);
     const perspective = layer.perspective_enabled ? layer.perspective_transform : undefined;
@@ -126,18 +162,28 @@ export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; z
     <RectControl
       zoom={zoom}
       rect={rect}
-      resizeable={!layer.perspective_enabled}
       constrainDrag={snap}
       onMouseDown={() => {
         history.beginGesture();
         setCachedRect({ ...layer.rect });
+        setCachedPerspective(null);
         if (layer.mask_position) {
           setCachedMask({ ...layer.mask_position });
         }
       }}
       onMouseUp={() => {
-        Object.assign(layer.rect, useCachedLayerStore.getState().cachedRect);
+        const nextRect = useCachedLayerStore.getState().cachedRect;
+        if (nextRect) {
+          // Commit from the original layer geometry even while perspective is off.
+          layer.perspective_transform = resizeModelPerspective(
+            layer.perspective_transform,
+            layer.rect,
+            nextRect,
+          );
+          Object.assign(layer.rect, nextRect);
+        }
         setCachedRect(null);
+        setCachedPerspective(null);
         useCachedLayerStore.getState().setGuides([]);
 
         const nextMask = useCachedLayerStore.getState().cachedMask;
@@ -146,6 +192,9 @@ export default function LayerControl({ layer, zoom }: { layer: ICampaignLayer; z
         history.endGesture();
       }}
       onResizing={(newRect) => {
+        setCachedPerspective(
+          resizeModelPerspective(layer.perspective_transform, layer.rect, newRect) ?? null,
+        );
         // 已有遮罩随打印区缩放，即使当前暂时关闭遮罩。
         if (layer.mask_position?.width) {
           const widthFactor = newRect.width / layer.rect.width;

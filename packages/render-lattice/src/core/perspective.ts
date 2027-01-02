@@ -6,7 +6,70 @@ export type NativeMockupPerspective = {
   tr: MockupPoint;
   bl: MockupPoint;
   br: MockupPoint;
+  /** Optional horizontal cylindrical wrap, 0 (flat) to 100 (semicircle). */
+  curvature?: number;
+  /** Signed center offset of each horizontal edge, in percent of source height. */
+  bendTop?: number;
+  bendBottom?: number;
 };
+/** Visible cylinder arc, with the edge-on limit avoided for stable sampling. */
+export function mockupCurveAngle(curvature = 0) {
+  if (!Number.isFinite(curvature) || curvature < 0 || curvature > 100)
+    throw Error("Invalid cylindrical curvature");
+  return (curvature / 100) * (Math.PI / 2 - 0.01);
+}
+/** Normalized arc coordinate -> screen coordinate; both edges remain fixed. */
+export function projectCylinderX(x: number, curvature = 0) {
+  const angle = mockupCurveAngle(curvature);
+  if (angle < 1e-5) return x;
+  const slope = angle / Math.tan(angle);
+  if (x < 0) return x * slope;
+  if (x > 1) return 1 + (x - 1) * slope;
+  return (1 + Math.sin((2 * x - 1) * angle) / Math.sin(angle)) / 2;
+}
+export function inverseCylinderX(x: number, curvature = 0) {
+  const angle = mockupCurveAngle(curvature);
+  if (angle < 1e-5) return x;
+  const slope = angle / Math.tan(angle);
+  if (x < 0) return x / slope;
+  if (x > 1) return 1 + (x - 1) / slope;
+  return (1 + Math.asin(Math.max(-1, Math.min(1, (2 * x - 1) * Math.sin(angle)))) / angle) / 2;
+}
+export type SurfaceBend = Pick<NativeMockupPerspective, "curvature" | "bendTop" | "bendBottom">;
+export type CurveHandle = "bendTop" | "bendBottom";
+export function mockupBends(p: SurfaceBend) {
+  const values = [p.bendTop ?? 0,p.bendBottom ?? 0];
+  if (!values.every(v=>Number.isFinite(v)&&Math.abs(v)<=40)) throw Error("Invalid surface bend");
+  return p.curvature ? values.map(v=>v/100) as [number,number] : [0,0] as [number,number];
+}
+const bow = (x:number) => 4 * Math.max(0,Math.min(1,x)) * (1-Math.max(0,Math.min(1,x)));
+/** A smooth cylindrical horizontal map followed by independently curved top
+ * and bottom edges. Vertical interpolation is monotone, so the inverse is exact. */
+export function projectSurfaceLocal(point: MockupPoint,width:number,height:number,p:SurfaceBend) {
+  const x=projectCylinderX(point.x/width,p.curvature);
+  const [top,bottom]=mockupBends(p);
+  const f=bow(x);
+  return {x:x*width,y:point.y*(1+(bottom-top)*f)+height*top*f};
+}
+export function inverseSurfaceLocal(point: MockupPoint,width:number,height:number,p:SurfaceBend) {
+  const [top,bottom]=mockupBends(p);
+  const x=point.x/width,f=bow(x);
+  return {x:inverseCylinderX(x,p.curvature)*width,y:(point.y-height*top*f)/(1+(bottom-top)*f)};
+}
+export function hasMockupBend(p:SurfaceBend) {
+  return mockupBends(p).some(Boolean);
+}
+/** Unwarped perimeter samples, clockwise, used for projected outlines and raster bounds. */
+export function mockupBoundary(width:number,height:number,steps=64):MockupPoint[] {
+  return [
+    ...Array.from({length:steps+1},(_,i)=>({x:i*width/steps,y:0})),
+    ...Array.from({length:steps+1},(_,i)=>({x:(steps-i)*width/steps,y:height})),
+  ];
+}
+export function updateMockupBend(p:NativeMockupPerspective, height:number, handle:CurveHandle, deltaY:number) {
+  if (!(height>0) || !Number.isFinite(deltaY)) return p;
+  return {...p,[handle]:Math.max(-40,Math.min(40,(p[handle]??0)+100*deltaY/height))};
+}
 export type Matrix3 = [number, number, number, number, number, number, number, number, number];
 export function projectMockupPoint(m: Matrix3, p: MockupPoint): MockupPoint {
   const w = m[6] * p.x + m[7] * p.y + m[8];
@@ -75,6 +138,14 @@ export function mockupHomography(
   ];
   inverseMockupHomography(m);
   return m;
+}
+export function mockupProjectedBoundary(width:number,height:number,p:NativeMockupPerspective,m=mockupHomography(width,height,p)) {
+  if (!hasMockupBend(p)) return [p.tl,p.tr,p.br,p.bl];
+  const [top,bottom]=mockupBends(p);
+  for (const x of [0,width]) for (const y of [Math.min(0,top)*height,(1+Math.max(0,bottom))*height]) {
+    if (m[6]*x+m[7]*y+m[8]<1e-5) throw Error("Curved surface crosses perspective horizon");
+  }
+  return mockupBoundary(width,height).map(point=>projectMockupPoint(m,projectSurfaceLocal(point,width,height,p)));
 }
 /** CSS column-major matrix maps x,y,w identically to the WebGPU inverse sampler.
  * Use transform-origin:0 0; rotate in the parent around the original layer center. */

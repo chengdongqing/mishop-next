@@ -3,12 +3,19 @@ import { BoundingRect } from "@pod/types/common";
 import { setMouseEventListener } from "@pod/utils/document";
 import {
   controlLayerFromRect,
+  curveControlPoints,
+  curveControlOutline,
   controlTokens,
   projectionControlPoints,
   projectionCursor,
   updatePerspectiveCorner,
 } from "render-lattice/editor";
-import { createLayerPointerMapper } from "render-lattice/core";
+import {
+  createLayerPointerMapper,
+  updateMockupBend,
+  mockupProjectedBoundary,
+  type CurveHandle,
+} from "render-lattice/core";
 import React from "react";
 import styles from "./PerspectiveControl.module.css";
 
@@ -41,10 +48,7 @@ export function PerspectiveControl({
   onMouseUp,
   onChange,
 }: PerspectiveControlProps) {
-  function handleDrag(
-    e: React.MouseEvent<HTMLSpanElement>,
-    direction: keyof IPerspectiveTransform,
-  ) {
+  function handleDrag(e: React.MouseEvent<HTMLSpanElement>, direction: "tl" | "tr" | "bl" | "br") {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -72,6 +76,37 @@ export function PerspectiveControl({
     }, onMouseUp);
   }
 
+  function handleCurve(e: React.MouseEvent<HTMLSpanElement>, handle: CurveHandle) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const parent = e.currentTarget.closest<HTMLElement>(
+      "[data-editor-perspective-control]",
+    )?.parentElement;
+    if (!parent || !(zoom > 0)) return;
+    const bounds = parent.getBoundingClientRect();
+    const map = createLayerPointerMapper(
+      containerRect,
+      zoom,
+      { x: bounds.left, y: bounds.top },
+      { ...transform, curvature: 0 },
+    );
+    const start = map({ x: e.clientX, y: e.clientY }),
+      initial = { ...transform };
+    onMouseDown?.();
+    setMouseEventListener((event) => {
+      const point = map({ x: event.clientX, y: event.clientY });
+      const next = updateMockupBend(initial, containerRect.height, handle, point.y - start.y);
+      try {
+        mockupProjectedBoundary(containerRect.width, containerRect.height, next);
+        onChange(next);
+      } catch {}
+    }, onMouseUp);
+  }
+  const controlLayer = { ...controlLayerFromRect(containerRect), perspective: transform };
+  const curvePoints = curveControlPoints(controlLayer),
+    cornerPoints = projectionControlPoints(controlLayer, "perspective"),
+    outline = curvePoints.length ? curveControlOutline(controlLayer) : cornerPoints;
   return (
     <div
       data-editor-perspective-control=""
@@ -85,10 +120,39 @@ export function PerspectiveControl({
       }}
     >
       <div className={styles.points}>
-        {projectionControlPoints(
-          { ...controlLayerFromRect(containerRect), perspective: transform },
-          "perspective",
-        ).map(({ direction, local }) => (
+        {outline.length > 0 && (
+          <svg
+            className="absolute inset-0 pointer-events-none overflow-visible"
+            width="100%"
+            height="100%"
+            aria-hidden="true"
+          >
+            <polygon
+              points={outline.map(({ local }) => `${local.x * zoom},${local.y * zoom}`).join(" ")}
+              fill="none"
+              stroke="#d96f31"
+              strokeWidth="1.5"
+            />
+          </svg>
+        )}
+        {curvePoints.map(({ handle, local }) => (
+          <span
+            key={handle}
+            data-editor-curve-handle={handle}
+            className={styles.point_item}
+            aria-label={handle === "bendTop" ? "上弧边" : "下弧边"}
+            style={{
+              left: local.x * zoom,
+              top: local.y * zoom,
+              width: 14,
+              height: 14,
+              background: "#ed854c",
+              cursor: "ns-resize",
+            }}
+            onMouseDown={(e) => handleCurve(e, handle)}
+          />
+        ))}
+        {cornerPoints.map(({ direction, local }) => (
           <span
             key={direction}
             style={{

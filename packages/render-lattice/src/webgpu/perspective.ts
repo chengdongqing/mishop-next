@@ -4,6 +4,12 @@ import {
   inverseMockupHomography,
   mockupHomography,
   projectMockupPoint,
+  projectSurfaceLocal,
+  mockupBends,
+  hasMockupBend,
+  mockupBoundary,
+  mockupProjectedBoundary,
+  mockupCurveAngle,
   type Matrix3,
 } from "../core/perspective.js";
 import type { NativeMockupPerspective } from "../core/perspective.js";
@@ -19,12 +25,13 @@ export type PerspectiveRaster = {
 function gpuRender(
   gpu: GPUTextureSurface, source: HTMLCanvasElement, matrix: Matrix3,
   left: number, top: number, w: number, h: number, res: number,
-  localW: number, localH: number,
+  localW: number, localH: number, perspective: NativeMockupPerspective,
 ) {
   const m = inverseMockupHomography(matrix);
+  const [bendTop,bendBottom]=mockupBends(perspective);
   return gpu.draw(source,w,h,new Float32Array([
-    w,h,left,top,localW,localH,res,0,
-    m[0],m[1],m[2],0,m[3],m[4],m[5],0,m[6],m[7],m[8],0,
+    w,h,left,top,localW,localH,res,mockupCurveAngle(perspective.curvature),
+    m[0],m[1],m[2],bendTop,m[3],m[4],m[5],bendBottom,m[6],m[7],m[8],0,
   ]));
 }
 
@@ -77,6 +84,7 @@ function meshRender(
   res: number,
   localW: number,
   localH: number,
+  perspective: NativeMockupPerspective,
 ) {
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
@@ -84,18 +92,15 @@ function meshRender(
   ctx.resetTransform();
   ctx.clearRect(0, 0, w, h);
   const projected = (p: Point) => {
-    const q = projectMockupPoint(matrix, {
-      x: (p.x / source.width) * localW,
-      y: (p.y / source.height) * localH,
-    });
+    const q = projectMockupPoint(matrix, projectSurfaceLocal({
+      x:p.x/source.width*localW,y:p.y/source.height*localH,
+    },localW,localH,perspective));
     return { x: (q.x - left) * res, y: (q.y - top) * res };
   };
-  const quad = [
-    { x: 0, y: 0 },
-    { x: source.width, y: 0 },
-    { x: source.width, y: source.height },
-    { x: 0, y: source.height },
-  ].map(projected);
+  const divisions = Math.min(24, Math.max(8, Math.ceil(Math.max(w, h) / 45)));
+  const curvature=perspective.curvature??0;
+  const columns=curvature?Math.max(32,divisions):divisions;
+  const quad = mockupBoundary(source.width,source.height,hasMockupBend(perspective)?columns:1).map(projected);
   ctx.save();
   ctx.beginPath();
   quad.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -103,19 +108,20 @@ function meshRender(
   ctx.clip();
   // Adaptive subdivisions preserve interior projective geometry, including
   // when GPU/WebGPU is unavailable. No SVG or external CSS warp is involved.
-  const divisions = Math.min(24, Math.max(8, Math.ceil(Math.max(w, h) / 45)));
+  const rows = curvature && Math.abs(matrix[6]*localW)+Math.abs(matrix[7]*localH)<1e-7
+    ? (hasMockupBend(perspective)?4:1) : divisions;
   const row: Point[][] = [];
-  for (let y = 0; y <= divisions; y++)
+  for (let y = 0; y <= rows; y++)
     row.push(
-      Array.from({ length: divisions + 1 }, (_, x) =>
-        projected({ x: (source.width * x) / divisions, y: (source.height * y) / divisions }),
+      Array.from({ length: columns + 1 }, (_, x) =>
+        projected({ x: (source.width * x) / columns, y: (source.height * y) / rows }),
       ),
     );
-  for (let y = 0; y < divisions; y++)
-    for (let x = 0; x < divisions; x++) {
-      const a = { x: (source.width * x) / divisions, y: (source.height * y) / divisions },
-        b = { x: (source.width * (x + 1)) / divisions, y: a.y },
-        c = { x: b.x, y: (source.height * (y + 1)) / divisions },
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < columns; x++) {
+      const a = { x: (source.width * x) / columns, y: (source.height * y) / rows },
+        b = { x: (source.width * (x + 1)) / columns, y: a.y },
+        c = { x: b.x, y: (source.height * (y + 1)) / rows },
         d = { x: a.x, y: c.y };
       triangle(ctx, source, [a, b, c], [row[y][x], row[y][x + 1], row[y + 1][x + 1]]);
       triangle(ctx, source, [a, c, d], [row[y][x], row[y + 1][x + 1], row[y + 1][x]]);
@@ -151,7 +157,9 @@ export class PerspectivePainter {
   ): PerspectiveRaster {
     if(this.disposed)throw Error("Perspective renderer disposed");
     const matrix = mockupHomography(width, height, p);
-    const points = [p.tl, p.tr, p.br, p.bl];
+    const curvature = p.curvature ?? 0;
+    mockupCurveAngle(curvature);
+    const points = mockupProjectedBoundary(width,height,p,matrix);
     const left = Math.min(...points.map((q) => q.x)),
       top = Math.min(...points.map((q) => q.y));
     const localWidth = Math.max(...points.map((q) => q.x)) - left,
@@ -175,7 +183,7 @@ export class PerspectivePainter {
           this.releaseGPU();
           this.gpu = new GPUTextureSurface(this.owner.createElement("canvas"),program,80);
         }
-        canvas = gpuRender(this.gpu, source, matrix, left, top, w, h, res, width, height);
+        canvas = gpuRender(this.gpu, source, matrix, left, top, w, h, res, width, height, p);
         this.lastBackend="webgpu";
       } catch { this.releaseGPU(); }
     }
@@ -192,6 +200,7 @@ export class PerspectivePainter {
         res,
         width,
         height,
+        p,
       );
     }
     return { canvas, left, top, width: w / res, height: h / res };

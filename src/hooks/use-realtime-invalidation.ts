@@ -20,8 +20,9 @@ function connect() {
     addTrailingSlash: false,
     transports: ["websocket"],
     autoConnect: false,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 10_000,
+    // All reconnects must pass the availability check first.
+    reconnection: false,
+    timeout: 5000,
     auth: async (done) => {
       try {
         const response = await fetch("/api/realtime/ticket", {
@@ -38,13 +39,29 @@ function connect() {
     },
   });
   socket = current;
-  function retryIfInactive() {
-    if (socket !== current || !listeners.size || current.active || reconnect) return;
-    const delay = Math.min(15_000, 1000 * 2 ** Math.min(failures++, 4));
+  function retry() {
+    if (socket !== current || !listeners.size || reconnect || current.connected) return;
+    const delay = Math.min(30_000, 1000 * 2 ** Math.min(failures++, 5));
     reconnect = setTimeout(() => {
       reconnect = undefined;
-      if (socket === current && listeners.size) current.connect();
+      void attempt();
     }, delay);
+  }
+  async function attempt() {
+    if (socket !== current || !listeners.size || current.connected) return;
+    let available = false;
+    try {
+      const response = await fetch("/api/realtime/status", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      });
+      available = response.ok && (await response.json()).available === true;
+    } catch {
+      // Ordinary HTTP refreshes continue while the realtime service is offline.
+    }
+    if (socket !== current || !listeners.size) return;
+    if (available) current.connect();
+    else retry();
   }
   current.on("connect", () => {
     failures = 0;
@@ -52,13 +69,13 @@ function connect() {
   });
   current.on("disconnect", () => {
     notify("disconnect");
-    retryIfInactive(); // e.g. server-issued authorization lease expiry
+    retry(); // e.g. server-issued authorization lease expiry
   });
-  current.on("connect_error", retryIfInactive);
+  current.on("connect_error", retry);
   current.on("invalidate", (topic: unknown) => {
     if (topic === "storefront" || topic === "overview" || topic === "payment") notify(topic);
   });
-  current.connect();
+  void attempt();
 }
 function subscribe(listener: Listener) {
   listeners.add(listener);

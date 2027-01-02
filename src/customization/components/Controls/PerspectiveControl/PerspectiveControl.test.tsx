@@ -129,3 +129,54 @@ it("does not replace a valid zero-valued projected corner with the initial width
     host.remove();
   }
 });
+
+it("drags the curved top and bottom midpoints independently under rotated/zoomed SVG controls", async () => {
+  const rect = { left: 30, top: 40, width: 120, height: 90, angle: 25 },
+    zoom = 1.4;
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const initial = { ...identityMockupPerspective(120, 90), curvature: 85 };
+  let actual: IPerspectiveTransform = initial;
+  function Harness() {
+    const [value, set] = useState<IPerspectiveTransform>(initial);
+    return (
+      <div>
+        <PerspectiveControl
+          transform={value}
+          containerRect={rect}
+          zoom={zoom}
+          onChange={(v) => {
+            actual = v;
+            set(v);
+          }}
+        />
+      </div>
+    );
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const top = host.querySelector('[data-editor-curve-handle="bendTop"]')!;
+    const bottom = host.querySelector('[data-editor-curve-handle="bendBottom"]')!;
+    expect(top).toBeTruthy();
+    expect(bottom).toBeTruthy();
+    await act(async () => {
+      pointer(top, "mousedown", screen(rect, zoom, { x: 60, y: 0 }));
+      pointer(document, "mousemove", screen(rect, zoom, { x: 60, y: 18 }));
+      pointer(document, "mouseup", screen(rect, zoom, { x: 60, y: 18 }));
+    });
+    expect(actual.bendTop).toBeCloseTo(20, 0);
+    expect(actual.bendBottom).toBeUndefined();
+    await act(async () => {
+      pointer(bottom, "mousedown", screen(rect, zoom, { x: 60, y: 90 }));
+      pointer(document, "mousemove", screen(rect, zoom, { x: 60, y: 72 }));
+      pointer(document, "mouseup", screen(rect, zoom, { x: 60, y: 72 }));
+    });
+    expect(actual.bendTop).toBeCloseTo(20, 0);
+    expect(actual.bendBottom).toBeCloseTo(-20, 0);
+    expect(actual.curvature).toBe(85);
+    expect(actual.tr).toEqual(initial.tr);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

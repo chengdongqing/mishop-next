@@ -13,6 +13,7 @@ function documentSnapshot(state: ModelHistoryState): ModelHistoryDocument {
     layers: state.layers.map((layer) => {
       const saved = { ...layer };
       delete saved.mask_editing;
+      delete saved.sample_editing;
       delete saved.perspective_editing;
       saved.opacity = layer.opacity ?? 1;
       // Recreated geometry can carry different object-key ordering with

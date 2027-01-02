@@ -2,7 +2,7 @@ import type { Layer, SceneDocument } from "./scene.js";
 import { findLayer } from "./scene.js";
 import type { Point, Size, Position } from "./types.js";
 import { applyAffine, inverseAffine, layerAffine } from "./affine.js";
-import { inverseMockupHomography, mockupHomography, projectMockupPoint } from "./perspective.js";
+import { inverseMockupHomography, mockupHomography, projectMockupPoint, projectSurfaceLocal, inverseSurfaceLocal, hasMockupBend, mockupBoundary } from "./perspective.js";
 
 export interface Viewport {
   zoom: number;
@@ -54,10 +54,11 @@ export function sceneToLayer(point: Point, layer: Layer): Point {
   }
   if (layer.perspective) {
     try {
-      return projectMockupPoint(
+      const mapped = projectMockupPoint(
         inverseMockupHomography(mockupHomography(layer.width, layer.height, layer.perspective)),
         local,
       );
+      return inverseSurfaceLocal(mapped,layer.width,layer.height,layer.perspective);
     } catch {
       /* Degenerate layers must not crash interaction. */
     }
@@ -224,7 +225,7 @@ export function layerToScene(point: Point, layer: Layer): Point {
     try {
       local = projectMockupPoint(
         mockupHomography(layer.width, layer.height, layer.perspective),
-        local,
+        projectSurfaceLocal(local,layer.width,layer.height,layer.perspective),
       );
     } catch {
       /* Invalid perspective falls back to planar geometry. */
@@ -233,12 +234,7 @@ export function layerToScene(point: Point, layer: Layer): Point {
   return applyAffine(layerAffine(layer), local);
 }
 export function layerBounds(layer: Layer): Position {
-  const corners = [
-    { x: 0, y: 0 },
-    { x: layer.width, y: 0 },
-    { x: layer.width, y: layer.height },
-    { x: 0, y: layer.height },
-  ].map((p) => layerToScene(p, layer));
+  const corners = mockupBoundary(layer.width,layer.height,layer.perspective&&hasMockupBend(layer.perspective)?64:1).map(p=>layerToScene(p,layer));
   const left = Math.min(...corners.map((p) => p.x)),
     top = Math.min(...corners.map((p) => p.y));
   return {

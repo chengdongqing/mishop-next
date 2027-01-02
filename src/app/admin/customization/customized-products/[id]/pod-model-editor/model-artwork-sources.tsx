@@ -5,6 +5,29 @@ import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorConte
 import { fetchArtwork } from "@pod/services/artwork";
 import normalizeArtwork from "@pod/utils/artwork/normalizeArtwork";
 import type { IArtwork } from "@pod/types/artwork";
+import type { IFormGroup } from "@pod/types/preview";
+import { LayerFormBuilder } from "@pod/hooks/artwork/useFormItems";
+type PreparedModelArtwork = { artwork: IArtwork; formGroups: IFormGroup[] };
+/** Use the same default form builder as the storefront. Conditions based on a
+ * selected option cannot be evaluated against an empty form-group array. */
+export async function prepareModelArtwork(
+  artwork: IArtwork,
+): Promise<PreparedModelArtwork | undefined> {
+  await normalizeArtwork(artwork);
+  const template = artwork.templates[0];
+  if (!template) return undefined;
+  const builder = new LayerFormBuilder(
+    template.layers,
+    template.currency_symbol || "¥",
+    artwork.clipart_categories ?? [],
+    true,
+    undefined,
+    "ltr",
+    undefined,
+  );
+  const formGroups = await builder.build();
+  return { artwork, formGroups };
+}
 
 /** A draft artwork may have no saved raster preview. Render the real authored
  * template in the model editor's chosen engine; do not reference another
@@ -21,7 +44,7 @@ export function ModelArtworkSources() {
     ),
   ].sort((a, b) => a - b);
   const key = JSON.stringify(ids);
-  const [loaded, setLoaded] = useState<Map<number, IArtwork>>(() => new Map());
+  const [loaded, setLoaded] = useState<Map<number, PreparedModelArtwork>>(() => new Map());
   useEffect(() => {
     let current = true;
     const wanted = JSON.parse(key) as number[];
@@ -30,8 +53,8 @@ export function ModelArtworkSources() {
         try {
           const artwork = (await fetchArtwork(id)).data;
           if (!artwork) return undefined;
-          await normalizeArtwork(artwork);
-          return [id, artwork] as const;
+          const prepared = await prepareModelArtwork(artwork);
+          return prepared ? ([id, prepared] as const) : undefined;
         } catch {
           return undefined;
         }
@@ -40,8 +63,7 @@ export function ModelArtworkSources() {
       if (current) {
         const sources = new Map(
           results.filter(
-            (entry): entry is readonly [number, IArtwork] =>
-              entry !== undefined && !!entry[1].templates[0],
+            (entry): entry is readonly [number, PreparedModelArtwork] => entry !== undefined,
           ),
         );
         setLoaded(sources);
@@ -58,14 +80,15 @@ export function ModelArtworkSources() {
       style={{ position: "absolute", left: -10000, top: 0, opacity: 0, pointerEvents: "none" }}
     >
       {ids.map((id) => {
-        const artwork = loaded.get(id);
+        const prepared = loaded.get(id);
+        const artwork = prepared?.artwork;
         const template = artwork?.templates[0];
         return artwork && template ? (
           <div key={id} style={{ width: artwork.width }}>
             <ArtworkMockup
               artwork={artwork}
               layers={template.layers}
-              formGroups={[]}
+              formGroups={prepared!.formGroups}
               idSuffix="_model"
             />
           </div>

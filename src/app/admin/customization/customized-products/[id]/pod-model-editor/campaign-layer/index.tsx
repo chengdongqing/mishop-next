@@ -2,8 +2,10 @@
 import { useEngineAdapter } from "@pod/rendering/engines";
 import { defineEngineAdapters } from "@pod/rendering/engine-contract";
 import type { ComponentType } from "react";
-import { modelArtworkSourceId } from "../campaign-source";
+import { modelArtworkSourceId, useCampaignComputedContext } from "../campaign-source";
+import { mockupSampleCrop } from "@/modules/customization/mockup-sample";
 import { SvgCompositeSurface } from "@/modules/customization/SvgCompositeSurface";
+import { identityMockupPerspective } from "render-lattice/core";
 import type { SvgCompositeLayer } from "render-lattice/svg";
 import { modelLayerPresentation } from "../model-layer-presentation";
 import { useMockupEditorContext } from "@pod/contexts/campaign/MockupEditorContext";
@@ -109,22 +111,36 @@ function CanvasModelLayer() {
   return null;
 }
 function SvgModelLayer({ presentation }: ModelLayerContentProps) {
-  const { rect, source: frame, overlay, mask } = presentation;
+  const { rect, source: frame, overlay, mask, perspective, sampleRegion, artworkId } = presentation;
+  const art = useCampaignComputedContext().artworks.find((a) => a.id === artworkId);
+  const size = sampleRegion && art ? { width: art.width, height: art.high } : undefined;
+  const crop = mockupSampleCrop(sampleRegion, size);
   const source: SvgCompositeLayer["source"] =
     frame?.kind === "artwork"
       ? { kind: "reference", href: `#${modelArtworkSourceId(frame.id)}` }
       : frame?.kind === "image"
         ? { kind: "image", href: frame.url }
         : undefined;
+  const selectedSource =
+    sampleRegion && !crop ? undefined : source && size ? { ...source, ...size } : source;
   const content: SvgCompositeLayer = {
     x: 0,
     y: 0,
     width: rect.width,
     height: rect.height,
     fit: "contain",
-    source,
+    source: selectedSource,
+    crop,
     mask,
     overlay,
+    perspective: perspective?.curvature
+      ? {
+          ...identityMockupPerspective(rect.width, rect.height),
+          curvature: perspective.curvature,
+          bendTop: perspective.bendTop,
+          bendBottom: perspective.bendBottom,
+        }
+      : undefined,
   };
   // Outer CSS hit geometry stays exactly aligned with existing editable
   // projected DOM handles; the library paints the local SVG composition.
@@ -133,7 +149,11 @@ function SvgModelLayer({ presentation }: ModelLayerContentProps) {
       width={rect.width}
       height={rect.height}
       layers={[content]}
-      style={{ display: "block", pointerEvents: "none" }}
+      style={{
+        display: "block",
+        pointerEvents: "none",
+        overflow: perspective?.curvature ? "visible" : undefined,
+      }}
     />
   );
 }

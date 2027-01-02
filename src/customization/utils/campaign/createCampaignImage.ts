@@ -1,3 +1,4 @@
+import { mockupSampleCrop } from "@/modules/customization/mockup-sample";
 import type { ArtworkEngine } from "@/contexts/artwork-engine";
 import { IArtwork, IArtworkLayer } from "@pod/types/artwork";
 import type { ICampaignProductImage } from "@pod/types/campaign";
@@ -88,6 +89,7 @@ export async function createCampaignImage({ productImage, ...props }: Props) {
       opacity: layer.opacity ?? 1,
       source,
       sourceSize,
+      crop: layer.type === "print" ? mockupSampleCrop(layer.sample_region, sourceSize) : undefined,
       fit: layer.type === "image" ? "stretch" : "contain",
       mask: layer.mask_enabled ? layer.mask_position : undefined,
       perspective: layer.perspective_enabled ? layer.perspective_transform : undefined,

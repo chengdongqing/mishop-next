@@ -1,8 +1,17 @@
 import { useContext, useLayoutEffect } from "react";
 import { CanvasContext, CanvasInteraction } from "@pod/components/ArtworkCanvas/interaction";
-import { createLayerPointerMapper, updateMaskGeometry, sceneToLayer } from "render-lattice/core";
+import {
+  createLayerPointerMapper,
+  updateMaskGeometry,
+  sceneToLayer,
+  updateMockupBend,
+  mockupProjectedBoundary,
+  type CurveHandle,
+} from "render-lattice/core";
 import {
   hitProjectionControl,
+  hitCurveControl,
+  drawCurveControls,
   projectionCursor,
   updatePerspectiveCorner,
   drawProjectionControls,
@@ -61,16 +70,25 @@ export class ModelCanvasInteraction extends CanvasInteraction {
       stop();
     };
   }
-  private gesture(event: Input, control: ProjectionControl, direction?: "tr" | "br" | "bl" | "tl") {
+  private gesture(
+    event: Input,
+    control: ProjectionControl,
+    direction?: "tr" | "br" | "bl" | "tl" | CurveHandle,
+  ) {
     const canvas = this.element;
     if (!canvas) return;
     this.endGesture?.();
     const origin = this.canvasOrigin(canvas);
+    const isCurve = direction === "bendTop" || direction === "bendBottom";
     const toLocal = createLayerPointerMapper(
       control.rect,
       this.scale,
       origin,
-      control.mode === "mask" ? control.perspective : undefined,
+      control.mode === "mask"
+        ? control.perspective
+        : isCurve
+          ? { ...control.perspective, curvature: 0 }
+          : undefined,
     );
     const start = toLocal(coordinates(event));
     control.onStart();
@@ -81,7 +99,13 @@ export class ModelCanvasInteraction extends CanvasInteraction {
       const delta = { x: point.x - start.x, y: point.y - start.y };
       if (control.mode === "mask")
         control.onChange(updateMaskGeometry(control.mask, control.rect, delta, direction));
-      else if (direction) {
+      else if (direction === "bendTop" || direction === "bendBottom") {
+        const next = updateMockupBend(control.perspective, control.rect.height, direction, delta.y);
+        try {
+          mockupProjectedBoundary(control.rect.width, control.rect.height, next);
+          control.onChange(next);
+        } catch {}
+      } else if (direction) {
         const next = updatePerspectiveCorner(control.perspective, control.rect, direction, delta);
         if (next) control.onChange(next);
       }
@@ -106,6 +130,10 @@ export class ModelCanvasInteraction extends CanvasInteraction {
     const control = this.projection;
     if (control) {
       const model = modelControlLayer(control.rect, control.perspective);
+      const curve =
+        control.mode === "perspective" ? hitCurveControl(model, point, this.scale) : undefined;
+      if (curve)
+        return { cursor: "ns-resize", start: (e: Input) => this.gesture(e, control, curve) };
       const target = hitProjectionControl(
         model,
         control.mode,
@@ -135,12 +163,15 @@ export class ModelCanvasInteraction extends CanvasInteraction {
     if (this.hover && [...this.layers.values()].includes(this.hover))
       drawLayerHover(ctx, this.hover.box, this.scale);
     const control = this.projection;
+    const layer = modelControlLayer(control.rect, control.perspective);
+    if (control.mode === "perspective") drawCurveControls(ctx, layer, this.scale);
     drawProjectionControls(
       ctx,
-      modelControlLayer(control.rect, control.perspective),
+      layer,
       control.mode,
       this.scale,
       control.mode === "mask" ? control.mask : undefined,
+      control.mode === "mask" && control.highlight,
     );
   }
 }

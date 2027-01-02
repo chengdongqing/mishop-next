@@ -3,6 +3,7 @@ import {
   inverseMockupHomography,
   mockupHomography,
   projectMockupPoint,
+  inverseSurfaceLocal,
   type Matrix3,
   type NativeMockupPerspective,
 } from "./perspective.js";
@@ -33,7 +34,8 @@ export function createLayerPointerMapper(
     const local = { x: x * cos - y * sin + cx, y: x * sin + y * cos + cy };
     if (inverse) {
       try {
-        return projectMockupPoint(inverse, local);
+        const mapped = projectMockupPoint(inverse, local);
+        return inverseSurfaceLocal(mapped,rect.width,rect.height,perspective!);
       } catch {
         // A pointer can move outside a valid quad across its projective horizon.
       }

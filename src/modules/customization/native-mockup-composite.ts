@@ -1,5 +1,7 @@
 import { nativeMockupPlacement, type NativeMockupLayer } from "./native-mockup";
-import type { CompositeLayer } from "render-lattice/canvas";
+import { identityMockupPerspective } from "render-lattice/core";
+import { compositeSourceSize, type CompositeLayer } from "render-lattice/canvas";
+import { mockupSampleCrop } from "./mockup-sample";
 import type { SvgCompositeLayer } from "render-lattice/svg";
 
 /** Native mockup contract → renderer-neutral frame. Business ownership,
@@ -17,7 +19,16 @@ function nativeMockupGeometry(layer: NativeMockupLayer, local: boolean) {
     visible: layer.visible,
     fit: layer.type === "image" ? ("stretch" as const) : ("contain" as const),
     mask: layer.mask,
-    perspective: local ? undefined : layer.perspective,
+    perspective: local
+      ? layer.perspective?.curvature
+        ? {
+            ...identityMockupPerspective(position.width, position.height),
+            curvature: layer.perspective.curvature,
+            bendTop: layer.perspective.bendTop,
+            bendBottom: layer.perspective.bendBottom,
+          }
+        : undefined
+      : layer.perspective,
   };
 }
 
@@ -26,7 +37,11 @@ export function nativeMockupCompositeLayer(
   source: CanvasImageSource | undefined,
   local = false,
 ): CompositeLayer {
-  return { ...nativeMockupGeometry(layer, local), source };
+  const crop =
+    layer.type !== "image" && source
+      ? mockupSampleCrop(layer.sampleRegion, compositeSourceSize(source))
+      : undefined;
+  return { ...nativeMockupGeometry(layer, local), source, crop };
 }
 
 export function nativeMockupFrameId(artworkId: number, draftArtworkId?: number) {
@@ -38,12 +53,24 @@ export function nativeMockupSvgCompositeLayer(
   local = false,
   draftArtworkId?: number,
 ): SvgCompositeLayer {
+  const geometry = nativeMockupGeometry(layer, local);
+  if (layer.type === "image")
+    return { ...geometry, source: { kind: "image", href: layer.imageUrl } };
+  const id = nativeMockupFrameId(layer.artworkId, draftArtworkId);
+  if (!layer.sampleRegion) return { ...geometry, source: { kind: "reference", href: "#" + id } };
+  // Native preview mounts references only once the actual SVG artwork is ready.
+  // Read its viewBox, not the scaled visual width/height.
+  const node = typeof document !== "undefined" ? document.getElementById(id) : null;
+  const box =
+    typeof SVGSVGElement !== "undefined" && node instanceof SVGSVGElement
+      ? node.viewBox?.baseVal
+      : undefined;
+  if (!box || !(box.width > 0 && box.height > 0)) return geometry;
+  const size = { width: box.width, height: box.height };
   return {
-    ...nativeMockupGeometry(layer, local),
-    source:
-      layer.type === "image"
-        ? { kind: "image", href: layer.imageUrl }
-        : { kind: "reference", href: `#${nativeMockupFrameId(layer.artworkId, draftArtworkId)}` },
+    ...geometry,
+    source: { kind: "reference", href: "#" + id, ...size },
+    crop: mockupSampleCrop(layer.sampleRegion, size),
   };
 }
 /** Live artwork frame; source readiness and subscriptions belong to MiShop. */

@@ -4,7 +4,7 @@ export type DynamicCompilerAssets = {
   compiler: string;
   runtime: string;
   theme: string;
-  samples: Record<"watch" | "speaker" | "fragrance", string>;
+  samples: Record<"watch" | "speaker" | "fragrance" | "material" | "wrap" | "vehicle", string>;
 };
 export type DynamicBuild = { js: string; css: string; html: string };
 export function buildDynamicPreview(

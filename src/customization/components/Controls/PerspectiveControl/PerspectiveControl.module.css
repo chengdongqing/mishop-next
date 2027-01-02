@@ -13,13 +13,10 @@
 
   .point_item {
     position: absolute;
+    z-index: 1;
     border-radius: 100%;
     background-color: var(--editor-handle-surface, #fff);
-    box-shadow: var(
-      --editor-handle-shadow,
-      0 0 5px 1px rgba(57, 76, 96, 0.15),
-      0 0 0 1px rgba(53, 71, 90, 0.2)
-    );
+    box-shadow: var(--editor-handle-shadow, 0 2px 6px rgba(0, 0, 0, 0.24));
     transform: translate(-50%, -50%);
   }
 }

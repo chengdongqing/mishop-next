@@ -1,3 +1,4 @@
+import { mockupSampleCrop } from "./mockup-sample";
 /** Capture the actual authored/live design raster (not a screenshot).
  * RenderLattice owns all image-fit, local mask, opacity and perspective
  * compositing, including native CPU fallback when WebGPU is unavailable. */
@@ -148,10 +149,11 @@ export function mockupPreviewScale(
     if (layer.type === "image" || layer.visible === false || !layer.opacity) continue;
     const source = artworkSizes.get(layer.artworkId);
     if (!source || !(layer.width > 0 && layer.height > 0)) continue;
-    const placement = mockupRasterFit(source.width, source.height, layer.width, layer.height);
+    const sampled = mockupSampleCrop(layer.sampleRegion, source) ?? source;
+    const placement = mockupRasterFit(sampled.width, sampled.height, layer.width, layer.height);
     detailScale = Math.max(
       detailScale,
-      Math.min(source.width / placement.width, source.height / placement.height),
+      Math.min(sampled.width / placement.width, sampled.height / placement.height),
     );
   }
   // Avoid allocating a huge raster for a tiny high-res logo which is barely

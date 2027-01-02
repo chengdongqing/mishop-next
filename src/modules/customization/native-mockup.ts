@@ -2,7 +2,8 @@
  * or production raster; approved base image dimensions are supplied by the
  * server publication path. Layers are ordered from back to front. */
 export type NativeMockupRect = { left: number; top: number; width: number; height: number };
-import { mockupHomography, type NativeMockupPerspective } from "render-lattice/core";
+import { mockupProjectedBoundary, type NativeMockupPerspective } from "render-lattice/core";
+import { validMockupSample, type MockupSampleRegion } from "./mockup-sample";
 export type NativeMockupGeometry = NativeMockupRect & {
   id: number;
   angle: number;
@@ -12,6 +13,7 @@ export type NativeMockupGeometry = NativeMockupRect & {
   originX: "left" | "center" | "right";
   originY: "top" | "center" | "bottom";
   mask?: NativeMockupRect;
+  sampleRegion?: MockupSampleRegion;
   perspective?: NativeMockupPerspective;
 };
 export type NativeMockupPrintLayer = NativeMockupGeometry & {
@@ -142,6 +144,7 @@ export function validateNativeMockups(
         "originX",
         "originY",
         "mask",
+        "sampleRegion",
       ]);
       const layerId = id(l.id);
       if (layerIds.has(layerId)) throw Error("Duplicate mockup layer");
@@ -184,14 +187,31 @@ export function validateNativeMockups(
         common.visible = l.visible;
       }
       if (mask) common.mask = mask;
+      if (l.sampleRegion !== undefined) {
+        if (l.type === "image" || !validMockupSample(l.sampleRegion))
+          throw Error("Invalid mockup artwork sample region");
+        common.sampleRegion = l.sampleRegion;
+      }
       if (l.perspective !== undefined) {
-        const points = object(l.perspective, ["tl", "tr", "bl", "br"]);
+        const points = object(l.perspective, [
+          "tl",
+          "tr",
+          "bl",
+          "br",
+          "curvature",
+          "bendTop",
+          "bendBottom",
+        ]);
         const at = (key: string) => {
           const p = object(points[key], ["x", "y"]);
           return { x: finite(p.x, -limit, limit), y: finite(p.y, -limit, limit) };
         };
         common.perspective = { tl: at("tl"), tr: at("tr"), bl: at("bl"), br: at("br") };
-        mockupHomography(geometry.width, geometry.height, common.perspective);
+        if (points.curvature !== undefined)
+          common.perspective.curvature = finite(points.curvature, 0, 100);
+        for (const key of ["bendTop", "bendBottom"] as const)
+          if (points[key] !== undefined) common.perspective[key] = finite(points[key], -40, 40);
+        mockupProjectedBoundary(geometry.width, geometry.height, common.perspective);
       }
       if (l.type === "image") {
         if (

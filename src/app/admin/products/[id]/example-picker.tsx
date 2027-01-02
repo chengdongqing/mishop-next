@@ -13,6 +13,9 @@ const examples = [
   { id: "watch", name: "MERIDIAN / 01", label: "catalog.exampleWatch", tint: "#25695e" },
   { id: "speaker", name: "PULSE / 01", label: "catalog.exampleSpeaker", tint: "#e54d22" },
   { id: "fragrance", name: "Folio / 03", label: "catalog.exampleFragrance", tint: "#998136" },
+  { id: "material", name: "MATERIAL LAB", label: "catalog.exampleMaterial", tint: "#7189ac" },
+  { id: "wrap", name: "SURFACE LAB", label: "catalog.exampleWrap", tint: "#467f75" },
+  { id: "vehicle", name: "DRIVE LAB", label: "catalog.exampleVehicle", tint: "#b56e40" },
 ] as const;
 
 function ExamplePreview({

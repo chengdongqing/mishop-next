@@ -1,3 +1,4 @@
+import type { MockupSampleRegion } from "@/modules/customization/mockup-sample";
 import { IArtwork } from "@pod/types/artwork";
 import { BoundingRect, OriginX, OriginY, Point, Position } from "@pod/types/common";
 import { IProductDetail, IProductSku, IProductSkuPrice } from "@pod/types/product";
@@ -118,6 +119,7 @@ export interface ICampaignProductImageConfig {
     opacity: number;
     src: string;
     artwork_id?: number;
+    sample_region?: MockupSampleRegion;
     mask_enabled?: boolean;
     mask_position?: Position;
     perspective_enabled?: boolean;
@@ -145,6 +147,9 @@ export interface ICampaignLayer {
   type: "print" | "image";
   url: string;
   artwork_id?: number;
+  sample_region?: MockupSampleRegion;
+  /** Transient full-design frame while selecting a source region. Never serialized. */
+  sample_editing?: { rect: BoundingRect; mask: Position };
   nativeImageWidth?: number;
   nativeImageHeight?: number;
   rect: BoundingRect;
@@ -161,6 +166,9 @@ export interface ICampaignLayer {
  * 透视坐标点模型
  */
 export interface IPerspectiveTransform {
+  curvature?: number;
+  bendTop?: number;
+  bendBottom?: number;
   bl: Point;
   br: Point;
   tl: Point;

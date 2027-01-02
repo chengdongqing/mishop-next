@@ -52,16 +52,10 @@ export function drawSvgControls(
     node("rect", { ...stem, fill: stroke }),
   );
   for (const { name, x, y, r } of knobs) {
-    for (const [i, ink] of [fill, stroke, fill].entries())
-      local.append(
-        node("circle", {
-          cx: x,
-          cy: y,
-          r: r + (2 - i) * t.ring,
-          fill: ink,
-          style: i ? "" : `filter:drop-shadow(0 ${t.drop}px ${t.blur / 2}px ${t.shadow})`,
-        }),
-      );
+    local.append(node("circle",{
+      cx:x,cy:y,r,fill,
+      style:`filter:drop-shadow(0 ${t.drop}px ${t.blur/2}px ${t.shadow})`,
+    }));
     if (name === "rotate")
       local.append(
         node("path", {

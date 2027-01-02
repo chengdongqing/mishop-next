@@ -7,6 +7,7 @@ export type ProjectionControl =
       mode: "mask";
       rect: BoundingRect;
       mask: Position;
+      highlight?: boolean;
       perspective?: IPerspectiveTransform;
       onStart(): void;
       onEnd(): void;

@@ -1,7 +1,7 @@
 import type { BoundingRect, OriginX, Point, Position, Size } from "../core/types.js";
 import type { Layer, ShapeLayer } from "../core/scene.js";
 import { layerToScene, sceneToLayer } from "../core/interaction.js";
-import { mockupHomography, type NativeMockupPerspective } from "../core/perspective.js";
+import { mockupHomography, mockupProjectedBoundary, projectMockupPoint, projectSurfaceLocal, mockupBoundary, hasMockupBend, type CurveHandle, type NativeMockupPerspective } from "../core/perspective.js";
 import { controlVisual, controlTokens as tokens } from "./visual.js";
 import {
   rotatePoint,
@@ -152,7 +152,6 @@ export function drawRectControl(
   const color = options.color ?? token("--editor-selection", "#00c4cc"),
     stroke = options.borderColor ?? color;
   const fill = options.handleFill ?? token("--editor-handle-surface", "#fff");
-  const styledShadow = !!css.getPropertyValue("--editor-handle-shadow").trim();
   ctx.save();
   try {
     ctx.translate(box.center.x, box.center.y);
@@ -179,19 +178,17 @@ export function drawRectControl(
     for (const { name, x, y, r } of knobs) {
       if (name === "rotate" ? options.rotatable === false : options.resizeable === false) continue;
       ctx.save();
-      ctx.shadowColor = styledShadow ? tokens.shadow : "rgba(57,76,96,.15)";
-      ctx.shadowBlur = (styledShadow ? tokens.blur : 5) * dpr;
-      ctx.shadowOffsetY = (styledShadow ? tokens.drop : 0) * dpr;
+      ctx.shadowColor = tokens.shadow;
+      ctx.shadowBlur = tokens.blur * dpr;
+      ctx.shadowOffsetY = tokens.drop * dpr;
       const disk = (radius: number, color: string) => {
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(x, y, radius, 0, Math.PI * 2);
         ctx.fill();
       };
-      disk(r + (styledShadow ? 2 : 1), styledShadow ? "#fff" : "rgba(53,71,90,.2)");
-      ctx.shadowColor = "transparent";
-      if (styledShadow) disk(r + 1, color);
       disk(r, fill);
+      ctx.shadowColor = "transparent";
       if (name === "rotate") {
         ctx.translate(x - tokens.icon / 2, y - tokens.icon / 2);
         ctx.scale(tokens.icon / 24, tokens.icon / 24);
@@ -296,7 +293,7 @@ export function rotateFromPointer(
 export function moveRectByDelta<T extends { left: number; top: number }>(rect: T, delta: Point): T {
   return { ...rect, left: Math.round(rect.left + delta.x), top: Math.round(rect.top + delta.y) };
 }
-export type ProjectionCorner = keyof NativeMockupPerspective;
+export type ProjectionCorner = "tl" | "tr" | "bl" | "br";
 export const projectionDirections: readonly ProjectionCorner[] = ["tr", "br", "bl", "tl"];
 export type ProjectionMode = "mask" | "perspective";
 export interface ProjectionControlPoint {
@@ -321,6 +318,44 @@ export function projectionControlPoints(
     local: points[i]!,
     point: layerToScene(points[i]!, target),
   }));
+}
+/** Two independent, visible mid-edge controls: local coordinates already
+ * include the planar projective transform; scene coordinates add placement. */
+export function curveControlPoints(layer:Layer) {
+  if(!layer.perspective?.curvature) return [];
+  const p=layer.perspective,m=mockupHomography(layer.width,layer.height,p);
+  const target={...layer,perspective:undefined};
+  return (["bendTop","bendBottom"] as const).map((handle:CurveHandle)=>{
+    const local=projectMockupPoint(m,projectSurfaceLocal({x:layer.width/2,y:handle==="bendTop"?0:layer.height},layer.width,layer.height,p));
+    return {handle,local,point:layerToScene(local,target)};
+  });
+}
+export function curveControlOutline(layer:Layer) {
+  if(!layer.perspective?.curvature) return [];
+  const target={...layer,perspective:undefined};
+  return mockupProjectedBoundary(layer.width,layer.height,layer.perspective).map(local=>({local,point:layerToScene(local,target)}));
+}
+export function hitCurveControl(layer:Layer,point:Point,zoom=1):CurveHandle|undefined {
+  return curveControlPoints(layer).find(p=>Math.hypot(p.point.x-point.x,p.point.y-point.y)*zoom<=tokens.corner+6)?.handle;
+}
+export function drawCurveControls(ctx:CanvasRenderingContext2D,layer:Layer,zoom=1) {
+  const points=curveControlPoints(layer);
+  if(!points.length)return;
+  const outline=curveControlOutline(layer).map(p=>p.point);
+  ctx.save();
+  try {
+    ctx.strokeStyle="#d96f31";ctx.lineWidth=1.5/zoom;
+    strokeControlPolygon(ctx,outline);ctx.stroke();
+    for(const {point} of points){
+      ctx.save();
+      ctx.shadowColor=tokens.shadow;
+      const dpr=Math.hypot(ctx.getTransform().a,ctx.getTransform().b)/zoom;
+      ctx.shadowBlur=tokens.blur*dpr;ctx.shadowOffsetY=tokens.drop*dpr;
+      ctx.beginPath();ctx.arc(point.x,point.y,tokens.corner/zoom,0,Math.PI*2);
+      ctx.fillStyle="#ed854c";ctx.fill();
+      ctx.restore();
+    }
+  }finally{ctx.restore()}
 }
 export function hitProjectionControl(
   layer: Layer,
@@ -357,6 +392,7 @@ export function drawProjectionControls(
   mode: ProjectionMode,
   zoom = 1,
   mask?: Position,
+  highlight=false,
 ) {
   if (!(zoom > 0)) return;
   const { token } = themeFor(ctx),
@@ -369,20 +405,27 @@ export function drawProjectionControls(
     if (mode === "mask" && mask) {
       strokeControlPolygon(
         ctx,
-        rectCorners({ left: 0, top: 0, width: layer.width, height: layer.height }).map((p) =>
-          layerToScene(p, target),
-        ),
+        mockupBoundary(layer.width,layer.height,layer.perspective&&hasMockupBend(layer.perspective)?32:1).map(p=>layerToScene(p,target)),
       );
       ctx.lineWidth = 1 / zoom;
       ctx.strokeStyle = color;
       ctx.stroke();
       strokeControlPolygon(
         ctx,
-        points.map((p) => p.point),
+        layer.perspective&&hasMockupBend(layer.perspective)
+          ?mockupBoundary(mask.width,mask.height,32).map(p=>layerToScene({x:p.x+mask.left,y:p.y+mask.top},target))
+          :points.map(p=>p.point),
       );
+      if(highlight){ctx.fillStyle="rgba(76,194,73,.34)";ctx.fill()}
       ctx.lineWidth = 2 / zoom;
       ctx.strokeStyle = "#4cc249";
       ctx.stroke();
+    }
+    // Curved outline is painted before this call; ordinary perspective needs
+    // the same continuous outline connecting the four projected handles.
+    if(mode==="perspective"&&!layer.perspective?.curvature){
+      strokeControlPolygon(ctx,points.map(p=>p.point));
+      ctx.strokeStyle="#d96f31";ctx.lineWidth=1.5/zoom;ctx.stroke();
     }
     const dpr = Math.hypot(ctx.getTransform().a, ctx.getTransform().b) / zoom;
     for (const { local: p } of points) {
@@ -397,15 +440,12 @@ export function drawProjectionControls(
         );
       });
       ctx.save();
-      ctx.shadowColor = "rgba(57,76,96,.15)";
-      ctx.shadowBlur = 5 * dpr;
+      ctx.shadowColor = tokens.shadow;
+      ctx.shadowBlur = tokens.blur * dpr;
+      ctx.shadowOffsetY = tokens.drop * dpr;
       ctx.fillStyle = fill;
       strokeControlPolygon(ctx, outline);
       ctx.fill();
-      ctx.shadowColor = "transparent";
-      ctx.strokeStyle = "rgba(53,71,90,.2)";
-      ctx.lineWidth = 1 / zoom;
-      ctx.stroke();
       ctx.restore();
     }
   } finally {
@@ -427,7 +467,7 @@ export function updatePerspectiveCorner(
   const point = initial[corner],
     next = { ...initial, [corner]: { x: point.x + delta.x, y: point.y + delta.y } };
   try {
-    mockupHomography(size.width, size.height, next);
+    mockupProjectedBoundary(size.width, size.height, next);
     return next;
   } catch {
     return undefined;

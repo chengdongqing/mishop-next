@@ -58,6 +58,7 @@ export default function normalizeProductImages(product: ICampaignProduct) {
             opacity: json.opacity,
             mask_enabled: json.mask_enabled,
             mask_position: json.mask_position,
+            sample_region: json.sample_region,
             perspective_enabled: json.perspective_enabled,
             perspective_transform: json.perspective_transform,
           } as ICampaignLayer;

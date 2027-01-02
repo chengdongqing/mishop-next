@@ -75,7 +75,11 @@ export const MockupEditorContext = ({
         // Preserve an existing editing mode only if the restored selection and
         // its corresponding geometry are still valid.
         if (selected && selected.id === previousSelection && previouslySelected) {
-          if (selected.mask_enabled && previouslySelected.mask_editing)
+          if (
+            selected.mask_enabled &&
+            previouslySelected.mask_editing &&
+            !previouslySelected.sample_editing
+          )
             selected.mask_editing = true;
           if (selected.perspective_enabled && previouslySelected.perspective_editing)
             selected.perspective_editing = true;

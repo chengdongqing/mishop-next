@@ -13,9 +13,12 @@ import { EditorGrid, SmartGuideLines } from "@pod/components/EditorWorkspace/Edi
 import type { ICampaignLayer } from "@pod/types/campaign";
 import type { BoundingRect } from "@pod/types/common";
 import { modelControlLayer } from "./model-control-paint";
+import { resizeModelPerspective } from "./model-layer-presentation";
 export function modelBounds(layer: ICampaignLayer, rect = layer.rect): AlignmentBounds {
   if (!layer.perspective_enabled || !layer.perspective_transform) return getAlignmentBounds(rect);
-  const bounds = layerBounds(modelControlLayer(rect, layer.perspective_transform));
+  const bounds = layerBounds(
+    modelControlLayer(rect, resizeModelPerspective(layer.perspective_transform, layer.rect, rect)),
+  );
   // Snap math consumes extents, not a separate independently rotated quad.
   return {
     left: bounds.left,

@@ -1,4 +1,6 @@
 "use client";
+import { mockupSampleCrop } from "@/modules/customization/mockup-sample";
+import { compositeSourceSize } from "render-lattice/canvas";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { useHTMLControls } from "@pod/features/(admin)/artwork-editor/engine-control";
 import { useEditorControlMode } from "@/contexts/artwork-engine";
@@ -26,7 +28,7 @@ import type { ICampaignLayer, IPerspectiveTransform } from "@pod/types/campaign"
 import type { BoundingRect, Position, Size } from "@pod/types/common";
 import { modelArtworkSourceId } from "./campaign-source";
 import { nativeMockupArtworkFrame } from "@/modules/customization/native-mockup-composite";
-import { modelLayerPresentation } from "./model-layer-presentation";
+import { modelLayerPresentation, resizeModelPerspective } from "./model-layer-presentation";
 
 export interface ModelCompositionProps {
   imageUrl?: string;
@@ -105,6 +107,9 @@ function modelCompositeLayers(
       opacity: layer.opacity ?? 1,
       fit: "contain",
       source,
+      crop: source
+        ? mockupSampleCrop(presentation.sampleRegion, compositeSourceSize(source))
+        : undefined,
       cacheKey: String(layer.id),
       sourceRevision:
         source instanceof HTMLCanvasElement ? artworkFrameRevision(source) : undefined,
@@ -366,12 +371,19 @@ export function ModelCompositionCanvas(props: ModelCompositionProps) {
         .map((layer) => ({
           id: layer.id,
           rect:
-            layer.id === props.currentLayerId && props.cachedRect ? props.cachedRect : layer.rect,
-          perspective: layer.perspective_enabled
-            ? layer.id === props.currentLayerId && props.cachedPerspective
-              ? props.cachedPerspective
-              : layer.perspective_transform
-            : undefined,
+            layer.sample_editing?.rect ??
+            (layer.id === props.currentLayerId && props.cachedRect ? props.cachedRect : layer.rect),
+          perspective:
+            !layer.sample_editing && layer.perspective_enabled
+              ? layer.id === props.currentLayerId
+                ? (props.cachedPerspective ??
+                  resizeModelPerspective(
+                    layer.perspective_transform,
+                    layer.rect,
+                    props.cachedRect ?? layer.rect,
+                  ))
+                : layer.perspective_transform
+              : undefined,
           select: () => current.current.onSelect?.(layer.id),
         })),
     );

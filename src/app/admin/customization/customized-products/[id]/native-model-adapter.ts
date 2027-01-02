@@ -1,3 +1,5 @@
+import { cloneDeep } from "lodash";
+import type { MockupSampleRegion } from "@/modules/customization/mockup-sample";
 import {
   nativeMockupPlacement,
   type NativeMockupComposition,
@@ -5,6 +7,18 @@ import {
 } from "@/modules/customization/native-mockup";
 import type { PresentationArtwork } from "@/modules/customization/product-presentation-model";
 import type { ICampaignLayer } from "@pod/types/campaign";
+/** The model editor uses reactive proxies. Never retain one in a saved or
+ * reopened JSON-only composition draft. */
+export function cloneModelSample(
+  region: MockupSampleRegion | undefined,
+): MockupSampleRegion | undefined {
+  return region && typeof region === "object"
+    ? { left: region.left, top: region.top, width: region.width, height: region.height }
+    : region;
+}
+export function cloneMockupDraft(mockups: NativeMockupComposition[]): NativeMockupComposition[] {
+  return cloneDeep(mockups);
+}
 export function toPodModelLayers(
   composition: NativeMockupComposition,
   artworks: PresentationArtwork[],
@@ -21,6 +35,7 @@ export function toPodModelLayers(
       type: layer.type === "image" ? "image" : "print",
       url: layer.type === "image" ? layer.imageUrl : (art?.previewUrl ?? ""),
       artwork_id: layer.type === "image" ? undefined : layer.artworkId,
+      sample_region: layer.type === "image" ? undefined : cloneModelSample(layer.sampleRegion),
       nativeImageWidth: layer.type === "image" ? layer.imageWidth : undefined,
       nativeImageHeight: layer.type === "image" ? layer.imageHeight : undefined,
       rect: {
@@ -40,6 +55,15 @@ export function toPodModelLayers(
             tr: { ...layer.perspective.tr },
             bl: { ...layer.perspective.bl },
             br: { ...layer.perspective.br },
+            ...(layer.perspective.bendTop !== undefined
+              ? { bendTop: layer.perspective.bendTop }
+              : {}),
+            ...(layer.perspective.bendBottom !== undefined
+              ? { bendBottom: layer.perspective.bendBottom }
+              : {}),
+            ...(layer.perspective.curvature !== undefined
+              ? { curvature: layer.perspective.curvature }
+              : {}),
           }
         : undefined,
     };
@@ -68,6 +92,15 @@ export function fromPodModelLayers(layers: ICampaignLayer[]): NativeMockupLayer[
               tr: { ...layer.perspective_transform.tr },
               bl: { ...layer.perspective_transform.bl },
               br: { ...layer.perspective_transform.br },
+              ...(layer.perspective_transform.bendTop !== undefined
+                ? { bendTop: layer.perspective_transform.bendTop }
+                : {}),
+              ...(layer.perspective_transform.bendBottom !== undefined
+                ? { bendBottom: layer.perspective_transform.bendBottom }
+                : {}),
+              ...(layer.perspective_transform.curvature !== undefined
+                ? { curvature: layer.perspective_transform.curvature }
+                : {}),
             },
           }
         : {}),
@@ -84,6 +117,11 @@ export function fromPodModelLayers(layers: ICampaignLayer[]): NativeMockupLayer[
       };
     }
     if (!layer.artwork_id) throw Error("Printing artwork is missing");
-    return { ...common, type: "print", artworkId: layer.artwork_id };
+    return {
+      ...common,
+      type: "print",
+      artworkId: layer.artwork_id,
+      ...(layer.sample_region ? { sampleRegion: cloneModelSample(layer.sample_region) } : {}),
+    };
   });
 }

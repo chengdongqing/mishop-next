@@ -1091,6 +1091,24 @@ export const catalogMessages = {
     "Fragrance · Notes and glass reflections",
     "عطر · روائح وانعكاسات الزجاج",
   ],
+  "catalog.exampleMaterial": [
+    "程序化材质 · 拉丝与镭射光泽",
+    "程序化材質 · 拉絲與雷射光澤",
+    "Material lab · Brushed metal and iridescence",
+    "مختبر المواد · معدن مصقول وألوان متقزحة",
+  ],
+  "catalog.exampleWrap": [
+    "曲面贴合 · 换图与圆柱 UV 映射",
+    "曲面貼合 · 換圖與圓柱 UV 映射",
+    "Surface lab · Image and cylindrical UV wrapping",
+    "مختبر الأسطح · التفاف الصورة الأسطواني",
+  ],
+  "catalog.exampleVehicle": [
+    "3D 商品选配 · 车漆、轮毂与车门",
+    "3D 商品選配 · 車漆、輪圈與車門",
+    "3D configurator · Paint, wheels and doors",
+    "تكوين ثلاثي الأبعاد · الطلاء والعجلات والأبواب",
+  ],
   "catalog.dynamicTemplateExample": ["导入示例", "匯入範例", "Import example", "استيراد المثال"],
   "catalog.dynamicReplaceExample": [
     "用示例替换当前源码和样式？未保存的编辑将丢失。",

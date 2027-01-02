@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { toPodModelLayers, fromPodModelLayers } from "./native-model-adapter";
+import { toPodModelLayers, fromPodModelLayers, cloneMockupDraft } from "./native-model-adapter";
 import {
   nativeMockupPlacement,
   validateNativeMockups,
@@ -101,4 +101,81 @@ it("old native data without explicit visibility remains visible and old print or
   const pod = toPodModelLayers(old, arts);
   expect(pod[0].visible).toBe(true);
   expect(pod[0].title).toBe("Native art");
+});
+
+it("round trips cylindrical curvature and rejects invalid values at the publication boundary", () => {
+  const curved = {
+    ...native,
+    layers: [
+      {
+        ...print,
+        perspective: { ...print.perspective, curvature: 80, bendTop: 15, bendBottom: -12 },
+      },
+      image,
+    ],
+  };
+  const approval = {
+    artworkIds: new Set([7]),
+    skuIds: new Set([1]),
+    imageUrls: new Set([native.imageUrl, image.imageUrl]),
+  };
+  const saved = fromPodModelLayers(toPodModelLayers(curved, arts));
+  expect(saved[0].perspective?.curvature).toBe(80);
+  expect(saved[0].perspective).toMatchObject({ bendTop: 15, bendBottom: -12 });
+  expect(
+    validateNativeMockups([{ ...curved, layers: saved }], approval)[0].layers[0].perspective
+      ?.curvature,
+  ).toBe(80);
+  for (const curvature of [-1, 101, NaN]) {
+    expect(() =>
+      validateNativeMockups(
+        [{ ...curved, layers: [{ ...print, perspective: { ...print.perspective, curvature } }] }],
+        approval,
+      ),
+    ).toThrow();
+  }
+});
+
+it("retains per-view sampling without affecting the full artwork or other model views", () => {
+  const sample = { ...native, layers: [{ ...print, sampleRegion: "right" as const }, image] };
+  const scope = {
+    artworkIds: new Set([7]),
+    skuIds: new Set([1]),
+    imageUrls: new Set([native.imageUrl, image.imageUrl]),
+  };
+  const pod = toPodModelLayers(sample, arts);
+  expect(pod[1].sample_region).toBe("right");
+  const saved = fromPodModelLayers(pod);
+  expect(
+    validateNativeMockups([{ ...sample, layers: saved }], scope)[0].layers[0].sampleRegion,
+  ).toBe("right");
+  expect(validateNativeMockups([native], scope)[0].layers[0].sampleRegion).toBeUndefined();
+  expect(() =>
+    validateNativeMockups([{ ...native, layers: [{ ...image, sampleRegion: "left" }] }], scope),
+  ).toThrow();
+  expect(() =>
+    validateNativeMockups([{ ...native, layers: [{ ...print, sampleRegion: "invalid" }] }], scope),
+  ).toThrow();
+});
+
+it("reopens a model after saving reactive custom sample geometry without leaking proxies", () => {
+  const region = { left: 0.12, top: 0.08, width: 0.32, height: 0.7 };
+  const proxy = new Proxy(region, {});
+  const pod = toPodModelLayers(
+    { ...native, layers: [{ ...print, sampleRegion: proxy }, image] },
+    arts,
+  );
+  expect(structuredClone(pod)[1].sample_region).toEqual(region);
+  pod[1].sample_region = proxy;
+  const saved = fromPodModelLayers(pod);
+  expect(structuredClone(saved)[0].sampleRegion).toEqual(region);
+  expect(saved[0].sampleRegion).not.toBe(proxy);
+  // Defensive clone also recovers any legacy in-memory draft with a nested proxy.
+  const legacy = [{ ...native, layers: [{ ...print, sampleRegion: proxy }, image] }];
+  expect(() => structuredClone(legacy)).toThrow();
+  const reopened = cloneMockupDraft(legacy);
+  expect(structuredClone(reopened)).toEqual(legacy);
+  const custom = reopened[0].layers[0].sampleRegion;
+  if (custom && typeof custom === "object") custom.left = 0.2;
+  expect(region.left).toBe(0.12);
 });
